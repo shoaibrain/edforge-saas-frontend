@@ -11,6 +11,7 @@
  * Test only: never import this from application code.
  */
 
+import { sampleNotes, sampleNotices, sampleStaffTalks, sampleTalks } from '../fixtures/sample-school/messages'
 import { http, HttpResponse, type HttpHandler } from 'msw'
 import { BUS_LOCATION_CONSENT_VERSION, PLATFORM_ATTENDANCE_COUNTING_POLICY } from '@aibrains/shared-types'
 import type { AttendancePolicyResponseDto, DashboardSummary, ExamScoreResponseDto, Payment, SchoolConfigResponseDto, StaffAttendanceDayDto, StaffAttendanceEntryDto, TripViewDto } from '@aibrains/shared-types'
@@ -35,6 +36,7 @@ import {
   sectionDto,
   studentNamed,
 } from '../fixtures/sample-school'
+import { LEAVING_PUPIL } from '../fixtures/sample-school/leaving'
 import {
   SECTIONS,
   STAFF_LEAVE,
@@ -71,7 +73,7 @@ import { MEETING_DAY, mayBook, mayCancel, meetingDays, meetingTimes, timeFor } f
 import { classroomComments, classroomGradebook, classroomPosts, classroomNoticeReaders } from '../fixtures/sample-school/stream'
 import { staffPapers } from '../fixtures/sample-school/papers'
 import { LESSONS, LEFT_ON, MONEY_IN_FEBRUARY, MONEY_TODAY, RECEIPT_NOT_SENT, STUDENT_DAY } from '../fixtures/sample-school/drawn'
-import { accountOf, DRAWN_INVOICE, drawnAccount, EXPECTED_ACCOUNTS, expectedNotes, FAMILY_BILLS_PAID, invoiceDelivery, LATE_ACCOUNTS, LATE_INVOICES, OPEN_INVOICES, LATEST_PAPER, PAYMENTS_AUDIT, PAYMENTS_REVERSED, PAYMENTS_TODAY, REFUNDS_DONE } from '../fixtures/sample-school/money'
+import { accountOf, DRAWN_INVOICE, drawnAccount, EXPECTED_ACCOUNTS, expectedNotes, FAMILY_BILLS_PAID, FEES, invoiceDelivery, LATE_ACCOUNTS, LATE_INVOICES, OPEN_INVOICES, LATEST_PAPER, PAYMENTS_AUDIT, PAYMENTS_REVERSED, PAYMENTS_TODAY, REFUNDS_DONE } from '../fixtures/sample-school/money'
 import { boardList, boardReceipts } from '../fixtures/sample-school/notice-board'
 import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/sample-school/receipts'
 import { SAMPLE_OCCUPANCY, SAMPLE_RESIDENCES, SAMPLE_RESIDENCIES, passesAt, sheetFor } from '../fixtures/sample-school/residence'
@@ -151,6 +153,7 @@ const policy = (): AttendancePolicyResponseDto => ({ schoolId: SAMPLE.school.id,
  * switches (residence, library) join with its data: on without it, its pages would only fail.
  */
 export const SWITCHES_ON = {
+  acadInquiries: true,
   acadStudentLeave: true,
   acadApprovalsInbox: true,
   acadCalendarEventDetail: true,
@@ -183,6 +186,8 @@ export const SWITCHES_ON = {
   acadTransferCertificate: true,
   acadStudentDocuments: true,
   acadStaffMessages: true,
+  acadConversations: true,
+  acadSystemMessages: true,
   acadAbsenceTexts: true,
   acadNotices: true,
   acadWhatsappQueue: true,
@@ -331,10 +336,41 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
   const tripEnded = () => HttpResponse.json({ code: 'TRANSPORT_TRIP_ENDED', message: 'This trip has ended; stop sending its location' }, { status: 409 })
   const running = (tripId: unknown) => trip?.tripId === tripId
 
+  const reader = persona === 'parent' || persona === 'student' ? persona : null
+  const colleague = !reader && me?.staffId ? { staffId: me.staffId } : null
+  const talks = reader ? sampleTalks(reader) : colleague ? sampleStaffTalks(colleague) : []
+  const notices = sampleNotices(reader ?? 'teacher')
   const dayEvents = (date: string) =>
     eventsOn(date).map(({ event, detail, proposed }, i) => ({ eventKey: `${event.eventType}.${date.replaceAll('-', '')}${String(i).padStart(2, '0')}.0`, ...event, ...detail, ...proposed, changeStamp: `${date}-${i}`, seenByMe: true }))
 
   return [
+    http.get('/api/messages/conversations', () => (reader || colleague ? HttpResponse.json({ items: talks.map((t) => t.conversation) }) : refused('FORBIDDEN'))),
+    http.get('/api/messages/conversations/:id/messages', ({ params, request }) => {
+      const talk = talks.find((t) => t.conversation.conversationId === params.id)
+      return talk ? HttpResponse.json(talk.messages) : notFound(new URL(request.url).pathname)
+    }),
+    http.post('/api/messages/conversations/:id/read', () => HttpResponse.json({ lastReadSeq: 0 })),
+    http.get('/api/messages/system/inbox', () => (reader || persona === 'teacher' ? HttpResponse.json({ items: sampleNotes(reader ?? 'teacher') }) : refused('FORBIDDEN'))),
+    http.post('/api/messages/system/read', () => HttpResponse.json({ read: true })),
+    // Who a staff member can write to.
+    http.get('/api/messages/conversations/recipients', () =>
+      HttpResponse.json({ items: colleague
+          ? [
+              ...SAMPLE.staff.filter((x) => x.id !== colleague.staffId).map((x) => ({ party: { kind: 'staff', id: x.id }, kind: 'staff', name: `${x.firstName} ${x.lastName}` })),
+              // A teacher may also write to the families of the students they teach.
+              ...(persona === 'teacher' ? SAMPLE.families.flatMap((f) => f.guardians).slice(0, 6).map((g) => ({ party: { kind: 'guardian', id: g.id }, kind: 'guardian', name: `${g.firstName} ${g.lastName}` })) : []),
+            ]
+          : [], hasMore: false }),
+    ),
+    http.get('/api/academics/notices', () => HttpResponse.json({ items: notices, count: notices.length })),
+    http.get('/api/academics/notices/:id', ({ params, request }) => {
+      const found = notices.find((n) => n.noticeId === params.id)
+      return found ? HttpResponse.json(found) : notFound(new URL(request.url).pathname)
+    }),
+    http.post('/api/academics/notices/:id/acknowledge', ({ params, request }) => {
+      const found = notices.find((n) => n.noticeId === params.id)
+      return found ? HttpResponse.json({ ...found, acknowledgedAt: '2027-02-10T18:12:00Z' }) : notFound(new URL(request.url).pathname)
+    }),
     http.get('/api/schools/:schoolId', ({ params, request }) => (params.schoolId === SAMPLE.school.id ? HttpResponse.json(schoolDto()) : notFound(new URL(request.url).pathname))),
     http.get('/api/schools/:schoolId/academic-years', () => HttpResponse.json({ items: [academicYearDto()], hasMore: false })),
     http.get('/api/schools/:schoolId/academic-years/current', () => HttpResponse.json(academicYearDto())),
@@ -402,7 +438,9 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get(`${A}/students/duplicate-candidates`, () => HttpResponse.json(view === 'leader' ? duplicateCandidates() : { items: [], hasMore: false, total: 0 })),
     http.get(`${A}/students/:studentId`, ({ params, request }) => {
       const s = students.find((x) => x.id === params.studentId)
-      return s ? HttpResponse.json(studentDto(s)) : notFound(new URL(request.url).pathname)
+      if (s) return HttpResponse.json(studentDto(s))
+      if (view === 'leader' && params.studentId === LEAVING_PUPIL.studentId) return HttpResponse.json(LEAVING_PUPIL)
+      return notFound(new URL(request.url).pathname)
     }),
     // The record page's read: the student, with this year's place in a grade.
     http.get(`${A}/students/:studentId/profile`, ({ params, request }) => {
@@ -417,6 +455,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get(`${A}/students/:studentId/leave-requests`, ({ params }) => HttpResponse.json({ items: STUDENT_LEAVE.filter((l) => l.studentId === params.studentId) })),
 
     http.get(`${A}/exam-duties/mine`, ({ request }) => HttpResponse.json(ownProctorDuties(persona, new URL(request.url).searchParams.get('date')))),
+    // The overview drawing: three applications open, the oldest from February 6.
+    http.get(`${A}/inquiries/summary`, () => HttpResponse.json({ total: 3, byStage: { new: 3 }, bySource: {}, followUpsDue: 0, oldestOpenCreatedOn: '2027-02-06', conversionRate: null })),
     http.get(`${A}/exams`, ({ request }) => (readsExams(persona) ? HttpResponse.json(page(examsFor(persona, new URL(request.url)), new URL(request.url))) : refused('FORBIDDEN'))),
     // The schedule of the winter term exams and Unit test 2 being scored are held; other exams' papers are not.
     http.get(`${A}/exams/:examId/courses`, ({ params }) => {
@@ -712,6 +752,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     }),
 
     // The school's colour, which its crest is drawn in.
+    http.get('/api/schools/:schoolId/branding', () => HttpResponse.json({ branding: { formalName: SAMPLE.school.name, tagline: 'Learning with purpose', addressLines: ['240 Linden Street, Ridgeton, CO'], phone: '(970) 555-0145', colorPalette: { primary: '#1d3a6e' } }, urls: {} })),
     http.get('/api/schools/:schoolId/branding', () => HttpResponse.json({ branding: { formalName: SAMPLE.school.name, colorPalette: { primary: '#1d3a6e' } }, urls: {} })),
     http.get('/api/staff', ({ request }) => HttpResponse.json(page((drawn ? staffInOrder : SAMPLE.staff).map((p) => ({ ...staffDto(p), photoUrl: SAMPLE_PHOTO })), new URL(request.url), 100))),
     // Before staff/:staffId, which would read "summary" as an id.
@@ -761,6 +802,9 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return p ? HttpResponse.json({ userId: p.userId, firstName: p.firstName, lastName: p.lastName, displayName: name(p), ...(p.staffId && { staffId: p.staffId }) }) : undefined
     }),
 
+    http.get('/api/finance/schools/:schoolId/fee-structures/usage', () => (readsMoney(persona) ? HttpResponse.json({ items: FEES.map((f) => f.usage), truncated: false }) : refused('FORBIDDEN'))),
+    http.get('/api/finance/schools/:schoolId/fee-structures/:feeStructureId/assignments', () => (readsMoney(persona) ? HttpResponse.json({ items: [], hasMore: false }) : refused('FORBIDDEN'))),
+    http.get('/api/finance/schools/:schoolId/fee-structures', ({ request }) => (readsMoney(persona) ? HttpResponse.json(page(FEES.map((f) => f.structure), new URL(request.url), 100)) : refused('FORBIDDEN'))),
     http.get('/api/finance/schools/:schoolId/payments/summary', ({ request }) => {
       const q = new URL(request.url).searchParams
       return HttpResponse.json(paymentsSummary(q.get('from') ?? TODAY, q.get('to') ?? TODAY))
