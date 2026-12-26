@@ -37,10 +37,12 @@ const e = (status: RollEntry['status'], reason = '', note = ''): RollEntry => ({
 describe('roll call', () => {
   it('counts, flags missing reasons and filters', () => {
     const entries = { a: e('present'), b: e('absent'), c: e(null) }
-    expect(rollCounts(['a', 'b', 'c'], entries)).toMatchObject({ present: 1, absent: 1, unmarked: 1, needReason: 1 })
+    expect(rollCounts(['a', 'b', 'c'], entries)).toMatchObject({ present: 1, absent: 1, unmarked: 1, needReason: 0 })
     // Remote counts as present (and is told apart); excused is counted apart from absent (R4-1).
     expect(rollCounts(['a', 'b', 'c'], { a: e('remote'), b: e('excused', 'medical'), c: e('present') })).toMatchObject({ present: 2, remote: 1, excused: 1, absent: 0 })
     expect(needsReason(e('excused', 'medical'))).toBe(false)
+    expect(needsReason(e('excused'))).toBe(true)
+    expect(needsReason(e('absent'))).toBe(false)
     expect(filterRoll(students, entries, { chip: 'unmarked' }).map((s) => s.studentId)).toEqual(['c'])
     expect(filterRoll(students, entries, { chip: 'absentTardy' }).map((s) => s.studentId)).toEqual(['b'])
     expect(filterRoll(students, entries, { search: 's-1' }).map((s) => s.studentId)).toEqual(['b', 'c'])

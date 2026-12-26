@@ -290,7 +290,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
                     entry={entries[s.studentId]}
                     lock={locked.get(s.studentId) ?? null}
                     locked={lockedIds.has(s.studentId)}
-                    changed={correcting && changedIds.includes(s.studentId)}
+                    changed={correcting && roll.server.size > 0 && changedIds.includes(s.studentId)}
                     saved={saved}
                     readOnly={readOnly}
                     onChoose={(status) => roll.choose(s.studentId, status)}

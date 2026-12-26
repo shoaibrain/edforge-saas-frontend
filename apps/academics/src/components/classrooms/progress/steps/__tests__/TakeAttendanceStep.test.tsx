@@ -175,18 +175,17 @@ describe('TakeAttendanceStep', () => {
     expect(screen.getByText('3 present · 0 absent · 0 late')).toBeInTheDocument()
   })
 
-  it('takes P/A/L keys on a row and asks for a reason before saving an absence', async () => {
+  it('takes P/A/L keys on a row and saves an absence without a reason', async () => {
     const user = userEvent.setup()
     render(<Harness />)
     within(row('Abby Kent')).getByRole('radio', { name: 'Present' }).focus()
     await user.keyboard('a')
     expect(within(row('Abby Kent')).getByRole('radio', { name: 'Absent' })).toHaveAttribute('aria-checked', 'true')
-    expect(screen.getByText('Needs a reason')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Save attendance' }))
-    expect(persistLocally).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: '1 needs a reason' })).toBeInTheDocument()
+    expect(screen.queryByText('Needs a reason')).not.toBeInTheDocument()
     await user.keyboard('{ArrowDown}l')
     expect(within(row('Ben Garner')).getByRole('radio', { name: 'Late' })).toHaveAttribute('aria-checked', 'true')
+    await user.click(screen.getByRole('button', { name: 'Save attendance' }))
+    expect(persistLocally).toHaveBeenCalledTimes(1)
   })
 
   it('a row another class marked takes this class\'s own mark (edforge#1748)', async () => {
@@ -232,10 +231,10 @@ describe('TakeAttendanceStep', () => {
     records = [{ studentId: 's1', status: 'present', version: 1 }, { studentId: 's2', status: 'present', version: 1 }, { studentId: 's3', status: 'present', version: 1 }]
     const { rerender } = render(<Harness />)
     await user.click(screen.getByRole('button', { name: /change/i }))
-    await user.click(within(row('Bikash Gurung')).getByRole('radio', { name: 'Late' }))
+    await user.click(within(row('Ben Garner')).getByRole('radio', { name: 'Late' }))
     records = [records[0], { studentId: 's2', status: 'absent', version: 2 }, records[2]]
     rerender(<Harness />)
-    expect(screen.getByText('Bikash Gurung: now Absent, yours Late.')).toBeInTheDocument()
+    expect(screen.getByText('Ben Garner: now Absent, yours Late.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^Save (attendance|\d)/ })).toBeDisabled()
     expect(persistLocally).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: 'Save mine' }))
@@ -246,7 +245,7 @@ describe('TakeAttendanceStep', () => {
     records = [{ studentId: 's1', status: 'present', version: 1 }, { studentId: 's2', status: 'absent', version: 2 }, { studentId: 's3', status: 'present', version: 1 }]
     kept = [{ studentId: 's2', status: 'late', notes: '', expectedVersion: 1 }]
     render(<Harness />)
-    expect(screen.getByText('Bikash Gurung: now Absent, yours Late.')).toBeInTheDocument()
+    expect(screen.getByText('Ben Garner: now Absent, yours Late.')).toBeInTheDocument()
   })
 
 })
