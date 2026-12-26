@@ -50,6 +50,13 @@ const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<str
   // Drawn on Preston Sullivan, whom the design's data file does not have: left unfilled until it does.
   ['pending-leaving-leave-school', () => ({ studentId: '$studentId' })],
   ['people-staff-give-login', () => ({ staffId: staffNamed('Rebecca Sanders').id })],
+  // The profile's other three people, and their own pages (design 2.0.2).
+  ['people-staff-staff-profile--office', () => ({ staffId: staffNamed('Nathan Lawson').id })],
+  ['people-staff-staff-profile--as-staff', () => ({ staffId: staffNamed('Nathan Lawson').id })],
+  ['people-staff-staff-profile--nurse', () => ({ staffId: staffNamed('Grace Holloway').id })],
+  ['people-staff-staff-profile--as-nurse', () => ({ staffId: staffNamed('Grace Holloway').id })],
+  ['people-staff-staff-profile--driver', () => ({ staffId: staffNamed('Robert Turner').id })],
+  ['people-staff-staff-profile--as-driver', () => ({ staffId: staffNamed('Robert Turner').id })],
   ['final-documents-staff-papers--claire', () => ({})],
   ['final-documents-staff-papers', () => ({ staffId: staffNamed('Robert Turner').id })],
   ['final-hostel-part-month', () => ({ familyId: studentNamed('Ava Hernandez').familyId })],
