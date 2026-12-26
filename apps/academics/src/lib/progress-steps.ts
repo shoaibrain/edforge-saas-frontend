@@ -59,7 +59,8 @@ export function entryChanged(entry: RollEntry, server: RollServerRecord | undefi
 }
 
 export function needsReason(entry: RollEntry): boolean {
-  return !!entry.status && NEEDS_REASON.includes(entry.status) && !entry.reason
+  // An absence saves without one; an excuse says what excuses it.
+  return entry.status === 'excused' && !entry.reason
 }
 
 export interface RollCounts {
