@@ -68,15 +68,18 @@ export function HealthStep({ form }: { form: AdmitForm }) {
   const { t } = useAcademicsI18n()
   const { draft, set } = form
   return (
-    <>
+    <div className="grid gap-3.5 md:grid-cols-2">
+      <p className="text-phone-footnote leading-4.5 text-[rgb(var(--foreground-secondary))] md:col-span-2">{t('school.students.admit.healthWait')}</p>
       {(['allergies', 'conditions', 'medicines'] as const).map((k) => (
-        <Field key={k} label={t(`school.students.add.${k}`)} htmlFor={`admit-${k}`} hint={t('school.students.add.commaHint')} error={tooLong(draft[k]) ? t('school.students.admit.healthTooLong') : undefined}>
-          <Input id={`admit-${k}`} value={draft[k]} onChange={(e) => set({ [k]: e.target.value })} aria-invalid={tooLong(draft[k]) || undefined} />
-        </Field>
+        <div key={k} className={k === 'allergies' ? 'md:col-span-2' : undefined}>
+          <Field label={t(`school.students.add.${k}`)} htmlFor={`admit-${k}`} hint={t('school.students.add.commaHint')} error={tooLong(draft[k]) ? t('school.students.admit.healthTooLong') : undefined}>
+            <Input id={`admit-${k}`} value={draft[k]} onChange={(e) => set({ [k]: e.target.value })} aria-invalid={tooLong(draft[k]) || undefined} />
+          </Field>
+        </div>
       ))}
       <Field label={t('school.students.add.blood')}>
         <NativeSelect value={draft.bloodType} onChange={(v) => set({ bloodType: v ?? '' })} clearable placeholder={t('school.students.admit.choose')} aria-label={t('school.students.add.blood')} options={BLOOD.map((b) => ({ value: b, label: b }))} />
       </Field>
-    </>
+    </div>
   )
 }
