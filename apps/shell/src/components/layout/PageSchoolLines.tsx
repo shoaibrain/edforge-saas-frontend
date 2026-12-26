@@ -6,5 +6,5 @@ import { SchoolLine } from './SchoolLine'
 
 export function PageSchoolLines() {
   const places = useSchoolLinePlaces()
-  return v2FrameOn() ? places.map((place, i) => createPortal(<SchoolLine />, place, String(i))) : null
+  return v2FrameOn() ? places.map((place, i) => createPortal(<SchoolLine plain={place.dataset.pageSchoolLine === 'plain'} />, place, String(i))) : null
 }

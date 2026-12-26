@@ -8,11 +8,13 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { Payment, Receipt } from '@edforge/types'
 
 const h = vi.hoisted(() => ({
+  zone: 'America/Denver',
   personas: ['accountant'] as string[],
   askFlag: false,
   today: '2027-02-10',
   payment: {} as unknown,
   waiting: [] as unknown[],
+  invoice: undefined as unknown,
   online: true,
 }))
 
@@ -25,9 +27,9 @@ vi.mock('@tanstack/react-query', () => ({ useQuery: () => ({ data: { principalNa
 vi.mock('@edforge/config/dock-place', () => ({ useDockPlace: vi.fn(), useFramePage: vi.fn() }))
 vi.mock('@edforge/config/phone-chrome', () => ({ publishPhoneChrome: () => ({ release: vi.fn() }) }))
 vi.mock('@edforge/finance-services', () => ({
-  usePaymentReceipt: () => ({ data: receipt, isLoading: false, isPending: false, refetch: vi.fn() }),
+  usePaymentReceipt: () => ({ dataUpdatedAt: 1, data: receipt, isLoading: false, isPending: false, refetch: vi.fn() }),
   usePayment: () => ({ data: h.payment, isLoading: false, refetch: vi.fn() }),
-  useInvoice: () => ({ data: undefined }),
+  useInvoice: () => ({ data: h.invoice }),
   useMoneyRequests: () => ({ state: h.askFlag ? 'ready' : 'off' }),
   usePaperDelivery: () => ({ data: [] }),
   useRefundRequests: () => ({ rows: h.waiting }),
@@ -47,7 +49,7 @@ vi.mock('@edforge/types/use-currency', () => ({ useCurrency: () => ({ format: (n
 vi.mock('@tanstack/react-router', () => ({ useParams: () => ({ paymentId: 'p1' }), useNavigate: () => vi.fn() }))
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }))
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (pick: (s: { activeSchoolId: string }) => unknown) => pick({ activeSchoolId: 's1' }) }))
-vi.mock('../../../../layouts/FinanceLayout', () => ({ useFinanceSettings: () => ({ currency: 'USD', timezone: 'America/Denver', calendarSystem: 'gregorian' }) }))
+vi.mock('../../../../layouts/FinanceLayout', () => ({ useFinanceSettings: () => ({ currency: 'USD', timezone: h.zone, calendarSystem: 'gregorian' }) }))
 vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => h.today }))
 vi.mock('../../../../hooks/useCurrentUserName', () => ({ useCurrentUserName: () => 'Kevin Doyle' }))
 vi.mock('../../../../lib/share-receipt', () => ({ useShareReceipt: () => idle }))
@@ -84,7 +86,7 @@ const paid = { id: 'p1', invoiceId: 'i1', studentId: 'st1', status: 'completed',
 const has = (name: RegExp) => screen.queryByRole('button', { name }) !== null
 
 beforeEach(() => {
-  Object.assign(h, { personas: ['accountant'], askFlag: false, today: '2027-02-10', payment: paid, waiting: [], online: true })
+  Object.assign(h, { personas: ['accountant'], askFlag: false, today: '2027-02-10', zone: 'America/Denver', payment: paid, waiting: [], invoice: undefined, online: true })
 })
 afterEach(cleanup)
 
@@ -151,10 +153,47 @@ describe('receipt money rules', () => {
   })
 })
 
+describe('the day a recorded moment falls on', () => {
+  // Accountant may void on the day the money was taken: the school's day, either side of its midnight.
+  it.each([
+    ['America/Denver', '2027-02-11T06:59:00.000Z', true],
+    ['America/Denver', '2027-02-10T06:59:00.000Z', false],
+    ['Asia/Kathmandu', '2027-02-09T18:16:00.000Z', true],
+    ['Asia/Kathmandu', '2027-02-09T18:14:00.000Z', false],
+  ])('at a school in %s, a payment at %s', (zone, paidDate, takenToday) => {
+    h.zone = zone
+    const typed = receipt.paidDate
+    receipt.paidDate = paidDate
+    render(<FinanceReceiptPage />)
+    expect(has(/receiptPage\.void/)).toBe(takenToday)
+    receipt.paidDate = typed
+  })
+})
+
 describe('receipt money facts', () => {
-  it('names no receiver when the payment names none, never the reader', () => {
+  it('names who entered a desk payment as the receiver, never as the payer', () => {
+    receipt.paidBy = 'Kevin Doyle'
+    render(<FinanceReceiptPage />)
+    expect(screen.getByText('receiptPage.receivedBy')).toBeTruthy()
+    expect(screen.queryByText('Kevin Doyle')).toBeNull()
+    expect(screen.queryByText('receiptPage.receivedFrom')).toBeNull()
+    expect(screen.queryByText('receiptPage.asReceived')).toBeNull()
+    expect(screen.queryByText(/receiptPage\.paidBy/)).toBeNull()
+    receipt.paidBy = 'Jennifer Adams'
+  })
+
+  it('names the payer only when the payment records one', () => {
+    h.payment = { ...paid, payerName: 'Jennifer Adams' }
+    render(<FinanceReceiptPage />)
+    expect(screen.getByText('receiptPage.receivedFrom')).toBeTruthy()
+    expect(screen.getByText('Jennifer Adams')).toBeTruthy()
+  })
+
+  it('names no receiver when the server has only the student’s name', () => {
+    receipt.paidBy = receipt.studentName
     render(<FinanceReceiptPage />)
     expect(screen.queryByText('receiptPage.receivedBy')).toBeNull()
+    receipt.paidBy = 'Jennifer Adams'
   })
 
   it('keeps the minus on a line that takes money off', () => {
@@ -172,10 +211,30 @@ describe('receipt money facts', () => {
     expect(screen.getByText('Nights away')).toBeTruthy()
   })
 
+  it('does not call a cheque paid until the bank clears it', () => {
+    h.payment = { ...paid, gateway: 'cheque', clearance: 'pending' }
+    render(<FinanceReceiptPage />)
+    expect(screen.getAllByText('words.payment.chequeNotCleared').length).toBe(2)
+    expect(screen.queryByText('receiptPage.status.completed')).toBeNull()
+  })
+
+  it('shows what had been credited when the receipt was issued, and nothing credited later', () => {
+    h.payment = { ...paid, createdAt: '2027-01-28T18:00:00Z' }
+    h.invoice = { amountDue: 0, adjustments: [{ amount: 300, createdAt: '2027-01-20T10:00:00Z' }, { amount: 45, createdAt: '2027-02-02T10:00:00Z' }] }
+    render(<FinanceReceiptPage />)
+    expect(screen.getByText('receiptPage.credited')).toBeTruthy()
+    expect(screen.getByText('−300')).toBeTruthy()
+  })
+
   it('holds the principal’s decision while offline', () => {
     Object.assign(h, { askFlag: true, personas: ['principal'], online: false, waiting: [{ id: 'r1', paymentId: 'p1', amount: 1140, reason: 'Paid twice', requestedBy: 'cashier', createdAt: '2027-02-09T22:20:00Z' }] })
     render(<FinanceReceiptPage />)
-    fireEvent.click(screen.getByRole('button', { name: /receiptPage\.approveAmount/ }))
+    const approve = screen.getByRole('button', { name: /receiptPage\.approveAmount/ })
+    expect(approve).toBeDisabled()
+    for (const b of screen.getAllByRole('button', { name: /receiptPage\.(share|print)/ })) expect(b).toBeDisabled()
+    fireEvent.click(approve)
     expect(idle.mutateAsync).not.toHaveBeenCalled()
+    expect(screen.getByText(/receiptPage\.offlineAsOf/)).toBeTruthy()
+    h.online = true
   })
 })
