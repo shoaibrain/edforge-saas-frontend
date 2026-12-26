@@ -15,7 +15,7 @@ vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('../../../../../lib/api', async (orig) => ({ ...(await orig<object>()), apiPost: (_path: string, body: unknown) => addClass(body) }))
 vi.mock('../../../../../hooks/useStaff', async (orig) => ({
   ...(await orig<object>()),
-  useSchoolStaff: () => ({ data: { items: [{ staffId: 't1', firstName: 'Elena', lastSurname: 'Cooper' }] }, isLoading: false, isError: false }),
+  useSchoolStaff: () => ({ data: { items: [{ staffId: 't1', firstName: 'Elena', lastSurname: 'Cooper' }, { staffId: 't2', firstName: 'Abby', lastSurname: 'Kent' }] }, isLoading: false, isError: false }),
 }))
 vi.mock('../../../../../hooks/useScheduleResources', () => ({ useSchoolLocations: () => ({ data: { items: [] } }) }))
 
@@ -24,7 +24,7 @@ vi.mock('../../useClasses', () => ({
   useClasses: () => ({
     adds: who.adds,
     rows: [],
-    data: { schoolId: 'school-1', yearId: 'year-1', yearLabel: '2026–27', loading: false, error: false, retry: vi.fn(), rows: who.elenaTeaches ? [...rows, { ...rows[1]!, id: 'sci6', grade: '6', subject: 'Science', teacherId: 't1' }] : rows, sections: gradeSections(rows, Number) },
+    data: { schoolId: 'school-1', yearId: 'year-1', yearLabel: '2026–27', loading: false, error: false, retry: vi.fn(), rows: who.elenaTeaches ? [...rows, { ...rows[1]!, id: 'sci6', grade: '6', subject: 'Science', teacherId: 't1' }, { ...rows[1]!, id: 'readk', grade: 'K', subject: 'Reading', teacherId: 't2' }] : rows, sections: gradeSections(rows, Number) },
     num: String,
     digits: (s: string) => s,
   }),
@@ -85,7 +85,7 @@ describe('Add a section', () => {
     expect(addClass.mock.calls[1]![0].requestId).toBe(addClass.mock.calls[0]![0].requestId)
   })
 
-  it('suggests a teacher who has no homeroom, says why, and sends them', async () => {
+  it('suggests the teacher with no homeroom from the nearest grade, not a kindergarten one', async () => {
     who.elenaTeaches = true
     addClass.mockResolvedValue({ gradeLevel: '7', sectionLetter: 'C', registerSectionId: 'new-1', sections: [], replayed: false })
     page()

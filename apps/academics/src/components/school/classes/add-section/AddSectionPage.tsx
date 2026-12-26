@@ -27,6 +27,7 @@ import {
   useOnlineStatus,
   useTaskFrame,
 } from '@edforge/ui'
+import { gradeRank } from '../../../../lib/people-insights'
 import { useAcademicsI18n } from '../../../../lib/i18n'
 import { ENDED_EMPLOYMENT, flattenStaffData, getStaffDisplayName, useSchoolStaff } from '../../../../hooks/useStaff'
 import { useSchoolLocations } from '../../../../hooks/useScheduleResources'
@@ -158,9 +159,10 @@ function Form({ c, choices, staff, rooms }: { c: Classes; choices: GradeChoice[]
     .filter((s) => !s.employmentStatus || !ENDED_EMPLOYMENT.has(s.employmentStatus))
     .map((s) => ({ value: s.staffId, label: getStaffDisplayName(s) }))
     .sort((a, b) => a.label.localeCompare(b.label))
-  // Someone who already teaches and has no homeroom, nearest to this grade first.
+  // Someone who already teaches and has no homeroom, nearest to this grade first, counted in the school's grade order.
+  const order = [...new Set([grade.grade, ...c.data.rows.map((r) => r.grade)].filter(Boolean))].sort((a, b) => gradeRank(a) - gradeRank(b))
   const distance = (staffId: string) =>
-    Math.min(...c.data.rows.filter((r) => r.teacherId === staffId).map((r) => Math.abs(Number(r.grade) - Number(grade.grade)) || 0))
+    Math.min(...c.data.rows.filter((r) => r.teacherId === staffId).map((r) => (r.grade ? Math.abs(order.indexOf(r.grade) - order.indexOf(grade.grade)) : order.length)))
   const suggested = teachers
     .filter((o) => !c.rows.some((r) => r.teacherId === o.value) && c.data.rows.some((r) => r.teacherId === o.value))
     .sort((a, b) => distance(a.value) - distance(b.value))[0]
