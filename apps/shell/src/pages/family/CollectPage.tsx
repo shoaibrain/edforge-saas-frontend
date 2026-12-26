@@ -3,10 +3,10 @@
  * sees the card the helper will see.
  *
  * Differences from the drawing, until the server has them: faces are initials, "Home with a
- * friend" and "Some days" are left out, no phone number is asked, and nothing is queued while
- * offline.
+ * friend" and "Some days" are left out, no phone number is asked, the card shows no class
+ * section, and nothing is queued while offline.
  */
-import { useId, useRef, useState, useLayoutEffect } from 'react'
+import { useId, useRef, useState, useLayoutEffect, type ReactNode } from 'react'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { Navigate, useNavigate, useParams } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -23,6 +23,7 @@ import { Field, Input } from '@edforge/ui/forms'
 import { useAppStore } from '../../stores/app.store'
 import { useSettings } from '../../lib/shell-context'
 import { useParentChildren } from '../../hooks/useParentChildren'
+import { useAuthStore } from '../../stores/auth.store'
 import { addCollector, cancelChange, chooseCollector, listCollectors, uploadPhoto, type Collector } from '../../lib/child-bus/collectors-api'
 import type { BusView } from '../../lib/child-bus/bus-view'
 
@@ -36,13 +37,14 @@ const SCAN_WAIT_MS = 2000
 type Change = { changeId: string; date: string; collectorId: string; name: string }
 
 function Collect() {
-  const { t } = useTranslation('portal')
+  const { t, i18n } = useTranslation('portal')
   const { studentId } = useParams({ strict: false }) as { studentId?: string }
   const navigate = useNavigate()
   const client = useQueryClient()
   const online = useOnlineStatus()
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const family = useParentChildren()
+  const me = useAuthStore((s) => s.user?.name)
   const own = family.children.find((c) => c.studentId === studentId)
   const read = useStudentBus(schoolId, own?.studentId, { canRead: family.isParent, role: 'Parent' })
   const timeZone = useSettings().timezone || undefined
@@ -107,11 +109,21 @@ function Collect() {
     )
   }
 
-  const stop = bus.stops.find((s) => s.stopId === bus.dropStopId)?.name
+  const drop = bus.stops.find((s) => s.stopId === bus.dropStopId)
+  const stop = drop?.name
+  const [h, min] = drop?.dropTime?.split(':').map(Number) ?? []
+  // A timetable time is already the school's wall time.
+  const dropsAt = drop?.dropTime ? new Intl.DateTimeFormat(i18n.language, { hour: 'numeric', minute: '2-digit' }).format(new Date(2000, 0, 1, h, min)) : undefined
+  // The crew is named only while a trip runs.
+  const helper = bus.crew?.aideFirstName ?? bus.crew?.driverFirstName
+  const first = (full: string) => full.trim().split(' ')[0]!
   const usable = (list.data?.items ?? []).filter((c) => c.status === 'active' && (c.kind === 'standing' || c.validOn?.includes(today)))
+  const parents = usable.filter((c) => c.source === 'guardian')
+  // Someone else: never the parent who is asking.
+  const choices = usable.filter((c) => !(c.source === 'guardian' && c.name === me))
   const chosen = bus.otherCollector?.find((c) => c.date === today)
   const adding = picked === NEW
-  const selected: Pick<Collector, 'name' | 'relationship'> | undefined = adding ? (person.name ? person : undefined) : usable.find((c) => c.collectorId === picked)
+  const selected: Pick<Collector, 'name' | 'relationship'> | undefined = adding ? (person.name ? person : undefined) : choices.find((c) => c.collectorId === picked)
   const ready = !!selected && (!adding || (!!person.name.trim() && !!person.relationship.trim() && !!photo))
 
   const edit = (part: Partial<typeof person>) => {
@@ -196,22 +208,34 @@ function Collect() {
 
   const back = () => void navigate({ to: '/home/bus/$studentId', params: { studentId: own.studentId }, search: {} })
 
-  const preview = !chosen && selected && (
+  const onCard = (key: string, label: string, sub: ReactNode, today_?: boolean) => (
+    <li key={key} className="flex w-16 flex-col items-center gap-1 text-center">
+      <Avatar decorative name={label} className={`h-14 w-14 ${today_ ? 'shadow-[0_0_0_2px_rgb(var(--tint))]' : ''}`} />
+      <span className="text-sm font-semibold">{first(label)}</span>
+      <span className={`text-phone-footnote ${quiet}`}>{sub}</span>
+    </li>
+  )
+  // With only the parents on the list, the card shows them as usual before anyone is named.
+  const usual = !selected && parents.length > 0 && parents.length === usable.length
+  const preview = !chosen && (selected || usual) && (
     <section aria-labelledby="collect-preview">
-      <h2 id="collect-preview" className="m-0 mb-2 text-base font-semibold">
-        {t('collect.preview', { stop })}
+      <h2 id="collect-preview" className="ef-display m-0 mb-2 text-[1.25rem] leading-[1.625rem]">
+        {helper ? t('collect.previewNamed', { helper, stop }) : t('collect.preview', { stop })}
       </h2>
       <div className={card} data-clarity-mask="true">
         <div className="flex items-center gap-3">
           <Avatar decorative name={name} className="h-14 w-14" />
           <div>
             <p className="m-0 text-base font-semibold">{name}</p>
-            <p className={`m-0 text-sm ${quiet}`}>{t('collect.today', { adult: selected.name })}</p>
+            <p className={`m-0 text-sm ${quiet}`}>{selected ? t('collect.today', { adult: first(selected.name) }) : t('collect.asUsual')}</p>
           </div>
         </div>
-        <Avatar decorative name={selected.name} className="mt-4 h-14 w-14 shadow-[0_0_0_2px_rgb(var(--tint))]" />
+        <ul aria-label={t('collect.faces')} className="m-0 mt-4 flex list-none flex-wrap gap-3 p-0">
+          {selected && onCard('today', selected.name, failed ? t('collect.notSent') : t('collect.todayFace'), !failed)}
+          {parents.filter((c) => c.collectorId !== picked).map((c) => onCard(c.collectorId, c.name, c.relationship))}
+        </ul>
       </div>
-      <p className={`m-0 mt-2 text-sm ${quiet}`}>{t('collect.previewLine', { name })}</p>
+      <p className={`m-0 mt-2 text-sm ${quiet}`}>{helper ? t('collect.previewLineNamed', { helper, name }) : t('collect.previewLine', { name })}</p>
     </section>
   )
 
@@ -224,7 +248,7 @@ function Collect() {
           </button>
         )}
         {!phone && <h1 className="m-0">{title}</h1>}
-        {stop && <p className={`m-0 mt-1 text-phone-subhead leading-5.5 ${quiet}`}>{t('collect.sub', { stop })}</p>}
+        {stop && <p className={`m-0 mt-1 text-phone-subhead leading-5.5 ${quiet}`}>{dropsAt ? t('collect.subAt', { stop, time: dropsAt }) : t('collect.sub', { stop })}</p>}
       </header>
       {!online && <LiveNotice>{t('collect.offline')}</LiveNotice>}
 
@@ -241,10 +265,10 @@ function Collect() {
         <>
           <p className="m-0 mb-2 text-sm font-semibold">{t('collect.fromList', { name })}</p>
           <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-            {usable.map((c) => face(c.collectorId, c.name, c.relationship))}
+            {choices.map((c) => face(c.collectorId, c.name, c.relationship))}
             {face(NEW, t('collect.newPerson'), t('collect.withPhoto'))}
           </ul>
-          {!usable.length && <p className={`m-0 mt-2 text-sm ${quiet}`}>{t('collect.empty', { name })}</p>}
+          {!choices.length && <p className={`m-0 mt-2 text-sm ${quiet}`}>{t('collect.empty', { name })}</p>}
 
           {adding && (
             <div className="mt-4 flex flex-col gap-3">
@@ -285,13 +309,14 @@ function Collect() {
         outcome={
           chosen || phone ? undefined : (
             <>
-              <b>{t('collect.when')}</b> · {t('collect.ends')}
+              <b className="block">{t('collect.when')}</b>
+              {t('collect.ends')}
             </>
           )
         }
         failed={!chosen && failed ? t('collect.failed', { name }) : undefined}
         busy={busy && !chosen ? t('collect.sending') : undefined}
-        commit={chosen ? undefined : { label: selected ? t('collect.send', { adult: selected.name, name }) : t('collect.choose'), onPress: () => void send(), enabled: ready && online }}
+        commit={chosen ? undefined : { label: selected ? (stop ? t('collect.sendAt', { adult: first(selected.name), name, stop }) : t('collect.send', { adult: first(selected.name), name })) : t('collect.choose'), onPress: () => void send(), enabled: ready && online }}
       />
     </TaskPage>
   )

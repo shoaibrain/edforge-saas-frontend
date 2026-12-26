@@ -10,6 +10,8 @@ export interface Collector {
   name: string
   relationship: string
   kind: 'standing' | 'dated'
+  /** `guardian`: a parent on the child's record; always able to collect. */
+  source?: 'guardian'
   validOn?: string[]
   status: 'active' | 'awaitingAcceptance' | 'needsOfficeCheck'
 }
