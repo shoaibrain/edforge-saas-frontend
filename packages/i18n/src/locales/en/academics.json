@@ -1503,7 +1503,7 @@
         "incomplete": "Both parts needed"
       },
       "readOnly": "Read only",
-      "fixRed": "Fix the marks in red before saving",
+      "fixRed": "Fix the rows that say “Check marks” before saving",
       "unsaved_one": "{{count}} unsaved change",
       "unsaved_other": "{{count}} unsaved changes",
       "allSaved": "All changes saved",
