@@ -6,6 +6,7 @@
  * Single-card mutations always pass enrollmentId (Invariant 3).
  */
 
+import { isVersionConflict } from '@edforge/ui'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { showErrorToast } from '../lib/requestIdToast'
@@ -72,23 +73,29 @@ export function useResultCards(params: ResultCardListParams, enabled = true) {
   })
 }
 
+/** The panel words a version refusal itself, over what was typed. */
+function toastUnlessMoved(error: Error) {
+  if (!isVersionConflict(parseApiError(error).code)) showErrorToast(parseApiError(error).message, error)
+}
+
 interface ConductVars {
   cardId: string
   enrollmentId: string
   schoolId: string
   conduct: string
+  expectedVersion?: number
 }
 
 export function useUpdateResultCardConduct(opts: { quiet?: boolean } = {}) {
   const queryClient = useQueryClient()
   const { t } = useAcademicsI18n()
   return useMutation<ResultCardResponseDto, Error, ConductVars>({
-    mutationFn: ({ cardId, enrollmentId, schoolId, conduct }) => updateResultCardConduct(cardId, enrollmentId, schoolId, conduct),
+    mutationFn: ({ cardId, enrollmentId, schoolId, conduct, expectedVersion }) => updateResultCardConduct(cardId, enrollmentId, schoolId, conduct, expectedVersion),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: resultCardKeys.lists() })
       if (!opts.quiet) toast.success(t('examModule.toasts.conduct'))
     },
-    onError: (error) => showErrorToast(parseApiError(error).message, error),
+    onError: toastUnlessMoved,
   })
 }
 
@@ -97,18 +104,19 @@ interface RemarkVars {
   enrollmentId: string
   schoolId: string
   classTeacherRemark: string
+  expectedVersion?: number
 }
 
 export function useUpdateResultCardRemark(opts: { quiet?: boolean } = {}) {
   const queryClient = useQueryClient()
   const { t } = useAcademicsI18n()
   return useMutation<ResultCardResponseDto, Error, RemarkVars>({
-    mutationFn: ({ cardId, enrollmentId, schoolId, classTeacherRemark }) =>
-      updateResultCardRemark(cardId, enrollmentId, schoolId, classTeacherRemark),
+    mutationFn: ({ cardId, enrollmentId, schoolId, classTeacherRemark, expectedVersion }) =>
+      updateResultCardRemark(cardId, enrollmentId, schoolId, classTeacherRemark, expectedVersion),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: resultCardKeys.lists() })
       if (!opts.quiet) toast.success(t('examModule.toasts.remark'))
     },
-    onError: (error) => showErrorToast(parseApiError(error).message, error),
+    onError: toastUnlessMoved,
   })
 }
