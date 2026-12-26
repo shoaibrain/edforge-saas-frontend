@@ -140,15 +140,39 @@ export function dayPlan(day: readonly TimetablePeriodDto[], breaks: readonly Bre
     }
   })
 
-  let lunch: DayPlan['lunch'] = null
+  return { periods, lunch: lunchIn(periods, breaks), classes }
+}
+
+function lunchIn(periods: readonly Period[], breaks: readonly Break[]): DayPlan['lunch'] {
   for (const b of breaks) {
     const after = periods.filter((p) => p.end !== null && p.end <= b.start).length - 1
-    if (after >= 0 && after < periods.length - 1) {
-      lunch = { after, start: b.start.slice(0, 5), end: b.end.slice(0, 5) }
-      break
-    }
+    if (after >= 0 && after < periods.length - 1) return { after, start: b.start.slice(0, 5), end: b.end.slice(0, 5) }
   }
-  return { periods, lunch, classes }
+  return null
+}
+
+interface Bell {
+  periodId: string
+  startTime: string
+  endTime: string
+  periodType?: string
+  periodSet?: string
+}
+
+const BREAKS = ['lunch', 'recess', 'passing']
+
+/** The school day's periods for one teacher's week, from the bells: a teacher reads no one else's lessons. */
+export function bellShape(bells: readonly Bell[], mine: readonly { classPeriodId: string }[]): DayPlan {
+  const taught = new Set(mine.map((p) => p.classPeriodId))
+  // A school with more than one set of bells shows the set the teacher is in.
+  const sets = new Set(bells.filter((b) => taught.has(b.periodId)).map((b) => b.periodSet))
+  const own = bells.filter((b) => !sets.size || sets.has(b.periodSet))
+  const periods = own
+    .filter((b) => taught.has(b.periodId) || !BREAKS.includes(b.periodType ?? ''))
+    .sort((a, b) => a.startTime.localeCompare(b.startTime))
+    .map((b, i): Period => ({ id: b.periodId, number: i + 1, start: hhmm(b.startTime), end: hhmm(b.endTime) }))
+  const breaks = own.filter((b) => b.periodType === 'lunch').map((b) => ({ start: b.startTime, end: b.endTime }))
+  return { periods, lunch: lunchIn(periods, breaks), classes: [] }
 }
 
 const found = (plan: DayPlan, kind: ExceptionKind) =>
@@ -207,7 +231,9 @@ export function examSentence(sittings: readonly Sitting[], plan: DayPlan, lead: 
       const place = periods.length ? ` in place of ${periods.length > 1 ? 'Periods' : 'Period'} ${span(periods)}` : ''
       return `${grades.length > 1 ? 'Grades' : 'Grade'} ${span(grades)} sit ${g.subject} at ${clockOf(g.start)}${place}`
     })
-  return `${lead}: ${exam.name} ${exam.first ? 'begin' : 'continue'}. ${parts.length === 2 ? parts.join(', and ') : andList(parts)}. Every other lesson is as planned.`
+  // The name is the school's own: "exams" begin, a "test" begins.
+  const verb = `${exam.first ? 'begin' : 'continue'}${/s$/i.test(exam.name.trim()) ? '' : 's'}`
+  return `${lead}: ${exam.name} ${verb}. ${parts.length === 2 ? parts.join(', and ') : andList(parts)}. Every other lesson is as planned.`
 }
 
 /** A phone's period row: how many classes, and what is wrong in it. */
