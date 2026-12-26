@@ -15,8 +15,14 @@ const state = vi.hoisted(() => ({
   activeSchoolId: null as string | null,
   dateOfBirth: undefined as string | undefined,
   hasRecord: true,
+  documentsOn: true,
 }))
 const getSchoolConfiguration = vi.hoisted(() => vi.fn())
+
+vi.mock('@edforge/abac', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useAcadFlag: (flag: string) => flag === 'acadStudentDocuments' && state.documentsOn,
+}))
 
 vi.mock('../../stores/auth.store', () => ({ useAuthStore: (select: (s: unknown) => unknown) => select({ user: state.user }) }))
 vi.mock('../../stores/app.store', () => ({ useAppStore: (select: (s: unknown) => unknown) => select({ activeSchoolId: state.activeSchoolId }) }))
@@ -26,13 +32,14 @@ vi.mock('../useStudentIdentity', () => ({
 vi.mock('../../services/tenant.service', () => ({ tenantService: { getSchoolConfiguration } }))
 vi.mock('@edforge/date-utils', async (importOriginal) => ({ ...(await importOriginal<object>()), useSchoolToday: () => '2026-12-18' }))
 
-import { useOwnPhotoUploadAllowed } from '../useOwnPhotoUpload'
+import { useOwnPhotoUploadAllowed, useStudentPhotoGate } from '../useOwnPhotoUpload'
 
-function run() {
+function withClient<T>(hook: () => T) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  return renderHook(() => useOwnPhotoUploadAllowed(), { wrapper })
+  return renderHook(hook, { wrapper })
 }
+const run = () => withClient(() => useOwnPhotoUploadAllowed())
 
 const settle = () => act(() => new Promise((r) => setTimeout(r, 20)))
 
@@ -41,6 +48,20 @@ beforeEach(() => {
   state.activeSchoolId = SCHOOLS.scoggins.id
   state.dateOfBirth = '2011-03-02'
   state.hasRecord = true
+  state.documentsOn = true
+})
+
+describe('useStudentPhotoGate', () => {
+  it("offers a student their picture only once the school's student documents are on, as the server does", async () => {
+    state.user = PERSONAS.student
+    getSchoolConfiguration.mockResolvedValue({ schoolId: SCHOOLS.scoggins.id, features: { studentSelfPhotoUpload: true } })
+    const on = withClient(() => useStudentPhotoGate())
+    await waitFor(() => expect(on.result.current).toBe('allowed'))
+    state.documentsOn = false
+    const off = withClient(() => useStudentPhotoGate())
+    await settle()
+    expect(off.result.current).toBe('no')
+  })
 })
 
 describe('useOwnPhotoUploadAllowed', () => {

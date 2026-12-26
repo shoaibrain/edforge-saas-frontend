@@ -9,6 +9,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-client/school-reads'
 import { useSchoolToday } from '@edforge/date-utils'
+import { isListedSchool, useAcadFlag } from '@edforge/abac'
+import { featureSwitchesQuery } from '@edforge/api-client/features'
 import { studentPhotoUploadAllowed } from '@edforge/ui/photo'
 import type { SchoolFeaturesDto } from '@aibrains/shared-types'
 import { rolesAt } from '../lib/shell-people'
@@ -23,7 +25,7 @@ const isStudent = (user: ReturnType<typeof useAuthStore.getState>['user']) =>
   !!user && user.globalRole !== 'TenantAdmin' && Object.keys(user.assignments ?? {}).some((id) => rolesAt(user, id).includes('Student'))
 
 /** The same rule for a student alone: 'no' for everyone else. */
-export function useStudentPhotoGate(): StudentPhotoGate {
+function useStudentPhotoRule(): StudentPhotoGate {
   const user = useAuthStore((s) => s.user)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
   const today = useSchoolToday()
@@ -47,9 +49,24 @@ export function useStudentPhotoGate(): StudentPhotoGate {
   return allowed ? 'allowed' : 'no'
 }
 
+/**
+ * The rule for the picture on a student's record (the account's Your picture).
+ * The server keeps it with the school's student documents and refuses it
+ * (STUDENT_DOCUMENTS_DISABLED) until those are on, so it isn't offered before.
+ */
+export function useStudentPhotoGate(): StudentPhotoGate {
+  const user = useAuthStore((s) => s.user)
+  const documentsOn = useAcadFlag('acadStudentDocuments')
+  const switches = useQuery({ ...featureSwitchesQuery(), enabled: isStudent(user) && isListedSchool(user?.tenantId) })
+  const gate = useStudentPhotoRule()
+  if (gate === 'no') return 'no'
+  if (switches.isLoading) return 'loading'
+  return documentsOn ? gate : 'no'
+}
+
 export function useOwnPhotoUploadAllowed(): boolean {
   const user = useAuthStore((s) => s.user)
-  const gate = useStudentPhotoGate()
+  const gate = useStudentPhotoRule()
   if (!user) return false
   return !isStudent(user) || gate === 'allowed'
 }
