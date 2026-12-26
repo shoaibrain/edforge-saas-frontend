@@ -10,6 +10,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useAuthStore } from '../stores/auth.store'
 import { useAppStore } from '../stores/app.store'
 import { useAcadFlag, usePermissionCheck } from '@edforge/abac'
+import { useFeatureSwitches } from '@edforge/api-client/features'
 import type { NavItem, NavItemGroup } from '../config/sidebar-modules'
 import { schoolsWithRole } from '../lib/school-roles'
 import { tenantService } from '../services/tenant.service'
@@ -27,6 +28,7 @@ function useNavItemVisible(): (item: NavItem) => boolean {
   }).data as { features?: Record<string, boolean | undefined> } | undefined
 
   const transportRulesOn = useAcadFlag('acadTransportRules')
+  const residentialOn = useFeatureSwitches().isOn('acadResidential')
 
   return useCallback(
     (item: NavItem) => {
@@ -47,11 +49,12 @@ function useNavItemVisible(): (item: NavItem) => boolean {
       if (item.requiresSchoolFeature && schoolConfig?.features?.[item.requiresSchoolFeature] !== true) return false
 
       if (item.requiresAcadFlag === 'acadTransportRules' && !transportRulesOn) return false
+      if (item.requiresAcadFlag === 'acadResidential' && !residentialOn) return false
 
       // Check school context requirement
       return !(item.requiresActiveSchool && !activeSchoolId)
     },
-    [user, activeSchoolId, checkPermission, schoolConfig, transportRulesOn]
+    [user, activeSchoolId, checkPermission, schoolConfig, transportRulesOn, residentialOn]
   )
 }
 
