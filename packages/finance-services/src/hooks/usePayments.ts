@@ -6,7 +6,7 @@
  */
 
 import { useCallback } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { keepWhileSearching } from '@edforge/api-client/keep-while-searching'
 import { useInvoicesInfinite } from './useInvoicesInfinite'
 import { useSchoolPaymentsInfinite } from './useSchoolPaymentsInfinite'
@@ -87,6 +87,7 @@ import {
   trackPdfDownloadSucceeded,
   trackPdfDownloadFailed,
 } from '../utils/telemetry'
+import { useMoneyMutation } from './useMoneyMutation'
 
 // ============================================================================
 // QUERY KEY FACTORY
@@ -219,7 +220,7 @@ export function useInvoiceProvenance(schoolId: string, invoiceId: string) {
 export function useGenerateInvoice(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation<
+  return useMoneyMutation<
     Awaited<ReturnType<typeof generateInvoice>>,
     Error,
     { data: GenerateInvoiceDto; overrideAgreement?: boolean; overrideReason?: string; idempotencyKey?: string } | GenerateInvoiceDto
@@ -246,7 +247,7 @@ export function useGenerateInvoice(schoolId: string) {
 export function useIssueInvoice(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: (input: string | { invoiceId: string; overrideAgreement?: boolean; overrideReason?: string }) =>
       typeof input === 'string'
         ? issueInvoice(schoolId, input)
@@ -263,7 +264,7 @@ export function useIssueInvoice(schoolId: string) {
 export function useCancelInvoice(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: ({ invoiceId, reason }: { invoiceId: string; reason: string }) =>
       cancelInvoice(schoolId, invoiceId, reason),
     onSuccess: () => {
@@ -279,7 +280,7 @@ export function useCancelInvoice(schoolId: string) {
 export function useCancelInvoices(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: ({
       invoiceIds,
       reason,
@@ -420,7 +421,7 @@ export function useFamilySummary(schoolId: string, familyId: string | null | und
 // ============================================================================
 
 export function useInitiatePayment(schoolId: string) {
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: (request: InitiatePaymentRequest) =>
       initiatePayment(schoolId, request),
   })
@@ -579,7 +580,7 @@ export function useAccountStatement(
  */
 export function useDownloadStatementPdf() {
   const showPdfError = usePdfErrorToast()
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: (vars: {
       schoolId: string
       accountId: string
@@ -679,7 +680,7 @@ export { useSchoolPaymentsInfinite } from './useSchoolPaymentsInfinite'
 export function useRecordManualPayment(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: (data: RecordManualPaymentDto) =>
       recordManualPayment(schoolId, data),
     onSuccess: () => {
@@ -698,7 +699,7 @@ export function useRecordManualPayment(schoolId: string) {
 export function useVoidPayment(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: ({ paymentId, data }: { paymentId: string; data: VoidPaymentDto }) =>
       voidPayment(schoolId, paymentId, data),
     onSuccess: () => {
@@ -714,7 +715,7 @@ export function useVoidPayment(schoolId: string) {
 export function useSetChequeClearance(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: ({ paymentId, data }: { paymentId: string; data: SetChequeClearanceDto }) =>
       setChequeClearance(schoolId, paymentId, data),
     onSuccess: () => {
@@ -733,7 +734,7 @@ export function useSetChequeClearance(schoolId: string) {
 export function useCreateRefund(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: ({ paymentId, data }: { paymentId: string; data: CreateRefundDto }) =>
       createRefund(schoolId, paymentId, data),
     onSuccess: () => {
@@ -749,7 +750,7 @@ export function useCreateRefund(schoolId: string) {
 export function useAdjustInvoiceCharge(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: ({ invoiceId, data }: { invoiceId: string; data: CreateChargeAdjustmentDto }) =>
       adjustInvoiceCharge(schoolId, invoiceId, data),
     // Settled, not only succeeded: after a lost answer the invoice is read
@@ -790,7 +791,7 @@ export function useAdjustInvoiceCharge(schoolId: string) {
 export function useBulkGenerateInvoices(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation<
+  return useMoneyMutation<
     BulkGenerateResult,
     Error,
     { data: BulkGenerateInvoiceDto; options?: BulkGenerateOptions } | BulkGenerateInvoiceDto
@@ -872,7 +873,7 @@ export function useBulkPreview(
 export function useBulkIssueInvoices(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: async (data: BulkIssueInvoicesDto): Promise<BulkIssueInvoicesResponse> => {
       const { issued, failedIds } = await issueInvoicesInChunks(schoolId, data.invoiceIds)
       return { issued, failed: failedIds.length }
@@ -893,7 +894,7 @@ export function useBulkIssueInvoices(schoolId: string) {
 export function useBulkCancelDrafts(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: (data: BulkCancelDraftsDto) => bulkCancelDrafts(schoolId, data),
     onSettled: (_result, _error, data) => {
       if (data.dryRun) return
@@ -909,7 +910,7 @@ export function useBulkCancelDrafts(schoolId: string) {
 export function useIssueInvoicesInChunks(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: ({
       invoiceIds,
       onProgress,
@@ -1100,7 +1101,7 @@ export function useGradeCounts(schoolId: string) {
 // ============================================================================
 
 export function useExportInvoicesCsv() {
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: (schoolId: string) => exportInvoicesCsv(schoolId),
     onSuccess: (blob, schoolId) => {
       const dateStr = new Date().toISOString().slice(0, 10)
@@ -1132,7 +1133,7 @@ export function useExportInvoicesCsv() {
 // ============================================================================
 
 export function useExportPaymentsCsv() {
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: (schoolId: string) => exportPaymentsCsv(schoolId),
     onSuccess: (blob, schoolId) => {
       const dateStr = new Date().toISOString().slice(0, 10)
@@ -1188,7 +1189,7 @@ export function useDownloadReceiptPdf() {
   // The hook still re-throws so callers can attach their own onError
   // handling if they want; the toast is purely additive.
   const showPdfError = usePdfErrorToast()
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: (vars: { paymentId: string; schoolId: string; receiptNumber?: string }) => {
       // M1.10 telemetry — emit `started` at mutation kickoff so the
       // pipeline sees the click even if the network call hangs.
@@ -1256,7 +1257,7 @@ export function useDownloadReceiptPdf() {
 export function useDownloadInvoicePdf() {
   // M1.11 — same canonical toast as the receipt hook above.
   const showPdfError = usePdfErrorToast()
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: (vars: { schoolId: string; invoiceId: string; invoiceNumber?: string }) => {
       // M1.10 telemetry — see receipt hook above for rationale.
       trackPdfDownloadStarted({ docType: 'invoice', schoolId: vars.schoolId })

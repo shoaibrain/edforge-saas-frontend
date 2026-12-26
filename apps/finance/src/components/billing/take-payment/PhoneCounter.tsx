@@ -33,6 +33,7 @@ import { amountInWords } from '../../../utils/amount-in-words'
 import { gradeLabelOf } from '../generate-invoice/labels'
 import { lateText } from '../../shared/late-tone'
 import { PaymentDone, type PaidSnapshot } from './PaymentDone'
+import { HeldPaymentNotice } from '../../shared/HeldPaymentNotice'
 import { useTakePayment, type PaySearch } from './useTakePayment'
 
 export function PhoneCounter({ schoolId, search }: { schoolId: string; search: PaySearch }) {
@@ -92,6 +93,7 @@ export function PhoneCounter({ schoolId, search }: { schoolId: string; search: P
       <>
         <OfflineBanner />
         <MobilePageFrame title={k('title')} back={{ label: k('cancel'), onPress: leave }}>
+          <HeldPaymentNotice schoolId={schoolId} skip={p.sending} students={[]} onShow={(studentId) => p.setTokens([{ kind: 'student', studentId, name: '' }])} />
           <FindStudent schoolId={schoolId} onPick={(s) => p.setTokens([{ kind: 'student', studentId: s.studentId, name: s.fullName, grade: s.currentGradeLevel, studentNumber: s.studentNumber }])} />
         </MobilePageFrame>
       </>
@@ -118,6 +120,8 @@ export function PhoneCounter({ schoolId, search }: { schoolId: string; search: P
           />
         }
       >
+        <HeldPaymentNotice schoolId={schoolId} skip={p.sending} students={p.children.map((c) => c.studentId)} />
+
         <GroupedList aria-label={k('payer')}>
           <ListRow
             leading={<Avatar decorative name={name || '?'} src={personPicture('student', child?.studentId ?? p.payerAccount?.studentId)} size="lg" className="ring-0" />}

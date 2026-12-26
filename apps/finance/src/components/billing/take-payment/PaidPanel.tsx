@@ -47,7 +47,7 @@ export function PaidPanel({ result, money, onOpen, onPrint, onSend, onAnother }:
       {result.failed && (
         <p role="alert" className="flex gap-2 rounded-xl bg-[rgb(var(--state-danger-bg)/0.2)] px-3 py-2 text-sm text-[rgb(var(--state-danger-fg))]">
           <AlertTriangle className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
-          {result.recorded.length > 0 ? k('partly', { count: result.failed.left, message: result.failed.message }) : result.failed.message}
+          {result.failed.unsure ? t('heldPayment.partly', { count: result.failed.left }) : result.recorded.length > 0 ? k('partly', { count: result.failed.left, message: result.failed.message }) : result.failed.message}
         </p>
       )}
       <div className="flex justify-end gap-2">
