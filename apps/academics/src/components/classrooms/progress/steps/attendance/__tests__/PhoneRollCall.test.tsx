@@ -109,7 +109,7 @@ describe('Take attendance on a phone', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
-  it('asks every absence reason once at save, then sends one bulk save', async () => {
+  it('offers absence reasons once at save, then sends one bulk save', async () => {
     const user = userEvent.setup()
     render(<Harness />)
     await user.click(within(row('Ben Garner')).getByRole('radio', { name: 'Absent' }))
@@ -120,8 +120,8 @@ describe('Take attendance on a phone', () => {
     await user.click(saveBar())
     expect(persistLocally).not.toHaveBeenCalled()
     const sheet = await screen.findByRole('dialog', { name: 'Reason for absence' })
-    expect(within(sheet).getByText('Choose a reason for 2 students before saving.')).toBeInTheDocument()
-    expect(within(sheet).getByRole('button', { name: '2 still need a reason' })).toBeDisabled()
+    expect(within(sheet).getByText('You can save without a reason.')).toBeInTheDocument()
+    expect(within(sheet).getByRole('button', { name: 'Save without a reason' })).toBeEnabled()
 
     await user.click(within(within(sheet).getByRole('radiogroup', { name: 'Reason for Ben Garner' })).getByRole('radio', { name: 'Medical' }))
     await user.click(within(within(sheet).getByRole('radiogroup', { name: 'Reason for Dipa Reed' })).getByRole('radio', { name: 'Other' }))
@@ -135,6 +135,31 @@ describe('Take attendance on a phone', () => {
       { studentId: 's4', status: 'absent', notes: '', excuseReason: 'other', expectedVersion: 0 },
     ])
     expect(save).toHaveBeenCalledTimes(1)
+  })
+
+  it('saves an absence without a reason when the teacher says so', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(within(row('Ben Garner')).getByRole('radio', { name: 'Absent' }))
+    await user.click(saveBar())
+    await user.click(within(await screen.findByRole('dialog', { name: 'Reason for absence' })).getByRole('button', { name: 'Save without a reason' }))
+    expect(persistLocally).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ studentId: 's2', status: 'absent', excuseReason: undefined })]))
+  })
+
+  it('does not ask again about an absence already saved without a reason', async () => {
+    records = [
+      { studentId: 's1', status: 'present' },
+      { studentId: 's2', status: 'absent' },
+      { studentId: 's3', status: 'present' },
+      { studentId: 's4', status: 'present' },
+    ]
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: "Change this day's attendance" }))
+    await user.click(within(row('Cole Garner')).getByRole('radio', { name: 'Late' }))
+    await user.click(saveBar())
+    expect(screen.queryByRole('dialog', { name: 'Reason for absence' })).not.toBeInTheDocument()
+    expect(persistLocally).toHaveBeenCalledTimes(1)
   })
 
   it('holds Save until it knows which students another classroom already marked', () => {
