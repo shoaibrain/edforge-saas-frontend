@@ -13,12 +13,12 @@ const enrollments = [
   { enrollmentId: 'e1', studentId: 's1', studentName: 'Aarav Sharma', gradeLevel: '9', status: 'enrolled' },
   { enrollmentId: 'e2', studentId: 's2', studentName: 'Bina Rai', gradeLevel: '9', status: 'enrolled' },
 ]
-/** The roster's next page, for the paging test. */
-let nextPage: string | undefined
+/** A grade larger than a page, for the paging test. */
+let large = false
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn() }) }))
 vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), usePermission: () => true }))
-vi.mock('../../../../hooks/useExamRosterPage', () => ({
-  useExamRosterPage: () => useQuery({ queryKey: ['roster-page'], queryFn: async () => ({ items: enrollments, next: nextPage }) }),
+vi.mock('../../../../hooks/useExamRoster', () => ({
+  useExamRoster: () => useQuery({ queryKey: ['roster-page', large], queryFn: async () => ({ items: large ? [...enrollments, ...Array.from({ length: 50 }, (_, i) => ({ enrollmentId: `x${i}`, studentId: `x${i}`, studentName: `Extra ${i}`, gradeLevel: '9', status: 'enrolled' }))] : enrollments }) }),
 }))
 vi.mock('../../../../hooks/useExamScores', () => ({ useSaveMarks: () => ({ save: vi.fn(), saving: false }) }))
 vi.mock('../../../../hooks/useSections', async () => {
@@ -78,10 +78,10 @@ describe('mark sheet by keyboard and screen reader', () => {
   })
 
   it('moves focus to the first box of the next page', async () => {
-    nextPage = 'two'
-    const box = await draw()
+    large = true
+    await draw()
     fireEvent.click(await screen.findByRole('button', { name: /next/i }))
-    expect(box).toHaveFocus()
-    nextPage = undefined
+    expect(screen.getAllByRole('textbox', { name: /mark for/i })[0]).toHaveFocus()
+    large = false
   })
 })
