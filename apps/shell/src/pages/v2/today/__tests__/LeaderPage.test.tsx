@@ -86,8 +86,11 @@ vi.mock('../approvals/ApprovalsPanel', () => ({ ApprovalsPanel: () => null }))
 const followRead = vi.hoisted(() => ({ value: null as unknown }))
 vi.mock('../useFollowUp', () => ({ useFollowUp: (_s: string, _d: string, { canRead }: { canRead: boolean }) => (!canRead ? { state: 'off' } : followRead.value ?? { state: 'loading' }) }))
 
-const night = vi.hoisted(() => ({ value: { items: [] } as { items: { key: string; title: string; sub: string; residenceId: string; night: string }[]; retry?: () => void } }))
+const night = vi.hoisted(() => ({ value: { items: [] } as { items: { key: string; title: string; sub: string; residenceId: string; night: string }[]; retry?: () => void; unread?: string } }))
 vi.mock('../useNightCheck', () => ({ useNightCheck: () => night.value }))
+
+const buses = vi.hoisted(() => ({ value: { items: [] } as { items: { key: string; title: string; sub: string }[]; retry?: () => void } }))
+vi.mock('../useBusCheck', () => ({ useBusCheck: () => buses.value }))
 
 import { LeaderPage } from '../LeaderPage'
 
@@ -370,9 +373,9 @@ describe('LeaderPage, boarders to check on', () => {
 
   it('says night attendance couldn’t be checked rather than nothing, with a way to ask again', () => {
     const retry = vi.fn()
-    night.value = { items: [], retry }
+    night.value = { items: [], retry, unread: 'last night’s' }
     render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
-    expect(screen.getByText('Couldn\'t check night attendance.')).toBeInTheDocument()
+    expect(screen.getByText('Couldn\'t check last night’s attendance. A student may be marked missing.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /try again/i }))
     expect(retry).toHaveBeenCalled()
     night.value = { items: [] }
@@ -382,12 +385,37 @@ describe('LeaderPage, boarders to check on', () => {
     night.value = { items: [missing], retry: vi.fn() }
     render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
     expect(screen.getByText(missing.title)).toBeInTheDocument()
-    expect(screen.getByText('Couldn\'t check night attendance.')).toBeInTheDocument()
+    expect(screen.getByText('Couldn\'t check night attendance. A student may be marked missing.')).toBeInTheDocument()
     night.value = { items: [] }
   })
 
   it('draws no section when everyone was in', () => {
     render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
     expect(screen.queryByRole('heading', { name: 'Children to check' })).not.toBeInTheDocument()
+  })
+})
+
+describe('LeaderPage, buses to act on', () => {
+  const help = { key: 'help-t', title: 'The driver on North route asked for help', sub: 'At 4:12 PM · Trip home' }
+
+  it('lists a call for help, leading to Trips only where the bus pages are on', () => {
+    buses.value = { items: [help] }
+    flags.sample = true
+    const { unmount } = render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByText(help.title)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open trips' })).toHaveAttribute('href', '/people/transport')
+    unmount()
+    flags.sample = false
+    render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByText(help.title)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Open trips' })).not.toBeInTheDocument()
+    buses.value = { items: [] }
+  })
+
+  it('says the buses couldn’t be checked', () => {
+    buses.value = { items: [], retry: vi.fn() }
+    render(<LeaderPage persona="admin" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByText('Couldn\'t check the buses.')).toBeInTheDocument()
+    buses.value = { items: [] }
   })
 })

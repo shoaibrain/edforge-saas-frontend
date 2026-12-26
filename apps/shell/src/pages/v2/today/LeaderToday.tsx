@@ -43,8 +43,8 @@ export interface LeaderTodayView {
   needs: NeedRow[]
   /** Children to check on, ahead of everything else. */
   urgent?: NeedRow[]
-  /** Night attendance couldn't be read. */
-  urgentRetry?: () => void
+  /** Checks that couldn't be read, each said in its own line. */
+  unchecked?: { what: string; note?: string; retry: () => void }[]
   blocks: LeaderBlock[]
 }
 
@@ -61,8 +61,8 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
       {view.jobs.map((j) => <JobChip key={j.key} href={j.to} icon={j.icon}>{j.label}</JobChip>)}
     </nav>
   )
-  // Said beside the rows too: a list with one night unread is not the whole list.
-  const unchecked = view.urgentRetry && <ErrorState size="inline" title="Couldn't check night attendance." onRetry={view.urgentRetry} />
+  // Said beside the rows too: a list with one check unread is not the whole list.
+  const unchecked = view.unchecked?.length ? view.unchecked.map((u) => <ErrorState key={u.what} size="inline" title={`Couldn't check ${u.what}.${u.note ? ` ${u.note}` : ''}`} onRetry={u.retry} />) : undefined
   const listed = !!view.urgent?.length
   const urgent = (
     <>

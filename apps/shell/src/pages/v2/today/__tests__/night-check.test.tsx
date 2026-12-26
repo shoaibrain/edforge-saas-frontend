@@ -20,13 +20,21 @@ beforeEach(() => { reads.byDate = {}; reads.asked = [] })
 describe('nightCheck', () => {
   it('names each boarder once, at the newer night, and keeps one missed only last night', () => {
     const items = nightCheck(
-      read('2027-02-10', [boarder('a', 'Alex Rowe', 'Not in the room')]),
+      read('2027-02-10', [boarder('a', 'Alex Rowe', 'Not in the room')], [{ residenceId: 'h', residenceName: 'Cedar House', residents: 2 }]),
       read('2027-02-09', [boarder('a', 'Alex Rowe'), boarder('b')]),
     )
     expect(items.map((i) => [i.title, i.sub, i.night])).toEqual([
       ['Alex Rowe was missing tonight', 'Cedar House · Not in the room', '2027-02-10'],
       ['A boarder was missing last night', 'Cedar House', '2027-02-09'],
     ])
+  })
+
+  it('drops last night’s boarder once their residence is saved tonight without them', () => {
+    const last = read('2027-02-09', [boarder('a', 'Alex Rowe')])
+    const house = { residenceId: 'h', residenceName: 'Cedar House', residents: 1 }
+    expect(nightCheck(read('2027-02-10', []), last)).toEqual([])
+    expect(nightCheck(read('2027-02-10', [], [house]), last)).toHaveLength(1)
+    expect(nightCheck(undefined, last)).toHaveLength(1)
   })
 
   it('reports attendance not taken last night, never tonight’s', () => {

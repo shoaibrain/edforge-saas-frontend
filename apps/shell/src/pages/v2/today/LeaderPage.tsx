@@ -5,7 +5,7 @@
  */
 import { useCurrentUserProfile } from '../../../hooks/useCurrentUserAvatar'
 import { useCallback, useMemo, useRef, type ReactNode } from 'react'
-import { Banknote, CalendarPlus, ClipboardCheck, FileText, MessageSquare, UserPlus, Users, Moon } from 'lucide-react'
+import { Banknote, CalendarPlus, ClipboardCheck, FileText, MessageSquare, UserPlus, Users, Moon, Bus } from 'lucide-react'
 import { useAcadFlag, usePermissionCheck } from '@edforge/abac'
 import { Avatar, Figure, Skeleton, OfflineBanner, OverviewPill, buttonVariants, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { useAttendanceToday, useStaffToday, useStudentsEnrolled, figureValue, known } from '@edforge/api-client/hooks'
@@ -30,6 +30,7 @@ import { WEEK_TITLE, calmWeek } from './model/this-week'
 import { useFollowUp, type FollowUp } from './useFollowUp'
 import { useStaffAway, type StaffAway } from './useStaffAway'
 import { useNightCheck } from './useNightCheck'
+import { useBusCheck } from './useBusCheck'
 import { STAFF_AWAY_TITLE } from './model/staff-away'
 import { useTermName } from './useTermName'
 import { useSchoolZone } from '../../../hooks/useSchoolZone'
@@ -78,6 +79,9 @@ function footOf(f: { text?: string; label: string; to: string; aria: string } | 
 
 const NIGHT_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-state-warning-bg text-state-warning-fg"><Moon aria-hidden="true" /></span>
 const NIGHT_PAGE = '/people/residence/night-attendance'
+const BUS_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-state-warning-bg text-state-warning-fg"><Bus aria-hidden="true" /></span>
+// The office's Trips page shows both a call for help and who is still on board.
+const BUS_PAGE = '/people/transport'
 
 const FOLLOW_UP_TITLE = 'Students to follow up'
 
@@ -206,6 +210,9 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   })
   const late = useLateBills(schoolId, { canRead: desked })
   const night = useNightCheck(schoolId, today, { canRead: usable })
+  const bus = useBusCheck(schoolId, today, { canRead: usable, zone })
+  // With the bus pages off the address only leads home, so no button is drawn.
+  const busPages = useAcadFlag('acadBusPages')
   const away = useStaffAway(schoolId, today, { canRead: canStaff && persona !== 'admin' && usable })
   const followUp = useFollowUp(schoolId, today, { canRead: persona === 'vice-principal' && usable, yearId })
   const toWrite = useExamsToWrite(schoolId, today, { canRead: persona !== 'admin' && usable })
@@ -230,7 +237,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
     // Nothing on the day asks anything of the leader, and every exam paper is known to be written.
     // With no current year read, the overview is never asked, so a failed year read is a failed attendance read.
     const attendanceRetry = yearFailed ? () => void askYear() : day.attendanceFailed
-    const calm = !night.items.length && !night.retry && !!toWrite && !exams && !attendanceRetry && (!inboxOn || waiting.answered) && !waiting.results && !waiting.refunds && day.state === 'ready' && day.rows.every((r) => r.items.every((it) => !it.action && it.tone !== 'warning'))
+    const calm = !night.items.length && !night.retry && !bus.items.length && !bus.retry && !!toWrite && !exams && !attendanceRetry && (!inboxOn || waiting.answered) && !waiting.results && !waiting.refunds && day.state === 'ready' && day.rows.every((r) => r.items.every((it) => !it.action && it.tone !== 'warning'))
     const need = office && !quiet ? lateBillsNeed(late.count, late.amount, money, oldest.data?.items?.[0]?.daysLate) : null
     const collecting = office && !collected.data && !collected.isError
     const counting = office && !till && !tillFailed
@@ -251,11 +258,20 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
         }),
       ],
       rows: day.rows.map((r) => ({ ...r, items: r.items.map((it) => ({ ...it, action: withHref(it.action, href) })) })),
-      urgent: night.items.map((n) => {
-        const to = `${NIGHT_PAGE}?residence=${encodeURIComponent(n.residenceId)}&night=${n.night}`
-        return { key: n.key, tile: NIGHT_TILE, title: n.title, sub: n.sub, subTone: 'warning' as const, action: <OverviewPill href={to}>Open night attendance</OverviewPill>, open: { href: to, label: 'Open night attendance' } }
-      }),
-      urgentRetry: night.retry,
+      urgent: [
+        ...bus.items.map((b) => ({
+          key: b.key, tile: BUS_TILE, title: b.title, sub: b.sub, subTone: 'warning' as const,
+          ...(busPages && { action: <OverviewPill href={BUS_PAGE}>Open trips</OverviewPill>, open: { href: BUS_PAGE, label: 'Open trips' } }),
+        })),
+        ...night.items.map((n) => {
+          const to = `${NIGHT_PAGE}?residence=${encodeURIComponent(n.residenceId)}&night=${n.night}`
+          return { key: n.key, tile: NIGHT_TILE, title: n.title, sub: n.sub, subTone: 'warning' as const, action: <OverviewPill href={to}>Open night attendance</OverviewPill>, open: { href: to, label: 'Open night attendance' } }
+        }),
+      ],
+      unchecked: [
+        ...(night.retry ? [{ what: `${night.unread ?? 'night'} attendance`, note: 'A student may be marked missing.', retry: night.retry }] : []),
+        ...(bus.retry ? [{ what: 'the buses', retry: bus.retry }] : []),
+      ],
       jobs: leaderJobs(persona, { takesPayments: canMoney }).flatMap((j) => {
         // The calendar page only shows the year. A new event is written in the year's own editor, by who may write it.
         const to = j.key === 'event' ? (canEditCalendar ? NEW_EVENT : null) : href(j.to)
@@ -274,7 +290,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
             ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], loading: true }, ...(onDock ? weekBlock(ahead, href, false) : [])]
             : [...followUpBlock(followUp, href), ...staffBlock(away, href), ...weekBlock(ahead, href, calm)])],
     }
-  }, [night, year.isLoading, yearFailed, askYear, yearId, toWrite, today, followUp, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday, waiting, inboxOn])
+  }, [night, bus, busPages, year.isLoading, yearFailed, askYear, yearId, toWrite, today, followUp, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday, waiting, inboxOn])
 
   return (
     <>

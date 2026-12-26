@@ -17,10 +17,12 @@ export interface NightCheckItem {
 export function nightCheck(tonight: RollCallAlertsResponseDto | undefined, lastNight: RollCallAlertsResponseDto | undefined): NightCheckItem[] {
   const items: NightCheckItem[] = []
   const listed = new Set<string>()
+  // A sheet saved tonight that doesn't list the boarder as absent has accounted for them.
+  const savedTonight = (residenceId: string) => !!tonight && !tonight.notTaken.some((r) => r.residenceId === residenceId)
   // Tonight first, so a boarder absent both nights is shown once, at the newer roll call.
   for (const [read, when] of [[tonight, 'tonight'], [lastNight, 'last night']] as const) {
     for (const a of read?.absent ?? []) {
-      if (listed.has(a.studentId)) continue
+      if (listed.has(a.studentId) || (when === 'last night' && savedTonight(a.residenceId))) continue
       listed.add(a.studentId)
       items.push({
         key: `absent-${a.studentId}`,
