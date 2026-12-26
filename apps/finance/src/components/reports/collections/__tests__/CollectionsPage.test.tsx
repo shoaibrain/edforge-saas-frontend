@@ -111,6 +111,17 @@ describe('the page', () => {
     expect(document.querySelector('[data-print-sheet]')).toBeNull()
   })
 
+  it('says which months the money is from only when the months add up to it', () => {
+    const paid = [month('2026-09', 500, 500), month('2026-10', 500, 500)]
+    h.summary = { ...SUMMARY, totalInvoiced: 2000, outstanding: 500, months: [...paid, month('2026-11', 500, 300), month('2026-12', 500, 200)] }
+    render(<CollectionsPage />)
+    expect(screen.getAllByText('$500 of this year’s bills is still out, all of it from November to December. September to October are paid in full.').length).toBeGreaterThan(0)
+    cleanup()
+    h.summary = { ...SUMMARY, outstanding: 900 }
+    render(<CollectionsPage />)
+    expect(screen.getAllByText('$900 of this year’s bills is still out.').length).toBeGreaterThan(0)
+  })
+
   it('never shows every fee’s figures under one fee’s name', () => {
     h.summary = { ...SUMMARY, notDueByFee: [], bySection: [{ gradeLevel: '9', section: 'A', totalInvoiced: 600, outstanding: 100 }] }
     render(<CollectionsPage />)
