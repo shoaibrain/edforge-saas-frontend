@@ -43,7 +43,8 @@ test.describe('Students table fits at 1280', () => {
         return { overflow: wrap.scrollWidth - wrap.clientWidth, lastRight: last.getBoundingClientRect().right, right }
       })
       expect(fit.overflow, 'the table does not scroll sideways').toBeLessThanOrEqual(0)
-      expect(fit.lastRight).toBeLessThanOrEqual(fit.right)
+      // Safari rounds a column a few hundredths past its box.
+      expect(fit.lastRight).toBeLessThanOrEqual(fit.right + 0.5)
     })
   }
 })

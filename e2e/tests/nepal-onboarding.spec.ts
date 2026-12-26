@@ -6,6 +6,7 @@
  * API is mocked with the settings a Nepal tenant is seeded with.
  */
 
+import { SAFARI_VIEWPORT_NOTE } from '../fixtures/roles'
 import { test, expect } from '../fixtures/test'
 import { E2E_TENANT } from '../fixtures/role-data.mjs'
 import { mockFinanceApi, payment, pinSchoolDay } from '../fixtures/finance'
@@ -106,7 +107,7 @@ test.describe('Nepal school onboarding', () => {
       page.on('pageerror', (e) => errors.push(e.message))
       // The local server has no Vercel analytics scripts; nothing else may 404.
       page.on('console', (m) => {
-        if (m.type() === 'error' && !m.location().url.includes('/_vercel/')) errors.push(m.text())
+        if (m.type() === 'error' && !m.location().url.includes('/_vercel/') && !m.text().includes(SAFARI_VIEWPORT_NOTE)) errors.push(m.text())
       })
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
