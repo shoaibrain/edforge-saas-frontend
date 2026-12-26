@@ -16,6 +16,8 @@ export default defineConfig({
     exclude: ['**/node_modules/**', '**/dist/**', '**/.turbo/**'],
     setupFiles: ['./test-utils/setup.ts'],
     css: false,
+    // Every switched page is in the tree under test, so the link audit reads its links.
+    env: { PUBLIC_SIGNUP: 'on' },
   },
   resolve: {
     alias: {

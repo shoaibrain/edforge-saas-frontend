@@ -7,6 +7,7 @@ import { writeSharedTypesEsm } from './bundler/shared-types-esm'
 import { internalTenantDefines } from './bundler/internal-tenants'
 import { sampleBuildDefines } from './bundler/sample-build'
 import { uatPagesDefines } from './bundler/uat-build'
+import { signupDefines } from './bundler/signup-build'
 
 // Load environment variables from .env files
 const { publicVars } = loadEnv({ prefixes: ['VITE_'] })
@@ -64,7 +65,7 @@ export default defineConfig({
     },
   },
   source: {
-    define: { ...internalTenantDefines(publicVars), ...sampleBuildDefines(API_URL), ...uatPagesDefines(process.env, API_URL), 'import.meta.env.PUBLIC_BUILD_ID': JSON.stringify(BUILD_ID) },
+    define: { ...internalTenantDefines(publicVars), ...sampleBuildDefines(API_URL), ...uatPagesDefines(process.env, API_URL), ...signupDefines(process.env, API_URL), 'import.meta.env.PUBLIC_BUILD_ID': JSON.stringify(BUILD_ID) },
   },
   // Two builds into one dist: the app, and /sw.js (S1-17) with the build id baked in.
   environments: {
