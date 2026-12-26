@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./errors": "./src/errors.ts",
+    "./hosting-guard": "./src/hosting-guard.ts",
     "./idempotency": "./src/idempotency.ts",
     "./request-gate": "./src/request-gate.ts",
     "./request-guard": "./src/request-guard.ts",
