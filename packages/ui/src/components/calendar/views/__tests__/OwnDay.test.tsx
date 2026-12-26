@@ -15,7 +15,7 @@ describe('OwnDay', () => {
   it('opens a class, and marks the one that is on now', () => {
     const onSelect = vi.fn()
     show({ onSelect })
-    const list = screen.getByRole('list', { name: 'Wednesday, February 10' })
+    const list = screen.getByRole('group', { name: 'Wednesday, February 10' })
     const now = within(list).getByRole('button', { name: /Math, Grade 10 A/ })
     expect(now).toHaveAttribute('aria-current', 'time')
     fireEvent.click(now)
@@ -25,8 +25,20 @@ describe('OwnDay', () => {
 
   it('gives a free hour its own button', () => {
     show({ onSelect: () => {}, actionFor: (row) => row.type === 'free' && <button type="button">Book a meeting</button> })
-    expect(within(screen.getAllByRole('listitem')[2]!).getByRole('button', { name: 'Book a meeting' })).toBeInTheDocument()
+    expect(screen.getByText('Free until 3:15 PM').closest('div')).toContainElement(screen.getByRole('button', { name: 'Book a meeting' }))
     expect(screen.getAllByRole('button', { name: 'Book a meeting' })).toHaveLength(1)
+  })
+
+  it('makes each hour a link when it has an address: a click opens it here, a new tab is the browser’s', () => {
+    const onSelect = vi.fn()
+    show({ onSelect, hrefFor: (id) => `?item=${id}` })
+    const now = screen.getByRole('link', { name: /Math, Grade 10 A/ })
+    expect(now).toHaveAttribute('href', '?item=a')
+    expect(fireEvent.click(now, { metaKey: true })).toBe(true)
+    expect(onSelect).not.toHaveBeenCalled()
+    expect(fireEvent.click(now)).toBe(false)
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith('a')
+    expect(screen.getByRole('link', { name: /Winter term exams begin/ })).toHaveAttribute('href', '?item=s')
   })
 
   it('lists what is coming, and nothing when there is nothing', () => {

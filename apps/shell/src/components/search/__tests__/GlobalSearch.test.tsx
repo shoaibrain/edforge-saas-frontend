@@ -28,7 +28,7 @@ vi.mock('../../../stores/app.store', () => ({ useAppStore: (selector: (s: unknow
 vi.mock('../../../hooks/useTextEntryFocused', () => ({ useTextEntryFocused: () => false }))
 vi.mock('@edforge/abac', async (importOriginal) => ({ ...(await importOriginal<object>()), usePermissionCheck: () => () => true }))
 vi.mock('@edforge/ui', async (importOriginal) => ({ ...(await importOriginal<object>()), useBreakpoint: () => state.layout, useIsPhone: () => state.layout === 'phone' }))
-vi.mock('../useNeedsYou', () => ({ useNeedsYou: () => [] }))
+vi.mock('../useNeedsYou', () => ({ useNeedsYou: () => ({ needs: [], jobs: [] }) }))
 vi.mock('../useSchoolRecords', () => ({
   useSchoolRecords: (): SchoolRecords => ({ searched: [], matched: [], loose: [], more: new Set(), loading: false, failed: false, retry: () => {} }),
 }))
