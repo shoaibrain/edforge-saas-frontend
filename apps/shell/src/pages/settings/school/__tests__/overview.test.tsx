@@ -178,6 +178,17 @@ describe('School overview', () => {
     expect(screen.getByRole('link', { name: /Change history/ })).toHaveAttribute('href', '/settings/audit')
   })
 
+  it('says a configuration did not load, never that the day is not set or staff attendance is off', async () => {
+    svc.getSchoolConfiguration.mockRejectedValue(new Error('500'))
+    renderPage(PERSONAS.orgAdmin)
+    const day = await screen.findByRole('region', { name: 'School day' })
+    expect(await within(day).findByRole('button', { name: 'Didn’t load. Try again' })).toBeInTheDocument()
+    expect(within(day).queryByText('Not set')).toBeNull()
+    const attendance = screen.getByRole('region', { name: 'Attendance rules' })
+    expect(within(attendance).queryByText('Off')).toBeNull()
+    expect(within(attendance).queryByText('Not set')).toBeNull()
+  })
+
   it('opens each group in a panel for an organization admin, and saves only what changed', async () => {
     renderPage(PERSONAS.orgAdmin)
     fireEvent.click(await screen.findByRole('button', { name: 'Edit address and contact' }))

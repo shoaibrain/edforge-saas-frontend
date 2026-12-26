@@ -8,7 +8,14 @@
 import type { ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { MobilePageFrame, useAccountBack, useIsPhone } from '@edforge/ui'
+import { MobilePageFrame, Tabs, useAccountBack, useIsPhone } from '@edforge/ui'
+
+/** Fee setup is one place with three parts; each keeps its own address. */
+const PARTS = [
+  { id: 'fees', to: '/configuration/fee-structures' },
+  { id: 'discounts', to: '/configuration/discount-rules' },
+  { id: 'methods', to: '/configuration/payment-gateways' },
+] as const
 
 /**
  * `ownTitle`: the page draws its title as a visible h1 itself (e.g. in its
@@ -19,9 +26,21 @@ export function SetupFrame({ title, ownTitle = false, children }: { title: strin
   const navigate = useNavigate()
   const phone = useIsPhone()
   const back = useAccountBack({ label: t('setupFrame.back'), href: '/finance', onPress: () => void navigate({ to: '/' }) })
+  // The list pages only: a new or edit form is a task of its own.
+  const part = PARTS.find((p) => window.location.pathname.replace(/\/$/, '').endsWith(p.to))
+  const tabs = part ? (
+    <Tabs
+      variant="segmented"
+      aria-label={t('setupFrame.parts')}
+      value={part.id}
+      onChange={(id) => void navigate({ to: PARTS.find((p) => p.id === id)!.to })}
+      tabs={PARTS.map((p) => ({ id: p.id, label: t(`setupFrame.part.${p.id}`) }))}
+    />
+  ) : null
   if (phone) {
     return (
       <MobilePageFrame chrome="pushed" title={title} back={back}>
+        {tabs ? <div className="mb-3">{tabs}</div> : null}
         {children}
       </MobilePageFrame>
     )
@@ -29,6 +48,7 @@ export function SetupFrame({ title, ownTitle = false, children }: { title: strin
   return (
     <div className="flex flex-col gap-5 p-6">
       {!ownTitle && <h1 className="sr-only">{title}</h1>}
+      {tabs ? <div>{tabs}</div> : null}
       {children}
     </div>
   )

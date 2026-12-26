@@ -11,7 +11,7 @@ import { useFieldContext } from './Field'
 
 const textareaVariants = cva(
   cn(
-    'block w-full border bg-[rgb(var(--background-secondary))] shadow-sm',
+    'block w-full border bg-[rgb(var(--background-secondary))]',
     'text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))]',
     'transition-colors duration-fast ease-standard',
     'hover:bg-[rgb(var(--background-tertiary))]',
@@ -98,6 +98,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     return (
       <div className="relative">
         <textarea
+          // allow-native-form-control: this is the forms package's own Textarea
           ref={ref}
           id={resolvedId}
           value={value}

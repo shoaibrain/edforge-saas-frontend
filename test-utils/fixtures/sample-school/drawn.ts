@@ -176,6 +176,41 @@ export const STAFF_LIST: readonly DrawnStaff[] = [
 export const NOT_IN_YET = person('Paige Lawson', 'Teacher · Art', 'Lower School', 2022, { yesterday: '16:10' })
 /** Late today: the time they were marked in. */
 export const STAFF_LATE: Record<string, string> = { 'Dominic Cooper': '09:20' }
+
+interface DrawnProfile {
+  gender: 'female' | 'male'
+  /** The mobile's last four, where the Staff list draws none. */
+  phone?: string
+  home: string
+  emergency: { name: string; relationship: string; phone: string }
+  /** Marked in today at. */
+  checkIn: string
+  /** The papers kept as credentials: name, kind, issued, runs out. */
+  papers?: Array<[string, 'license' | 'degree', string, string?]>
+  /** Leave this school year, approved: the kind, from, to, school days. */
+  leave: Array<[string, string, string, number]>
+}
+/** The four people the Staff profile opens (people-staff-staff-profile, 2.0.2), as it draws them. */
+export const PROFILES: Record<string, DrawnProfile> = {
+  'Claire Greene': {
+    gender: 'female', home: '18 Meadow Lane, Ridgeton', emergency: { name: 'Christian Anderson', relationship: 'Husband', phone: '(970) 555-0130' }, checkIn: '08:35',
+    papers: [['Teaching license', 'license', '2022-03-23', '2027-03-23'], ['Bachelor’s degree', 'degree', '2014-05-17']],
+    leave: [['Annual', '2026-12-14', '2026-12-17', 4], ['Personal', '2027-02-02', '2027-02-04', 3], ['Annual', '2027-03-23', '2027-03-25', 3]],
+  },
+  'Nathan Lawson': {
+    gender: 'male', phone: '0144', home: '4 Elm Court, Ridgeton', emergency: { name: 'Linda Lawson', relationship: 'Mother', phone: '(970) 555-0149' }, checkIn: '08:38',
+    leave: [['Personal', '2027-01-19', '2027-01-19', 1]],
+  },
+  'Grace Holloway': {
+    gender: 'female', phone: '0162', home: '9 Pine Hollow Road, Ridgeton', emergency: { name: 'Mark Holloway', relationship: 'Husband', phone: '(970) 555-0167' }, checkIn: '07:50',
+    leave: [['Annual', '2026-12-21', '2026-12-23', 3]],
+  },
+  'Robert Turner': {
+    gender: 'male', phone: '0175', home: '22 Quarry Road, Ridgeton', emergency: { name: 'Helen Turner', relationship: 'Wife', phone: '(970) 555-0171' }, checkIn: '08:56',
+    papers: [['Driver’s license', 'license', '2023-02-23', '2027-02-23'], ['High school diploma', 'degree', '2004-06-04']],
+    leave: [['Sick', '2027-01-26', '2027-01-26', 1]],
+  },
+}
 /** The kind of each absence in the data file's words. The reason a person writes is never on the list. */
 export const LEAVE_KIND: Record<string, 'sick' | 'professional_development' | 'personal' | 'annual' | 'maternity'> = {
   Sick: 'sick', 'Training in Ridgeton': 'professional_development', 'Personal, morning': 'personal', Personal: 'personal', Annual: 'annual', Training: 'professional_development', Maternity: 'maternity',
@@ -320,6 +355,20 @@ export const WEEK_EVENTS: readonly DrawnEvent[] = [
   { day: '2027-02-12', from: '13:00', to: '15:30', what: 'Exams, Grades 6 to 8', where: 'Their own classrooms', type: 'exam_window', grades: ['6', '7', '8'], expected: 119 },
   { day: '2027-02-12', from: '15:30', to: '16:15', what: 'Clubs: art, chess and coding', where: 'Rooms 3, 5 and the lab', type: 'school_program', expected: 96 },
 ]
+
+/**
+ * Cover a class (academics-timetable-cover): Grade 6 A Art in Period 2 waits for Paige Lawson, who
+ * hasn't signed in; attendance was taken in Period 1. The teachers free that period, in the order the
+ * sheet draws them: who knows the class first.
+ */
+export const COVER_WAITING = { classKey: '6A', subject: 'Art', period: 2, teacher: 'Paige Lawson', attendanceTakenIn: 'Period 1' } as const
+export const COVER_FREE = [
+  { name: 'Elena Cooper', knows: 'section', teaches: 'Grade 6 A Science', subject: 'Science', freeUntil: '11:00' },
+  { name: 'Kyle Lindgren', knows: 'grade', teaches: 'Grade 6 Music', subject: 'Music', freeUntil: '11:00' },
+  { name: 'Gary Park', knows: null, teaches: null, subject: 'History', freeUntil: '12:15' },
+] as const
+/** asked and covered: the leader asked, or Elena Cooper took it, at 10:48 AM. */
+export const COVER_AT = '10:48'
 
 /** The receipts a parent's Fees lists (finance/parent/fees), the latest first: the Carters' three paid bills. */
 export const FAMILY_PAID: ReadonlyArray<{ student: string; month: 'Nov' | 'Dec' | 'Jan'; amount: number; by: 'card' | 'bank'; paidOn: string; receipt: string }> = [
