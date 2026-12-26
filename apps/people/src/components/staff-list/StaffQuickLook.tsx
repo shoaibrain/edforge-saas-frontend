@@ -13,9 +13,8 @@ import { useMemo, type ReactNode } from 'react'
 import { CalendarPlus, MessageSquare } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { bsOf, localDigits, useSchoolDate } from '@edforge/date-utils'
-import { useTenantContext } from '@edforge/forms'
 import { QuickLookCard, QuickLookFacts, Quiet, SideAction } from '@edforge/ui'
-import { jobKey, jobWords, knownHireDate, leaveThisYear, leaveTypeKey, maskMobile, type ActiveWord, type DayWord, type LastSeen, type PersonRow, type StaffCover } from '../../lib/people'
+import { jobKey, jobWords, knownHireDate, leaveThisYear, maskMobile, type ActiveWord, type DayWord, type LastSeen, type PersonRow, type StaffCover } from '../../lib/people'
 import { useStaffLeaveRequests } from '../../hooks/useStaff'
 import { useSchoolDays } from '../../hooks/usePeopleData'
 import { useCurrentAcademicYear } from '../../hooks/useAcademicYear'
@@ -57,7 +56,6 @@ export function StaffQuickLook({
 }) {
   const { t, i18n } = useTranslation('people')
   const { calendar } = useSchoolDate()
-  const archetype = useTenantContext().archetype ?? null
   const n = (v: number) => localDigits(v, i18n.language)
   const schoolId = row.staff.primarySchoolId
   const schoolDays = useSchoolDays(schoolId)
@@ -72,14 +70,18 @@ export function StaffQuickLook({
   const job = jobWords(t(jobKey(row.staff.role), { defaultValue: row.staff.role }), row.staff.title, row.staff.role)
   const hired = knownHireDate(row.staff)
   const hiredYear = hired ? (calendar === 'bikram_sambat' ? bsOf(hired)?.year : undefined) ?? Number(hired.slice(0, 4)) : undefined
+  // A leader has the school year loaded, so "Here since" names the year they joined in ("2019–20").
+  const yearStart = calendar === 'bikram_sambat' ? undefined : year?.startDate?.slice(5, 7)
+  const joined = hired && yearStart && yearStart !== '01' ? Number(hired.slice(0, 4)) - (hired.slice(5, 7) < yearStart ? 1 : 0) : undefined
+  const since = joined ? `${n(joined)}–${n(joined + 1).slice(-2)}` : hiredYear ? n(hiredYear) : undefined
   const years = hired ? Math.floor((Date.parse(today) - Date.parse(hired)) / (365.25 * 86_400_000)) : 0
   const mobile = maskMobile(row.staff.phone)
 
   const facts = [
     { term: t('staffDir.look.classes'), value: <ClassesText row={row} known={classesKnown} className="text-text-primary" /> },
     ...(email ? [{ term: t('staffDir.look.email'), value: <span className="break-all">{email}</span> }] : []),
-    ...(hiredYear
-      ? [{ term: t('staffDir.look.since'), value: `${n(hiredYear)} ${years > 0 ? t('staffDir.look.years', { count: years, n: n(years) }) : t('staffDir.look.thisYear')}` }]
+    ...(since
+      ? [{ term: t('staffDir.look.since'), value: `${since} ${years > 0 ? t('staffDir.look.years', { count: years, n: n(years) }) : t('staffDir.look.thisYear')}` }]
       : []),
     ...(!leader && active ? [{ term: t('staffDir.look.active'), value: <ActiveText word={active} /> }] : []),
     ...(leader
@@ -110,17 +112,9 @@ export function StaffQuickLook({
               ) : !leave ? (
                 <Quiet>…</Quiet>
               ) : (
-                <>
-                  {[leave.taken > 0 && t('staffDir.look.taken', { count: leave.taken, n: n(leave.taken) }), leave.ahead > 0 && t('staffDir.look.ahead', { count: leave.ahead, n: n(leave.ahead) })]
-                    .filter(Boolean)
-                    .join(' · ')}
-                  {leave.byType.length > 0 && (
-                    <>
-                      <br />
-                      <Quiet>{leave.byType.map((b) => `${t(leaveTypeKey(b.type, archetype))} ${n(b.days)}`).join(' · ')}</Quiet>
-                    </>
-                  )}
-                </>
+                [leave.taken > 0 && t('staffDir.look.taken', { count: leave.taken, n: n(leave.taken) }), leave.ahead > 0 && t('staffDir.look.ahead', { count: leave.ahead, n: n(leave.ahead) })]
+                  .filter(Boolean)
+                  .join(' · ')
               ),
             },
           ]),

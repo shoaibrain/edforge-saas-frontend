@@ -291,6 +291,16 @@ describe('the sample day adds up', () => {
     expect(within(look).queryByRole('link', { name: 'Message' })).toBeNull()
   })
 
+  it('the quick look names the school year someone joined in, and the year’s leave as days only', async () => {
+    const claire = SAMPLE.staff.find((p) => p.firstName === 'Claire' && p.lastName === 'Greene')!
+    search.value = { sel: claire.id }
+    renderAs('principal')
+    const look = await screen.findByRole('complementary', { name: 'Staff quick look' }, { timeout: 5000 })
+    await waitFor(() => expect(within(look).getByText('2019–20 (7 years)')).toBeTruthy(), { timeout: 5000 })
+    await waitFor(() => expect(within(look).getByText(/7 days taken/)).toBeTruthy(), { timeout: 5000 })
+    expect(within(look).queryByText(/Annual|Personal/)).toBeNull()
+  })
+
   it('when everyone is in, the card is one quiet line', async () => {
     server.use(
       http.get('/api/schools/:schoolId/leave', () => HttpResponse.json({ items: [], truncated: false })),

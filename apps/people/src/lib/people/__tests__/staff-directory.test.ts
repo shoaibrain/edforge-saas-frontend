@@ -94,7 +94,7 @@ describe('departments, classes and search', () => {
 
 describe('leave this year', () => {
   const leave = (over: Partial<LeaveRequestResponseDto>) => ({ leaveId: 'x', staffId: 's', durationType: 'full_day', status: 'approved', ...over }) as LeaveRequestResponseDto
-  it('counts school days taken by type and approved ahead, never an allowance', () => {
+  it('counts school days taken and approved ahead, never an allowance', () => {
     const out = leaveThisYear(
       [
         leave({ leaveType: 'sick', startDate: '2026-11-02', endDate: '2026-11-03' }),
@@ -104,7 +104,7 @@ describe('leave this year', () => {
       ],
       { from: '2026-04-14', to: '2027-04-13', today: '2026-11-27', schoolDays: [0, 1, 2, 3, 4, 5] },
     )
-    expect(out).toEqual({ taken: 3, byType: [{ type: 'sick', days: 2 }, { type: 'personal', days: 1 }], ahead: 2 })
+    expect(out).toEqual({ taken: 3, ahead: 2 })
   })
 })
 
