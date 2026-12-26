@@ -27,6 +27,7 @@ import { coverPeriod } from '../../test-utils/mocks/sample-school-cover'
 import { LEAVING_PUPIL } from '../../test-utils/fixtures/sample-school/leaving'
 import { serveHandlers } from './msw-route'
 import { AUTH_STORAGE_KEY } from './role-data.mjs'
+import { fixDate } from './fix-date'
 
 const json = (body: unknown) => ({ contentType: 'application/json', body: JSON.stringify(body) })
 const gets = (page: Page, glob: string, body: () => unknown) => page.route(glob, (route) => (route.request().method() === 'GET' ? route.fulfill(json(body())) : route.fallback()))
@@ -48,6 +49,8 @@ const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<str
   ['people-transport-bus', () => ({ vehicleId: BUS_2_ROUTE.vehicleId! })],
   // The public inquiry link: any token opens the sample school's form.
   ['final-inquiries-public-form', () => ({ schoolSlug: 'sample' })],
+  // A printed paper's check: any token opens the sample school's paper.
+  ['final-verify-paper', () => ({ paperId: 'sample' })],
   ['finance-payments-receipt--waiting', () => ({ paymentId: WAITING_RECEIPT.payment.id })],
   ['finance-payments-receipt', () => ({ paymentId: PAID_RECEIPT.payment.id })],
   ['finance-billing-invoice', () => ({ invoiceId: LATE_INVOICES.find((i) => i.invoiceNumber === 'INV-2026-0412')!.id })],
@@ -125,7 +128,7 @@ function importDryRun(students: Record<string, string>[], classes: ReadonlySet<s
 export async function mockSampleSchool(page: Page, opts: { persona: string; /** Another moment than the school's `now` (ISO): a state the design draws on another day. */ now?: string }): Promise<void> {
   const school = SAMPLE.school
 
-  await page.clock.setFixedTime(new Date(opts.now ?? SAMPLE.now.iso))
+  await fixDate(page, opts.now ?? SAMPLE.now.iso)
   await serveHandlers(page, sampleSchoolHandlers({ persona: opts.persona, drawn: true, now: opts.now }), { skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/[^/]+$|schools$)/.test(url.pathname) })
 
   if (opts.persona === 'visitor') {
