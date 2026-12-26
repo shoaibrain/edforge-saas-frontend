@@ -14,7 +14,7 @@ import { CalendarPlus, MessageSquare } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { bsOf, localDigits, useSchoolDate } from '@edforge/date-utils'
 import { QuickLookCard, QuickLookFacts, Quiet, SideAction } from '@edforge/ui'
-import { jobKey, jobWords, knownHireDate, leaveThisYear, maskMobile, type ActiveWord, type DayWord, type LastSeen, type PersonRow, type StaffCover } from '../../lib/people'
+import { jobKey, jobWords, joinedSchoolYear, knownHireDate, leaveThisYear, maskMobile, type ActiveWord, type DayWord, type LastSeen, type PersonRow, type StaffCover } from '../../lib/people'
 import { useStaffLeaveRequests } from '../../hooks/useStaff'
 import { useSchoolDays } from '../../hooks/usePeopleData'
 import { useCurrentAcademicYear } from '../../hooks/useAcademicYear'
@@ -71,8 +71,7 @@ export function StaffQuickLook({
   const hired = knownHireDate(row.staff)
   const hiredYear = hired ? (calendar === 'bikram_sambat' ? bsOf(hired)?.year : undefined) ?? Number(hired.slice(0, 4)) : undefined
   // A leader has the school year loaded, so "Here since" names the year they joined in ("2019–20").
-  const yearStart = calendar === 'bikram_sambat' ? undefined : year?.startDate?.slice(5, 7)
-  const joined = hired && yearStart && yearStart !== '01' ? Number(hired.slice(0, 4)) - (hired.slice(5, 7) < yearStart ? 1 : 0) : undefined
+  const joined = hired && calendar !== 'bikram_sambat' ? joinedSchoolYear(hired, year) : undefined
   const since = joined ? `${n(joined)}–${n(joined + 1).slice(-2)}` : hiredYear ? n(hiredYear) : undefined
   const years = hired ? Math.floor((Date.parse(today) - Date.parse(hired)) / (365.25 * 86_400_000)) : 0
   const mobile = maskMobile(row.staff.phone)

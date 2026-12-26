@@ -221,3 +221,12 @@ export function leaveThisYear(
   }
   return { taken, ahead }
 }
+
+/**
+ * The calendar year in which the school year someone joined began, for a school year that runs over two of
+ * them; a summer hire, after it ends, joined for the next one. Undefined for any other school year.
+ */
+export function joinedSchoolYear(hired: string, year: { startDate?: string; endDate?: string } | null | undefined): number | undefined {
+  if (!year?.startDate || !year.endDate || year.endDate.slice(0, 4) <= year.startDate.slice(0, 4)) return undefined
+  return Number(hired.slice(0, 4)) - (hired.slice(5, 7) <= year.endDate.slice(5, 7) ? 1 : 0)
+}

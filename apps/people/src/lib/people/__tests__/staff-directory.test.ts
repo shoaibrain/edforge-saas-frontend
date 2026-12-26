@@ -4,7 +4,7 @@ import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
 import type { RegisterLine } from '../attendance'
 import type { PersonRow } from '../roster'
 import { dayPlaceOf } from '../staff-day'
-import { activeWordOf, classesOf, dayWordOf, departmentsOf, inDepartment, inPreset, lastSeenOf, leaveThisYear, maskMobile, matchesSearch, presetCounts } from '../staff-directory'
+import { activeWordOf, classesOf, dayWordOf, departmentsOf, inDepartment, inPreset, lastSeenOf, leaveThisYear, maskMobile, matchesSearch, presetCounts, joinedSchoolYear } from '../staff-directory'
 
 const TZ = 'Asia/Kathmandu'
 const NOON = Date.parse('2026-11-27T06:15:00Z') // 12:00 in Kathmandu
@@ -129,5 +129,18 @@ describe('a colleague’s Active word (R-64)', () => {
 
   it('has no word for someone the read left out', () => {
     expect(activeWordOf(undefined, NOON, TZ)).toBeUndefined()
+  })
+})
+
+describe('the school year someone joined', () => {
+  const year = { startDate: '2026-08-17', endDate: '2027-06-04' }
+  it('counts a summer hire with the year about to start, and a spring hire with the year running', () => {
+    expect(joinedSchoolYear('2019-07-01', year)).toBe(2019)
+    expect(joinedSchoolYear('2019-08-06', year)).toBe(2019)
+    expect(joinedSchoolYear('2020-05-20', year)).toBe(2019)
+  })
+  it('says nothing for a school year inside one calendar year, or unread', () => {
+    expect(joinedSchoolYear('2019-07-01', { startDate: '2026-01-05', endDate: '2026-12-11' })).toBeUndefined()
+    expect(joinedSchoolYear('2019-07-01', undefined)).toBeUndefined()
   })
 })
