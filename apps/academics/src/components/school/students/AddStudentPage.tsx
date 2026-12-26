@@ -288,8 +288,9 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
           if (e.target.matches('input:not([type=radio],[type=checkbox],[type=file]), textarea')) setTyping(n)
         }}
         // Focus going to another control keeps the step: closing it then would move that control away from the tap.
+        // A tap on blank page is not one (it can land on a focusable wrapper such as main).
         onBlur={(e) => {
-          if (!e.relatedTarget) setTyping(null)
+          if (!e.relatedTarget?.matches('button, a, input, select, textarea, [role=radio], [role=button]')) setTyping(null)
         }}
       >
         {children}
