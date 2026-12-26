@@ -1,4 +1,3 @@
-/* eslint-disable edforge-design-system/no-arbitrary-tailwind-values -- allow-arbitrary-spacing: fixed px so only the text grows at large text sizes */
 /**
  * Step 4: Academic Year — Create the first academic year for the school.
  * Auto-skipped if no school was created in step 3.
@@ -61,7 +60,7 @@ export function AcademicYearStep({ data, setData, onNext, onBack }: OnboardingSt
   }
 
   return (
-    <div className="bg-[rgb(var(--background-secondary))] rounded-2xl p-[36px] break-words border border-[rgb(var(--border-primary))]">
+    <div className="bg-[rgb(var(--background-secondary))] rounded-2xl p-fixed-36 break-words border border-[rgb(var(--border-primary))]">
       <h2 className="text-xl font-bold text-[rgb(var(--text-primary))] mb-1">Academic Year</h2>
       <p className="text-sm text-[rgb(var(--text-secondary))] mb-6">
         Set up the academic year for {data.schoolName || 'your school'}.
@@ -77,7 +76,7 @@ export function AcademicYearStep({ data, setData, onNext, onBack }: OnboardingSt
           />
         </Field>
 
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(6rem,100%),1fr))] gap-[16px]">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(6rem,100%),1fr))] gap-fixed-16">
           <Field label="Start Date" optionalText={null}>
             <Input
               type="date"
@@ -107,7 +106,7 @@ export function AcademicYearStep({ data, setData, onNext, onBack }: OnboardingSt
         </InlineAlert>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-[12px] [&>:last-child]:ms-auto">
+      <div className="flex flex-wrap items-center justify-between gap-fixed-12 [&>:last-child]:ms-auto">
         <div className="flex items-center gap-4">
           <Button
             type="button"

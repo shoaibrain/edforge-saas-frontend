@@ -1,4 +1,3 @@
-/* eslint-disable edforge-design-system/no-arbitrary-tailwind-values -- allow-arbitrary-spacing: fixed px so only the text grows at large text sizes */
 /**
  * OnboardingFlow — Main orchestrator for the 7-step onboarding experience.
  * Manages step state, data, session persistence, and step transitions.
@@ -155,7 +154,7 @@ export function OnboardingFlow() {
       <OnboardingProgressBar progress={progress} />
       <OnboardingTopbar currentStep={currentStep} totalSteps={ONBOARDING_STEPS.length} />
 
-      <div className="pt-[54px] min-h-screen flex items-center justify-center px-[16px]">
+      <div className="pt-fixed-54 min-h-screen flex items-center justify-center px-fixed-16">
         <AnimatePresence mode="wait" custom={direction}>
           <motion.div
             key={currentStep}

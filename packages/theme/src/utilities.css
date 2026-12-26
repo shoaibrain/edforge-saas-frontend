@@ -4,6 +4,22 @@
  * Custom utility classes for common patterns.
  */
 
+/* Fixed spacing: px on purpose, so that at a larger text size the words grow and
+   the padding and gaps around them do not (`p-fixed-36`, `gap-fixed-12`). Every
+   other spacing uses the rem scale. */
+@theme {
+  --spacing-fixed-8: 8px;
+  --spacing-fixed-12: 12px;
+  --spacing-fixed-16: 16px;
+  --spacing-fixed-20: 20px;
+  --spacing-fixed-24: 24px;
+  --spacing-fixed-28: 28px;
+  --spacing-fixed-32: 32px;
+  --spacing-fixed-36: 36px;
+  --spacing-fixed-54: 54px;
+  --spacing-fixed-56: 56px;
+}
+
 /* Text utilities */
 .text-balance {
   text-wrap: balance;

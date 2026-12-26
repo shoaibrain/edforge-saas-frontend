@@ -1,4 +1,3 @@
-/* eslint-disable edforge-design-system/no-arbitrary-tailwind-values -- allow-arbitrary-spacing: fixed px so only the text grows at large text sizes */
 /**
  * Step 2: Workspace Confirm — Display auto-configured settings and require confirmation.
  * NOT skippable.
@@ -30,7 +29,7 @@ const COUNTRY_LABELS: Record<string, string> = {
 function SettingRow({ icon, label, value }: { icon: string; label: string; value: string }) {
   return (
     <div className="flex items-center gap-3 py-3 border-b border-[rgb(var(--border-primary))] last:border-0">
-      <span className="text-lg w-[28px] shrink-0 text-center">{icon}</span>
+      <span className="text-lg w-fixed-28 shrink-0 text-center">{icon}</span>
       <div className="min-w-0 flex-1 break-words">
         <span className="text-xs text-[rgb(var(--text-tertiary))]">{label}</span>
         <p className="text-sm font-medium text-[rgb(var(--text-primary))]">{value}</p>
@@ -69,7 +68,7 @@ export function WorkspaceConfirmStep({ onNext, onBack }: OnboardingStepProps) {
   }
 
   return (
-    <div className="bg-[rgb(var(--background-secondary))] rounded-2xl p-[36px] break-words border border-[rgb(var(--border-primary))]">
+    <div className="bg-[rgb(var(--background-secondary))] rounded-2xl p-fixed-36 break-words border border-[rgb(var(--border-primary))]">
       <h2 className="text-xl font-bold text-[rgb(var(--text-primary))] mb-1">Workspace Settings</h2>
       <p className="text-sm text-[rgb(var(--text-secondary))] mb-6">
         Check these before you continue.
@@ -94,7 +93,7 @@ export function WorkspaceConfirmStep({ onNext, onBack }: OnboardingStepProps) {
         <p className="text-xs text-[rgb(var(--state-danger-fg))] mb-4">{error}</p>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-[12px] [&>:last-child]:ms-auto">
+      <div className="flex flex-wrap items-center justify-between gap-fixed-12 [&>:last-child]:ms-auto">
         <button
           onClick={onBack}
           className="text-sm text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-secondary))] transition-colors"
@@ -104,7 +103,7 @@ export function WorkspaceConfirmStep({ onNext, onBack }: OnboardingStepProps) {
         <button
           onClick={handleConfirm}
           disabled={confirming}
-          className="px-[24px] py-2.5 rounded-full bg-[rgb(var(--tint))] hover:bg-[rgb(var(--tint-hover))]  dark: text-[rgb(var(--on-tint))] font-semibold text-sm transition-all disabled:opacity-50 active:scale-[0.98]"
+          className="px-fixed-24 py-2.5 rounded-full bg-[rgb(var(--tint))] hover:bg-[rgb(var(--tint-hover))]  dark: text-[rgb(var(--on-tint))] font-semibold text-sm transition-all disabled:opacity-50 active:scale-[0.98]"
         >
           {confirming ? 'Confirming...' : 'Confirm & Continue'}
         </button>

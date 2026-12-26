@@ -1,4 +1,3 @@
-/* eslint-disable edforge-design-system/no-arbitrary-tailwind-values -- allow-arbitrary-spacing: fixed px so only the text grows at large text sizes */
 /**
  * Step 3: Create School — Simplified single-card school creation.
  */
@@ -79,7 +78,7 @@ export function CreateSchoolStep({ setData, onNext, onBack }: OnboardingStepProp
   }
 
   return (
-    <div className="bg-[rgb(var(--background-secondary))] rounded-2xl p-[36px] break-words border max-[340px]:px-[20px] border-[rgb(var(--border-primary))]">
+    <div className="bg-[rgb(var(--background-secondary))] rounded-2xl p-fixed-36 break-words border max-[340px]:px-fixed-20 border-[rgb(var(--border-primary))]">
       <h2 className="text-xl font-bold text-[rgb(var(--text-primary))] mb-1">Create Your First School</h2>
       <p className="text-sm text-[rgb(var(--text-secondary))] mb-6">
         Add a school to your organization. You can add more later.
@@ -113,7 +112,7 @@ export function CreateSchoolStep({ setData, onNext, onBack }: OnboardingStepProp
 
         <div>
           <p className="mb-2 text-sm font-medium text-[rgb(var(--text-secondary))]">Grade Range</p>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] items-start gap-[12px]">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] items-start gap-fixed-12">
             <NativeSelect
               label="Start grade"
               optionalText={null}
@@ -144,7 +143,7 @@ export function CreateSchoolStep({ setData, onNext, onBack }: OnboardingStepProp
         </InlineAlert>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-[12px] [&>:last-child]:ms-auto">
+      <div className="flex flex-wrap items-center justify-between gap-fixed-12 [&>:last-child]:ms-auto">
         <div className="flex items-center gap-4">
           <Button
             type="button"
