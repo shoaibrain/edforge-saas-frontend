@@ -14,6 +14,7 @@ it('StaffActivity is not published, so we keep ours in kinds/unpublished.ts (edf
 it.each([
   ['putCalendarEventDetailSchema', 'DayEvents and DayEventDetail'],
   ['absenceAutoNoticeSchema', 'AbsenceAutoNotice'],
+  ['familyResidentialLeaveSchema', 'StudentRoom, FamilyResidentialPass and FamilyPassRequest'],
 ])('%s is not published, so we keep %s in kinds/unpublished.ts', (name, copy) => {
   expect(names, `Published now: replace ${copy}`).not.toContain(name)
 })

@@ -918,6 +918,77 @@
       "nothing": "Nothing to copy. Every course from that term is already offered or retired.",
       "failed": "Couldn't copy. Check again before you retry: some grades may have copied.",
       "noLastYear": "There is no earlier academic year to copy from."
+    },
+    "addCourse": {
+      "title": "Add a course",
+      "back": "Curriculum",
+      "sub_one": "Academic year {{year}} · {{count}} course",
+      "sub_other": "Academic year {{year}} · {{count}} courses",
+      "name": "Course name",
+      "code": {
+        "label": "Code",
+        "hint": "On report cards and the timetable.",
+        "owned": "{{code}} is {{name}}'s code.",
+        "taken": "{{code}} is another course's code.",
+        "try": "Try {{code}}.",
+        "other": "Use a code no other course has"
+      },
+      "subject": "Subject area",
+      "choose": "Choose",
+      "grades": "Grades",
+      "periods": {
+        "label": "Periods a week",
+        "fewer": "One fewer",
+        "more": "One more",
+        "count_one": "{{count}} period a week",
+        "count_other": "{{count}} periods a week"
+      },
+      "commit": "Add course",
+      "offline": "No internet. Adding a course needs a connection.",
+      "loading": "Loading the course form",
+      "loadError": "Courses couldn't load",
+      "deny": {
+        "what": "Courses are set by the school's leaders",
+        "who": "Your principal can add a course."
+      },
+      "error": {
+        "refused": "Couldn't add the course. Nothing was saved.",
+        "unknown": "Couldn't confirm the course was added. Check Curriculum before trying again."
+      },
+      "done": {
+        "added": "{{name}} is in the curriculum for {{grades}}.",
+        "next": "What happens next",
+        "find_one": "Find {{count}} period a week",
+        "find_other": "Find {{count}} periods a week",
+        "findAny": "Put it on the timetable",
+        "findSub": "The timetable is where each class gets its periods.",
+        "timetable": "Open timetable",
+        "noTeacher": "No teacher yet",
+        "noTeacherSub": "Curriculum shows {{name}} as No teacher yet until you choose one for each grade.",
+        "back": "Back to Curriculum",
+        "savedAt": "Saved at {{time}}",
+        "classes": "Classes made: {{classes}}."
+      },
+      "teachers": {
+        "title": "Teachers",
+        "for": "Teacher for {{grade}}",
+        "later": "Choose later",
+        "laterNear": "Choose later · {{teacher}} teaches {{grade}} {{course}}",
+        "takes_one": "{{teacher}} · Makes class {{classes}}",
+        "takes_other": "{{teacher}} · Makes classes {{classes}}",
+        "makes_one": "Adding the course makes 1 class: {{classes}}.",
+        "makes_other": "Adding the course makes {{count}} classes: {{classes}}.",
+        "loadError": "Teachers couldn't load. You can add the course and name them on its classes later.",
+        "inGrades_one": "1 class: {{classes}}.",
+        "inGrades_other": "{{count}} classes: {{classes}}.",
+        "graded": "Graded {{best}} to {{worst}} like every other course."
+      },
+      "partial": {
+        "classes": "{{name}} is added. These classes aren't made yet: {{classes}}.",
+        "offerings": "{{name}} is added, but it isn't offered in this year's terms yet."
+      },
+      "subjectNear": "Same subject area as {{course}}.",
+      "gradeList": "Grades {{numbers}}"
     }
   },
   "moduleOverview": {
@@ -6207,6 +6278,13 @@
       "excused": "Excused",
       "call": "Call",
       "callName": "Call {{name}}",
+      "noReason": "No reason recorded",
+      "leaveReasonApproved": "{{reason}} · approved {{date}}",
+      "leaveReasonAsked": "{{reason}} · asked {{date}}",
+      "leaveAsked": "Leave asked",
+      "leaveApproved": "Leave approved",
+      "noReasonCount_one": "{{n}} has no reason recorded",
+      "noReasonCount_other": "{{n}} have no reason recorded",
       "noWord_one": "{{n}} has no word from home",
       "noWord_other": "{{n}} have no word from home",
       "waiting_one": "{{classes}} hasn’t taken attendance",
@@ -7051,7 +7129,8 @@
       "mismatchDetail": "The name and number don't point to the same student.",
       "mismatchOnly": "Another row already has this student. This row is not added.",
       "mismatchUse": "Add to {{student}}",
-      "sharedDetail": "Two students here have this name. Add their exam number. This row is not added."
+      "shared": "Two students are named {{name}}",
+      "sharedDetail": "Row {{line}} has no number that tells them apart. Add an exam number or student number to it. This row is not added."
     },
     "add_one": "Add {{count}} score",
     "add_other": "Add {{count}} scores",

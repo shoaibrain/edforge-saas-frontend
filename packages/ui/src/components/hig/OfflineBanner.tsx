@@ -13,6 +13,8 @@ import { useOnlineStatus } from '../../hooks/useDeviceSignals'
 export interface OfflineBannerProps {
   /** The time the page's figures are from, in the school's format: "10:40 AM". */
   since?: string
+  /** Adds "Some things won’t load or save until you’re back online." after the time, for a page whose buttons go off. */
+  limits?: boolean
   /** Override the sentence, e.g. for a page that saves nothing on this device. */
   message?: string
   /** Show it whatever the browser reports (a page that knows its own connection). */
@@ -20,7 +22,7 @@ export interface OfflineBannerProps {
   className?: string
 }
 
-export function OfflineBanner({ since, message, offline, className }: OfflineBannerProps) {
+export function OfflineBanner({ since, limits, message, offline, className }: OfflineBannerProps) {
   const online = useOnlineStatus()
   const { t } = useTranslation('common')
   if (offline === false || (offline === undefined && online)) return null
@@ -35,7 +37,10 @@ export function OfflineBanner({ since, message, offline, className }: OfflineBan
   return (
     <div role="status" className={cn('ef-banner', className)}>
       <WifiOff aria-hidden="true" />
-      <span>{text}</span>
+      <span>
+        {text}
+        {limits && since && ` ${t('states.offline.limits', { defaultValue: 'Some things won’t load or save until you’re back online.' })}`}
+      </span>
     </div>
   )
 }

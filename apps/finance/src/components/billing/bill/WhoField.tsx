@@ -132,12 +132,12 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
           className={cn(
             'flex flex-wrap items-center gap-2 focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))]',
             look === 'search'
-              ? 'min-h-10 rounded-[var(--radius-md)] bg-[rgb(var(--background-tertiary))] px-3 text-[rgb(var(--text-secondary))]'
+              ? 'relative rounded-[var(--radius-md)] text-[rgb(var(--text-secondary))]'
               : 'min-h-14 rounded-2xl border-2 border-[rgb(var(--tint))] bg-[rgb(var(--background-primary))] px-3 py-2',
           )}
           onClick={() => input.current?.focus()}
         >
-          {look === 'search' && <Search className="h-4 w-4 flex-none" aria-hidden="true" />}
+          {look === 'search' && <Search className="pointer-events-none absolute start-3 h-4.5 w-4.5" aria-hidden="true" />}
           {tokens.map((token) => {
             const key = tokenKey(token)
             return (
@@ -171,8 +171,8 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
             }}
             onKeyDown={onKeyDown}
             className={cn(
-              'h-9 flex-1 appearance-none border-0 bg-transparent p-0 text-[rgb(var(--text-primary))] shadow-none outline-none ring-0 placeholder:text-[rgb(var(--text-tertiary))] focus:border-0 focus:shadow-none focus:outline-none focus:ring-0',
-              look === 'search' ? 'min-w-0 text-phone-subhead' : 'min-w-48 text-base',
+              'flex-1 appearance-none border-0 text-[rgb(var(--text-primary))] shadow-none outline-none ring-0 focus:border-0 focus:shadow-none focus:outline-none focus:ring-0',
+              look === 'search' ? 'h-10 min-w-0 rounded-[var(--radius-md)] bg-[rgb(var(--background-tertiary))] py-0 pe-3 ps-10 text-base placeholder:text-[rgb(var(--text-secondary))]' : 'h-9 min-w-48 bg-transparent p-0 text-base placeholder:text-[rgb(var(--text-tertiary))]',
             )}
           />
         </div>

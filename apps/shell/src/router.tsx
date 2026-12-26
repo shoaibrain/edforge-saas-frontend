@@ -28,7 +28,6 @@ import { ModuleLoading } from './components/layout/ModuleLoading'
 import { AppStartLoader, isAppStarting, settleAppStart } from './components/layout/AppStartLoader'
 import { NotFound } from './components/layout/NotFound'
 import { placePage } from './components/layout/PlacePage'
-import { coverParams } from './pages/v2/timetable/cover/href'
 import { todayRedirect, v2FrameOn, v2Role } from './config/nav-v2'
 import { RouteErrorBoundary } from './components/RouteErrorBoundary'
 import { RoutePending } from './components/RoutePending'
@@ -70,6 +69,7 @@ const AppShell = lazy(() => import('./components/layout/AppShell').then((m) => (
 const ForgotPasswordPage = lazyRouteComponent(() => import('./components/layout/ForgotPasswordPage'), 'ForgotPasswordPage')
 const PublicLayout = lazyRouteComponent(() => import('./components/public/PublicLayout'), 'PublicLayout')
 const PrivacyPage = lazyRouteComponent(() => import('./components/public/pages/PrivacyPage'))
+const VerifyPaperRoute = lazyRouteComponent(() => import('./components/public/verify/VerifyPaperRoute'))
 const TermsPage = lazyRouteComponent(() => import('./components/public/pages/TermsPage'))
 const SecurityLandingPage = lazyRouteComponent(() => import('./components/public/pages/SecurityPage'))
 const HomePage = lazyRouteComponent(() => import('./pages/HomePage'))
@@ -411,6 +411,14 @@ const securityLandingRoute = createRoute({
   component: SecurityLandingPage,
 })
 
+// A printed paper's QR code opens this: public, outside every layout.
+const verifyPaperRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/verify/$token',
+  component: VerifyPaperRoute,
+  errorComponent: PublicErrorBoundary,
+})
+
 // A school's public inquiry link: outside the app frame, no sign-in.
 const publicInquiryRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -431,6 +439,7 @@ const authCallbackRoute = createRoute({
 // ONBOARDING ROUTE — child of rootRoute (no AppShell wrapper)
 // ============================================================================
 
+const ChildLeave = lazy(() => import('./pages/v2/leave/ChildLeave'))
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'))
 
 const onboardingRoute = createRoute({
@@ -518,6 +527,16 @@ const homeRedirect = (user: Parameters<typeof v2Role>[0], schoolId: Parameters<t
 function HomeRoute() {
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
+  const { leave } = homeRoute.useSearch()
+  const navigate = useNavigate()
+  // A parent asks for a child's leave here (place today/ask-child-leave).
+  if (leave !== undefined && v2FrameOn()) {
+    return (
+      <Suspense fallback={<LoadingScreen />}>
+        <ChildLeave childId={leave || undefined} onChild={(id) => void navigate({ to: '/home', search: { leave: id }, replace: true })} />
+      </Suspense>
+    )
+  }
   const to = homeRedirect(user, schoolId)
   return to ? <Navigate to={to} replace /> : <TodayPlace />
 }
@@ -525,6 +544,7 @@ function HomeRoute() {
 const homeRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/home',
+  validateSearch: (search: Record<string, unknown>): { leave?: string } => (typeof search.leave === 'string' ? { leave: search.leave } : {}),
   // Someone sent elsewhere never sees a Today page, so none is fetched for them.
   component: Object.assign(HomeRoute, {
     preload: async () => {
@@ -717,18 +737,19 @@ const academicsDayRoute = createRoute({
   component: SchoolDayPage,
   validateSearch: validateDaySearch,
 })
+// The design's Timetable place (pages/v2/timetable).
+const timetablePlaceRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/timetable',
+  component: placePage('timetable', NotFound),
+})
+
 const academicsTimetableRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/academics/setup/timetable',
   component: SchoolTimetablePage,
   validateSearch: (search: Record<string, unknown>): { date?: string } =>
     typeof search.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(search.date) ? { date: search.date } : {},
-})
-// The design's Timetable place (pages/v2/timetable): its Cover a class sheet, ?view=cover.
-const timetablePlaceRoute = createRoute({
-  getParentRoute: () => protectedRoute,
-  path: '/academics/timetable',
-  component: placePage('timetable', NotFound, undefined, (search) => coverParams(search) !== null),
 })
 const academicsYearRoute = createRoute({
   getParentRoute: () => protectedRoute,
@@ -992,6 +1013,7 @@ const routeTree = rootRoute.addChildren([
   loginRoute,
   forgotPasswordRoute,
   authCallbackRoute,
+  verifyPaperRoute,
   onboardingRoute,
   publicInquiryRoute,
   publicRoute.addChildren([

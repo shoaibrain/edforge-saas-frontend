@@ -12,7 +12,7 @@
 import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
 import { mockAcademicsApi } from '../../fixtures/academics'
-import { mockFinanceApi, paymentShapes } from '../../fixtures/finance'
+import { mockFinanceApi, paymentShapes, pinSchoolDay } from '../../fixtures/finance'
 
 const TABLET = { width: 820, height: 1180 }
 
@@ -95,7 +95,8 @@ test.describe('Touch targets on a tablet (HQ QA P1-8)', () => {
     test('Payments: no control in the page under 44 px', async ({ page }) => {
       const s = paymentShapes()
       await mockFinanceApi(page, { payments: [s.plain, s.mixed, s.family, s.previousOnly] })
-      await page.goto('/finance/payments?month=all')
+      await pinSchoolDay(page, '2026-06-01')
+      await page.goto('/finance/payments?show=today')
       await expect(page.locator('tbody tr').filter({ hasText: /RCT-/ }).first()).toBeVisible()
       const small = await smallTargets(page, 'main')
       report('/finance/payments', small)

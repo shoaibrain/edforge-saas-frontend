@@ -16,6 +16,8 @@
  *   the office asks). 'sample' until the server enforces it.
  * - `finDeliveryReason`: why a receipt's message failed ("the address bounced
  *   it"). No field on the server's delivery record yet.
+ * - `finWalletNames`: which wallet a card payment came by (Apple Pay). The
+ *   server records the card gateway only.
  * - `finFamilyPay`: a parent pays from Today (edforge#2366, gateways #1937).
  *   Families pay at the school office until online payment is switched on.
  *
@@ -35,6 +37,7 @@ export const FINANCE_UI_FLAGS = {
   finCheques: 'internal',
   finMoneyApprovals: 'sample',
   finDeliveryReason: 'sample',
+  finWalletNames: 'sample',
   finFamilyPay: 'sample',
 } as const satisfies Record<string, FinanceFlagState>
 
