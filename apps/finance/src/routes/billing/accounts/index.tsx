@@ -8,6 +8,7 @@
  * table (`?sel=`); a phone opens the account. The address holds the view.
  * Route: /finance/accounts.
  */
+import { schoolDayOf } from '@edforge/date-utils'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronRight, Download, GraduationCap } from 'lucide-react'
@@ -33,7 +34,7 @@ import { compareGrades } from '../../../components/billing/generate-invoice/sele
 import { AccountFamiliesList } from '../../../components/billing/accounts-list/AccountFamiliesList'
 import { AccountQuickLook } from '../../../components/billing/accounts-list/AccountQuickLook'
 import { accountsSheet, lastContact } from '../../../components/billing/accounts-list/accounts-sheet'
-import { accountListParams, accountsViewOf, loadedAccountsView, type AccountRow } from '../../../components/billing/accounts-list/accounts-view'
+import { accountListParams, cutAtFirstPage, accountsViewOf, loadedAccountsView, type AccountRow } from '../../../components/billing/accounts-list/accounts-view'
 import { PromiseDialog } from '../../../components/billing/follow-up/PromiseDialog'
 import { RemindDialog } from '../../../components/billing/follow-up/RemindDialog'
 
@@ -93,7 +94,9 @@ function Accounts({ schoolId }: { schoolId: string }) {
   const byFamily = contract && raw.group === 'family'
 
   // Who is late, ranked by the server with who to call. Read once for both late presets and their counts.
-  const late = useStudentAccountsInfinite(schoolId, accountListParams({ status: view.status, sort: view.order === 'amount' ? 'owed' : 'late', grade: view.grade, show: view.show }, 'late', null, contract))
+  const lateParams = accountListParams({ status: view.status, sort: view.order === 'amount' ? 'owed' : 'late', grade: view.grade, show: view.show }, 'late', null, contract)
+  const late = useStudentAccountsInfinite(schoolId, lateParams)
+  const lateCut = cutAtFirstPage(lateParams, late.items.length, late.hasMore)
   // Every account a page at a time, or the search over every account. Not read while only the late list shows.
   const all = useStudentAccountsInfinite(
     searching || view.chip === 'all' ? schoolId : '',
@@ -121,7 +124,7 @@ function Accounts({ schoolId }: { schoolId: string }) {
     if (readOn) void loadMoreLate()
   }, [readOn, loadMoreLate])
   // A count over part of the accounts would read as the whole, so it is left out.
-  const lateKnown = !late.isLoading && !late.hasMore && !late.partial && !late.error
+  const lateKnown = !late.isLoading && !late.hasMore && !lateCut && !late.partial && !late.error
   const counts: Record<string, number> = {
     ...(summary && !summary.truncated ? { '': summary.totalAccounts } : {}),
     ...(lateKnown ? { late: lateRows.filter((r) => inPreset(r, 'late')).length, promised: lateRows.filter((r) => inPreset(r, 'promised')).length } : {}),
@@ -165,7 +168,7 @@ function Accounts({ schoolId }: { schoolId: string }) {
   // Every row of the view, once every page is loaded: an export of a part would read as the whole.
   const exportRows = () => {
     const head = ['Student', 'Grade', 'Owed', 'Late', 'Previous dues', 'Days late', 'Parent', 'Phone', 'Last contact', 'Last payment']
-    const cells = rows.map((r) => [r.name, r.grade ?? '', r.owed, r.late ?? '', r.previous, r.daysLate ?? '', r.contact?.name ?? '', r.contact?.phone ?? '', lastContact(r, t, day) ?? '', r.account.lastPaymentDate ?? ''])
+    const cells = rows.map((r) => [r.name, r.grade ?? '', r.owed, r.late ?? '', r.previous, r.daysLate ?? '', r.contact?.name ?? '', r.contact?.phone ?? '', lastContact(r, t, day) ?? '', schoolDayOf(r.account.lastPaymentDate) ?? ''])
     const csv = [head, ...cells].map((row) => row.map(csvCell).join(',')).join('\n')
     const href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
     const a = document.createElement('a')
@@ -174,7 +177,7 @@ function Accounts({ schoolId }: { schoolId: string }) {
     a.click()
     URL.revokeObjectURL(href)
   }
-  const canExport = !state && !list.hasMore
+  const canExport = !state && !list.hasMore && !(onLate && lateCut)
 
   useDockPlace({
     shape: 'list',
@@ -279,6 +282,7 @@ function Accounts({ schoolId }: { schoolId: string }) {
           </span>
         </InlineAlert>
       )}
+      {onLate && lateCut && <InlineAlert variant="info">{l('empty.lateByAmountCut')}</InlineAlert>}
       {contract && (phone || byFamily) && (
         <Button variant="secondary" size="sm" className="self-start" onClick={() => go({ group: byFamily ? undefined : 'family', sel: undefined })}>
           {byFamily ? k('byStudent') : k('byFamily')}

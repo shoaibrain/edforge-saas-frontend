@@ -12,6 +12,7 @@
         "apps/finance/src/components/billing/generate-invoice/**/*.test.*",
         "apps/finance/src/components/billing/credit-notes/**/*.test.*",
         "apps/finance/src/routes/billing/payments/**/*.test.*",
+        "apps/finance/src/routes/counter/**/*.test.*",
         "apps/finance/src/layouts/__tests__/school-currency.test.ts",
         "apps/academics/src/components/students/__tests__/EditStudentModal.opening-balance*.test.tsx",
         "apps/shell/src/pages/parent-portal/sections/__tests__/InvoiceLedger.test.tsx",

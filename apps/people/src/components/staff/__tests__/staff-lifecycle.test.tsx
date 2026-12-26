@@ -18,6 +18,7 @@ import type { StaffResponseDto } from '@aibrains/shared-types'
 
 vi.mock('../../../lib/api', () => ({ apiGet: vi.fn(), apiPost: vi.fn(), apiPatch: vi.fn(), apiDelete: vi.fn() }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn(), info: vi.fn() } }))
+vi.mock('../../../stores/app.store', async (orig) => ({ ...(await orig<object>()), useActiveSchoolId: () => 'school-hill' }))
 
 import { toast } from 'sonner'
 import { apiDelete, apiGet, apiPatch, apiPost } from '../../../lib/api'
@@ -141,6 +142,8 @@ describe('EmploymentStatusDialog', () => {
     const dialog = await choose(user, 'Resigned')
     expect(await within(dialog).findByText(/Asha is the main teacher of 2 open classes: Science 7 7A, Science 8 Grade 8 B\./)).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: 'Asha resigns' })).toBeEnabled()
+    // The server refuses a read of someone's classes with no school to everyone but the tenant admin.
+    for (const [url, params] of mock(apiGet).mock.calls) if (url === '/academics/sections') expect(params).toHaveProperty('schoolId', 'school-hill')
   })
 
   it('schedules a change the plan dates later, with the date on the button and a gold note', async () => {
