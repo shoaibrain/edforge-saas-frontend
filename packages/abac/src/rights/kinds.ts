@@ -117,6 +117,7 @@ export const KIND_RIGHTS: Record<KindId, KindRights> = {
     create: ['admin', 'accountant', 'principal'],
     job: {
       ...each(['admin', 'accountant'], { owes: j('take-payment', 'remind'), paid: quiet('send-receipt') }),
+      admin: { owes: j('take-payment', 'remind'), paid: quiet('send-receipt'), 'void-asked': j('approve', 'decline') },
       principal: { 'void-asked': j('approve', 'decline'), owes: quiet('remind') },
       parent: { owes: j('pay') },
     },
@@ -130,7 +131,7 @@ export const KIND_RIGHTS: Record<KindId, KindRights> = {
     create: ['admin', 'accountant', 'principal'],
     job: {
       ...each(['admin', 'accountant', 'vice-principal'], { default: j('share', 'print') }),
-      principal: { default: j('share', 'print'), 'refund-asked': j('approve', 'decline') },
+      ...each(['admin', 'principal'], { default: j('share', 'print'), 'refund-asked': j('approve', 'decline') }),
     },
     more: {},
   },
