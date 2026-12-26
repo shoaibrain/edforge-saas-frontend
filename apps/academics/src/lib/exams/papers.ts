@@ -8,7 +8,7 @@ import { examDays } from './dates'
 import { gradeGroupOf, type GradeGroup } from './grades'
 
 /** Learning standards a paper carries (in the backend's DTO; not yet in the installed shared-types). */
-export const paperStandards = (p: ExamCourseResponseDto): string[] | undefined => (p as { learningStandardIds?: string[] }).learningStandardIds
+const paperStandards = (p: ExamCourseResponseDto): string[] | undefined => (p as { learningStandardIds?: string[] }).learningStandardIds
 
 export interface PaperDraft {
   /** examCourseId for a saved paper, `new:{courseId}` otherwise. */
