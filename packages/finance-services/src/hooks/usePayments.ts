@@ -7,7 +7,8 @@
 
 import { useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { keepWhileSearching } from '@edforge/api-client/keep-while-searching'
+import { keepRowsAcrossTerms, keepWhileSearching } from '@edforge/api-client/keep-while-searching'
+import { useSettledQuery, useSettledTerm } from '@edforge/api-client/settled-term'
 import { useInvoicesInfinite } from './useInvoicesInfinite'
 import { useSchoolPaymentsInfinite } from './useSchoolPaymentsInfinite'
 import { useStudentAccountsInfinite } from './useStudentAccountsInfinite'
@@ -536,13 +537,14 @@ export function useStudentAccountSummary(schoolId: string, filters?: { enrollmen
  * read): count, billed, collected and owed, by status, open, late and by
  * month in the school's calendar. `truncated` means every figure is partial.
  */
-export function useInvoiceTotals(schoolId: string, params: InvoiceTotalsParams, options: { enabled?: boolean } = {}) {
+export function useInvoiceTotals(schoolId: string, typed: InvoiceTotalsParams, options: { enabled?: boolean } = {}) {
+  const { query: params, hold } = useSettledQuery(typed)
   const queryKey = paymentKeys.invoiceTotals(schoolId, params)
   return useQuery({
     queryKey,
     placeholderData: keepWhileSearching(queryKey),
     queryFn: () => getInvoiceTotals(schoolId, params),
-    enabled: !!schoolId && (options.enabled ?? true),
+    enabled: !!schoolId && !hold && (options.enabled ?? true),
     staleTime: 60_000,
   })
 }
@@ -1038,14 +1040,19 @@ export const studentKeys = {
     [...studentKeys.all, 'studentFamily', schoolId, studentId] as const,
 }
 
-export function useSearchStudents(schoolId: string, search: string) {
-  return useQuery({
-    queryKey: studentKeys.search(schoolId, search),
+export function useSearchStudents(schoolId: string, typed: string) {
+  const { term, pending } = useSettledTerm(typed)
+  const queryKey = studentKeys.search(schoolId, term)
+  const query = useQuery({
+    queryKey,
     // A newer search cancels the read it replaces (S13-14).
-    queryFn: ({ signal }) => searchStudents(schoolId, search, undefined, signal),
-    enabled: !!schoolId && search.length >= 2,
+    queryFn: ({ signal }) => searchStudents(schoolId, term, undefined, signal),
+    enabled: !!schoolId && !!term,
     staleTime: 60 * 1000,
+    placeholderData: keepRowsAcrossTerms(queryKey),
   })
+  const waiting = pending && query.data === undefined
+  return { ...query, isLoading: query.isLoading || waiting, isPending: query.isPending || waiting, isFetching: query.isFetching || pending }
 }
 
 /**

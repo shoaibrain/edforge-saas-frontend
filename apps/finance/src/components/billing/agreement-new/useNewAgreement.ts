@@ -30,6 +30,7 @@ import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { useFinanceSettings, useSchoolCurrency } from '../../../layouts/FinanceLayout'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { formatDate } from '../../../utils/format-date'
+import { readFailed } from '../../shared/ReadFailed'
 import { useBillWho } from '../bill/useBillWho'
 import { standardRate } from '../agreements/fee-rates'
 import {
@@ -63,8 +64,10 @@ export function useNewAgreement(schoolId: string, fromAgreementId: string | unde
   const isTenantAdmin = useIsTenantAdmin()
   const createMutation = useCreateAgreement(schoolId)
   const activateMutation = useActivateAgreement(schoolId)
-  const structures = useFeeStructures(schoolId).data ?? []
-  const year = useCurrentAcademicYear(schoolId).data ?? undefined
+  const structuresRead = useFeeStructures(schoolId)
+  const structures = structuresRead.data ?? []
+  const yearRead = useCurrentAcademicYear(schoolId)
+  const year = yearRead.data ?? undefined
   const termsQuery = useGradingPeriods(schoolId, year?.yearId)
 
   const who = useBillWho(schoolId)
@@ -84,7 +87,8 @@ export function useNewAgreement(schoolId: string, fromAgreementId: string | unde
   )
   const familyTokens = who.tokens.filter((tk): tk is Extract<WhoToken, { kind: 'family' }> => tk.kind === 'family')
   const anchor = members[0]?.studentId ?? null
-  const studentFamily = useStudentFamily(schoolId, familyTokens.length === 0 ? anchor : null).data
+  const familyRead = useStudentFamily(schoolId, familyTokens.length === 0 ? anchor : null)
+  const studentFamily = familyRead.data
   const family = familyTokens.length === 1
     ? who.families.find((f) => f.id === familyTokens[0].familyId) ?? null
     : familyTokens.length === 0 ? studentFamily?.family ?? null : null
@@ -134,7 +138,8 @@ export function useNewAgreement(schoolId: string, fromAgreementId: string | unde
   }
 
   // "New agreement for these students": start from that agreement.
-  const { data: source } = useAgreement(schoolId, fromAgreementId ?? '')
+  const sourceRead = useAgreement(schoolId, fromAgreementId ?? '')
+  const source = sourceRead.data
   const prefilled = useRef(false)
   useEffect(() => {
     if (prefilled.current || !fromAgreementId || !source) return
@@ -198,6 +203,9 @@ export function useNewAgreement(schoolId: string, fromAgreementId: string | unde
     return out
   }, [summaries, members, full.effectiveFrom, full.effectiveTo, today, settings])
   const conflictsLoading = summaries.some((q) => q.isLoading)
+  // Without every child's agreements, nobody is "free" and the clash check has not passed.
+  const unchecked = new Set(members.filter((_, i) => summaries[i] && readFailed(summaries[i])).map((m) => m.studentId))
+  const structuresFailed = readFailed(structuresRead)
 
   const price = priceView(full, structures, kind)
   const suggestion = nameFor(members, year?.name, family?.name)
@@ -234,9 +242,11 @@ export function useNewAgreement(schoolId: string, fromAgreementId: string | unde
   const errors = [
     ...[...step1.errors, ...step2.errors].map((e) => t(e.key, e.params)),
     ...serverErrors,
+    ...(unchecked.size > 0 ? [t('loadFailed.clashes')] : []),
+    ...(structuresFailed ? [t('loadFailed.fees')] : []),
     ...(conflicts.size > 0 ? [t('agreement.form.summary.clashError', { count: conflicts.size })] : []),
   ]
-  const canSave = step1.ok && step2.ok && conflicts.size === 0 && !serverDateError && taxedFees.length === 0 && !who.loading
+  const canSave = step1.ok && step2.ok && conflicts.size === 0 && unchecked.size === 0 && !structuresFailed && !serverDateError && taxedFees.length === 0 && !who.loading
 
   const save = async (approve: boolean) => {
     setTried(true)
@@ -316,6 +326,8 @@ export function useNewAgreement(schoolId: string, fromAgreementId: string | unde
     suggestion,
     conflicts,
     conflictsLoading,
+    unchecked,
+    reads: { structures: structuresRead, summaries, family: familyRead, source: sourceRead, year: yearRead, terms: termsQuery },
     dateErrors,
     dateWarning,
     taxedFees,
