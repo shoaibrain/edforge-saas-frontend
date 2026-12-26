@@ -248,6 +248,8 @@ const META: Readonly<Record<string, PlaceMeta>> = {
 }
 
 export interface V2Place {
+  /** A choice's next option: drawn when this one's school switch is off. */
+  or?: V2Place
   /** The design's place id, or the module's id for a module's place in a role's dock. */
   id: string
   /** i18n key under `nav:phoneTabs`. */
@@ -278,11 +280,8 @@ const drawsEveryPlace = () => isSampleCapture(() => useAuthStore.getState().user
  */
 function placeOf(entry: NavEntry, role: V2Role, every: boolean): V2Place | null {
   if (entry.choice) {
-    for (const option of entry.choice) {
-      const place = placeOf(option, role, every)
-      if (place) return place
-    }
-    return null
+    const [first, next] = entry.choice.flatMap((option) => placeOf(option, role, every) ?? [])
+    return first ? { ...first, ...(next && { or: next }) } : null
   }
   const module = entry.module as V2Module | undefined
   const target = module ? entry.opens : entry.place
@@ -450,6 +449,8 @@ export interface V2Side {
   pages: string[]
   /** The lit entry: a place of the role's own, or a page of the open module; null lights none. */
   lit: string | null
+  /** By page, the one drawn when the school's switches hold that page off. */
+  or: Record<string, string>
 }
 
 /**
@@ -465,6 +466,7 @@ export function v2Side(pathname: string, role: V2Role): V2Side {
     below: own.last.map((p) => p.id),
     module,
     pages: m ? [...m.dock, ...m.more].map((p) => `${module}:${p.id}`) : [],
+    or: Object.fromEntries((m ? [...m.dock, ...m.more] : []).flatMap((p) => (p.or ? [[`${module}:${p.id}`, `${module}:${p.or.id}`]] : []))),
     lit: module && place ? `${module}:${place}` : place,
   }
 }
@@ -494,7 +496,7 @@ export function v2NavGroups(role: V2Role): NavItemGroup[] {
     const own = rolePlaces(role)
     const modules = own.dock.filter((p) => p.module).flatMap((p) => {
       const m = modulePlaces(p.module!, role)
-      return [...m.dock, ...m.more].map((x) => ({ ...x, id: `${p.module}:${x.id}` }))
+      return [...m.dock, ...m.more].flatMap((x) => (x.or ? [x, x.or] : [x])).map((x) => ({ ...x, id: `${p.module}:${x.id}` }))
     })
     groups = [{ id: `v2-${role}`, items: [...own.dock, ...own.more, ...own.last, ...modules].map(toNavItem) }]
     GROUPS.set(key, groups)

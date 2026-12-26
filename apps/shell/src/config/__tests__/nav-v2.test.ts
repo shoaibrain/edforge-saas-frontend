@@ -8,7 +8,8 @@ import { describe, expect, it, vi } from 'vitest'
 import enNav from '../../../../../packages/i18n/src/locales/en/nav.json'
 import neNav from '../../../../../packages/i18n/src/locales/ne/nav.json'
 import NAV from '../nav-v2.json'
-import { NAV_DESIGN, ON_UAT, modulePlaces, placeAtPath, rolePlaces, routeOnUat, todayRedirect, v2Lit, v2NavGroups, v2Role, type V2Module, type V2Role } from '../nav-v2'
+import { NAV_DESIGN, ON_UAT, modulePlaces, placeAtPath, rolePlaces, routeOnUat, todayRedirect, v2Lit, v2NavGroups, v2Role, v2Side, type V2Module, type V2Role } from '../nav-v2'
+import { deriveDockV2 } from '../../lib/phone-dock'
 
 const ids = (places: { id: string }[]) => places.map((p) => p.id)
 const tabs = enNav.phoneTabs as Record<string, string>
@@ -157,6 +158,24 @@ describe("the capture build's sample school: every approved place is drawn", () 
       }
       expect(ids(modulePlaces('academics', 'admin').more)).toEqual(expect.arrayContaining(['timetable', 'inquiries', 'meeting-day', 'print']))
       expect(ids(rolePlaces('teacher').last)).toContain('messages')
+    } finally {
+      capture.on = false
+    }
+  })
+
+  it('gives the people dock Trips where the school runs buses and no residence, and Care where it runs both', () => {
+    capture.on = true
+    try {
+      const fourth = (held: string[]) => {
+        const allowed = new Set(['today', 'people', 'finance', 'calendar', ...['staff', 'leave', 'staff-attendance', ...held].map((id) => `people:${id}`)])
+        const dock = deriveDockV2('/people/staff', {}, 'admin', new Map(), { allowed })
+        return dock.level === 'module' ? dock.places.map((p) => p.id).slice(3) : dock.level
+      }
+      expect(fourth(['trips-today'])).toEqual(['trips-today'])
+      expect(fourth(['care', 'trips-today'])).toEqual(['care'])
+      expect(fourth([])).toEqual([])
+      expect(v2Side('/people/staff', 'admin').or).toMatchObject({ 'people:care': 'people:trips-today' })
+      expect(v2NavGroups('admin')[0]!.items.map((i) => i.id)).toEqual(expect.arrayContaining(['people:care', 'people:trips-today']))
     } finally {
       capture.on = false
     }
