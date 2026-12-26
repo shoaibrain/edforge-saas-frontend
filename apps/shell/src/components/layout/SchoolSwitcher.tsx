@@ -339,7 +339,7 @@ export function SchoolSwitcher({ compact = false }: { compact?: boolean }) {
         aria-label={compact ? triggerLabel : undefined}
         className="flex min-h-11 min-w-11 flex-shrink-0 cursor-pointer items-center gap-2.5 rounded-lg py-1 pl-1 pr-2 text-left transition-colors hover:bg-[var(--shell-ni-hover)] data-[open]:bg-[var(--shell-ni-hover)]"
       >
-        {onHub ? <CountMark n={count} /> : <Monogram name={activeSchool?.name} logoUrl={logoOf(activeSchool)} className={cn(isTransitioning && 'opacity-60')} />}
+        {onHub ? <CountMark n={count} /> : <Monogram name={activeSchool?.name} logoUrl={logoOf(activeSchool)} />}
         {!compact && (
           <span className="min-w-0 leading-tight">
             <b title={triggerName} className="block max-w-48 truncate text-sm font-semibold text-[color:var(--shell-school-name)]">
@@ -373,7 +373,7 @@ export function SchoolSwitcher({ compact = false }: { compact?: boolean }) {
 export function SidebarSchoolHead() {
   const { t, i18n } = useTranslation('nav')
   const { t: tSettings } = useTranslation('settings')
-  const { user, schools, activeSchool, isTenantAdmin, isLoading, loadFailed, retry, isTransitioning, roleLabel } = useSchoolChoices()
+  const { user, schools, schoolsKnown, activeSchool, isTenantAdmin, isLoading, loadFailed, retry, isTransitioning, roleLabel } = useSchoolChoices()
   const { hasHub, onHub } = useHubChoice()
   if (!user) return null
 
@@ -402,6 +402,9 @@ export function SidebarSchoolHead() {
     )
   }
 
+  // With no signal the list may never arrive; say nothing rather than "No school assigned".
+  if (!schoolsKnown) return null
+
   const count = localDigits(schools.length, i18n.language)
   const role = isTenantAdmin ? tSettings('usersAccess.globalRole.TenantAdmin') : activeSchool ? roleLabel(activeSchool.id) : undefined
   const name = onHub ? t('schoolSwitcher.allSchoolsCount', { n: count }) : activeSchool?.name ?? t('schoolSwitcher.noSchool')
@@ -410,7 +413,7 @@ export function SidebarSchoolHead() {
       <LayoutGrid className="h-4 w-4" />
     </span>
   ) : (
-    <SchoolMark name={activeSchool?.name} logoUrl={logoOf(activeSchool)} pulse={isTransitioning} />
+    <SchoolMark name={activeSchool?.name} logoUrl={logoOf(activeSchool)} />
   )
   const words = (
     <span className="sh-tx">
@@ -446,10 +449,10 @@ export function SidebarSchoolHead() {
 }
 
 /** The school's mark in the sidebar head: its logo, else its initials on the quiet tile. */
-function SchoolMark({ name, logoUrl, pulse }: { name?: string; logoUrl?: string; pulse?: boolean }) {
+function SchoolMark({ name, logoUrl }: { name?: string; logoUrl?: string }) {
   const logo = useApiImage(logoUrl)
   return (
-    <span className={cn('mk', pulse && 'opacity-60')} aria-hidden="true">
+    <span className="mk" aria-hidden="true">
       {logo ? <img src={logo} alt="" /> : monogramOf(name)}
     </span>
   )

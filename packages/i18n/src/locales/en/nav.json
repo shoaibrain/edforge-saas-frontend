@@ -97,6 +97,7 @@
     "view-attendance": "Attendance",
     "view-schedule": "Schedule",
     "school-overview": "School profile",
+    "school-setup": "School setup",
     "academics-setup": "School setup",
     "school-attendance": "Attendance policy",
     "agreements": "Agreements"
@@ -437,6 +438,7 @@
       "thisMorning": "{{amount}}, this morning"
     },
     "action": {
+      "staffGate": "Staff gate times",
       "leave": "Approve leave",
       "attendance": "Take attendance",
       "admit": "Admit a student",

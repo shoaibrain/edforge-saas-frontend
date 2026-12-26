@@ -110,7 +110,7 @@ function ToPay({ owed }: { owed: FamilyOwed | null }) {
           <p className="mb-4 mt-0 text-phone-subhead leading-5 text-text-secondary">{t('familyFees.payWays')}</p>
           <Button className="rounded-xl font-semibold leading-5.5 shadow-none phone:h-12 phone:w-full phone:text-base">{t('familyFees.pay', { amount })}</Button>
           <p className="mb-0 mt-2 text-center">
-            <a className="text-sm font-medium leading-5.5 text-tint no-underline" href="#">{t('familyFees.payPart')}</a>
+            <button type="button" className="border-0 bg-transparent p-0 text-sm font-medium leading-5.5 text-tint">{t('familyFees.payPart')}</button>
           </p>
         </>
       ) : (
