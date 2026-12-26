@@ -7,6 +7,7 @@ import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import { SAMPLE, sessionPersona } from '../../../../../../../test-utils/fixtures/sample-school'
+import { shiftProfileDto } from '../../../../../../../test-utils/fixtures/sample-school/calendar'
 import { sampleSchoolHandlers } from '../../../../../../../test-utils/mocks/sample-school'
 import { server } from '../../../../../../../test-utils/mocks/server'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../../test-utils/phone'
@@ -131,7 +132,35 @@ describe('moving through time', () => {
 })
 
 describe('the period under a time', () => {
-  it.each(['week', 'month', 'schedule'])('is named in a phone’s %s list on the day whose bell was read', async (view) => {
+  const named = (day: string) => [...document.querySelectorAll('[data-item]')].filter((each) => each.closest('section')?.textContent?.includes(day) && /Period \d/.test(each.textContent ?? ''))
+
+  it.each<V2Role>(['principal', 'parent', 'student'])('is named on a later day of a %s’s Schedule', async (role) => {
+    open(role, '?view=schedule')
+    await ready()
+    await waitFor(() => expect(named('February 12')).not.toHaveLength(0))
+  })
+
+  it('tells a family no period that a grade rings differently', async () => {
+    open('parent')
+    const other = [{ classPeriodId: null, name: 'Block A', startTime: '08:00', endTime: '15:30', periodType: 'instructional', isAcademic: true, order: 1 }]
+    server.use(
+      http.get('/api/schools/:schoolId/shift-profile', () => {
+        const items = ['2027-02-11', '2027-02-12'].map((date) => ({ ...shiftProfileDto(date), gradeBells: [{ gradeLevels: ['1'], bell: { ...shiftProfileDto(date).bell!, periods: other } }] }))
+        return HttpResponse.json({ items })
+      }),
+    )
+    await ready()
+    expect(named('February 12')).toHaveLength(0)
+  })
+
+  it('leaves the list standing when the bell did not load', async () => {
+    open('parent')
+    server.use(http.get('/api/schools/:schoolId/shift-profile', () => HttpResponse.json({ message: 'Unavailable' }, { status: 503 })))
+    await ready()
+    expect(screen.queryByRole('button', { name: /try again/i })).toBeNull()
+  })
+
+  it.each(['week', 'month', 'schedule'])('is named in a phone’s %s list', async (view) => {
     setPhone()
     open('principal', `?view=${view}`)
     await ready()
