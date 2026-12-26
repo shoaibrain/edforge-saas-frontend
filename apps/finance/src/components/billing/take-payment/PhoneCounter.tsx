@@ -124,16 +124,21 @@ export function PhoneCounter({ schoolId, search }: { schoolId: string; search: P
 
         <GroupedList aria-label={k('payer')}>
           <ListRow
-            leading={<Avatar decorative name={name || '?'} src={personPicture('student', child?.studentId ?? p.payerAccount?.studentId)} size="lg" className="ring-0" />}
-            title={<b className="font-semibold">{name}</b>}
-            subtitle={child?.grade ? gradeLabelOf(child.grade, t) : undefined}
-            value={
-              p.loading ? undefined : (
-                <span className="block text-end">
-                  <b className="block text-lg font-bold tabular-nums text-[rgb(var(--text-primary))]">{owedAll > 0 ? money(owedAll) : k('paidUp')}</b>
-                  {lateAmount > 0 && <span className={`block text-sm ${lateText(lateDays)}`}>{k('late', { amount: money(lateAmount), count: lateDays })}</span>}
+            leading={<Avatar decorative name={name || '?'} src={personPicture('student', child?.studentId ?? p.payerAccount?.studentId)} size="lg" className="max-h-[48px] max-w-[48px] ring-0" />}
+            title={
+              // One wrapping line: at large text on a narrow phone the amount drops under the name instead of drawing over it.
+              <span className="flex flex-wrap items-center justify-between gap-x-3">
+                <span className="min-w-0">
+                  <b className="block font-semibold wrap-break-word">{name}</b>
+                  {child?.grade && <span className="block text-sm text-[rgb(var(--text-secondary))] phone:text-phone-footnote phone:text-[rgb(var(--text-tertiary))]">{gradeLabelOf(child.grade, t)}</span>}
                 </span>
-              )
+                {!p.loading && (
+                  <span className="ms-auto block text-end">
+                    <b className="block text-lg font-bold tabular-nums text-[rgb(var(--text-primary))]">{owedAll > 0 ? money(owedAll) : k('paidUp')}</b>
+                    {lateAmount > 0 && <span className={`block text-sm ${lateText(lateDays)}`}>{k('late', { amount: money(lateAmount), count: lateDays })}</span>}
+                  </span>
+                )}
+              </span>
             }
           />
           <ListRow title={k('someoneElse')} onPress={p.reset} />

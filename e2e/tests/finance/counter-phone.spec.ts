@@ -64,6 +64,21 @@ test.describe('The counter on a phone', () => {
     await expectTapTargets(page.getByRole('button', { name: /^Record/ }))
   })
 
+  test('at 320 wide with 32px text the name and the amount owed do not overlap @phone', async ({ page }) => {
+    await mockFinanceApi(page, { invoices })
+    await mockAccount(page)
+    await page.setViewportSize({ width: 320, height: 700 })
+    await page.goto(URL)
+    await expect(page.getByLabel('Amount received')).toBeVisible()
+    await page.addStyleTag({ content: 'html { font-size: 32px !important }' })
+    const row = page.getByRole('region', { name: 'Who is paying' })
+    const name = (await row.getByText('Aarav Sharma', { exact: true }).boundingBox())!
+    const owed = (await row.getByText('NPR 4,000', { exact: true }).boundingBox())!
+    const apart = name.x + name.width <= owed.x || name.y + name.height <= owed.y
+    expect(apart).toBe(true)
+    await page.screenshot({ path: '/tmp/shots/counter-320.png' })
+  })
+
   test('warns when the student already paid today, from the account alone @phone', async ({ page }) => {
     await mockFinanceApi(page, { invoices })
     await mockAccount(page, new Date().toISOString())
