@@ -33,9 +33,9 @@ function Panel({ close, touch }: { close: () => void; touch: boolean }) {
       view={view}
       onView={setView}
       close={close}
-      go={(to) => {
+      go={(to, search) => {
         close()
-        void navigate({ to })
+        void navigate({ to, search: search as never })
       }}
     />
   )

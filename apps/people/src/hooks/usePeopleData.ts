@@ -147,21 +147,28 @@ interface CalendarDatesPage {
   hasMore?: boolean
 }
 
+export interface SchoolClosure {
+  day: string
+  name?: string
+  /** Staff work and students stay home, so its name is a kind of day ("Staff learning day"), not a holiday's. */
+  staffDay?: boolean
+}
+
 /** The holidays and closures of a range, each with the calendar's name for it. The weekly days off are `useSchoolDays`. */
 export function useSchoolClosures(schoolId: string | null | undefined, from: string, to: string, enabled = true) {
-  return useQuery<Array<{ day: string; name?: string }>>({
+  return useQuery<SchoolClosure[]>({
     queryKey: ['calendar-dates', schoolId ?? '', 'closures', from, to],
     enabled: enabled && !!schoolId,
     staleTime: SCHOOL_READ_STALE_MS,
     queryFn: async () => {
-      const out: Array<{ day: string; name?: string }> = []
+      const out: SchoolClosure[] = []
       let cursor: string | undefined
       do {
         const page: CalendarDatesPage = await apiGet<CalendarDatesPage>(`/schools/${schoolId}/calendar-dates`, { startDate: from, endDate: to, limit: 100, ...(cursor && { cursor }) })
         for (const d of page.items ?? []) {
           if (!d.isHoliday && d.isInstructionalDay !== false) continue
           const name = d.calendarEvents?.find((e) => e.description?.trim())?.description?.trim()
-          out.push({ day: d.date.slice(0, 10), ...(name && { name }) })
+          out.push({ day: d.date.slice(0, 10), ...(name && { name }), ...(d.calendarEvents?.some((e) => e.eventType === 'teacher_only') && { staffDay: true }) })
         }
         cursor = page.hasMore ? page.lastEvaluatedKey : undefined
       } while (cursor)
