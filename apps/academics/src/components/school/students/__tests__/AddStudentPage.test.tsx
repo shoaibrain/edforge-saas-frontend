@@ -445,7 +445,7 @@ describe('Admit a student', () => {
     await newFamily(user)
     const box = screen.getByRole('checkbox', { name: 'Sita Sharma, Mother' })
     expect(box).not.toBeChecked()
-    expect(screen.getByText(/No one is ticked, so no one may collect/)).toBeInTheDocument()
+    expect(screen.getByText('No one is ticked, so no one may collect the child. You can add it later on the record.')).toBeInTheDocument()
     await user.click(box)
     await child(user)
     await section(user)

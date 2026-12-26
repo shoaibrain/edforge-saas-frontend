@@ -94,7 +94,7 @@ export function FamilyStep({ form, match, failed, classOf }: { form: AdmitForm; 
             </Field>
           )}
           {parentsNamed.length > 0 && (
-            <Field label={t('school.students.admit.collects', { name: first })} hint={parentsNamed.some((r) => draft.collects.includes(r)) ? undefined : t('school.students.admit.collectsNobody')} full>
+            <Field label={t('school.students.admit.collects', { name: first })} hint={parentsNamed.some((r) => draft.collects.includes(r)) ? undefined : t('school.students.admit.collectsNobody', { name: first })} full>
               <div role="group" aria-label={t('school.students.admit.collects', { name: first })} className="flex flex-wrap gap-x-6 gap-y-1">
                 {parentsNamed.map((r) => (
                   <Checkbox
