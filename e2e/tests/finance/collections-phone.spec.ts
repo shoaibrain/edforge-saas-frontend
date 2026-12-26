@@ -16,7 +16,7 @@ const dashboard = dashboardSummary({
   outstanding: 1234567890,
   months: MONTHS,
   stillOutByMonth: MONTHS.map((m) => ({ month: m.month, bills: 1250, daysLate: 300 })),
-  paymentsByGatewayAmount: { bank_transfer: 98765432100, cash: 12345678900, cheque: 9876543210, online: 4567890120 },
+  paymentsByGatewayAmount: { bank_transfer: 98765432100, cash: 12345678900, cheque: 7654321000, online: 4567890120 },
   byGradeLevel: [{ gradeLevel: '9', invoiceCount: 6, totalInvoiced: 1234567890, totalCollected: 0, outstanding: 1234567890 }],
 })
 
