@@ -96,6 +96,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /forgot-password
 /home
 /home/bus/$studentId
+/inquire/$token
 /login
 /messages
 /onboarding
