@@ -64,6 +64,7 @@ import { buildInvoicesView, gradeOf, invoiceSignals, onceFeeIds } from '../../..
 import { invoicesListSpec } from '../../../../components/billing/invoices-month/invoices-list-spec'
 import { gradeLabelOf } from '../../../../components/billing/generate-invoice/labels'
 import { lateText } from '../../../../components/shared/late-tone'
+import { ReadFailed } from '../../../../components/shared/ReadFailed'
 
 const PAGE = 25
 /** Rows a server page brings (the hook's page size). */
@@ -222,6 +223,7 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
         onRetry={() => void yearsQuery.refetch()}
       >
         {summary && <p className="m-0 -mb-3 px-4 text-sm">{summary}</p>}
+        <ReadFailed reads={[structures]} title={t('loadFailed.repeats')} />
         {listState === 'empty' && narrowed ? (
           <ListFilterEmpty listName={listName} onClear={() => set({ ...INVOICE_LEGACY_CLEARED, q: undefined, filters: undefined, sel: undefined })} />
         ) : (
