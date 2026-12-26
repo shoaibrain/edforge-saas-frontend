@@ -9,6 +9,8 @@
 
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import type { SectionAttendanceResponseDto, SendStaffMessageDto, StaffMessageSendDto } from '@aibrains/shared-types'
+import { SAMPLE, classByKey, name, relatedId, studentNamed, studentsOf, sampleFamily, workspaceSettingsDto, staffDto, staffNamed, userIdOf } from '../fixtures/sample-school'
+import { SECTIONS, addDays, at, attendanceOverview, lessonSectionDto, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay } from '../fixtures/sample-school/day'
 import { SAMPLE, name, relatedId, sampleFamily, studentNamed, studentsOf, staffNamed, userIdOf, workspaceSettingsDto, staffDto, academicYearDto } from '../fixtures/sample-school'
 import { addDays, at, attendanceOverview, periodsOn, SECTIONS, rosterDto, sectionById, sectionsSummary, staffAttendanceDay } from '../fixtures/sample-school/day'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
@@ -349,6 +351,22 @@ function staffAllIn(): HttpHandler[] {
 }
 const staffList = (answer: Parameters<typeof http.get>[1]) => http.get('/api/staff', answer)
 
+/** Add a section's drawing copies 7 B's eight subjects and finds every room in use; the school's own data names neither. */
+const SEVEN_B = ['English', 'Spanish', 'Math', 'Science', 'History', 'Computing', 'Health', 'Art'].map((subject, i) => ({
+  ...lessonSectionDto({ classKey: '7B', subject, area: 'other', teacher: 'Stuart Bennett', meets: [] }),
+  sectionId: relatedId(classByKey('7B').id, `ab${String(i).padStart(6, '0')}`),
+}))
+const ADD_SECTION = [
+  http.get(`${A}/sections`, ({ request }) => {
+    if (new URL(request.url).searchParams.get('view')) return undefined
+    const items = [...SECTIONS.map((x) => x.dto), ...SEVEN_B]
+    return HttpResponse.json({ items, hasMore: false, total: items.length })
+  }),
+  http.get('/api/schools/:schoolId/locations', () => {
+    const rooms = [...new Set(SAMPLE.classes.map((c) => c.room).filter(Boolean))]
+    return HttpResponse.json({ items: rooms.map((room, i) => ({ locationId: relatedId(SAMPLE.school.id, `10c${String(i).padStart(5, '0')}`), schoolId: SAMPLE.school.id, roomNumber: room, isActive: true })), hasMore: false })
+  }),
+]
 const NEW = 'shell-today-new-school'
 const none = () => HttpResponse.json({ items: [], hasMore: false })
 /** A school before its first day with nobody enrolled: no timetable and no fees yet. */
@@ -559,6 +577,7 @@ const absentMorning: HttpHandler[] = [
 ]
 
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  'academics-classes-add-section:default': ADD_SECTION,
   ...Object.fromEntries(['default', 'offline'].map((st) => [`finance-reports-collections:${st}`, [collectionsDashboard(false)]])),
   'finance-reports-collections:big': [collectionsDashboard(true)],
   'finance-reports-collections:empty': [
