@@ -5,17 +5,20 @@ import { useAppStore } from '../stores/app.store'
 import { useAuthStore } from '../stores/auth.store'
 import { tenantService } from '../services/tenant.service'
 import { useShell } from '../lib/shell-context'
+import { assignedAt, useAssigned } from '../config/place-assignments'
 import { isPortalRole, rolesAt, workSchoolIds } from '../lib/shell-people'
 
 /** The schools this person can switch between, and how to switch. */
 export function useSchoolChoices() {
   const { t: tSettings } = useTranslation('settings')
+  const { t: tNav } = useTranslation('nav')
+  useAssigned()
   const user = useAuthStore((s) => s.user)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
   const isTransitioning = useAppStore((s) => s.isSchoolTransitioning)
   const { setActiveSchool } = useShell()
 
-  const { data: allSchools = [], isLoading } = useQuery({
+  const { data: allSchools, isLoading } = useQuery({
     queryKey: ['schools', user?.tenantId],
     queryFn: () => tenantService.getSchools(user?.tenantId || ''),
     enabled: !!user?.tenantId,
@@ -37,12 +40,16 @@ export function useSchoolChoices() {
     const all = rolesAt(user, schoolId)
     const work = all.filter((role) => !isPortalRole(role))
     const roles = work.length > 0 ? work : all
-    return roles.length > 0 ? roles.map((role) => tSettings(`usersAccess.schoolRole.${role}`)).join(', ') : undefined
+    const held = assignedAt(schoolId)[0]
+    const name = (role: string) => (role === 'Staff' && held ? tNav(`userMenu.assigned.${held}`) : tSettings(`usersAccess.schoolRole.${role}`))
+    return roles.length > 0 ? roles.map(name).join(', ') : undefined
   }
 
   return {
     user,
     schools,
+    /** False until the list has arrived: an empty one before that says nothing about this person. */
+    schoolsKnown: allSchools !== undefined,
     hasAnySchool: schoolsArray.length > 0,
     activeSchool,
     activeSchoolId,

@@ -164,7 +164,8 @@
       "stale": "Someone else changed this holiday. Reload the page to see the latest, then make your change again.",
       "refused": "Your role can't make this change.",
       "conflict": "The server refused this change.",
-      "failed": "This change wasn't saved. Try again."
+      "failed": "This change wasn't saved. Try again.",
+      "unanswered": "No answer came back, so this may have been saved. Check before trying again."
     },
     "holidays": {
       "title": "Holidays and breaks",
@@ -486,6 +487,7 @@
         "partTitle": "{{year}} is saved, but not everything else is",
         "yearSaved": "The year {{year}} is saved.",
         "terms": "{{saved}} of {{total}} terms saved.",
+        "holidays_one": "{{added}} of {{total}} holiday or break added.",
         "holidays": "{{added}} of {{total}} holidays and breaks added.",
         "holidaysSkipped": "Holidays and breaks weren't added, because a term didn't save.",
         "notAdded": "Not added: {{names}}.",

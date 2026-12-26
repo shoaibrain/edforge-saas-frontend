@@ -15,6 +15,7 @@ import {
   dropLegacyAuthCookie,
   getIdTokenPayload,
   isAuthenticated as checkIsAuthenticated,
+  checkSession,
   logout as amplifyLogout,
   subscribeToAuthChanges,
   mapCognitoToUserIdentity,
@@ -35,6 +36,8 @@ export interface AuthStore {
   user: UserIdentity | null
   isAuthenticated: boolean
   isLoading: boolean
+  /** The sign-in has expired and could not be checked (no signal): names kept on this device stay hidden. */
+  sessionUnchecked: boolean
   error: string | null
 
   // Tenant info from Cognito claims
@@ -123,6 +126,7 @@ export const useAuthStore = create<AuthStore>()(
       user: null,
       isAuthenticated: false,
       isLoading: false, // Start as false, will be set to true when initializeAuth is called
+      sessionUnchecked: false,
       error: null,
       tenantName: null,
       tenantTier: null,
@@ -156,7 +160,21 @@ export const useAuthStore = create<AuthStore>()(
           set({ isLoading: true, error: null })
 
           // Check if user is authenticated with Cognito
-          const authenticated = await checkIsAuthenticated()
+          let authenticated = await checkIsAuthenticated()
+
+          // An expired token cannot be renewed without a connection. That is not a sign-out:
+          // keep the person signed in; the first read with signal renews it.
+          if (!authenticated && get().isAuthenticated && get().user) {
+            const session = await checkSession()
+            if (session === 'unreachable') {
+              set({ isLoading: false, sessionUnchecked: true })
+              return
+            }
+            // The signal can come back between the two checks.
+            authenticated = session === 'valid'
+          }
+
+          set({ sessionUnchecked: false })
 
           if (!authenticated) {
             set({
@@ -317,7 +335,14 @@ export const useAuthStore = create<AuthStore>()(
 // Subscribe to Amplify auth events and update store accordingly
 if (typeof window !== 'undefined') {
   subscribeToAuthChanges((event) => {
+    // A renewal that could not reach Cognito, in an app already open: stay signed in, unchecked.
+    if (event === 'tokenRefresh_unreachable') {
+      useAuthStore.setState({ sessionUnchecked: true })
+      return
+    }
     const store = useAuthStore.getState()
+    // Every event that reaches here is a settled answer about the session.
+    if (store.sessionUnchecked) useAuthStore.setState({ sessionUnchecked: false })
 
     switch (event) {
       case 'signedIn':
