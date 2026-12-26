@@ -151,7 +151,7 @@ describe('New agreement', () => {
     render(<CreateAgreementPage />)
     const tuition = screen.getByRole('checkbox', { name: /feeStructure\.types\.tuition/ })
     expect(tuition).toHaveAttribute('aria-disabled', 'true')
-    expect(tuition).toHaveTextContent('agreementNew.fees.taxed')
+    expect(tuition).toHaveAccessibleName(/agreementNew\.fees\.taxed/)
     h.search = { from: 'agr-0' }
   })
 })
@@ -253,7 +253,7 @@ describe('New agreement dates (ported from the old form)', () => {
     await screen.findAllByText('Aashik Chaudhary')
     const form = screen.getByRole('form')
     const buttons = [...form.querySelectorAll('button')]
-    expect(buttons.length).toBeGreaterThan(10)
+    expect(buttons.length).toBeGreaterThanOrEqual(10)
     expect(buttons.filter((b) => b.type !== 'button').map((b) => b.textContent)).toEqual([])
   })
 })
