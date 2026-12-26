@@ -28,6 +28,7 @@ import {
 } from '@edforge/ui'
 import type { StreamPostDto } from '@aibrains/shared-types'
 import type { RoleContext } from '@edforge/api-client'
+import { formatFileSize } from '../../../lib/presigned-upload'
 import { useFamilyScoreCards, type ScoreReader, type StreamExtra } from './useFamilyScoreCards'
 import { dayWords, weekday } from './dayWords'
 import { NoticeReceipts } from './NoticeReceipts'
@@ -97,12 +98,13 @@ function Post({ post, schoolId, sectionId, teacher, role, receipts }: { post: St
   const kind = notice
     ? t('classroom.notice')
     : t(`classroom.${post.kind === 'diary' ? 'diary' : post.classwork?.type === 'material' ? 'material' : 'homework'}${teacher.courseName ? '' : 'Alone'}`, { course: teacher.courseName })
-  const name = notice ? t('classroom.school') : teacher.teacherName || teacher.courseName
+  // The server's name for who wrote it (edforge#2775). Never the class teacher's: someone else may have posted.
+  const name = notice ? t('classroom.school') : (post as { authorName?: string }).authorName || teacher.courseName || kind
   const due = post.classwork?.dueDate
   return (
     <StreamEvent timeLabel={time}>
       <StreamCard
-        author={{ name, role: kind }}
+        author={{ name, role: name === kind ? '' : kind }}
         tag={notice ? { kind: 'notice', label: t('classroom.notice') } : post.kind === 'classwork' && post.classwork?.type !== 'material' ? { kind: 'homework', label: t('classroom.tag.homework') } : undefined}
         timeLabel={time}
         title={post.title}
@@ -122,7 +124,7 @@ function Post({ post, schoolId, sectionId, teacher, role, receipts }: { post: St
           </StreamBody>
         )}
         {post.classwork?.attachments?.filter((a) => a.fileUrl).map((a) => (
-          <StreamAttachment key={a.attachmentId} title={a.fileName} detail={a.fileType.split('/').pop()!.toUpperCase()} href={a.fileUrl} />
+          <StreamAttachment key={a.attachmentId} title={a.fileName} detail={[a.fileType.split('/').pop()!.toUpperCase(), typeof a.fileSize === 'number' && formatFileSize(a.fileSize)].filter(Boolean).join(' · ')} href={a.fileUrl} />
         ))}
       </StreamCard>
     </StreamEvent>

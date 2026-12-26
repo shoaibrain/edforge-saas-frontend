@@ -347,7 +347,7 @@
     "schedule": {
       "day": "{{name}} today: {{count}} periods from {{from}} to {{to}}.",
       "nowIs": "Now {{course}}.",
-      "cover": "{{staff}} takes {{course}} at {{time}} for {{absent}}.",
+      "cover": "{{absent}} isn’t in yet. {{staff}} takes {{course}} at {{time}}.",
       "weekTitle": "{{name}}, week by week",
       "weekSummary": "{{count}} periods a week.",
       "today": "Today, {{date}}"
@@ -385,7 +385,10 @@
       "here": "here",
       "label": "{{here}} of {{count}} here; {{away}} away",
       "absent": "Absent",
-      "excused": "Excused"
+      "excused": "Excused",
+      "wasAway_one": "{{names}} was away",
+      "wasAway_other": "{{names}} were away",
+      "everyone": "Everyone"
     },
     "receipts": {
       "seen_one": "Seen by {{done}} of {{count}} family",

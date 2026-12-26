@@ -385,7 +385,10 @@
       "here": "उपस्थित",
       "label": "{{count}} मध्ये {{here}} उपस्थित; {{away}} अनुपस्थित",
       "absent": "अनुपस्थित",
-      "excused": "अनुमति लिएको"
+      "excused": "अनुमति लिएको",
+      "wasAway_one": "{{names}} अनुपस्थित",
+      "wasAway_other": "{{names}} अनुपस्थित",
+      "everyone": "सबै जना"
     },
     "receipts": {
       "seen_one": "{{count}} मध्ये {{done}} परिवारले हेरे",
