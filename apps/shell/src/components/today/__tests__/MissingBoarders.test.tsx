@@ -6,13 +6,21 @@ const switches = vi.fn()
 const role = vi.fn()
 const held = vi.fn()
 const v2Page = vi.fn()
-
-vi.mock('@edforge/api-client/hooks', () => ({ useNightAttendanceAlerts: (...args: unknown[]) => read(...args) }))
-vi.mock('@edforge/api-client/features', () => ({ useFeatureSwitches: () => ({ isOn: switches }) }))
 const online = vi.fn()
+
+vi.mock('@edforge/api-client/hooks', () => ({
+  useNightAttendanceAlerts: (school: string, key: { date: string }, access: { canRead: boolean }) =>
+    access.canRead ? read(school, key) : { state: 'off', refetch: vi.fn() },
+}))
+vi.mock('@edforge/api-client/features', () => ({ useFeatureSwitches: () => ({ isOn: switches }) }))
 vi.mock('@edforge/ui', async (orig) => ({ ...(await orig<object>()), useOnlineStatus: () => online() }))
-vi.mock('@edforge/date-utils', () => ({ useSchoolToday: () => '2027-02-11' }))
-vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (key: string) => key.split('.').pop() }) }))
+vi.mock('@edforge/date-utils', () => ({ useSchoolToday: () => '2027-02-10' }))
+vi.mock('@edforge/i18n', () => ({
+  useTranslation: () => ({
+    i18n: { language: 'en' },
+    t: (key: string, vars?: Record<string, unknown>) => [key.split('.').pop(), ...Object.values(vars ?? {})].join(' '),
+  }),
+}))
 vi.mock('../../../config/nav-v2', () => ({ v2Role: () => role(), v2FrameOn: () => true }))
 vi.mock('../../../config/nav-v2-pages', () => ({ v2PageFor: () => v2Page() }))
 vi.mock('../../../config/place-assignments', () => ({ useAssigned: () => ({ schoolId: 's1', held: held() }) }))
@@ -21,8 +29,12 @@ vi.mock('../../../stores/auth.store', () => ({ useAuthStore: (pick: (s: object) 
 
 import MissingBoarders from '../MissingBoarders'
 
-const answer = (absent: object[] = [], state = 'ready', notTaken: object[] = []) => ({ state, data: state === 'ready' ? { absent, notTaken } : undefined, stale: false, refetch: vi.fn() })
 const olivia = { studentId: 'b14', studentName: 'Olivia Gordon', residenceId: 'r1', residenceName: 'Girls’ residence' }
+const peter = { studentId: 'b2', studentName: 'Peter Kennedy', residenceId: 'r2', residenceName: 'Boys’ residence' }
+const girls = { residenceId: 'r1', residenceName: 'Girls’ residence', residents: 36 }
+type Night = { absent?: object[]; notTaken?: object[]; state?: string }
+const answer = ({ absent = [], notTaken = [], state = 'ready' }: Night = {}, date = '2027-02-10') => ({ state, data: state === 'ready' ? { date, absent, notTaken } : undefined, stale: false, refetch: vi.fn() })
+const nights = (byDate: Record<string, Night>) => read.mockImplementation((_: string, key: { date: string }) => answer(byDate[key.date], key.date))
 
 beforeEach(() => {
   read.mockReset()
@@ -34,54 +46,58 @@ beforeEach(() => {
   online.mockReturnValue(true)
 })
 
-describe('MissingBoarders', () => {
-  it.each(['admin', 'principal', 'vice-principal'])('shows the %s a child missing tonight, linked to that night', (who) => {
+describe('the night alert on Today', () => {
+  it.each(['admin', 'principal', 'vice-principal'])('tells the %s who is missing, with the way to that night', (who) => {
     role.mockReturnValue(who)
-    read.mockImplementation((_: string, key: { date: string }) => answer(key.date === '2027-02-11' ? [olivia] : []))
+    nights({ '2027-02-09': { absent: [olivia] }, '2027-02-10': { notTaken: [girls] } })
     render(<MissingBoarders />)
-    expect(screen.getByRole('link', { name: /Olivia Gordon/ })).toHaveAttribute('href', '/people/residence/night-attendance?residence=r1&night=2027-02-11')
+    expect(screen.getByRole('heading', { name: 'one Olivia Gordon' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /openLastNight/ })).toHaveAttribute('href', '/people/residence/night-attendance?residence=r1&night=2027-02-09')
   })
 
-  it('still shows a child missed last night after midnight', () => {
-    read.mockImplementation((_: string, key: { date: string }) => answer(key.date === '2027-02-10' ? [olivia] : [], 'ready', [{ residenceId: 'r1' }]))
+  it('counts two residences and gives each its own button', () => {
+    nights({ '2027-02-10': { absent: [olivia, peter] } })
     render(<MissingBoarders />)
-    expect(screen.getByRole('link', { name: /Olivia Gordon/ })).toHaveAttribute('href', expect.stringContaining('night=2027-02-10'))
+    expect(screen.getByRole('heading', { name: 'many 2' })).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: /openTonight/ })).toHaveLength(2)
   })
 
-  it('drops last night once tonight’s saved sheet has the child In', () => {
-    read.mockImplementation((_: string, key: { date: string }) => answer(key.date === '2027-02-10' ? [olivia] : []))
+  it('says a residence took none last night, and names who was missing the night before', () => {
+    nights({ '2027-02-10': { notTaken: [girls] }, '2027-02-09': { notTaken: [girls] }, '2027-02-08': { absent: [olivia] } })
     render(<MissingBoarders />)
-    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'noneTitle Girls’ residence' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'openOlder Monday' })).toHaveAttribute('href', expect.stringContaining('night=2027-02-08'))
+  })
+
+  it('shows nothing once tonight’s saved sheet has the child In', () => {
+    nights({ '2027-02-09': { absent: [olivia] } })
+    const { container } = render(<MissingBoarders />)
+    expect(container).toBeEmptyDOMElement()
   })
 
   it('shows the warden', () => {
     role.mockReturnValue('staff')
     held.mockReturnValue(['warden'])
-    read.mockImplementation(() => answer([olivia]))
+    nights({ '2027-02-10': { absent: [olivia] } })
     render(<MissingBoarders />)
-    expect(screen.getAllByRole('link', { name: /Olivia Gordon/ })).toHaveLength(1)
-  })
-
-  it('says it could not check, never that all are in', () => {
-    read.mockImplementation(() => answer([], 'failed'))
-    render(<MissingBoarders />)
-    expect(screen.getByText(/unchecked/)).toBeInTheDocument()
-  })
-
-  it('leaves a leader to the v2 page, which lists them itself', () => {
-    v2Page.mockReturnValue(() => null)
-    render(<MissingBoarders />)
-    expect(read).not.toHaveBeenCalled()
+    expect(screen.getByRole('heading', { name: 'one Olivia Gordon' })).toBeInTheDocument()
   })
 
   it.each([
-    ['offline', false, 'loading', /unchecked/],
-    ['still loading', true, 'loading', /checking/],
-  ])('never looks like a clear day while %s', (_, on, state, words) => {
+    ['the read fails', true, 'failed'],
+    ['offline', false, 'ready'],
+    ['still loading', true, 'loading'],
+  ])('never looks like a clear day when %s', (_, on, state) => {
     online.mockReturnValue(on)
-    read.mockImplementation(() => answer([], state))
+    read.mockImplementation(() => answer({ state }))
     render(<MissingBoarders />)
-    expect(screen.getByText(words)).toBeInTheDocument()
+    expect(screen.getByText('uncheckedTitle')).toBeInTheDocument()
+  })
+
+  it('leaves a leader to the v2 page, which shows the card itself', () => {
+    v2Page.mockReturnValue(() => null)
+    render(<MissingBoarders />)
+    expect(read).not.toHaveBeenCalled()
   })
 
   it('asks nothing for a person who may not know', () => {
@@ -90,9 +106,11 @@ describe('MissingBoarders', () => {
     expect(read).not.toHaveBeenCalled()
   })
 
-  it('asks nothing while night attendance is switched off', () => {
+  it('shows nothing, not an error, while night attendance is switched off', () => {
     switches.mockReturnValue(false)
-    render(<MissingBoarders />)
+    online.mockReturnValue(false)
+    const { container } = render(<MissingBoarders />)
+    expect(container).toBeEmptyDOMElement()
     expect(read).not.toHaveBeenCalled()
   })
 })

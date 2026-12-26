@@ -5,7 +5,7 @@
  */
 import { useCurrentUserProfile } from '../../../hooks/useCurrentUserAvatar'
 import { useCallback, useMemo, useRef, type ReactNode } from 'react'
-import { Banknote, CalendarPlus, ClipboardCheck, FileText, MessageSquare, UserPlus, Users, Moon, Bus } from 'lucide-react'
+import { Banknote, CalendarPlus, ClipboardCheck, FileText, MessageSquare, UserPlus, Users, Bus } from 'lucide-react'
 import { useAcadFlag, usePermissionCheck } from '@edforge/abac'
 import { Avatar, Figure, Skeleton, OfflineBanner, OverviewPill, buttonVariants, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { useAttendanceToday, useStaffToday, useStudentsEnrolled, figureValue, known } from '@edforge/api-client/hooks'
@@ -31,6 +31,7 @@ import { WEEK_TITLE, calmWeek } from './model/this-week'
 import { useFollowUp, type FollowUp } from './useFollowUp'
 import { useStaffAway, type StaffAway } from './useStaffAway'
 import { useNightCheck } from './useNightCheck'
+import { NightCard } from '../../../components/today/NightCard'
 import { useBusCheck } from './useBusCheck'
 import { STAFF_AWAY_TITLE } from './model/staff-away'
 import { useTermName } from './useTermName'
@@ -78,8 +79,6 @@ function footOf(f: { text?: string; label: string; to: string; aria: string } | 
   return f && to ? { text: f.text, label: f.label, to, aria: f.aria } : undefined
 }
 
-const NIGHT_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-state-warning-bg text-state-warning-fg"><Moon aria-hidden="true" /></span>
-const NIGHT_PAGE = '/people/residence/night-attendance'
 const BUS_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-state-warning-bg text-state-warning-fg"><Bus aria-hidden="true" /></span>
 // The office's Trips page shows both a call for help and who is still on board.
 const BUS_PAGE = '/people/transport'
@@ -240,7 +239,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
     // With no current year read, the overview is never asked, so a failed year read is a failed attendance read.
     const attendanceRetry = yearFailed ? () => void askYear() : day.attendanceFailed
     // "Nothing else needs you" is said only once the children's checks have answered and found nothing.
-    const clear = night.settled && bus.settled && !night.items.length && !night.retry && !bus.items.length && !bus.retry
+    const clear = night.settled && bus.settled && !night.missing.length && !night.notTaken.length && !night.retry && !bus.items.length && !bus.retry
     const calm = clear && !!toWrite && !exams && !attendanceRetry && (!inboxOn || waiting.answered) && !waiting.results && !waiting.refunds && day.state === 'ready' && day.rows.every((r) => r.items.every((it) => !it.action && it.tone !== 'warning'))
     const need = office && !quiet ? lateBillsNeed(late.count, late.amount, money, oldest.data?.items?.[0]?.daysLate) : null
     const collecting = office && !collected.data && !collected.isError
@@ -267,13 +266,8 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
           key: b.key, tile: BUS_TILE, title: b.title, sub: b.sub, subTone: 'warning' as const,
           ...(busPages && { action: <OverviewPill href={BUS_PAGE}>Open trips</OverviewPill>, open: { href: BUS_PAGE, label: 'Open trips' } }),
         })),
-        ...night.items.map((n) => {
-          const to = `${NIGHT_PAGE}?residence=${encodeURIComponent(n.residenceId)}&night=${n.night}`
-          return { key: n.key, tile: NIGHT_TILE, title: n.title, sub: n.sub, subTone: 'warning' as const, action: <OverviewPill href={to}>Open night attendance</OverviewPill>, open: { href: to, label: 'Open night attendance' } }
-        }),
       ],
       unchecked: [
-        ...(night.retry ? [{ what: `${night.unread ?? 'night'} attendance`, note: 'A student may be marked missing.', retry: night.retry }] : []),
         ...(bus.retry ? [{ what: 'the buses', retry: bus.retry }] : []),
       ],
       jobs: leaderJobs(persona, { takesPayments: canMoney }).flatMap((j) => {
@@ -303,6 +297,8 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
       <div data-page-offline="" className="contents">
         <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} limits className="mb-5" />
       </div>
+      {/* A missing boarder stands above everything the day holds. */}
+      <NightCard night={night} className="mb-5" />
       <LeaderToday view={view} parts={PARTS} />
       {inboxOn && (
         <ApprovalsPanel

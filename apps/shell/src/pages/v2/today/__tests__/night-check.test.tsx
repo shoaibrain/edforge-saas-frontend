@@ -1,46 +1,48 @@
 import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { nightCheck } from '../model/night-check'
+import { needsOlderNight, nightCheck } from '../model/night-check'
 
-const reads = vi.hoisted(() => ({ byDate: {} as Record<string, unknown>, asked: [] as string[] }))
+const reads = vi.hoisted(() => ({ byDate: {} as Record<string, unknown>, asked: [] as string[], on: true }))
+vi.mock('@edforge/api-client/features', () => ({ useFeatureSwitches: () => ({ isOn: () => reads.on }) }))
 vi.mock('@edforge/api-client/hooks', () => ({
-  useNightAttendanceAlerts: (_s: string, { date }: { date: string }) => {
+  useNightAttendanceAlerts: (_s: string, { date }: { date: string }, { canRead }: { canRead: boolean }) => {
+    if (!canRead) return { state: 'off', refetch: vi.fn() }
     reads.asked.push(date)
-    return reads.byDate[date] ?? { state: 'off', refetch: vi.fn() }
+    return reads.byDate[date] ?? { state: 'ready', data: { date, session: 'night', absent: [], notTaken: [] }, refetch: vi.fn() }
   },
 }))
 
 import { useNightCheck } from '../useNightCheck'
 
-const boarder = (studentId: string, studentName?: string, note?: string) => ({ studentId, studentName, residenceId: 'h', residenceName: 'Cedar House', note })
-const read = (date: string, absent: ReturnType<typeof boarder>[], notTaken: { residenceId: string; residenceName: string; residents: number }[] = []) => ({ date, session: 'night' as const, absent, notTaken })
+const house = { residenceId: 'h', residenceName: 'Cedar House', residents: 2 }
+const boarder = (studentId: string, residenceId = 'h') => ({ studentId, studentName: studentId, residenceId, residenceName: 'Cedar House' })
+const read = (date: string, absent: ReturnType<typeof boarder>[] = [], notTaken: (typeof house)[] = []) => ({ date, session: 'night' as const, absent, notTaken })
+const ready = (data: ReturnType<typeof read>) => ({ state: 'ready', data, refetch: vi.fn() })
 
-beforeEach(() => { reads.byDate = {}; reads.asked = [] })
+beforeEach(() => { reads.byDate = {}; reads.asked = []; reads.on = true })
 
 describe('nightCheck', () => {
-  it('names each boarder once, at the newer night, and keeps one missed only last night', () => {
-    const items = nightCheck(
-      read('2027-02-10', [boarder('a', 'Alex Rowe', 'Not in the room')], [{ residenceId: 'h', residenceName: 'Cedar House', residents: 2 }]),
-      read('2027-02-09', [boarder('a', 'Alex Rowe'), boarder('b')]),
-    )
-    expect(items.map((i) => [i.title, i.sub, i.night])).toEqual([
-      ['Alex Rowe was missing tonight', 'Cedar House · Not in the room', '2027-02-10'],
-      ['A boarder was missing last night', 'Cedar House', '2027-02-09'],
-    ])
+  it('lists a boarder once, at the latest night their residence saved', () => {
+    const found = nightCheck([read('2027-02-10', [boarder('a')]), read('2027-02-09', [boarder('a'), boarder('b')])])
+    expect(found.missing).toEqual([{ residenceId: 'h', residenceName: 'Cedar House', night: '2027-02-10', students: [{ studentId: 'a', name: 'a' }] }])
   })
 
-  it('drops last night’s boarder once their residence is saved tonight without them', () => {
-    const last = read('2027-02-09', [boarder('a', 'Alex Rowe')])
-    const house = { residenceId: 'h', residenceName: 'Cedar House', residents: 1 }
-    expect(nightCheck(read('2027-02-10', []), last)).toEqual([])
-    expect(nightCheck(read('2027-02-10', [], [house]), last)).toHaveLength(1)
-    expect(nightCheck(undefined, last)).toHaveLength(1)
+  it('keeps last night’s boarder until tonight is saved, and drops them once it is without them', () => {
+    const last = read('2027-02-09', [boarder('a')])
+    expect(nightCheck([read('2027-02-10', [], [house]), last]).missing).toHaveLength(1)
+    expect(nightCheck([read('2027-02-10'), last]).missing).toEqual([])
+    expect(nightCheck([undefined, last]).missing).toHaveLength(1)
   })
 
   it('reports attendance not taken last night, never tonight’s', () => {
-    const house = { residenceId: 'h', residenceName: 'Cedar House', residents: 1 }
-    const items = nightCheck(read('2027-02-10', [], [house]), read('2027-02-09', [], [house]))
-    expect(items).toEqual([{ key: 'not-taken-h', title: 'Cedar House didn’t take attendance last night', sub: '1 boarder not checked', residenceId: 'h', night: '2027-02-09' }])
+    expect(nightCheck([read('2027-02-10', [], [house]), read('2027-02-09')]).notTaken).toEqual([])
+    expect(nightCheck([read('2027-02-10'), read('2027-02-09', [], [house])]).notTaken).toEqual([house])
+  })
+
+  it('asks for an older night only while a residence has saved none', () => {
+    expect(needsOlderNight([read('2027-02-10', [], [house]), read('2027-02-09', [], [house])])).toBe(true)
+    expect(needsOlderNight([read('2027-02-10', [], [house]), read('2027-02-09')])).toBe(false)
+    expect(needsOlderNight([read('2027-02-10', [], [house]), undefined])).toBe(false)
   })
 })
 
@@ -50,21 +52,30 @@ describe('useNightCheck', () => {
     expect(reads.asked).toEqual(['2027-03-01', '2027-02-28'])
   })
 
-  it('offers to ask again for a night that failed, and says nothing where roll call is off', () => {
-    const off = renderHook(() => useNightCheck('s', '2027-02-10', { canRead: true }))
-    expect(off.result.current).toEqual({ items: [], retry: undefined, unread: undefined, settled: true })
-    const refetch = vi.fn()
-    reads.byDate['2027-02-09'] = { state: 'failed', refetch }
-    const failed = renderHook(() => useNightCheck('s', '2027-02-10', { canRead: true }))
-    failed.result.current.retry!()
-    expect(refetch).toHaveBeenCalledOnce()
+  it('goes back to the night that did save, and still names who was missing then', () => {
+    reads.byDate['2027-02-10'] = ready(read('2027-02-10', [], [house]))
+    reads.byDate['2027-02-09'] = ready(read('2027-02-09', [], [house]))
+    reads.byDate['2027-02-08'] = ready(read('2027-02-08', [boarder('a')]))
+    const { result } = renderHook(() => useNightCheck('s', '2027-02-10', { canRead: true }))
+    expect(result.current.missing[0].night).toBe('2027-02-08')
+    expect(result.current.notTaken).toEqual([house])
+    expect(reads.asked).not.toContain('2027-02-07')
   })
 
-  it('counts a 404 as not checked, and is not settled while a night loads', () => {
-    reads.byDate['2027-02-09'] = { state: 'missing', refetch: vi.fn() }
+  it('is off, asking nothing, where night attendance is switched off', () => {
+    reads.on = false
+    const { result } = renderHook(() => useNightCheck('s', '2027-02-10', { canRead: true }))
+    expect(result.current.on).toBe(false)
+    expect(reads.asked).toEqual([])
+  })
+
+  it('counts a failed or missing night as not checked, and offers to ask again', () => {
+    const refetch = vi.fn()
+    reads.byDate['2027-02-09'] = { state: 'missing', refetch }
     reads.byDate['2027-02-10'] = { state: 'loading', refetch: vi.fn() }
     const { result } = renderHook(() => useNightCheck('s', '2027-02-10', { canRead: true }))
-    expect(result.current.unread).toBe('last night’s')
     expect(result.current.settled).toBe(false)
+    result.current.retry!()
+    expect(refetch).toHaveBeenCalledOnce()
   })
 })
