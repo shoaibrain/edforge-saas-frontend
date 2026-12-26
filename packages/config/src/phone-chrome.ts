@@ -43,6 +43,8 @@ export interface PhoneChrome {
   title: string
   /** A root screen whose page draws its own large title (and registers it as the bar's title part): the shell draws the bar alone. */
   ownTitle?: boolean
+  /** A root screen about money sets its large title tighter (kit Finance .f-lt). */
+  tight?: boolean
   hideTabBar: boolean
   /** The page has a sticky accessory (the list toolbar): the compact bar drops its hairline above it (#756 §5). */
   accessory?: boolean
@@ -180,6 +182,7 @@ function same(a: PhoneChrome, b: PhoneChrome): boolean {
     a.chrome === b.chrome &&
     a.title === b.title &&
     a.hideTabBar === b.hideTabBar &&
+    (a.tight ?? false) === (b.tight ?? false) &&
     (a.accessory ?? false) === (b.accessory ?? false) &&
     a.primaryActionInView === b.primaryActionInView &&
     sameAction(a.primaryAction, b.primaryAction) &&

@@ -377,8 +377,11 @@ export const COVER_FREE = [
 export const COVER_AT = '10:48'
 
 /** The receipts a parent's Fees lists (finance/parent/fees), the latest first: the Carters' three paid bills. */
-export const FAMILY_PAID: ReadonlyArray<{ student: string; month: 'Nov' | 'Dec' | 'Jan'; amount: number; by: 'card' | 'bank'; paidOn: string; receipt: string }> = [
+export const FAMILY_PAID: ReadonlyArray<{ student: string; month: 'Sep' | 'Oct' | 'Nov' | 'Dec' | 'Jan'; amount: number; by: 'card' | 'bank'; paidOn: string; receipt: string }> = [
   { student: 'Anna Carter', month: 'Jan', amount: 3600, by: 'card', paidOn: '2027-01-28', receipt: 'R-1129' },
   { student: 'Ethan Carter', month: 'Dec', amount: 4500, by: 'bank', paidOn: '2026-12-29', receipt: 'R-1104' },
   { student: 'Ethan Carter', month: 'Nov', amount: 4500, by: 'card', paidOn: '2026-11-25', receipt: 'R-0864' },
+  // Older ones, so the three drawn are not all there are: All stands over them.
+  { student: 'Anna Carter', month: 'Oct', amount: 3600, by: 'card', paidOn: '2026-10-27', receipt: 'R-0611' },
+  { student: 'Anna Carter', month: 'Sep', amount: 3600, by: 'card', paidOn: '2026-09-28', receipt: 'R-0388' },
 ]

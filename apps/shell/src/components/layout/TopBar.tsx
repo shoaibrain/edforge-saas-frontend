@@ -184,7 +184,7 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
               trailing ? 'pb-4' : cn('pt-[calc(var(--safe-top)+4px)] [&>button]:mt-3.75', pageNamesSchool ? 'pb-3' : 'pb-1'),
             )}
           >
-            <LargeTitle title={rootTitle} tight={moduleId === 'finance'} />
+            <LargeTitle title={rootTitle} tight={chrome?.tight || moduleId === 'finance'} />
             {!pageNamesSchool && <SchoolLine />}
           </header>
         )}

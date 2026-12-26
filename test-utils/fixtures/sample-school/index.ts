@@ -176,6 +176,8 @@ export const departmentDtos = (): DepartmentResponseDto[] =>
 
 // The design shows school photos; a flat tile stands in, as the captures mask every photo.
 export const SAMPLE_PHOTO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72"><rect width="72" height="72" fill="#9a958f"/></svg>')}`
+/** Alder Ridge's crest as the drawings show it, standing for the logo a school uploads. */
+export const SAMPLE_CREST = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><path d="M50 4 L90 16 V48 C90 74 72 90 50 97 C28 90 10 74 10 48 V16 Z" fill="#1d3a6e"/><path d="M50 12 L83 22 V48 C83 69 68 82 50 89 C32 82 17 69 17 48 V22 Z" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/><text x="50" y="56" text-anchor="middle" font-family="Anek Latin, Inter, sans-serif" font-weight="650" font-size="36" fill="#fff">AR</text></svg>')}`
 
 /** The design words a page by who it is about (Decide leave: "Her leave this year"). */
 const DRAWN_GENDER: Record<string, StaffResponseDto['gender']> = { 'Angelina Turner': 'female', 'Paul Rivera': 'male' }

@@ -20,7 +20,7 @@ import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../
 import { timetableHandlers, winterPaperHandlers } from './sample-school-timetable'
 import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked, switchesOn, configuration } from './sample-school'
 import { LESSONS, MONEY_BIG } from '../fixtures/sample-school/drawn'
-import { DRAWN_INVOICE, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, askedVoid, expectedNotes } from '../fixtures/sample-school/money'
+import { FAMILY_BILLS_PAID, DRAWN_INVOICE, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, askedVoid, expectedNotes } from '../fixtures/sample-school/money'
 import { coverHandlers, drawnOffer } from './sample-school-cover'
 import { sampleAbsences } from '../fixtures/sample-school/absence-notes'
 import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
@@ -45,6 +45,26 @@ const paymentAs = (answer: typeof refundedPayment) => http.get('/api/finance/pay
 const bounced = http.get('/api/finance/schools/:schoolId/billing-messages', () =>
   HttpResponse.json({ items: [{ kind: 'receipt', id: PAID_RECEIPT.payment.id, state: 'failed', deliveryKnown: true, messages: [] }] }),
 )
+
+const FEES_PAGE = 'finance-parent-fees'
+/** One child's bills, out of the ones given: what a parent's Fees reads. */
+const parentBills = (bills: readonly { studentId: string }[]) => http.get('/api/finance/schools/:schoolId/invoices', ({ request }) => {
+  const student = new URL(request.url).searchParams.get('studentId')
+  return student ? HttpResponse.json({ items: bills.filter((b) => b.studentId === student), hasMore: false }) : undefined
+})
+
+/** Each child's bills answer once, then the school can't be reached. */
+const readOnceThenFail = () => {
+  const read = new Set<string>()
+  return http.get('/api/finance/schools/:schoolId/invoices', ({ request }) => {
+    const student = new URL(request.url).searchParams.get('studentId')
+    if (student && !read.has(student)) {
+      read.add(student)
+      return undefined
+    }
+    return HttpResponse.json({ message: 'The bills could not be read' }, { status: 500 })
+  })
+}
 
 const PAYMENTS = 'finance-payments-payments'
 const F = '/api/finance/schools/:schoolId'
@@ -983,6 +1003,15 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${RECEIPT}:waiting`]: [],
   // The capture cuts the network once the receipt is read.
   [`${RECEIPT}:offline`]: [],
+  [`${FEES_PAGE}:default`]: [],
+  [`${FEES_PAGE}:paid`]: [parentBills(FAMILY_BILLS_PAID.map((b) => b.invoice))],
+  [`${FEES_PAGE}:empty`]: [parentBills([])],
+  [`${FEES_PAGE}:loading`]: [http.get(`${F}/invoices`, held)],
+  // Drawn over this morning's figures: a new list each time, so each capture starts unread.
+  get [`${FEES_PAGE}:error`]() {
+    return [readOnceThenFail()]
+  },
+  [`${FEES_PAGE}:offline`]: [],
   [`${RECEIPT}:refunded`]: [paymentAs(refundedPayment)],
   [`${RECEIPT}:voided`]: [paymentAs(voidedPayment)],
   [`${RECEIPT}:error`]: [bounced],

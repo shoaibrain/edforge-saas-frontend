@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { amountInWords } from './amount-in-words'
+import { amountInWords } from '../amount-in-words'
 
 describe('amountInWords (Indian numbering — crore/lakh)', () => {
   it('handles zero', () => {

@@ -28,6 +28,7 @@ import {
   sessionPersona,
   staffDirectoryDto,
   relatedId,
+  SAMPLE_CREST,
   SAMPLE_PHOTO,
   staffDto,
   studentDto,
@@ -76,7 +77,7 @@ import { classroomComments, classroomGradebook, classroomPosts, classroomNoticeR
 import { staffPapers } from '../fixtures/sample-school/papers'
 import { LESSONS, LEFT_ON, MONEY_IN_FEBRUARY, MONEY_TODAY, RECEIPT_NOT_SENT, STUDENT_DAY } from '../fixtures/sample-school/drawn'
 import { coverHandlers } from './sample-school-cover'
-import { accountOf, DRAWN_INVOICE, drawnAccount, EXPECTED_ACCOUNTS, expectedNotes, FAMILY_BILLS_PAID, FEES, invoiceDelivery, LATE_ACCOUNTS, LATE_INVOICES, OPEN_INVOICES, LATEST_PAPER, PAYMENTS_AUDIT, PAYMENTS_REVERSED, PAYMENTS_TODAY, REFUNDS_DONE } from '../fixtures/sample-school/money'
+import { accountOf, DRAWN_INVOICE, drawnAccount, EXPECTED_ACCOUNTS, expectedNotes, FAMILY_BILLS_PAID, familyReceipt, FEES, invoiceDelivery, LATE_ACCOUNTS, LATE_INVOICES, OPEN_INVOICES, LATEST_PAPER, PAYMENTS_AUDIT, PAYMENTS_REVERSED, PAYMENTS_TODAY, REFUNDS_DONE } from '../fixtures/sample-school/money'
 import { boardList, boardReceipts } from '../fixtures/sample-school/notice-board'
 import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/sample-school/receipts'
 import { healthDay, healthDayFor, healthMedicine } from '../fixtures/sample-school/health-room'
@@ -419,7 +420,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     // edforge #2403 (proposed): Bus 3's aide is off, as the approved Today draws it.
     http.get(`${A}/transport/aide-gaps`, () => HttpResponse.json({ items: [{ routeId: 'bus-3', busLabel: 'Bus 3', provider: 'Pine Valley Coaches', coveredThisMorningBy: 'Nathan Lawson' }] })),
     // The school's colour, which its crest is drawn in.
-    http.get('/api/schools/:schoolId/branding', () => HttpResponse.json({ branding: { formalName: SAMPLE.school.name, tagline: 'Learning with purpose', addressLines: ['240 Linden Street, Ridgeton, CO'], phone: '(970) 555-0145', colorPalette: { primary: '#1d3a6e' } }, urls: {} })),
+    http.get('/api/schools/:schoolId/branding', () => HttpResponse.json({ branding: { formalName: SAMPLE.school.name, tagline: 'Learning with purpose', addressLines: ['240 Linden Street, Ridgeton, CO'], phone: '(970) 555-0145', colorPalette: { primary: '#1d3a6e' } }, urls: persona === 'parent' ? { logo: SAMPLE_CREST } : {} })),
     // The notice board is the leaders' and the office's; other readers fall through to their own notices.
     http.get(`${A}/notices`, () => (['admin', 'principal', 'vp', 'vice-principal', 'staff'].includes(persona ?? '') ? HttpResponse.json(boardList()) : undefined)),
     http.get(`${A}/notices/:noticeId/receipts`, ({ params }) => HttpResponse.json(boardReceipts(String(params.noticeId)))),
@@ -800,7 +801,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
 
     http.get('/api/schools/:schoolId/staff', ({ request }) => HttpResponse.json(page((drawn ? staffInOrder : SAMPLE.staff).map((p) => ({ ...staffDto(p), photoUrl: SAMPLE_PHOTO })), new URL(request.url), 100))),
     // The school's colour, which its crest is drawn in.
-    http.get('/api/schools/:schoolId/branding', () => HttpResponse.json({ branding: { formalName: SAMPLE.school.name, tagline: 'Learning with purpose', addressLines: ['240 Linden Street, Ridgeton, CO'], phone: '(970) 555-0145', colorPalette: { primary: '#1d3a6e' } }, urls: {} })),
+    http.get('/api/schools/:schoolId/branding', () => HttpResponse.json({ branding: { formalName: SAMPLE.school.name, tagline: 'Learning with purpose', addressLines: ['240 Linden Street, Ridgeton, CO'], phone: '(970) 555-0145', colorPalette: { primary: '#1d3a6e' } }, urls: persona === 'parent' ? { logo: SAMPLE_CREST } : {} })),
     http.get('/api/schools/:schoolId/branding', () => HttpResponse.json({ branding: { formalName: SAMPLE.school.name, colorPalette: { primary: '#1d3a6e' } }, urls: {} })),
     http.get('/api/staff', ({ request }) => HttpResponse.json(page((drawn ? staffInOrder : SAMPLE.staff).map((p) => ({ ...staffDto(p), photoUrl: SAMPLE_PHOTO })), new URL(request.url), 100))),
     // Before staff/:staffId, which would read "summary" as an id.
@@ -871,6 +872,9 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return !readsMoney(persona) ? refused('FORBIDDEN') : held && HttpResponse.json(held)
     }),
     http.get('/api/finance/payments/:paymentId/receipt', ({ params }) => {
+      // A parent reads the receipts of their own children's paid bills.
+      const own = persona === 'parent' && FAMILY_BILLS_PAID.find((b) => b.payment.id === params.paymentId)
+      if (own && ownChildren?.has(own.invoice.studentId)) return HttpResponse.json(familyReceipt(own))
       const receipt = [...DRAWN_RECEIPTS.map((r) => r.receipt), LATEST_PAPER].find((r) => r.paymentId === params.paymentId)
       return !readsMoney(persona) ? refused('FORBIDDEN') : receipt && HttpResponse.json(receipt)
     }),
@@ -919,7 +923,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       // A parent reads one child's bills: what is open is what is late.
       // What is paid stands beside it, for the receipts.
       if (persona === 'parent' && student && ownChildren?.has(student)) {
-        return HttpResponse.json(page([...LATE_INVOICES, ...FAMILY_BILLS_PAID.map((b) => b.invoice)].filter((i) => i.studentId === student), url))
+        return HttpResponse.json(page([...LATE_INVOICES, ...OPEN_INVOICES, ...FAMILY_BILLS_PAID.map((b) => b.invoice)].filter((i) => i.studentId === student), url))
       }
       if (!readsMoney(persona)) return refused('FORBIDDEN')
       const status = url.searchParams.get('status')

@@ -7,6 +7,7 @@
 
 // Utilities
 export { cn, focusRing, focusRingInset } from './utils'
+export { amountInWords, dollarsInWords, type AmountWordsLocale } from './amount-in-words'
 
 // Components
 export { Button, buttonVariants, type ButtonProps } from './components/Button'

@@ -4,7 +4,7 @@ import { apiGet } from '@edforge/api-client'
 import { ReceiptPaper } from '../../components/billing/receipt/ReceiptPaper'
 import { useCurrentUserName } from '../../hooks/useCurrentUserName'
 import { useAppStore } from '../../stores/app.store'
-import { amountInWords, dollarsInWords } from '../../utils/amount-in-words'
+import { amountInWords, dollarsInWords } from '@edforge/ui'
 import type { Counter } from './useCounter'
 import { useCounterWords } from './words'
 

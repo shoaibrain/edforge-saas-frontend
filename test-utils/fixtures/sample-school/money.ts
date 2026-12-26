@@ -14,6 +14,8 @@ const SCHOOL = SAMPLE.school.id
 const TODAY = SAMPLE.now.date
 const currency = SAMPLE.school.currency as Invoice['currency']
 const MONTHS = {
+  Sep: { name: 'September', issued: '2026-09-10', due: '2026-09-30', id: 'b0900000' },
+  Oct: { name: 'October', issued: '2026-10-10', due: '2026-10-30', id: 'b1000000' },
   Nov: { name: 'November', issued: '2026-11-10', due: '2026-11-30', id: 'b1100000' },
   Dec: { name: 'December', issued: '2026-12-10', due: '2026-12-30', id: 'b1200000' },
   Jan: { name: 'January', issued: '2027-01-10', due: '2027-01-30', id: 'b0100000' },
@@ -146,11 +148,20 @@ export const FAMILY_BILLS_PAID: readonly { invoice: Invoice; payment: Payment }[
     createdAt: at(month.issued, '09:00'), updatedAt: paidAt,
   }
   const payment: Payment = {
-    id: relatedId(id, 'c4000000'), invoiceId: id, studentAccountId: accountId(s.id), schoolId: SCHOOL, amount: p.amount, currency, gateway: PAID_BY[p.by], status: 'completed',
+    // Its own id for each month: a student's bills differ only in the month's part.
+    id: relatedId(s.id, month.id.replace(/^b/, 'c')), invoiceId: id, studentAccountId: accountId(s.id), schoolId: SCHOOL, amount: p.amount, currency, gateway: PAID_BY[p.by], status: 'completed',
     paidAt, paidBy: payer.id, payerName: name(payer), receiptNumber: p.receipt, metadata: {}, refunds: [],
     studentId: s.id, studentName: name(s), gradeLevel: s.gradeLevel, createdAt: paidAt, updatedAt: paidAt,
   }
   return { invoice, payment }
+})
+
+/** The paper for one of the family's paid bills. */
+export const familyReceipt = ({ invoice, payment }: (typeof FAMILY_BILLS_PAID)[number]): Receipt => ({
+  receiptNumber: payment.receiptNumber!, paymentId: payment.id, invoiceNumber: invoice.invoiceNumber, transactionId: payment.id, studentName: invoice.studentName, studentId: invoice.studentId,
+  schoolName: SAMPLE.school.name, paidDate: payment.paidAt!.slice(0, 10), amount: payment.amount, currency, gateway: payment.gateway, gatewayDisplayName: payment.gateway,
+  lineItems: invoice.lineItems.map((l) => ({ description: l.description, amount: l.amount, taxAmount: 0, total: l.total })),
+  subtotal: payment.amount, taxTotal: 0, discountTotal: 0, grandTotal: payment.amount, taxBreakdown: { taxableAmount: 0, taxAmount: 0 }, paidBy: payment.payerName!,
 })
 
 /** The bill the invoice page is drawn with, and the three times it went to the family. */
