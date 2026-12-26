@@ -1000,6 +1000,28 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
   transform: translateY(0);
 }
 
+/* A task sheet that is a card in the middle from 768 px, as the drawn iPad and computer sheets:
+   the same head, body and close, no handle. Phones keep the bottom sheet. */
+@media (min-width: 768px) {
+  .ef-sheet.ef-sheet--card {
+    top: 0;
+    margin: auto;
+    width: 480px;
+    max-width: calc(100vw - 32px);
+    height: fit-content;
+    max-height: calc(100dvh - 60px);
+    border-radius: var(--radius-lg);
+  }
+  .ef-sheet--card .ef-sheet-handle {
+    display: none;
+  }
+  .ef-sheet.ef-sheet--card.ef-sheet-slide-hidden,
+  .ef-sheet.ef-sheet--card.ef-sheet-slide-gone {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+
 /* The desktop and iPad panel: the kit's K.panel (shell.css .panel, .panel-h, .xbtn, .panel-b, .panel-f).
    It shares the sheet's head, body and foot, and slides in from the right over duration-slow with ease-sheet. */
 .ef-panel {
