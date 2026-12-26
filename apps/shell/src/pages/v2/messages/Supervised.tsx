@@ -176,7 +176,7 @@ function ReadOnlyThread({ schoolId, conversation, about, school, when, notice }:
         </>
       }
       earlier={nextBefore ? { label: t('earlier'), onPress: () => setBefore(nextBefore) } : undefined}
-      start={first && !nextBefore ? t('startedOn', { name: nameOf(partyKey(first.sender)), date: dateOf(schoolDayOf(first.sentAt, when.timeZone) ?? first.sentAt.slice(0, 10)) }) : undefined}
+      start={first && !nextBefore ? t('startedOn', { name: nameOf(partyKey(first.sender)), date: dateOf(schoolDayOf(first.sentAt, when.timeZone) ?? first.sentAt) }) : undefined}
       days={transcriptDays(items, when.timeZone).map((d) => ({
         id: d.day,
         lead: d.day === when.today ? t('today') : formatSchoolDate(d.day, 'weekday', { language: when.language, timeZone: when.timeZone }).split(',')[0],

@@ -57,6 +57,7 @@
   "you": "तपाईं",
   "writtenBy": "{{name}} ले लेखेको",
   "groupSub": "{{count}} जना · {{names}} र तपाईं",
+  "groupSub_one": "{{count}} जना · {{names}} र तपाईं",
   "today": "आज",
   "yesterday": "हिजो",
   "back": "पछाडि",

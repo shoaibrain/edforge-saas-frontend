@@ -463,7 +463,8 @@ export function onUnits(map, id, contractOf = placeContract) {
 }
 
 /** map.json capture ids reached by `changed` (repo-relative paths), each with its chain. */
-export function reached(changed, map, contractOf = placeContract) {
+export function reached(changed, map, contractOf = placeContract, added = []) {
+  const isNew = new Set(added.filter((f) => f.endsWith('.tsx')).map((f) => join(ROOT, f)))
   const { code, everywhere } = inputs(changed)
   if (everywhere.length) {
     return Object.entries(map.screens)
@@ -491,8 +492,11 @@ export function reached(changed, map, contractOf = placeContract) {
       const v2dir = page.place && !unitOn(contractOf(page.place), id, runtimeRole(e.persona, map.personas)) ? join(ROOT, 'apps/shell/src/pages/v2', page.place) + '/' : null
       const own = page.files.filter((f) => /\/src\/(pages|routes|features)\//.test(f) && !(v2dir && f.startsWith(v2dir))).flatMap((f) => [f, ...(/\/src\/(pages|routes|features)\/[^/]+\//.test(f) ? [dirname(f) + '/'] : [])])
       const priv = privateFiles(page.files[0], pages)
-      const hit = [...targets].find((t) => priv.has(t) || own.some((o) => (o.endsWith('/') ? loads(page.files, o, t) : t === o)))
-      if (hit) out.push({ id, unbuilt: true, chain: [relative(ROOT, hit), `the page of ${e.route}, not built to its design 2 frame yet`] })
+      const hits = [...targets].filter((t) => priv.has(t) || own.some((o) => (o.endsWith('/') ? loads(page.files, o, t) : t === o)))
+      // A new component on the page is the page being built, not an old page being touched up.
+      const fresh = hits.find((t) => isNew.has(t))
+      const hit = fresh ?? hits[0]
+      if (hit) out.push({ id, unbuilt: true, ...(fresh ? { built: relative(ROOT, fresh) } : {}), chain: [relative(ROOT, hit), `the page of ${e.route}, not built to its design 2 frame yet`] })
       continue
     }
     const starts = [...new Set([...page.files, ...chrome])]
@@ -521,14 +525,16 @@ function main() {
     console.error(`reach: map.json has ${unnamed.length} capture(s) with no screen id (${unnamed.map((id) => JSON.stringify(id)).join(', ')}); key each capture by its design screen id`)
     return 1
   }
-  const hits = reached(changed, map)
+  const added = [...git('diff', '--name-only', '--no-renames', '--diff-filter=A', mergeBase).split('\n'), ...git('ls-files', '--others', '--exclude-standard').split('\n')].filter(Boolean)
+  const hits = reached(changed, map, placeContract, added)
   const why = opt('--why')
   if (why) {
     const h = hits.find((x) => x.id === why)
     console.log(h ? h.chain.join('\n  -> ') : `${why} is not reached by this branch`)
     return 0
   }
-  for (const h of hits) console.log(h.unbuilt ? `!${h.id}` : h.id)
+  // `!id`: an unbuilt page's own files changed. `!+id\tfile`: the branch adds a component to it.
+  for (const h of hits) console.log(h.built ? `!+${h.id}\t${h.built}` : h.unbuilt ? `!${h.id}` : h.id)
   console.error(`reach: ${code.length + everywhere.length} changed app files${everywhere.length ? ` (${everywhere.length} build inputs)` : ''} reach ${hits.filter((h) => !h.unbuilt).length} of ${Object.entries(map.screens).filter(([id, e]) => e.route && e.status !== 'not built yet' && (!e.route.startsWith('/dev/') || goldenKey(id))).length} captures${hits.some((h) => h.unbuilt) ? `, and the own pages of ${hits.filter((h) => h.unbuilt).length} captures not built yet` : ''}`)
   return 0
 }

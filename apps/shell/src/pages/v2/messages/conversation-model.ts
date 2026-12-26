@@ -36,7 +36,7 @@ export interface MessageDay {
 export function transcriptDays(messages: readonly ConversationMessage[], timeZone?: string | null): MessageDay[] {
   const days: MessageDay[] = []
   for (const m of [...messages].sort((a, b) => a.seq - b.seq)) {
-    const day = schoolDayOf(m.sentAt, timeZone) ?? m.sentAt.slice(0, 10)
+    const day = schoolDayOf(m.sentAt, timeZone) ?? m.sentAt
     const last = days[days.length - 1]
     if (last?.day === day) last.messages.push(m)
     else days.push({ day, messages: [m] })

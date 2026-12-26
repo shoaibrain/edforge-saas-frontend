@@ -9,7 +9,8 @@
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initI18n } from '@edforge/i18n'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { toast } from 'sonner'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import type { PhoneClasses, PhoneClassRow } from '../../classrooms/usePhoneClasses'
@@ -21,6 +22,10 @@ const search = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
 const actions = vi.hoisted(() => ({ value: null as unknown }))
 const navigate = vi.hoisted(() => vi.fn())
 const scoring = vi.hoisted(() => ({ value: [] as object[] }))
+const mismatch = vi.hoisted(() => ({ grade: '10' }))
+const flags = vi.hoisted(() => ({ on: true }))
+const writes = vi.hoisted(() => ({ move: vi.fn(), grade: vi.fn() }))
+vi.mock('../../../../services/class-fix.service', () => ({ moveStudentToClass: writes.move, correctStudentGrade: writes.grade }))
 
 const remindMutate = vi.fn()
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn() }) }))
@@ -41,7 +46,7 @@ vi.mock('@edforge/abac', async () => {
     usePermission: () => true,
     useIsSchoolLead: () => who.lead,
     useIsTenantAdmin: () => who.admin,
-    useAcadFlag: () => true,
+    useAcadFlag: () => flags.on,
     ABACContext: createContext({
       get user() {
         return { id: 'u1', assignments: { [SCHOOL]: who.role }, schoolRoles: { [SCHOOL]: [who.role] } }
@@ -141,9 +146,10 @@ vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL
 vi.mock('../../classrooms/usePhoneClasses', () => ({ usePhoneClasses: () => data }))
 vi.mock('../../../../hooks/useSchool', () => ({ useGradingPeriods: () => ({ data: [{ gradingPeriodId: 'w', name: 'Winter term', beginDate: '2027-01-04', endDate: '2027-03-19' }] }) }))
 vi.mock('../../../../hooks/useSectionRules', () => ({
+  sectionRuleKeys: { all: ['sectionRules'] },
   useSectionGradeMismatches: (schoolId: string) => ({
     data: schoolId
-      ? { sections: [{ sectionId: '9b-math', sectionName: 'Math 9 B', courseId: 'm9', academicYearId: 'y1', courseGrades: ['9'], students: [{ studentId: 'st-abby', studentName: 'Abigail Snyder', studentNumber: '2025-2891', gradeLevel: '10' }] }] }
+      ? { sections: [{ sectionId: '9b-math', sectionName: 'Math 9 B', courseId: 'm9', academicYearId: 'y1', courseGrades: ['9'], students: [{ studentId: 'st-abby', studentName: 'Abigail Snyder', studentNumber: '2025-2891', gradeLevel: mismatch.grade }] }] }
       : undefined,
   }),
 }))
@@ -153,7 +159,15 @@ vi.mock('../../../../hooks/useScheduleResources', () => ({
 }))
 vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<object>()), useFeature: (key: string) => key === 'acadAttendanceNudge' }))
 vi.mock('@edforge/api-client/hooks', async (orig) => ({ ...(await orig<object>()), useRemindAttendance: () => ({ mutate: remindMutate }) }))
-vi.mock('../../../../hooks/useSections', () => ({ useDownloadRosterPdf: () => ({ mutateAsync: vi.fn() }) }))
+// Which classrooms the server says have had classwork this term; one left out is unknown.
+const classwork: Record<string, boolean> = {}
+vi.mock('../../../../hooks/useSections', () => ({
+  sectionKeys: { all: ['sections'] },
+  useDownloadRosterPdf: () => ({ mutateAsync: vi.fn() }),
+  useSectionsSummary: (_q: unknown, enabled: boolean) => ({
+    data: enabled ? { items: Object.entries(classwork).map(([sectionId, hasAnyThisTerm]) => ({ sectionId, courseName: sectionId.endsWith('-math') ? 'Math' : 'Art', classwork: { hasAnyThisTerm } })) } : undefined,
+  }),
+}))
 
 import { ClassesPage } from '../ClassesPage'
 
@@ -175,6 +189,9 @@ describe('Classes', () => {
     Object.assign(who, { role: 'Principal', lead: true, admin: false })
     search.value = {}
     actions.value = null
+    mismatch.grade = '10'
+    flags.on = true
+    for (const id of Object.keys(classwork)) delete classwork[id]
   })
 
   it('gives a leader the facts line, the grade heads and the four presets', () => {
@@ -209,6 +226,25 @@ describe('Classes', () => {
     actions.value = null
     renderPage()
     expect(actions.value).toBeNull()
+  })
+
+  it('lists every class holding a classroom with no classwork, and says both numbers', () => {
+    Object.assign(classwork, { k: false, g1: true, '9b': true, '9b-math': false })
+    search.value = { today: 'nowork' }
+    renderPage()
+    expect(screen.getAllByRole('button', { name: /No classwork yet\s*2/ }).length).toBeGreaterThan(0)
+    expect(screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === '2 classrooms have no classwork this term · in 2 classes')).toBeInTheDocument()
+    expect(screen.getByText('Classwork this term')).toBeInTheDocument()
+    expect(screen.getByText('None in Math')).toBeInTheDocument()
+    expect(screen.getByText('Ana Ruiz')).toBeInTheDocument()
+    expect(screen.getByText('Bella Rivera')).toBeInTheDocument()
+    expect(screen.queryByText('Ben Lee')).not.toBeInTheDocument()
+  })
+
+  it('leaves No classwork yet out when no class is without it', () => {
+    Object.assign(classwork, { k: true })
+    renderPage()
+    expect(screen.queryByRole('button', { name: /No classwork yet/ })).not.toBeInTheDocument()
   })
 
   it('shows under To fix who is enrolled in another grade', () => {
@@ -258,6 +294,20 @@ describe('Classes', () => {
     expect(navigate).toHaveBeenCalledWith({ to: '/exams/$examId', params: { examId: 'e1' }, search: { tab: 'marks', paper: 'paper-1' } })
   })
 
+  it('keeps a teacher a way to Exams, the Gradebook and Grading policies, which no place of theirs holds', () => {
+    Object.assign(who, { role: 'Teacher', lead: false })
+    renderPage()
+    expect(screen.getByRole('link', { name: 'Exams' })).toHaveAttribute('href', '/exams')
+    expect(screen.getByRole('link', { name: 'Gradebook' })).toHaveAttribute('href', '/classrooms')
+    expect(screen.getByRole('link', { name: 'Grading policies' })).toBeInTheDocument()
+  })
+
+  it('gives a leader no Exams link, since Academics has the place', () => {
+    renderPage()
+    expect(screen.queryByRole('link', { name: 'Exams' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Gradebook' })).toBeInTheDocument()
+  })
+
   it("gives a teacher a card per class, with Take attendance where the roll isn't in", () => {
     Object.assign(who, { role: 'Teacher', lead: false })
     renderPage()
@@ -267,5 +317,67 @@ describe('Classes', () => {
     expect(navigate).toHaveBeenCalledWith({ to: '/classrooms/$sectionId/attendance', params: { sectionId: '9b-math' } })
     const own = screen.getByRole('link', { name: /Your class/ }).closest('article')!
     expect(within(own).getByText('22 of 24 present today')).toBeInTheDocument()
+  })
+
+  describe('To fix, the two answers', () => {
+    beforeEach(() => {
+      search.value = { today: 'tofix', sel: '9b' }
+      mismatch.grade = '8'
+    })
+    const open = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+
+    it('moves the student to the picked class in one write and says when courses start', async () => {
+      writes.move.mockResolvedValue({ effectiveDate: '2027-02-11' })
+      renderPage()
+      open('Move to a Grade 8 class')
+      const dialog = await screen.findByRole('alertdialog')
+      expect(dialog).toHaveTextContent('Move Abigail Snyder to a Grade 8 class?')
+      expect(dialog).toHaveTextContent("Abigail Snyder's Grade 9 courses end and the new class's Grade 8 courses start on the next school day.")
+      expect(within(dialog).getByRole('radio', { name: /Grade 8 A/ })).toBeChecked()
+      fireEvent.click(within(dialog).getByRole('radio', { name: /Grade 8 B/ }))
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Move to Grade 8 B' }))
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.stringMatching(/^Abigail Snyder is in Grade 8 B now\. Courses start .*11.*\.$/)))
+      expect(writes.move).toHaveBeenCalledTimes(1)
+      expect(writes.move).toHaveBeenCalledWith(SCHOOL, 'st-abby', { academicYearId: 'y1', fromSectionId: '9b', toSectionId: '8b', requestId: expect.any(String) })
+    })
+
+    it('asks again with the same id after a lost answer, so it is never done twice', async () => {
+      writes.grade.mockRejectedValueOnce(new Error('Network Error')).mockResolvedValue(undefined)
+      renderPage()
+      open('Change enrollment to Grade 9')
+      const dialog = await screen.findByRole('alertdialog')
+      const confirm = () => fireEvent.click(within(dialog).getByRole('button', { name: 'Change to Grade 9' }))
+      confirm()
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent("Couldn't confirm that. Try again; it won't be done twice.")
+      confirm()
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Abigail Snyder is enrolled in Grade 9 now'))
+      const [first, second] = writes.grade.mock.calls
+      expect(first![2]).toEqual({ academicYearId: 'y1', gradeLevel: '9', expectedGradeLevel: '8', requestId: expect.any(String) })
+      expect(second![2].requestId).toBe(first![2].requestId)
+    })
+
+    it('says why the server refused, and that nothing changed', async () => {
+      writes.move.mockRejectedValue({ response: { status: 409, data: { code: 'SECTION_AT_CAPACITY', message: 'full' } } })
+      renderPage()
+      open('Move to a Grade 8 class')
+      const dialog = await screen.findByRole('alertdialog')
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Move to Grade 8 A' }))
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent('Grade 8 A is full. Nothing changed.')
+      expect(toast.success).not.toHaveBeenCalled()
+    })
+
+    it('offers no move when the enrolled grade has no class', () => {
+      mismatch.grade = '10'
+      renderPage()
+      expect(screen.getByRole('button', { name: 'Change enrollment to Grade 9' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /^Move to a/ })).not.toBeInTheDocument()
+    })
+
+    it('offers neither answer while the switch is off', () => {
+      flags.on = false
+      renderPage()
+      expect(screen.getByText('Grade mismatch')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /^(Move to a|Change enrollment)/ })).not.toBeInTheDocument()
+    })
   })
 })
