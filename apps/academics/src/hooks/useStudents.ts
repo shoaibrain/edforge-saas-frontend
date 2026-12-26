@@ -240,7 +240,7 @@ export function useDuplicateCandidates(schoolId: string, enabled = true) {
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = query
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage, query.data?.pages.length])
   const groups = useMemo<DuplicateCandidateGroup[]>(() => duplicateGroupsOf(query.data?.pages), [query.data])
   return { groups, isLoading: query.isLoading || !!hasNextPage, isError: query.isError, error: query.error, refetch: query.refetch }
 }
