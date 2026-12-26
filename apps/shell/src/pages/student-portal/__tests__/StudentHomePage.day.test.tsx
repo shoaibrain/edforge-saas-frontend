@@ -11,7 +11,7 @@ vi.mock('../../../stores/app.store', () => ({ useAppStore: () => 'x' }))
 vi.mock('../../../lib/shell-context', () => ({ useShell: () => ({}) }))
 vi.mock('@edforge/date-utils', () => ({ schoolDayOf: () => null, useSchoolToday: () => '2027-02-10' }))
 vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (k: string) => k }) }))
-vi.mock('@edforge/ui', () => ({ OverviewSection: () => <p>record</p>, WidgetErrorBoundaryV2: ({ children }: { children: React.ReactNode }) => <>{children}</> }))
+vi.mock('@edforge/ui', () => ({ OverviewSection: ({ rows }: { rows: { key: string; value: string; sub?: string }[] }) => <><p>record</p>{rows.map((r) => <p key={r.key}>{`${r.key} ${r.value} ${r.sub ?? ''}`.trim()}</p>)}</>, WidgetErrorBoundaryV2: ({ children }: { children: React.ReactNode }) => <>{children}</> }))
 const none = () => ({ data: undefined, isLoading: false, refetch: () => {} })
 vi.mock('../../../hooks/usePortalStudentGrades', () => ({ usePortalStudentGrades: () => none() }))
 vi.mock('../../../hooks/usePortalStudentAttendance', () => ({ usePortalAttendanceSummary: () => none() }))
@@ -42,6 +42,13 @@ describe('StudentHomePage', () => {
     render(<StudentHomePage />)
     expect(screen.getByText('record')).toBeInTheDocument()
     expect(screen.queryByText('the day')).not.toBeInTheDocument()
+  })
+
+  it('does not count open assignments it could not read', () => {
+    today.served = true
+    work.queries = [{ isError: true }]
+    render(<StudentHomePage />)
+    expect(screen.getByText('assignments — empty.retry')).toBeInTheDocument()
   })
 
   it('keeps loaded assignments when a refetch fails', () => {
