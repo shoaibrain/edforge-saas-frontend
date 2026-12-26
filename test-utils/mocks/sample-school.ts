@@ -144,6 +144,7 @@ const policy = (): AttendancePolicyResponseDto => ({ schoolId: SAMPLE.school.id,
  * switches (residence, library) join with its data: on without it, its pages would only fail.
  */
 export const SWITCHES_ON = {
+  acadInquiries: true,
   acadStudentLeave: true,
   acadApprovalsInbox: true,
   acadCalendarEventDetail: true,
@@ -396,6 +397,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get(`${A}/students/:studentId/leave-requests`, ({ params }) => HttpResponse.json({ items: STUDENT_LEAVE.filter((l) => l.studentId === params.studentId) })),
 
     http.get(`${A}/exam-duties/mine`, ({ request }) => HttpResponse.json(ownProctorDuties(persona, new URL(request.url).searchParams.get('date')))),
+    // The overview drawing: three applications open, the oldest from February 6.
+    http.get(`${A}/inquiries/summary`, () => HttpResponse.json({ total: 3, byStage: { new: 3 }, bySource: {}, followUpsDue: 0, oldestOpenCreatedOn: '2027-02-06', conversionRate: null })),
     http.get(`${A}/exams`, ({ request }) => (readsExams(persona) ? HttpResponse.json(page(examsFor(persona, new URL(request.url)), new URL(request.url))) : refused('FORBIDDEN'))),
     // The schedule of the winter term exams and Unit test 2 being scored are held; other exams' papers are not.
     http.get(`${A}/exams/:examId/courses`, ({ params }) => {
