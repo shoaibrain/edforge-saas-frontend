@@ -4009,6 +4009,7 @@
       "anotherTitle": "Another scale for some grades?",
       "anotherBody": "Only the default policy grades classrooms. Draft another policy now and make it the default when it's ready.",
       "default": "Default",
+      "gradesEvery": "Grades every classroom · letter and GPA on a {{scale}} scale · every term",
       "gradesAll": "Grades {{count}} classroom · letter and GPA on a {{scale}} scale · every term",
       "gradesAll_other": "Grades all {{count}} classrooms · letter and GPA on a {{scale}} scale · every term",
       "notUsed": "Not grading any classroom · GPA on a {{scale}} scale",
@@ -4170,6 +4171,7 @@
       "removeDivision": "Remove {{label}}",
       "addDivision": "Add a division",
       "divisionsHint": "A student gets the highest division whose percent they reach. Below the lowest one, the result is a fail.",
+      "gradesEveryDivision": "Grades every classroom · division by aggregate percent · every term",
       "gradesAllDivision": "Grades {{count}} classroom · division by aggregate percent · every term",
       "gradesAllDivision_other": "Grades all {{count}} classrooms · division by aggregate percent · every term",
       "notUsedDivision": "Not grading any classroom · division by aggregate percent"
@@ -6426,6 +6428,7 @@
     "addSection": "Add a section",
     "addSectionShort": "Add section",
     "facts": {
+      "studentsFailed": "Couldn't count the students.",
       "grades_one": "grade",
       "grades_other": "grades",
       "classes_one": "class",
