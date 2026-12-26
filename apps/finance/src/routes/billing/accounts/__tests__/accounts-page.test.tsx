@@ -28,6 +28,8 @@ const h = vi.hoisted(() => ({
   personas: ['admin'] as string[],
   summaryArgs: [] as unknown[][],
   contract: false,
+  phone: false,
+  canViewStudents: true,
 }))
 
 vi.mock('@edforge/finance-services', async () => ({
@@ -47,8 +49,8 @@ vi.mock('@edforge/finance-services', async () => ({
   },
   useStudentFamily: () => ({ data: { family: { id: 'f', name: 'Ansel' }, siblings: [] } }),
 }))
-vi.mock('@edforge/abac', () => ({ usePersonas: () => h.personas, useFinanceFlag: () => h.contract, usePermission: () => true, useIsSchoolAccountant: () => h.personas.includes('accountant') }))
-vi.mock('@edforge/ui', async (original) => ({ ...(await original<object>()), useIsPhone: () => false }))
+vi.mock('@edforge/abac', () => ({ usePersonas: () => h.personas, useFinanceFlag: () => h.contract, usePermission: (_action: string, resource: string) => resource !== 'students' || h.canViewStudents, useIsSchoolAccountant: () => h.personas.includes('accountant') }))
+vi.mock('@edforge/ui', async (original) => ({ ...(await original<object>()), useIsPhone: () => h.phone }))
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 's' }) }))
 vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-21' }))
 vi.mock('../../../../layouts/FinanceLayout', () => ({
@@ -79,11 +81,39 @@ beforeEach(() => {
   h.hasMore = false
   h.personas = ['admin']
   h.contract = false
+  h.phone = false
+  h.canViewStudents = true
 })
 afterEach(cleanup)
 
 const shown = () => ['Aaisha Kent', 'Aahil Ansel', 'Rita Gurung'].filter((n) => screen.queryAllByText(n).length > 0)
 const listCalls = () => h.listArgs.filter((a) => a[0] === 's').map((a) => a[1])
+
+describe('the ways in from Accounts', () => {
+  const link = (name: string) => screen.queryByRole('link', { name })
+
+  it.each([false, true])('links Students for whoever may see them, and nobody else (phone: %s)', (phone) => {
+    h.phone = phone
+    render(<Page />)
+    expect(link('accountsList.students')).toHaveAttribute('href', '/academics/students')
+    cleanup()
+    h.canViewStudents = false
+    render(<Page />)
+    expect(link('accountsList.students')).toBeNull()
+  })
+
+  it.each([false, true])('gives an accountant the money pages they have no place for, and nobody else (phone: %s)', (phone) => {
+    h.phone = phone
+    render(<Page />)
+    expect(link('overviewPage.hero.links.invoices')).toBeNull()
+    cleanup()
+    h.personas = ['accountant']
+    render(<Page />)
+    for (const [name, href] of [['invoices', '/finance/invoices'], ['agreements', '/finance/agreements'], ['discounts', '/finance/configuration/discount-rules']]) {
+      expect(link(`overviewPage.hero.links.${name}`)).toHaveAttribute('href', href)
+    }
+  })
+})
 
 describe('Accounts', () => {
   it('a leader opens on 60 days or more late, from one read of the ranking', () => {
