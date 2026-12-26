@@ -21,3 +21,11 @@ export async function getShiftProfile(
     throw err
   }
 }
+
+/** The most days one range read answers. */
+export const SHIFT_PROFILE_DAYS = 42
+
+/** GET /schools/:schoolId/shift-profile?from&to: each day's bell between two dates of the school's years. */
+export async function getShiftProfileRange(schoolId: string, from: string, to: string): Promise<{ items: ShiftProfileResponseDto[] }> {
+  return apiGet<{ items: ShiftProfileResponseDto[] }>(`/schools/${schoolId}/shift-profile`, { from, to })
+}

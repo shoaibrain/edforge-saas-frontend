@@ -31,7 +31,7 @@ import {
   type TimePeriod,
 } from '@edforge/ui'
 import { SchoolLine } from '../../../components/layout/SchoolLine'
-import { isTermDate, useCalendarRead, useOwnPeriods, useSchoolBell, useSchoolDates, useSchoolTerm, useSchoolWeek } from '../../../components/calendar'
+import { isTermDate, useCalendarRead, useOwnPeriods, useSchoolBell, useSchoolBells, useSchoolDates, useSchoolTerm, useSchoolWeek } from '../../../components/calendar'
 import type { V2Role } from '../../../config/nav-v2'
 import { useParentChildren } from '../../../hooks/useParentChildren'
 import { useSettings } from '../../../lib/shell-context'
@@ -113,9 +113,11 @@ export function CalendarPage({ role }: { role: V2Role }) {
     const begun = examsBegin(all, range)
     return view === 'day' || view === 'schedule' ? begun.filter((item) => !(item.kind === 'exam' && item.uncounted)) : begun
   }, [view, read, range])
-  // Only what draws periods pays for the bell: a day, a week, the picked day under a phone's month, and a staff Schedule.
-  const onTheBell = view === 'day' || view === 'week' || (phone && view === 'month') || (view === 'schedule' && !only)
+  // Only what draws periods pays for the bell. A list names each day from that day's own; the rest draw one day's.
+  const listed = view === 'schedule' || (view === 'week' && phone)
+  const onTheBell = !listed && (view === 'day' || view === 'week' || (phone && view === 'month'))
   const bell = useSchoolBell(onTheBell ? day : '')
+  const listBells = useSchoolBells(listed ? range : undefined, view === 'week' ? range.from : day)
   const own = useOwnPeriods({ from: week[0]!.date, to: week[6]!.date })
   // A student's own classes are on their Day. Schedule and a phone's Week name only the next one.
   const next = role === 'student' && (view === 'schedule' || (view === 'week' && phone)) && !filters.find && !filters.hidden.has('events') ? nextClass(own.periods, today, clock.minute) : undefined
@@ -136,7 +138,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
     items: behind,
     kinds,
     bell: bell.bell,
-    bellDate: day,
+    bells: listed ? listBells.bells : { [day]: bell.bell },
     filters,
     selected,
     onSelect: (id) => setPicked({ at, ...(id !== selected && { id }) }),
@@ -183,7 +185,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
   // A student's next class and a teacher's week come from their timetable: a failed read says so, never "no class".
   const classesLost = own.isError && (role === 'student' ? view === 'schedule' || (view === 'week' && phone) : role === 'teacher' && view === 'week')
   const lost = calendar.isError || (school.isError && !school.dates) || (onTheBell && bell.isError)
-  const loading = !read || school.isLoading || weekLoading || bell.isLoading || (view === 'week' && own.isLoading)
+  const loading = !read || school.isLoading || weekLoading || bell.isLoading || listBells.isLoading || (view === 'week' && own.isLoading)
 
   function pane() {
     if (lost) {
@@ -191,6 +193,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
         calendar.retry()
         if (school.isError) school.retry()
         if (bell.isError) bell.retry()
+        if (listBells.isError) listBells.retry()
       }
       return (
         <CalendarPane>

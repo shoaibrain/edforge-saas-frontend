@@ -35,7 +35,7 @@ function PhoneLook({ scene }: { scene: Scene }) {
   return <QuickLookSheet kinds={scene.kinds} onClose={scene.onClose} look={look?.look} actions={look?.actions} />
 }
 
-const inList = ({ kinds, today, bell, bellDate, selected, onSelect, hrefFor, items }: Scene) => ({ kinds, today, bell, bellDate, selected, onSelect, hrefFor, items, formatTime: clockWords })
+const inList = ({ kinds, today, bells, selected, onSelect, hrefFor, items }: Scene) => ({ kinds, today, bells, selected, onSelect, hrefFor, items, formatTime: clockWords })
 
 export function WeekPane({ scene, days, own }: { scene: Scene; days: readonly BellWeekDay[]; own: ReturnType<typeof useOwnPeriods>['periods'] }) {
   const { dates, phone, place, role, today, weekend, clock } = scene
