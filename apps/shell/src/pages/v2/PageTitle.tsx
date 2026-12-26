@@ -13,16 +13,18 @@ import { useSchoolChoices } from '../../hooks/useSchoolChoices'
 import { useTouchWide } from '@/hooks/useTouchWide'
 
 /** `today`: this is Today, where the ask to add EdForge to the Home Screen sits. */
-export function PageTitle({ title, line, today }: { title: ReactNode; line?: ReactNode; today?: boolean }) {
+/** `dated`: the line under the title names the school's day. */
+export function PageTitle({ title, line, today, dated = today }: { title: ReactNode; line?: ReactNode; today?: boolean; dated?: boolean }) {
   const { t } = useTranslation('portal')
   const unread = useContext(SettingsUnreadable)
-  // Today's date and times are the device's when the settings can't be read, so the page says so.
-  const ask = today ? (
+  // The page's date and times are the device's when the settings can't be read, so it says so.
+  const notice = dated && unread ? <p role="status" className="mb-5 mt-0 text-sm leading-5 text-state-warning-fg">{t('settingsUnread')}</p> : null
+  const ask = (
     <>
-      {unread && <p role="status" className="mb-5 mt-0 text-sm leading-5 text-state-warning-fg">{t('settingsUnread')}</p>}
-      <InstallRow className="mb-5" />
+      {notice}
+      {today && <InstallRow className="mb-5" />}
     </>
-  ) : null
+  )
   const phone = useIsPhone()
   const tablet = useTouchWide()
   const { schools, isLoading } = useSchoolChoices()

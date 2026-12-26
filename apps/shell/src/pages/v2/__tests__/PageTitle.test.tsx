@@ -20,6 +20,15 @@ describe('PageTitle', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/settingsUnread|settings didn't load/)
   })
 
+  it('says it on a dated page that is not asking to be added to the Home Screen', () => {
+    render(
+      <SettingsUnreadable.Provider value>
+        <PageTitle title="Today" dated />
+      </SettingsUnreadable.Provider>,
+    )
+    expect(screen.getByRole('status')).toBeInTheDocument()
+  })
+
   it('says nothing when they were read, or on other pages', () => {
     draw(false)
     draw(true, false)
