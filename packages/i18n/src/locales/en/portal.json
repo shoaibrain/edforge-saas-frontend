@@ -618,6 +618,7 @@
     "destination": "Where to (optional)",
     "send": "Send",
     "sent": "Asked. A parent or guardian gets it first.",
+    "alreadyAsked": "You already have a request or a pass open.",
     "failed": "That didn't send. Try again.",
     "late": "The return must be after you leave.",
     "past": "The return time is already past.",
