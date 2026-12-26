@@ -11,15 +11,16 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Navigate } from '@tanstack/react-router'
 import { Bell, Bus, Calendar, CalendarOff, CircleCheck, Clock, FileText, Footprints, IdCard, UserCheck, Users } from 'lucide-react'
 import {
-  Button, Drawer, ErrorState, NoAccess, OfflineBanner, PageHead, ReadOnlyLine, SaveBar, SaveBarRoom,
+  Button, Drawer, ErrorState, MobilePageFrame, NoAccess, OfflineBanner, ReadOnlyLine, SaveBar, SaveBarRoom,
   SettingValue, SettingsPage, SettingsRule, SettingsRules, SettingsSection, SettingsSkeleton,
-  useHigToast, useOnlineStatus,
+  useHigToast, useIsPhone, useOnlineStatus,
 } from '@edforge/ui'
 import { Checkbox, NativeSelect, PlainInput, RadioGroup } from '@edforge/ui/forms'
 import { useDockPlace } from '@edforge/config/dock-place'
 import { useAcadFlag } from '@edforge/abac'
 import { useFeatureSwitches } from '@edforge/api-client/features'
 import { apiGet, apiPatch } from '@edforge/api-client'
+import { formatSchoolTime } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { useSchoolGradeChips } from '@/components/scheduling/useSchoolGradeChips'
 import { useSchoolChoices } from '@/hooks/useSchoolChoices'
@@ -27,6 +28,7 @@ import { rolesAt } from '@/lib/shell-people'
 import { PAPERS, changedRules, paperKey, type Rules, type RulesView } from '@/lib/settings/transport-rules'
 import { useAppStore } from '@/stores/app.store'
 import { useAuthStore } from '@/stores/auth.store'
+import { PageTitle } from './v2/PageTitle'
 
 const PATH = '/academics/transport/rules'
 
@@ -50,7 +52,7 @@ const codeOf = (error: unknown): string | undefined =>
   (error as { code?: string; response?: { data?: { code?: string } } } | null)?.response?.data?.code ?? (error as { code?: string } | null)?.code
 
 function SchoolRules({ schoolId, canChange }: { schoolId: string; canChange: boolean }) {
-  const { t } = useTranslation('settings')
+  const { t, i18n } = useTranslation('settings')
   const online = useOnlineStatus()
   const toast = useHigToast()
   const queryClient = useQueryClient()
@@ -61,7 +63,14 @@ function SchoolRules({ schoolId, canChange }: { schoolId: string; canChange: boo
   const [draft, setDraft] = useState<Partial<Rules>>({})
   const [editing, setEditing] = useState<keyof Rules | null>(null)
 
-  useDockPlace({ shape: 'record', kind: 'SchoolSettings', back: { label: t('transportRules.back'), href: '/settings' } })
+  const phone = useIsPhone()
+  // The drawing goes back to Transport; a school without the bus pages came from Settings.
+  const busPages = useAcadFlag('acadBusPages')
+  useDockPlace({
+    shape: 'record',
+    kind: 'SchoolSettings',
+    back: busPages ? { label: t('transportRules.backTransport'), href: '/people/transport' } : { label: t('transportRules.back'), href: '/settings' },
+  })
 
   const key = ['transport-rules', schoolId]
   const read = useQuery({ queryKey: key, queryFn: () => apiGet<RulesView>(PATH, { schoolId }), retry: false })
@@ -87,12 +96,15 @@ function SchoolRules({ schoolId, canChange }: { schoolId: string; canChange: boo
   const notSet = t('transportRules.notSet')
 
   const text = (rule: keyof Rules, value: Rules[keyof Rules]): string => {
-    if (value === null || value === undefined) return notSet
+    if (value === null || value === undefined) return rule === 'noCollectPlace' ? t('transportRules.noCollectUnset') : notSet
     if (rule === 'busAideRequired' || rule === 'emptyBusCheckRequired') return t(value ? 'transportRules.required' : 'transportRules.notRequired')
     if (rule === 'womanAideWhereGirlsRide') return t(value ? 'transportRules.yes' : 'transportRules.no')
     if (rule === 'nonStaffCrewTripLogin') return t(value ? 'transportRules.on' : 'transportRules.off')
     if (rule === 'stopWaitMinutes' || rule === 'missingToPrincipalMinutes') return t('transportRules.minutes', { count: value as number })
     if (rule === 'paperReminderDays') return t('transportRules.days', { count: value as number })
+    // A clock time with no date: read and written in UTC so no zone shifts it.
+    if (rule === 'afternoonChangeCutoff') return formatSchoolTime(`1970-01-01T${value as string}:00Z`, { timeZone: 'UTC', language: i18n.language })
+    if (rule === 'noCollectPlace') return t('transportRules.staysOnBus', { place: value })
     if (rule === 'walkHomeFromGrade') return grades.find((g) => g.code === value)?.label ?? String(value)
     if (rule === 'requiredPapers') {
       const list = value as string[]
@@ -122,33 +134,51 @@ function SchoolRules({ schoolId, canChange }: { schoolId: string; canChange: boo
     ['buses', [['requiredPapers', FileText], ['paperReminderDays', Calendar], ['nonStaffCrewTripLogin', IdCard]]],
   ] as const
 
+  const page = (
+    <SettingsPage
+      wide
+      head={<PageTitle title={t('transportRules.title')} line={activeSchool?.name} />}
+      banner={online ? undefined : <OfflineBanner offline />}
+      busy={read.isLoading}
+    >
+      {rules ? (
+        <>
+          <div className="grid items-start gap-x-6 md:grid-cols-2">
+            {[groups.slice(0, 2), groups.slice(2)].map((column, i) => (
+              <div key={i} className="min-w-0">
+                {column.map(([group, rows]) => (
+                  <SettingsSection key={group} title={t(`transportRules.group.${group}`)}>
+                    <SettingsRules>
+                      {rows.map(([rule, Icon]) => (
+                        <SettingsRule key={rule} icon={Icon}>{sentence(rule)}</SettingsRule>
+                      ))}
+                    </SettingsRules>
+                  </SettingsSection>
+                ))}
+              </div>
+            ))}
+          </div>
+          {!canChange && <ReadOnlyLine>{t('transportRules.adminOnly')}</ReadOnlyLine>}
+        </>
+      ) : read.isError ? (
+        <ErrorState title={t('transportRules.loadFailed')} onRetry={() => void read.refetch()} />
+      ) : (
+        <SettingsSkeleton />
+      )}
+      {count > 0 && <SaveBarRoom />}
+    </SettingsPage>
+  )
+
   return (
     <>
-      <SettingsPage
-        head={<PageHead title={t('transportRules.title')} sub={activeSchool?.name} />}
-        banner={online ? undefined : <OfflineBanner offline />}
-        busy={read.isLoading}
-      >
-        {rules ? (
-          <>
-            {groups.map(([group, rows]) => (
-              <SettingsSection key={group} title={t(`transportRules.group.${group}`)}>
-                <SettingsRules>
-                  {rows.map(([rule, Icon]) => (
-                    <SettingsRule key={rule} icon={Icon}>{sentence(rule)}</SettingsRule>
-                  ))}
-                </SettingsRules>
-              </SettingsSection>
-            ))}
-            {!canChange && <ReadOnlyLine>{t('transportRules.adminOnly')}</ReadOnlyLine>}
-          </>
-        ) : read.isError ? (
-          <ErrorState title={t('transportRules.loadFailed')} onRetry={() => void read.refetch()} />
-        ) : (
-          <SettingsSkeleton />
-        )}
-        {count > 0 && <SaveBarRoom />}
-      </SettingsPage>
+      {phone ? (
+        // The bar draws the title with the school above it, as on the other place pages.
+        <MobilePageFrame chrome="root" title={t('transportRules.title')} className="bg-transparent">
+          <div className="-mx-4 -mt-5">{page}</div>
+        </MobilePageFrame>
+      ) : (
+        page
+      )}
       {count > 0 && canChange && online && (
         <SaveBar
           state={save.isPending ? 'saving' : save.isError ? 'error' : 'changed'}

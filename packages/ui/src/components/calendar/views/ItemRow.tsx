@@ -85,11 +85,13 @@ export function ItemRow({ id, kind, kinds, title, time, under, detail, organizat
 }
 
 /** The line that heads a day or a part of a list. */
-export function ListHeading({ name, note, sticky }: { name: string; note: string; sticky?: boolean }) {
+/** `plain` sits on its pane with no band or rule of its own. */
+export function ListHeading({ name, note, sticky, plain }: { name: string; note: string; sticky?: boolean; plain?: boolean }) {
   return (
     <div
       className={cn(
-        'flex items-baseline gap-2 border-b-[0.5px] bg-[color-mix(in_srgb,rgb(var(--background-secondary))_92%,transparent)] px-4.5 pb-2 pt-3 phone:px-3.5',
+        'flex items-baseline gap-2 px-4.5 pb-2 phone:px-3.5',
+        plain ? 'pt-4' : 'border-b-[0.5px] bg-[color-mix(in_srgb,rgb(var(--background-secondary))_92%,transparent)] pt-3',
         sticky && 'sticky top-[calc(var(--ef-bar-h,0px)+var(--ef-cal-bar-h,0px))] z-[1] backdrop-blur-[12px]',
         HAIR,
       )}
