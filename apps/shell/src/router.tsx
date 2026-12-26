@@ -410,6 +410,15 @@ const securityLandingRoute = createRoute({
   component: SecurityLandingPage,
 })
 
+// A school's public inquiry link: outside the app frame, no sign-in.
+const publicInquiryRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  // The approved route (`/inquire/$schoolSlug`); what stands there is the school's link token.
+  path: '/inquire/$token',
+  component: lazyRouteComponent(() => import('./pages/inquiry/InquiryPage')),
+  errorComponent: PublicErrorBoundary,
+})
+
 // Keep the /auth/callback route as a fallback
 const authCallbackRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -502,17 +511,25 @@ const protectedRoute = createRoute({
 const TodayPlace = placePage('today', HomePage)
 
 // A parent's Today is another page on uat (config/nav-v2), so /home sends them there.
+const homeRedirect = (user: Parameters<typeof v2Role>[0], schoolId: Parameters<typeof v2Role>[1]) =>
+  todayRedirect(v2FrameOn() ? v2Role(user, schoolId) : null)
+
 function HomeRoute() {
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
-  const to = todayRedirect(v2FrameOn() ? v2Role(user, schoolId) : null)
+  const to = homeRedirect(user, schoolId)
   return to ? <Navigate to={to} replace /> : <TodayPlace />
 }
 
 const homeRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/home',
-  component: Object.assign(HomeRoute, { preload: TodayPlace.preload }),
+  // Someone sent elsewhere never sees a Today page, so none is fetched for them.
+  component: Object.assign(HomeRoute, {
+    preload: async () => {
+      if (!homeRedirect(useAuthStore.getState().user, useAppStore.getState().activeSchoolId)) await TodayPlace.preload?.()
+    },
+  }),
 })
 
 const childBusRoute = createRoute({
@@ -563,7 +580,7 @@ const settingsIndexRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/',
   component: () => null, // SettingsPage renders the phone list or opens Your profile
-  validateSearch: (search: Record<string, unknown>): { view?: 'student-photos' } => (search.view === 'student-photos' ? { view: 'student-photos' } : {}),
+  validateSearch: (search: Record<string, unknown>): { view?: 'student-photos' | 'transport-rules' } => (search.view === 'student-photos' ? { view: 'student-photos' } : {}),
 })
 
 const settingsAccountRoute = createRoute({
@@ -699,6 +716,13 @@ const academicsDayRoute = createRoute({
   component: SchoolDayPage,
   validateSearch: validateDaySearch,
 })
+// The design's Timetable place (pages/v2/timetable).
+const timetablePlaceRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/timetable',
+  component: placePage('timetable', NotFound),
+})
+
 const academicsTimetableRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/academics/setup/timetable',
@@ -733,6 +757,13 @@ const academicsRoute = createRoute({
   component: AcademicsRemote,
 })
 
+// Today's absence notes is a shell page on the v2 design; roles without it keep the academics module's answer.
+const absenceNotesRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/absence-notes',
+  component: placePage('absence-notes', AcademicsRemote),
+})
+
 // One classroom, one address: staff get the academics app, a family gets its own view of the class.
 const academicsClassroomRoute = createRoute({
   getParentRoute: () => protectedRoute,
@@ -753,6 +784,18 @@ const calendarRoute = createRoute({
   path: '/calendar',
   component: placePage('calendar', CalendarRoute),
   validateSearch: validateCalendarSearch,
+})
+
+// Messages (design v2): every role writes and reads here.
+const messagesRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/messages',
+  component: placePage('messages', NotFound),
+  validateSearch: (search: Record<string, unknown>): { view?: string; c?: string; about?: string } => ({
+    ...(typeof search.view === 'string' ? { view: search.view } : {}),
+    ...(typeof search.c === 'string' ? { c: search.c } : {}),
+    ...(typeof search.about === 'string' ? { about: search.about } : {}),
+  }),
 })
 
 // The design's address for a parent's Fees. A role with no v2 page goes to the old one's address.
@@ -950,6 +993,7 @@ const routeTree = rootRoute.addChildren([
   forgotPasswordRoute,
   authCallbackRoute,
   onboardingRoute,
+  publicInquiryRoute,
   publicRoute.addChildren([
     privacyRoute,
     termsRoute,
@@ -980,12 +1024,15 @@ const routeTree = rootRoute.addChildren([
     academicsClassesRoute,
     academicsDayRoute,
     academicsTimetableRoute,
+    timetablePlaceRoute,
     academicsRoomsRoute,
     academicsSetupRoute,
     academicsYearRoute,
     academicsClassroomRoute,
+    absenceNotesRoute,
     academicsRoute,
     calendarRoute,
+    messagesRoute,
     feesRoute,
     financeRoute,
     ...shellLegacyRoutes,

@@ -15,6 +15,8 @@ import { examsApi, userAs } from './exams-fixtures'
 const search = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
 const params = vi.hoisted(() => ({ current: {} as Record<string, string> }))
 const navigate = vi.hoisted(() => vi.fn())
+// A school without score sheets keeps these pages.
+vi.mock('@edforge/api-client/hooks', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useExamScoreSheets: () => ({ state: 'off', data: undefined, error: null, refetch: vi.fn() }) }))
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn(() => 'id'), dismiss: vi.fn() }) }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search.current, useParams: () => params.current }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))

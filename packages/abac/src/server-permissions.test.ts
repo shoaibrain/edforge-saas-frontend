@@ -78,7 +78,6 @@ describe('ROLE_PERMISSIONS vs GET /roles/defaults', () => {
         "parents",
         "payroll",
         "reports:finance",
-        "settings",
         "settings:school",
         "settings:tenant",
         "special-programs",

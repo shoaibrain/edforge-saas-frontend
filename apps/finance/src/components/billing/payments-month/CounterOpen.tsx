@@ -13,6 +13,7 @@ import { personPicture } from '@edforge/ui/avatar'
 import { useSchoolFamilies, useStudentAccountsInfinite } from '@edforge/finance-services'
 import type { StudentAccount } from '@edforge/types'
 import { WhoField } from '../bill/WhoField'
+import { useCanMoney } from '../../../lib/money/useCanMoney'
 import { gradeLabelOf } from '../generate-invoice/labels'
 import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 
@@ -32,6 +33,7 @@ export function CounterOpen({ schoolId, today, money }: CounterOpenProps) {
   const k = (key: string, o?: Record<string, unknown>) => t(`paymentsMonth.counterOpen.${key}`, o)
   const { num } = useLocalNumbers()
   const navigate = useNavigate()
+  const can = useCanMoney(schoolId)
   const families = useSchoolFamilies(schoolId)
   const owing = useStudentAccountsInfinite(schoolId, { hasOutstandingBalance: true, enrollment: 'active' })
   const expected = useMemo(() => expectedToday(owing.items, today), [owing.items, today])
@@ -42,6 +44,8 @@ export function CounterOpen({ schoolId, today, money }: CounterOpenProps) {
     event.preventDefault()
     pay({ studentId })
   }
+
+  if (!can('take-payment')) return <p className="mb-6 mt-2 text-sm text-[rgb(var(--text-secondary))]">{k('noneYet')}</p>
 
   return (
     <section className="mb-6 mt-2 grid items-start md:gap-7 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">

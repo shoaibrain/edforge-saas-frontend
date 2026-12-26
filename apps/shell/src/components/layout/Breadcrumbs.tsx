@@ -195,6 +195,9 @@ const NO_TRAIL: RegExp[] = [/^\/finance\/payments\/[^/]+\/receipt$/, /^\/finance
  */
 const PAGELESS_ID_PATHS: RegExp[] = [/^\/finance\/payments\/[^/]+$/, /^\/finance\/configuration\/discount-rules\/[^/]+$/]
 
+/** Segments of a trail that have no page of their own. */
+const PAGELESS_PATHS: RegExp[] = [/^\/people\/transport\/routes$/]
+
 // ============================================================================
 // BREADCRUMB TYPES
 // ============================================================================
@@ -218,7 +221,8 @@ interface BreadcrumbItem {
  * A remote names one URL segment (a person, a classroom) with `edforge:crumb`
  * { segment, label, page? }. `page` names what is open under that record without
  * an address of its own (`?state=`), as the last crumb. `record`: the design
- * draws the last crumb of a record's page at the weight of the rest.
+ * draws the last crumb of a record's page at the weight of the rest. An empty
+ * `label` takes the name back.
  */
 const CRUMB_EVENT = 'edforge:crumb'
 
@@ -258,7 +262,8 @@ function useCrumbLabels(): Record<string, CrumbName> {
   useEffect(() => {
     const onCrumb = (e: Event) => {
       const { segment, label, page, record } = (e as CustomEvent<{ segment?: string } & Partial<CrumbName>>).detail ?? {}
-      if (segment && label) setLabels((prev) => (prev[segment]?.label === label && prev[segment]?.page === page ? prev : { ...prev, [segment]: { label, page, record } }))
+      // An empty label takes the name back, for a segment other pages share (`create`).
+      if (segment && label !== undefined) setLabels((prev) => (prev[segment]?.label === label && prev[segment]?.page === page ? prev : { ...prev, [segment]: { label, page, record } }))
     }
     window.addEventListener(CRUMB_EVENT, onCrumb)
     return () => window.removeEventListener(CRUMB_EVENT, onCrumb)
@@ -388,10 +393,11 @@ export function Breadcrumbs() {
       const isDynamic = isDynamicSegment(segment) || !!paramKey
       const isNonNavigable = NON_NAVIGABLE_SEGMENTS.has(segment)
       if (isDynamic && !isCurrentPage && PAGELESS_ID_PATHS.some(re => re.test(path))) return []
+      if (!isCurrentPage && PAGELESS_PATHS.some(re => re.test(path))) return []
       const matchingRoute = matches.find(m => m.pathname === path)
 
       let label: string
-      if (named[segment]) {
+      if (named[segment]?.label) {
         label = named[segment].label
       } else if (isDynamic) {
         label = paramKey ? getParamLabel(paramKey) : tNav('breadcrumb.details', { defaultValue: 'Details' })

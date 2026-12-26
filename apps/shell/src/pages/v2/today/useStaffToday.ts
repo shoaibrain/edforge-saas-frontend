@@ -35,13 +35,17 @@ export function useStaffToday(schoolId: string, today: string, userId: string) {
 
   // A sign-in with no staff record has no leave to read, which is not a failure.
   const noRecord = own.state === 'ready' && !staffId
+  // Refused or not found is not an answer either: only a list that was read may say there is no leave.
+  const unread = (state: string) => state === 'failed' || state === 'refused' || state === 'missing'
+  const ownUnread = unread(own.state)
+  const failed = ownUnread || (!!staffId && unread(leave.state))
   return {
     leave: {
       loading: own.state === 'loading' || (!!staffId && leave.state === 'loading'),
-      failed: own.state === 'failed' || leave.state === 'failed',
-      none: noRecord || leave.state === 'off',
+      failed,
+      none: !failed && (noRecord || own.state === 'off' || leave.state === 'off'),
       rows: leave.state === 'ready' ? ownLeaveRows(leave.data ?? [], today) : [],
-      retry: () => (own.state === 'failed' ? own.refetch() : leave.refetch()),
+      retry: () => (ownUnread ? own.refetch() : leave.refetch()),
     },
     week: {
       loading: calendar.isLoading,
