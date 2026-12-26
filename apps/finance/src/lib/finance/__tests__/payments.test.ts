@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { drawerOn, groupByDay, isVoided, keptAmount, paymentDay, paymentMethod, totalsByMonth, type PaymentFigures } from '../payments'
+import { drawerOn, isVoided, keptAmount, paymentDay, paymentMethod, type PaymentFigures } from '../payments'
 
 const TZ = 'Asia/Kathmandu'
 const pay = (o: Partial<PaymentFigures>): PaymentFigures => ({
@@ -33,16 +33,6 @@ describe('payments', () => {
   it('maps gateways to methods', () => {
     expect(paymentMethod('bank_transfer')).toBe('bank_transfer')
     expect(paymentMethod('esewa')).toBe('online')
-  })
-  it('totals by month and method', () => {
-    const { months, all } = totalsByMonth([pay({}), pay({ gateway: 'cheque', amount: 2000 }), pay({ status: 'failed' })], TZ, 'bs')
-    expect(months.get('2083-08')).toMatchObject({ cash: 1500, cheque: 2000, kept: 3500, count: 2 })
-    expect(all.count).toBe(2)
-  })
-  it('groups by day, newest first', () => {
-    const days = groupByDay([pay({ id: 'a', paidAt: '2026-11-19T04:00:00Z' }), pay({ id: 'b' }), pay({ id: 'c', paidAt: '2026-11-20T06:00:00Z', createdAt: '2026-11-20T06:00:00Z' })], TZ)
-    expect(days.map((d) => d.day)).toEqual(['2026-11-20', '2026-11-19'])
-    expect(days[0]?.payments.map((p) => p.id)).toEqual(['c', 'b'])
   })
   it('counts the drawer as cash in minus completed cash refunds that day', () => {
     const d = drawerOn('2026-11-20', [

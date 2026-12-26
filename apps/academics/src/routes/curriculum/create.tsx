@@ -1,8 +1,8 @@
 /**
- * Add course — /curriculum/create. Replaces the course drawer's create mode.
+ * Add course — /curriculum/create (design `academics-curriculum-add-course`).
  */
-import { CourseFormPage } from '../../components/curriculum/course-page/CourseFormPage'
+import { AddCoursePage } from '../../components/curriculum/add-course/AddCoursePage'
 
 export function CourseCreatePage() {
-  return <CourseFormPage mode="create" />
+  return <AddCoursePage />
 }

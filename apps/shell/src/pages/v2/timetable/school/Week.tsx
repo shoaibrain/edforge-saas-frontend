@@ -82,13 +82,13 @@ export function Week({
               {columns.map(({ period, lesson, lunch, paper }) => (
                 <Fragment key={period.id}>
                   {paper ? (
-                    <span className="min-w-0 px-2 py-1.5 text-xs font-semibold leading-4.5">
+                    <span className="min-w-0 overflow-hidden text-ellipsis px-2 py-1.5 text-xs font-semibold leading-4.5">
                       <i aria-hidden="true" className="mr-1.5 inline-block h-1.75 w-1.75 rounded-full bg-[rgb(var(--area-academics-mark))] align-[1px]" />
                       Exam
                       <small className="block text-xs font-normal leading-4 text-text-tertiary">{paper.subject} paper</small>
                     </span>
                   ) : lesson ? (
-                    <span className="min-w-0 px-2 py-1.5 text-xs leading-4.5">
+                    <span className="min-w-0 overflow-hidden text-ellipsis px-2 py-1.5 text-xs leading-4.5">
                       {cls ? (lesson.courseName ?? cls) : `${lesson.courseName ?? ''} · ${className(lesson.sectionName)}`}
                       <small className="block text-xs leading-4 text-text-tertiary">
                         {cls

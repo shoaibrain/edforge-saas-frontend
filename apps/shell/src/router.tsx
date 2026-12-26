@@ -23,6 +23,7 @@ import { ShellToaster } from './components/layout/ShellToaster'
 import { MotionConfig } from 'framer-motion'
 import { defaultTransition } from '@edforge/ui/motion'
 import { ShellProvider, useShell } from './lib/shell-context'
+import { isTransportCrew } from './lib/shell-people'
 import { LoadingScreen } from './components/layout/LoadingScreen'
 import { ModuleLoading } from './components/layout/ModuleLoading'
 import { AppStartLoader, isAppStarting, settleAppStart } from './components/layout/AppStartLoader'
@@ -69,9 +70,11 @@ const AppShell = lazy(() => import('./components/layout/AppShell').then((m) => (
 const ForgotPasswordPage = lazyRouteComponent(() => import('./components/layout/ForgotPasswordPage'), 'ForgotPasswordPage')
 const PublicLayout = lazyRouteComponent(() => import('./components/public/PublicLayout'), 'PublicLayout')
 const PrivacyPage = lazyRouteComponent(() => import('./components/public/pages/PrivacyPage'))
+const VerifyPaperRoute = lazyRouteComponent(() => import('./components/public/verify/VerifyPaperRoute'))
 const TermsPage = lazyRouteComponent(() => import('./components/public/pages/TermsPage'))
 const SecurityLandingPage = lazyRouteComponent(() => import('./components/public/pages/SecurityPage'))
 const HomePage = lazyRouteComponent(() => import('./pages/HomePage'))
+const MissingBoarders = lazy(() => import('./components/today/MissingBoarders'))
 const ChildBusPage = lazyRouteComponent(() => import('./pages/family/ChildBusPage'))
 const SchoolsPage = lazyRouteComponent(() => import('./pages/SchoolsPage'))
 /** A page that shows the words Settings keeps out of the first load. */
@@ -410,6 +413,14 @@ const securityLandingRoute = createRoute({
   component: SecurityLandingPage,
 })
 
+// A printed paper's QR code opens this: public, outside every layout.
+const verifyPaperRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/verify/$token',
+  component: VerifyPaperRoute,
+  errorComponent: PublicErrorBoundary,
+})
+
 // A school's public inquiry link: outside the app frame, no sign-in.
 const publicInquiryRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -430,6 +441,7 @@ const authCallbackRoute = createRoute({
 // ONBOARDING ROUTE — child of rootRoute (no AppShell wrapper)
 // ============================================================================
 
+const ChildLeave = lazy(() => import('./pages/v2/leave/ChildLeave'))
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'))
 
 const onboardingRoute = createRoute({
@@ -517,13 +529,32 @@ const homeRedirect = (user: Parameters<typeof v2Role>[0], schoolId: Parameters<t
 function HomeRoute() {
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
+  const { leave } = homeRoute.useSearch()
+  const navigate = useNavigate()
+  // A parent asks for a child's leave here (place today/ask-child-leave).
+  if (leave !== undefined && v2FrameOn()) {
+    return (
+      <Suspense fallback={<LoadingScreen />}>
+        <ChildLeave childId={leave || undefined} onChild={(id) => void navigate({ to: '/home', search: { leave: id }, replace: true })} />
+      </Suspense>
+    )
+  }
   const to = homeRedirect(user, schoolId)
-  return to ? <Navigate to={to} replace /> : <TodayPlace />
+  if (to) return <Navigate to={to} replace />
+  return (
+    <>
+      <Suspense fallback={null}>
+        <MissingBoarders />
+      </Suspense>
+      <TodayPlace />
+    </>
+  )
 }
 
 const homeRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/home',
+  validateSearch: (search: Record<string, unknown>): { leave?: string } => (typeof search.leave === 'string' ? { leave: search.leave } : {}),
   // Someone sent elsewhere never sees a Today page, so none is fetched for them.
   component: Object.assign(HomeRoute, {
     preload: async () => {
@@ -839,17 +870,31 @@ const financeRoute = createRoute({
 
 // People is staff-only (PB-edforge-002 AC-4): mirrors the sidebar staff:view
 // permission so Parent and Student roles cannot load /people/* by URL.
+const CREW_PAGES = ['/people/transport/drive', '/people/transport/trip']
+
+function PeopleRemote() {
+  const user = useAuthStore((s) => s.user)
+  const schoolId = useAppStore((s) => s.activeSchoolId)
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const module = (
+    <Suspense fallback={<LoadingScreen />}>
+      <PeopleModule />
+    </Suspense>
+  )
+  // Bus crew hold no staff rights, only their own bus's trip, which the server binds to them.
+  if (CREW_PAGES.includes(pathname) && isTransportCrew(user, schoolId)) return module
+  return (
+    <RequirePermission action="view" resource="staff" fallback={<AccessFallback area="people" />}>
+      {module}
+    </RequirePermission>
+  )
+}
+
 const peopleRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/people/$',
   errorComponent: RouteErrorBoundary,
-  component: () => (
-    <RequirePermission action="view" resource="staff" fallback={<AccessFallback area="people" />}>
-      <Suspense fallback={<LoadingScreen />}>
-        <PeopleModule />
-      </Suspense>
-    </RequirePermission>
-  ),
+  component: PeopleRemote,
 })
 
 
@@ -992,6 +1037,7 @@ const routeTree = rootRoute.addChildren([
   loginRoute,
   forgotPasswordRoute,
   authCallbackRoute,
+  verifyPaperRoute,
   onboardingRoute,
   publicInquiryRoute,
   publicRoute.addChildren([
