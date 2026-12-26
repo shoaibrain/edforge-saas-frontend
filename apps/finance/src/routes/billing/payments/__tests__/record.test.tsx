@@ -87,6 +87,7 @@ const recordButton = () => screen.getByRole('button', { name: /^Record|^Type|^Ti
 const sent = (i = 0) => h.record.mock.calls[i]![0]
 
 beforeEach(() => {
+  sessionStorage.clear()
   h.record.mockReset().mockResolvedValue({ id: 'pay-1', amount: 0, receiptNumber: 'RCP-1' })
   h.navigate.mockReset()
   h.refetch.mockReset()
@@ -142,16 +143,19 @@ describe('one child', () => {
     expect(recordButton().textContent).toBe('Type the bank reference')
   })
 
-  it('an answer that never arrived keeps the form, and the retry sends the same key', async () => {
+  it('an answer that never arrived keeps the form, and only the same payment can go again', async () => {
     h.record.mockRejectedValueOnce({ response: { status: 504 } })
     render(<RecordPaymentPage />)
     type('100')
     fireEvent.click(recordButton())
-    await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy())
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('This payment may have been recorded'))
     expect(h.refetch).toHaveBeenCalled()
-    fireEvent.click(recordButton())
+    // Recording waits; the held notice sends that same payment.
+    fireEvent.click(screen.getByRole('button', { name: 'Settle the payment above first.' }))
+    expect(h.record).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Send the same payment again' }))
     await waitFor(() => expect(h.record).toHaveBeenCalledTimes(2))
-    expect(sent(1).idempotencyKey).toBe(sent(0).idempotencyKey)
+    expect(sent(1)).toEqual(sent(0))
   })
 
   it('a recorded payment links to its receipt and offers the PDF', async () => {
