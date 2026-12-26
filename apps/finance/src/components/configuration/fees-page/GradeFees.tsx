@@ -36,7 +36,8 @@ const keepInView = (el: HTMLButtonElement | null) => el?.scrollIntoView?.({ bloc
 /** The kit's plain list: one surface, no rule between rows. */
 const CARD = 'ef-group overflow-hidden rounded-xl bg-background-secondary'
 const ROW = cn('ef-press flex w-full items-center gap-3 px-4 py-2 text-left', focusRingInset)
-const QUIET = buttonVariants({ variant: 'ghost' })
+const QUIET = cn(buttonVariants({ variant: 'ghost' }), 'text-[rgb(var(--tint))]')
+const CHOSEN = 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]'
 
 export function GradeFees(p: GradeFeesProps) {
   const phone = useIsPhone()
@@ -121,7 +122,7 @@ export function GradeFees(p: GradeFeesProps) {
       <div>
         <div role="group" aria-label={p.k('byGrade.grades')} className="mb-3 flex gap-2 overflow-x-auto pb-1">
           {p.grades.map((g) => (
-            <button key={g} ref={g === p.grade ? keepInView : undefined} type="button" aria-pressed={g === p.grade} onClick={() => p.onGrade(g)} className={cn('ef-press min-h-11 flex-none rounded-full px-3.5 text-sm font-semibold', g === p.grade ? 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]' : 'bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))]')}>
+            <button key={g} ref={g === p.grade ? keepInView : undefined} type="button" aria-pressed={g === p.grade} onClick={() => p.onGrade(g)} className={cn('ef-press min-h-11 flex-none rounded-full px-3.5 text-sm font-semibold', g === p.grade ? CHOSEN : 'text-[rgb(var(--text-primary))]')}>
               {p.gradeLabel(g)}
             </button>
           ))}
@@ -134,8 +135,8 @@ export function GradeFees(p: GradeFeesProps) {
     <div className="grid grid-cols-[240px_minmax(0,1fr)] items-start gap-5">
       <div role="group" aria-label={p.k('byGrade.grades')} className={CARD}>
         {p.grades.map((g) => (
-          <button key={g} type="button" aria-pressed={g === p.grade} onClick={() => p.onGrade(g)} className={cn(ROW, 'min-h-12 justify-between', g === p.grade && 'bg-[rgb(var(--background-tertiary))]')}>
-            <span className="text-sm text-[rgb(var(--text-primary))]">{p.gradeLabel(g)}</span>
+          <button key={g} type="button" aria-pressed={g === p.grade} onClick={() => p.onGrade(g)} className={cn(ROW, 'min-h-12 justify-between', g === p.grade && CHOSEN)}>
+            <span className="text-sm">{p.gradeLabel(g)}</span>
             <span className="text-sm tabular-nums text-[rgb(var(--text-secondary))]">{gradeFigure(g)}</span>
           </button>
         ))}

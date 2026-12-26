@@ -14,7 +14,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronDown, Printer } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { InlineAlert, buttonVariants, cn, focusRing } from '@edforge/ui'
+import { InlineAlert, buttonVariants, cn, focusRing, useIsPhone } from '@edforge/ui'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useAcademicYears, useFeeStructureUsage, useFeeStructures } from '@edforge/finance-services'
 import { useAppStore } from '../../stores/app.store'
@@ -33,6 +33,7 @@ import { SetupFrame } from '../../components/configuration/SetupFrame'
 
 export default function FeeStructuresPage() {
   const { t, i18n } = useTranslation('payments')
+  const phone = useIsPhone()
   const k = (key: string, o?: Record<string, unknown>) => t(`feesPage.${key}`, o)
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as FeesSearch
@@ -108,7 +109,7 @@ export default function FeeStructuresPage() {
             <ChevronDown aria-hidden="true" className="h-4 w-4" />
           </button>
         ) : yearLabel,
-        actions: !ended && ready && entries.length > 0 ? (
+        actions: !phone && !ended && ready && entries.length > 0 ? (
           // Printing is a desk job.
           <span className="touch:hidden">
             <button type="button" className={buttonVariants({ variant: 'ghost' })} onClick={() => setSheet('prices')}>

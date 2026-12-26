@@ -33,6 +33,7 @@ export function SetupFrame({ title, head, parts = true, children }: { title: str
     <Tabs
       variant="segmented"
       aria-label={t('setupFrame.parts')}
+      className={phone ? 'flex w-full [&>button]:flex-1' : undefined}
       value={part.id}
       onChange={(id) => void navigate({ to: PARTS.find((p) => p.id === id)!.to })}
       tabs={PARTS.map((p) => ({ id: p.id, label: t(`setupFrame.part.${p.id}`) }))}
