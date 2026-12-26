@@ -89,6 +89,8 @@ export interface RollCallProps {
   /** The one filled button, naming the result: "Save attendance", "Leave this stop". */
   saveLabel: string
   onSave: () => void
+  /** A safety roll saved by the principal: the confirm tells them to make the calls, not to call the principal. */
+  callsNow?: boolean
   saving?: boolean
   /** The save waits on this device for a connection (FR-2). */
   pending?: boolean
@@ -217,6 +219,7 @@ export function RollCall({
   label,
   saveLabel,
   onSave,
+  callsNow,
   saving = false,
   pending = false,
   saved = false,
@@ -733,11 +736,12 @@ export function RollCall({
           open
           presentation="auto"
           tone="danger"
-          title={t('attendanceRoll.confirmMissingTitle', { n: n(count.absent) })}
-          body={t('attendanceRoll.confirmMissingBody', {
+          title={t(pending ? 'attendanceRoll.confirmMissingOfflineTitle' : 'attendanceRoll.confirmMissingTitle', { n: n(count.absent) })}
+          body={`${t(pending ? 'attendanceRoll.confirmMissingOfflineBody' : 'attendanceRoll.confirmMissingBody', {
+            count: count.absent,
             names: listFormat(lang, roll.filter((e) => !e.away && seatStateOf(e) === 'absent').map((e) => e.name)),
-          })}
-          confirmLabel={saveLabel}
+          })} ${t(callsNow ? 'attendanceRoll.makeCalls' : 'attendanceRoll.callPrincipal')}`}
+          confirmLabel={pending ? t('attendanceRoll.saveOnPhone') : saveLabel}
           busy={saving}
           onConfirm={() => {
             setConfirmMissing(false)
