@@ -15,6 +15,7 @@ import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
 import { childBus, tripAt } from '../fixtures/sample-school/transport'
+import { SAMPLE_OCCUPANCY, sheetFor } from '../fixtures/sample-school/residence'
 import { DRAWN_INVOICE, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, askedVoid, drawnAccount, expectedNotes, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice } from '../fixtures/sample-school/money'
 import { MONEY_BIG } from '../fixtures/sample-school/drawn'
 import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
@@ -390,11 +391,19 @@ const homeEmpty = [
   http.get('/api/finance/schools/:schoolId/payments', () => HttpResponse.json({ items: [], hasMore: false })),
 ]
 
+/** The Care page at 8:10 PM: the girls' residence counted at 8:05 with everyone not on a pass in, the boys' not started. */
+const careEvening = http.get('/api/academics/schools/:schoolId/residences/:residenceId/roll-calls/:date/:session', ({ params }) => {
+  const girls = String(params.residenceId) === SAMPLE_OCCUPANCY[0]!.residence.residenceId
+  const sheet = sheetFor(String(params.residenceId), String(params.date), 'night', girls ? Infinity : 0)!
+  return HttpResponse.json(girls ? { ...sheet, takenAt: at(TODAY, '20:05') } : sheet)
+})
+
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
   // A state the person reaches by pressing a preset or typing reads the school as it is.
   ...Object.fromEntries(PREFS_STATES.flatMap((state) => Object.keys(NOTES).map((persona) => [`${PREFS}:${state}@${persona}`, prefsScenario(state, persona)]))),
   ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),
   [`${STAFF}:all-in`]: staffAllIn(),
+  'people-residence-residence-overview:default': [careEvening],
   [`${STAFF}:empty`]: [staffList(() => HttpResponse.json({ items: [], hasMore: false, total: 0 }))],
   [`${STAFF}:loading`]: [staffList(held)],
   [`${STAFF}:error`]: [staffList(failed('The staff list'))],
