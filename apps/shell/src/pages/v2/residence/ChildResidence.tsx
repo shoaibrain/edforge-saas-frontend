@@ -57,7 +57,8 @@ function AnswerSheet({ schoolId, child, pass, onClose, onAnswered, onLapsed }: {
       // The server's clock says the leaving time has passed, whatever this device's says.
       if (code === 'RESIDENTIAL_LEAVE_LAPSED') return onLapsed(pass.leaveId)
       // Moved on: the pass is read again, and the sheet stays only if it still waits.
-      if (!MOVED_ON.has(code ?? '')) setFailed(true)
+      // A changed pass can still be waiting, so the sheet says this answer was not saved.
+      if (code === 'RESIDENTIAL_CHANGED' || !MOVED_ON.has(code ?? '')) setFailed(true)
       else if (code === 'RESIDENTIAL_LEAVE_NOT_WAITING') toast(t('childResidence.answeredFirst'))
     }
   }

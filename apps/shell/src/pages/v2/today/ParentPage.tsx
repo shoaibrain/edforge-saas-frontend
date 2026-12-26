@@ -133,9 +133,12 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
   const payHere = useFinanceFlag('finFamilyPay')
   const { isOn } = useFeatureSwitches()
   const boards = useChildPasses(schoolId, child.studentId, isOn('acadResidential') && isOn('acadResidentialFamily'))
-  const ask = waitingPass(boards.data?.passes)
-  // A refused guardian is shown nothing at all; any other failure must not read as "nothing to answer".
-  const unchecked = boards.isError && readApiError(boards.error).status !== 403
+  // A refused guardian is shown nothing at all, not even what was read before the refusal;
+  // any other failure must not read as "nothing to answer".
+  const refused = boards.isError && readApiError(boards.error).status === 403
+  const unchecked = boards.isError && !refused
+  const board = refused ? undefined : boards.data
+  const ask = waitingPass(board?.passes)
   const money = familyMoney(settings, invoices.data?.items?.[0]?.currency)
 
   if (attendance.isError || invoices.error || invoices.isPartialError) {
@@ -161,7 +164,7 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
         <Avatar name={`${child.firstName} ${child.lastName}`} personId={child.studentId} personKind="student" size="lg" decorative className="h-14 w-14 text-lg" />
         <div className="min-w-24 flex-1">
           <h2 id={id} className="ef-display m-0 text-phone-title3 font-[650] leading-7" data-clarity-mask="true">{child.firstName}</h2>
-          {child.gradeLevel && <p className="m-0 text-sm leading-5.5 text-text-secondary">{[w.classOf(child), boards.data?.room?.residenceName].filter(Boolean).join(' · ')}</p>}
+          {child.gradeLevel && <p className="m-0 text-sm leading-5.5 text-text-secondary">{[w.classOf(child), board?.room?.residenceName].filter(Boolean).join(' · ')}</p>}
         </div>
       </div>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">

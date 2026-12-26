@@ -2343,7 +2343,7 @@
     "parentAgreed": "A parent agreed",
     "noCollector": "No one named yet",
     "noCollectorSub": "Name the person when {{name}} leaves",
-    "sayingYes": "{{name}} is away until {{when}}. Saying yes tells the family and leaves {{name}} out of attendance until then.",
+    "sayingYes": "{{name}} is away until {{when}}. Saying yes leaves {{name}} out of attendance until then.",
     "sayNo": "Say no",
     "letGo": "Let {{name}} go",
     "again": "Try again",
