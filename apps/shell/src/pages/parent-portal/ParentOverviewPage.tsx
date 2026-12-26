@@ -11,7 +11,7 @@ import { BookOpen, CircleCheck, CircleX, Clock, Wallet } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { addIsoDays, billingPeriodName, formatSchoolDate, localDigits, schoolToday, weekdayName } from '@edforge/date-utils'
 import { useCurrency } from '@edforge/types/use-currency'
-import { Avatar, Button, GroupedList, ListRow, buttonVariants } from '@edforge/ui'
+import { Avatar, Button, ErrorState, GroupedList, ListRow, buttonVariants } from '@edforge/ui'
 import { cn } from '@/lib/utils'
 import { useAppStore } from '../../stores/app.store'
 import { useSettings, useShell } from '../../lib/shell-context'
@@ -30,6 +30,7 @@ import { InstallRow } from '../../components/layout/InstallRow'
 
 const OPEN = new Set(['issued', 'partially_paid', 'overdue'])
 const LAYERS = ['events', 'terms'] as const
+const DAY_LAYERS = ['closures'] as const
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000)
 const weekdayOf = (iso: string) => new Date(`${iso}T00:00:00Z`).getUTCDay()
 
@@ -43,7 +44,7 @@ function stampTime(iso: string, timeZone: string | undefined, language: string):
   return localDigits(text, language)
 }
 
-function ChildCard({ child, schoolId, today, academicYearId }: { child: ChildProfile; schoolId: string; today: string; academicYearId?: string }) {
+function ChildCard({ child, schoolId, today, academicYearId, day }: { child: ChildProfile; schoolId: string; today: string; academicYearId?: string; day: SchoolDayRead }) {
   const { t, i18n } = useTranslation('portal')
   const language = i18n.language
   const settings = useSettings()
@@ -64,12 +65,15 @@ function ChildCard({ child, schoolId, today, academicYearId }: { child: ChildPro
         : record.status === 'excused'
           ? { icon: CircleCheck, text: t('familyToday.excused') }
           : { icon: CircleX, text: t('familyToday.absent') }
-    : attendance.isSuccess
+    : attendance.data && day.schoolDay
       ? { icon: Clock, text: t('familyToday.notMarked') }
       : null
 
   const weekEnd = addIsoDays(today, 6)
-  const due = (classwork.data ?? []).filter((c) => c.dueDate && c.dueDate.slice(0, 10) >= today && c.dueDate.slice(0, 10) <= weekEnd)
+  // A count from only the classes that answered would be too low, so none is said.
+  const sectionsFailed = sections.isError && !sections.data
+  const homeworkFailed = sectionsFailed || classwork.queries.some((q) => q.isError && !q.data)
+  const due = (homeworkFailed ? [] : classwork.data).filter((c) => c.dueDate && c.dueDate.slice(0, 10) >= today && c.dueDate.slice(0, 10) <= weekEnd)
   const dueDays = [...new Set(due.map((c) => c.dueDate!.slice(0, 10)))]
   const homework =
     due.length === 0
@@ -83,7 +87,15 @@ function ChildCard({ child, schoolId, today, academicYearId }: { child: ChildPro
   const oldest = [...open].sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0]
   const late = oldest ? daysBetween(oldest.dueDate.slice(0, 10), today) : 0
   const what = (oldest && billingPeriodName(oldest, language)) || t('familyToday.fees')
-  const feesKnown = !invoices.isLoading && !invoices.error && !invoices.isPartialError
+  const feesFailed = !!invoices.error || invoices.isPartialError
+  const feesKnown = !invoices.isLoading && !feesFailed
+  const failed = [
+    attendance.isError && !attendance.data && (() => void attendance.refetch()),
+    day.failed && !record && day.retry,
+    sectionsFailed && (() => void sections.refetch()),
+    homeworkFailed && (() => classwork.queries.forEach((q) => q.isError && void q.refetch())),
+    feesFailed && (() => void invoices.refetch()),
+  ].filter((retry) => typeof retry === 'function')
 
   return (
     <section aria-labelledby={`kid-${child.studentId}`} className="flex flex-col gap-3.5 rounded-2xl bg-[rgb(var(--background-secondary))] p-5 shadow-sm">
@@ -118,6 +130,9 @@ function ChildCard({ child, schoolId, today, academicYearId }: { child: ChildPro
           </li>
         )}
       </ul>
+      {failed.length > 0 && (
+        <ErrorState size="inline" title={t('parentToday.childFailed', { name: child.firstName })} onRetry={() => failed.forEach((retry) => retry())} />
+      )}
       {feesKnown && owed > 0 && oldest && (
         <div className="flex items-center gap-3 border-t-[0.5px] border-[rgb(var(--separator))] pt-3.5 phone:flex-col phone:items-stretch">
           <div className="min-w-0 flex-1">
@@ -199,6 +214,25 @@ function ComingUp({ kids, schoolId, today }: { kids: ChildProfile[]; schoolId: s
   )
 }
 
+interface SchoolDayRead {
+  /** True only when the school calendar says today is a school day. */
+  schoolDay: boolean
+  /** The calendar didn't load, so whether today is a school day isn't known. */
+  failed: boolean
+  retry: () => void
+}
+
+/** Today in the school's calendar, as the Calendar page reads it: on a day off nobody is waiting to be marked in. */
+function useSchoolDayToday(schoolId: string, today: string): SchoolDayRead {
+  const text = usePageText()
+  const queryClient = useQueryClient()
+  const source = useMemo(() => createV1Source(text.words, text.lang, queryClient), [text, queryClient])
+  const range = useMemo(() => ({ start: today, end: today }), [today])
+  const read = useCalendarRange(source, schoolId, range, DAY_LAYERS, text.words)
+  const status = read.data?.days[today]
+  return { schoolDay: status?.instructional === true, failed: read.isError && !status, retry: read.retry }
+}
+
 export default function ParentOverviewPage() {
   const { t } = useTranslation('portal')
   const { children: kids } = useParentPortal()
@@ -208,6 +242,7 @@ export default function ParentOverviewPage() {
   const { date } = useHomeGreeting()
   const today = schoolToday(settings.timezone)
   const schoolId = activeSchoolId ?? kids[0]?.schoolId ?? ''
+  const day = useSchoolDayToday(schoolId, today)
 
   return (
     <div data-page="family-today" className="flex flex-col gap-4 px-4 pb-4 pt-2 lg:px-5">
@@ -218,7 +253,7 @@ export default function ParentOverviewPage() {
       <InstallRow />
       <div className="grid gap-4.5 [grid-template-columns:repeat(auto-fill,minmax(320px,1fr))] phone:grid-cols-1">
         {kids.map((child) => (
-          <ChildCard key={child.studentId} child={child} schoolId={schoolId} today={today} academicYearId={activeSchoolYear?.id} />
+          <ChildCard key={child.studentId} child={child} schoolId={schoolId} today={today} academicYearId={activeSchoolYear?.id} day={day} />
         ))}
       </div>
       <ComingUp kids={kids} schoolId={schoolId} today={today} />

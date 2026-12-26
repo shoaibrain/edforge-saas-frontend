@@ -34,7 +34,7 @@ export function useParentChildren() {
     !!activeSchoolId &&
     (user?.assignments?.[activeSchoolId] === 'Parent' || !!user?.schoolRoles?.[activeSchoolId]?.includes('Parent'))
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, isPaused, error, refetch } = useQuery({
     queryKey: ['parent-children', activeSchoolId],
     queryFn: async () => {
       const response = await apiGet<StudentsResponse>(
@@ -52,7 +52,8 @@ export function useParentChildren() {
   return {
     children: data ?? [],
     isParent,
-    isLoading,
+    // Offline with nothing read, the query waits: "no children" isn't known yet.
+    isLoading: isLoading || (isPaused && data === undefined),
     error,
     refetch,
   }

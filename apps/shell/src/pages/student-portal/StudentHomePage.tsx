@@ -127,11 +127,13 @@ function RecordSection({
     usePortalStudentGrades(studentId, schoolId, { academicYearId })
   const { data: attendance, isLoading: attendanceLoading, isError: attendanceError, refetch: refetchAttendance } =
     usePortalAttendanceSummary(studentId, schoolId, { academicYearId })
-  const { data: sections, isLoading: sectionsLoading } =
+  const { data: sections, isLoading: sectionsLoading, isError: sectionsError, refetch: refetchSections } =
     useStudentSections(studentId, schoolId, { academicYearId })
   const sectionIds = sections?.map((s) => s.sectionId) ?? []
-  const { data: classwork, isLoading: classworkLoading } =
+  const { data: classwork, isLoading: classworkLoading, queries: classworkReads } =
     useStudentClasswork(sectionIds, schoolId)
+  const sectionsFailed = sectionsError && !sections
+  const classworkFailed = sectionsFailed || classworkReads.some((q) => q.isError && !q.data)
 
   const today = useSchoolToday()
   const openAssignments = classwork?.filter((item) => {
@@ -148,8 +150,11 @@ function RecordSection({
   const rows = [
     row('gpa', t('stats.gpa'), grades?.gpa?.cumulativeGpa != null ? `${grades.gpa.cumulativeGpa.toFixed(2)} / 4.00` : '—', gradesLoading, gradesError, () => void refetchGrades()),
     row('attendance', t('stats.attendanceRate'), attendance?.attendanceRate != null ? `${Math.round(attendance.attendanceRate)}%` : '—', attendanceLoading, attendanceError, () => void refetchAttendance()),
-    row('courses', t('stats.activeCourses'), sections ? String(sections.length) : '—', sectionsLoading, false),
-    row('assignments', t('stats.openAssignments'), String(openAssignments), classworkLoading || sectionsLoading, false),
+    row('courses', t('stats.activeCourses'), sections ? String(sections.length) : '—', sectionsLoading, sectionsFailed, () => void refetchSections()),
+    row('assignments', t('stats.openAssignments'), String(openAssignments), classworkLoading || sectionsLoading, classworkFailed, () => {
+      void refetchSections()
+      classworkReads.forEach((q) => q.isError && void q.refetch())
+    }),
   ]
 
   return (

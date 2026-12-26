@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { addIsoDays, schoolToday } from '@edforge/date-utils'
 
@@ -38,8 +38,14 @@ import ParentOverviewPage from '../ParentOverviewPage'
 const mockedGet = apiGet as unknown as ReturnType<typeof vi.fn>
 const today = schoolToday('UTC')
 
-function serve({ attendance = [] as unknown[], blocks = [] as unknown[], calendarFails = false } = {}) {
+function serve({ attendance = [] as unknown[], blocks = [] as unknown[], calendarFails = false, schoolDay = true, dayFails = false, classworkFails = false } = {}) {
   mockedGet.mockImplementation((url: string) => {
+    if (url === '/academics/attendance/school-calendar') {
+      return dayFails
+        ? Promise.reject(new Error('down'))
+        : Promise.resolve({ days: [{ date: today, isInstructionalDay: schoolDay, ...(!schoolDay && { reason: 'weekend' }) }], schoolWeek: [1, 2, 3, 4, 5], instructionalDays: 1, blocks: [], exams: [], fees: [], leave: [] })
+    }
+    if (classworkFails && url.endsWith('/sections')) return Promise.reject(new Error('down'))
     if (url === '/calendar-blocks') return calendarFails ? Promise.reject(new Error('down')) : Promise.resolve({ items: blocks })
     if (url.endsWith('/attendance')) return Promise.resolve({ items: attendance })
     if (url.endsWith('/sections')) return Promise.resolve([])
@@ -98,6 +104,31 @@ describe('ParentOverviewPage', () => {
     expect(screen.queryByText('familyToday.paidUp')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'familyToday.pay' }))
     expect(navigate).toHaveBeenCalledWith({ to: '/parent-portal/fees' })
+  })
+
+  it('says nothing about marking in on a day with no school', async () => {
+    serve({ schoolDay: false })
+    renderPage()
+    expect(await screen.findByText('familyToday.nothingSoon')).toBeInTheDocument()
+    await waitFor(() => expect(mockedGet).toHaveBeenCalledWith('/academics/attendance/school-calendar', expect.anything(), expect.anything()))
+    expect(screen.queryByText('familyToday.notMarked')).not.toBeInTheDocument()
+    expect(screen.queryByText('parentToday.childFailed')).not.toBeInTheDocument()
+  })
+
+  it('says the day did not load, and tries again, when the school day is not known', async () => {
+    serve({ dayFails: true })
+    renderPage()
+    expect(await screen.findByText('parentToday.childFailed')).toBeInTheDocument()
+    expect(screen.queryByText('familyToday.notMarked')).not.toBeInTheDocument()
+    serve()
+    fireEvent.click(screen.getByRole('button', { name: /retry|try again/i }))
+    expect(await screen.findByText('familyToday.notMarked')).toBeInTheDocument()
+  })
+
+  it('does not pass a failed classes read off as no homework', async () => {
+    serve({ classworkFails: true })
+    renderPage()
+    expect(await screen.findByText('parentToday.childFailed')).toBeInTheDocument()
   })
 
   it('says the calendar could not be read when it fails', async () => {

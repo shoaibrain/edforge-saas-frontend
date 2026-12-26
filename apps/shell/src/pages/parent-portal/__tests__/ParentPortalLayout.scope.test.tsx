@@ -1,7 +1,7 @@
 /// <reference types="@testing-library/jest-dom" />
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 const SCHOOL = '22222222-2222-4222-8222-222222222222'
 
@@ -76,6 +76,13 @@ describe('parent portal access', () => {
     renderLayout()
     expect(await screen.findByText('noChildren.title')).toBeInTheDocument()
     expect(mockedGet).toHaveBeenCalledWith('/academics/students', { schoolId: SCHOOL, limit: 50 }, { meta: { roleContext: 'Parent' } })
+  })
+
+  it('does not say "no children" while offline with nothing read', () => {
+    onlineManager.setOnline(false)
+    renderLayout()
+    expect(screen.queryByText('noChildren.title')).not.toBeInTheDocument()
+    onlineManager.setOnline(true)
   })
 
   it('offers a retry when the scope is unavailable, not "no children"', async () => {
