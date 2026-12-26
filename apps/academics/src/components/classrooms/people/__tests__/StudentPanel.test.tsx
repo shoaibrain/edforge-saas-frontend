@@ -21,6 +21,8 @@ vi.mock('sonner', () => ({ toast: { success: (...a: unknown[]) => toastSuccess(.
 vi.mock('@edforge/config/school-context-channel', () => ({
   getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat' } }),
 }))
+// The mark across brothers and sisters has its own tests; here only this record's own.
+vi.mock('../../../../hooks/useGuardianReach', () => ({ useGuardianReach: () => (g: { contactRestricted?: boolean }) => (g.contactRestricted ? 'restricted' : 'allowed') }))
 vi.mock('../../../../hooks/useStudents', () => ({ useStudent: (opts: unknown) => useStudent(opts) }))
 vi.mock('../../../../hooks/useSections', async () => ({
   ...(await vi.importActual<object>('../../../../hooks/useSections')),

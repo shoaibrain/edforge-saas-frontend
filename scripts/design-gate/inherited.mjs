@@ -119,6 +119,19 @@ export function splitLines(head, base) {
   return { inherited, own }
 }
 
+/**
+ * What a map entry says is not captured. Kept apart so a line the base map already gives is not counted
+ * against a change that left the entry alone. A capture that waits for a role is listed elsewhere.
+ */
+export function notCaptured(e, waits = false) {
+  const lines = !waits && (e.status === 'not built yet' || !e.route || !e.persona) ? [`${e.key}: not captured (needs a route, a persona and a status other than "not built yet")`] : []
+  for (const [p, st] of Object.entries(e.as ?? {})) if (st === 'not built yet') lines.push(`${e.key}@${p}: not captured (its "as" status for ${p} is "not built yet")`)
+  return lines
+}
+
+/** An exception lists only a capture the base map does not have: one it has is never unbuilt for free. */
+export const mayWaive = (key, waived, baseMap) => waived && !(key in baseMap.screens)
+
 /** The mocked build's environment, as .github/workflows/design-build.yml sets it (inherited.test.ts holds the two together). */
 export const BUILD_ENV = {
   VITE_COGNITO_USER_POOL_ID: 'us-west-2_e2e000',

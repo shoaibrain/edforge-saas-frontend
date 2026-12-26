@@ -86,7 +86,7 @@ export function TeacherScoring({ read, examId }: { read: ExamStageRead; examId: 
 
   const group = (heading: string, rows: ClassPaper[], job: boolean) =>
     rows.length ? (
-      <RecordGroup heading={heading} className="[&>h2]:text-phone-subhead [&>h2]:font-bold [&>h2]:text-text-primary">
+      <RecordGroup heading={heading} className="[&>h2]:mx-1 [&>h2]:mb-2 [&>h2]:font-display [&>h2]:text-lg [&>h2]:leading-6.5 [&>h2]:text-text-primary [&>h2]:[font-variation-settings:'wdth'_88]">
         {rows.map((p) => (
           <RecordRow
             key={p.key}
