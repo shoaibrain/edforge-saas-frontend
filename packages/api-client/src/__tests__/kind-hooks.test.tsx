@@ -410,7 +410,7 @@ describe('every hook asks for exactly one thing', () => {
     tested.add('useAddSchoolDocument').add('useUploadMessageFile')
     // Reads several notices at once: its own test below.
     tested.add('useNoticesNotRead').add('useBusAideGaps')
-    tested.add('useOwnProctorDuties').add('useScoreSheets').add('useStaffLeaveWaitingHeld')
+    tested.add('useOwnProctorDuties').add('useScoreSheets').add('useTextConsents').add('useStaffLeaveWaitingHeld')
     expect(Object.keys(kinds).filter((name) => /^use(?!Kind)/.test(name) && !tested.has(name))).toEqual([])
   })
 })

@@ -757,6 +757,13 @@ const academicsRoute = createRoute({
   component: AcademicsRemote,
 })
 
+// Today's absence notes is a shell page on the v2 design; roles without it keep the academics module's answer.
+const absenceNotesRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/absence-notes',
+  component: placePage('absence-notes', AcademicsRemote),
+})
+
 // One classroom, one address: staff get the academics app, a family gets its own view of the class.
 const academicsClassroomRoute = createRoute({
   getParentRoute: () => protectedRoute,
@@ -1022,6 +1029,7 @@ const routeTree = rootRoute.addChildren([
     academicsSetupRoute,
     academicsYearRoute,
     academicsClassroomRoute,
+    absenceNotesRoute,
     academicsRoute,
     calendarRoute,
     messagesRoute,
