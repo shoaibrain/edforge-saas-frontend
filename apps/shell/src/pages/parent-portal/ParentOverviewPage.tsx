@@ -100,7 +100,7 @@ function ChildCard({ child, schoolId, today, academicYearId }: { child: ChildPro
         </div>
         {childPage && (
           <Link
-            to={'/parent-portal/children/$studentId' as never}
+            to={'/academics/students/$studentId' as never}
             params={{ studentId: child.studentId } as never}
             aria-labelledby={`kid-${child.studentId}`}
             className="absolute inset-0 flex items-center justify-end rounded-lg text-[rgb(var(--text-secondary))]"

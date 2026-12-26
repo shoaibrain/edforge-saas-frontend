@@ -800,6 +800,20 @@ const academicsClassroomRoute = createRoute({
   ),
 })
 
+// One student's record, one address: staff get the academics app, a parent their own child's page.
+const academicsStudentRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/students/$studentId',
+  errorComponent: RouteErrorBoundary,
+  component: () => (
+    <RequirePermission action="view" resource="staff" fallback={<ParentChildPage />}>
+      <Suspense fallback={<LoadingScreen />}>
+        <AcademicsModule />
+      </Suspense>
+    </RequirePermission>
+  ),
+})
+
 // The school calendar (#717 CA-01): a shell page every module links to.
 const calendarRoute = createRoute({
   getParentRoute: () => protectedRoute,
@@ -944,13 +958,6 @@ const parentPortalAttendanceRoute = createRoute({
   errorComponent: RouteErrorBoundary,
 })
 
-const parentPortalChildRoute = createRoute({
-  getParentRoute: () => parentPortalRoute,
-  path: '/children/$studentId',
-  component: ParentChildPage,
-  errorComponent: RouteErrorBoundary,
-})
-
 const parentPortalScheduleRoute = createRoute({
   getParentRoute: () => parentPortalRoute,
   path: '/schedule',
@@ -1059,6 +1066,7 @@ const routeTree = rootRoute.addChildren([
     academicsSetupRoute,
     academicsYearRoute,
     academicsClassroomRoute,
+    academicsStudentRoute,
     absenceNotesRoute,
     academicsRoute,
     calendarRoute,
@@ -1078,7 +1086,6 @@ const routeTree = rootRoute.addChildren([
       parentPortalIndexRoute,
       parentPortalGradesRoute,
       parentPortalAttendanceRoute,
-      parentPortalChildRoute,
       parentPortalScheduleRoute,
       parentPortalFeesRoute,
     ]),

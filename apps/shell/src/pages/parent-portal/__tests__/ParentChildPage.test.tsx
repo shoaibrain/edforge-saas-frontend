@@ -8,6 +8,7 @@ const at = vi.hoisted(() => ({
   studentId: 'stu-1',
   view: undefined as string | undefined,
   flag: true,
+  parent: true,
 }))
 const useInvoices = vi.hoisted(() => vi.fn())
 
@@ -22,10 +23,15 @@ vi.mock('../../../lib/shell-context', () => ({
   useSettings: () => ({ timezone: 'UTC' }),
   useShell: () => ({ activeSchoolYear: { id: 'y1' } }),
 }))
-vi.mock('../ParentPortalLayout', () => ({ useParentPortal: () => ({ children: at.children }) }))
+vi.mock('../../../hooks/useParentChildren', () => ({
+  useParentChildren: () => ({ children: at.children, isParent: at.parent, isLoading: false, error: null, refetch: vi.fn() }),
+}))
 vi.mock('../../../hooks/useAllStudentInvoices', () => ({ useAllStudentInvoices: (...args: unknown[]) => useInvoices(...args) }))
 vi.mock('@edforge/types/use-currency', () => ({ useCurrency: () => ({ formatWhole: (n: number) => String(n) }) }))
-vi.mock('@edforge/abac', () => ({ useAcadFlag: () => at.flag }))
+vi.mock('../../../components/secure/RequirePermission', () => ({ RequirePermission: () => <p>school staff only</p> }))
+vi.mock('@edforge/abac', () => ({
+  useAcadFlag: () => at.flag,
+}))
 vi.mock('@edforge/api-client/features', () => ({ useFeature: () => false }))
 vi.mock('@edforge/api-client/hooks', () => ({
   useRecipients: () => ({ rows: [] }),
@@ -40,7 +46,6 @@ vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => vi.fn(),
   useParams: () => ({ studentId: at.studentId }),
   useSearch: () => ({ view: at.view }),
-  Navigate: ({ to }: { to: string }) => <p>sent to {to}</p>,
 }))
 
 import { apiGet } from '../../../lib/api'
@@ -80,7 +85,7 @@ function renderPage() {
 
 describe('ParentChildPage', () => {
   beforeEach(() => {
-    Object.assign(at, { studentId: 'stu-1', view: undefined, flag: true })
+    Object.assign(at, { studentId: 'stu-1', view: undefined, flag: true, parent: true })
     at.children = [{ studentId: 'stu-1', schoolId: 'school-1', firstName: 'Ava', lastName: 'Hernandez', gradeLevel: '5' }]
     useInvoices.mockReset()
     useInvoices.mockReturnValue({ data: { items: [] }, isLoading: false })
@@ -108,10 +113,10 @@ describe('ParentChildPage', () => {
     expect(mockedGet).not.toHaveBeenCalled()
   })
 
-  it('stays closed while the page is switched off', () => {
-    at.flag = false
+  it.each(['flag', 'parent'] as const)('refuses the address as before without the %s', (without) => {
+    at[without] = false
     renderPage()
-    expect(screen.getByText('sent to /home')).toBeInTheDocument()
+    expect(screen.getByText('school staff only')).toBeInTheDocument()
     expect(mockedGet).not.toHaveBeenCalled()
   })
 

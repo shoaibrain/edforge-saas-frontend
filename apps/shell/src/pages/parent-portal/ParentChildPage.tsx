@@ -1,12 +1,12 @@
 /**
- * A parent's page for one of their children (route /parent-portal/children/$studentId,
+ * A parent's page for one of their children (route /academics/students/$studentId,
  * approved screen academics/students/record.html, persona parent). Behind `acadChildPage`.
  *
  * Every read is held until the child is one the server lists as this parent's own.
  * Only what the drawing names is put on screen, and a row with no family read behind it is left out.
  */
 import { useEffect } from 'react'
-import { Navigate, useNavigate, useParams, useSearch } from '@tanstack/react-router'
+import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import type { StudentResponseDto } from '@aibrains/shared-types'
 import { useAcadFlag } from '@edforge/abac'
@@ -28,35 +28,44 @@ import { useStudentClasswork } from '../../hooks/useStudentClasswork'
 import { useAllStudentInvoices } from '../../hooks/useAllStudentInvoices'
 import { usePortalStudentAttendance } from '../../hooks/usePortalStudentAttendance'
 import { usePortalCurrentAcademicYear, usePortalGradingPeriods } from '../../hooks/usePortalCurrentAcademicYear'
-import type { ChildProfile } from '../../hooks/useParentChildren'
-import { useParentPortal } from './ParentPortalLayout'
+import { useParentChildren, type ChildProfile } from '../../hooks/useParentChildren'
+import { RequirePermission } from '../../components/secure/RequirePermission'
+import { PortalRoleProvider } from '../../lib/portal-role'
+import { PortalAccessError } from '../portal-shared/PortalAccessError'
 
 const OPEN = new Set(['issued', 'partially_paid', 'overdue'])
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000)
 const fullName = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`
 
+/** Shown in place of the staff record: anyone but a parent, and everyone while the page is off, is refused as before. */
 export default function ParentChildPage() {
   const { studentId = '' } = useParams({ strict: false }) as { studentId?: string }
-  const { children: kids } = useParentPortal()
   const on = useAcadFlag('acadChildPage')
-  const child = kids.find((k) => k.studentId === studentId)
+  const parent = useParentChildren()
 
-  if (!on) return <Navigate to="/home" replace />
-  if (!child) return <NotTheirs />
-  return <ChildRecord key={child.studentId} child={child} />
+  if (!on || (!parent.isParent && !parent.isLoading)) {
+    return <RequirePermission action="view" resource="staff">{null}</RequirePermission>
+  }
+  if (parent.isLoading) return <div className="p-5"><Skeleton className="h-64" /></div>
+  if (parent.error) return <PortalAccessError error={parent.error} portal="parent" onRetry={() => void parent.refetch()} />
+  const child = parent.children.find((k) => k.studentId === studentId)
+  return (
+    <PortalRoleProvider value="Parent">
+      {child ? <ChildRecord key={child.studentId} child={child} /> : <NotTheirs />}
+    </PortalRoleProvider>
+  )
 }
 
-/** The trail reads "Today › {child}" (the drawing's), in place of the address's own words. */
+/** The trail reads "Today › {child}" (the drawing's), not the address's own words. */
 function useTrail(studentId: string, name: string) {
   const { t } = useTranslation('portal')
   const today = t('familyToday.title')
   useEffect(() => {
-    const say = (segment: string, label: string) => window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment, label } }))
-    say('parent-portal', today)
-    say(studentId, name)
+    const say = (items: { label: string; path?: string }[]) =>
+      window.dispatchEvent(new CustomEvent('edforge:trail', { detail: { path: `/academics/students/${studentId}`, items } }))
+    say([{ label: today, path: '/home' }, { label: name }])
     return () => {
-      say('parent-portal', '')
-      say(studentId, '')
+      say([])
     }
   }, [studentId, name, today])
 }
@@ -177,7 +186,7 @@ function Overview({ child, schoolId, data, failed, retry }: ReadState & { child:
   const health = [...(data?.medicalInfo?.conditions ?? []), ...(data?.medicalInfo?.allergies ?? [])].join(' · ')
 
   const toView = (next: 'family' | 'details') => () =>
-    void navigate({ to: '/parent-portal/children/$studentId' as never, params: { studentId: child.studentId } as never, search: { view: next } as never })
+    void navigate({ to: '/academics/students/$studentId' as never, params: { studentId: child.studentId } as never, search: { view: next } as never })
   const toPage = (to: string) => () => void navigate({ to: to as never, search: { child: child.studentId } as never })
 
   return (
@@ -262,7 +271,7 @@ function RecordView({ child, view, data, failed, retry }: ReadState & { child: C
   const { t, i18n } = useTranslation('portal')
   const language = i18n.language
   const masked = (text: string) => <span data-clarity-mask="true">{text}</span>
-  const back = { label: child.firstName, href: `/parent-portal/children/${child.studentId}` }
+  const back = { label: child.firstName, href: `/academics/students/${child.studentId}` }
   useDockPlace({ shape: 'record', kind: 'Student', back })
   const address = data?.contactInfo?.address
   const home = address ? [address.street1, address.city].filter(Boolean).join(', ') : ''
