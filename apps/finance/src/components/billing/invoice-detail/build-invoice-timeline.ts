@@ -8,6 +8,7 @@
  */
 
 import type { Invoice, InvoiceAdjustmentSource, Payment } from '@edforge/types'
+import { isVoided } from '../../../lib/finance/payments'
 import { amountAppliedToInvoice } from './invoice-detail-utils'
 
 export type InvoiceTimelineEventKind =
@@ -15,6 +16,7 @@ export type InvoiceTimelineEventKind =
   | 'issued'
   | 'overdue'
   | 'payment'
+  | 'voided'
   | 'paid'
   | 'cancelled'
   | 'written_off'
@@ -41,7 +43,7 @@ const PAYMENT_LIKE_STATUSES = new Set(['completed', 'refunded', 'partially_refun
 function historyEvents(invoice: Invoice): InvoiceTimelineEvent[] {
   const history = invoice.statusHistory ?? []
   const events: InvoiceTimelineEvent[] = []
-  for (const entry of history) {
+  for (const [i, entry] of history.entries()) {
     const base = { at: entry.changedAt, by: entry.changedBy, reason: entry.reason }
     switch (entry.to) {
       case 'draft':
@@ -49,13 +51,15 @@ function historyEvents(invoice: Invoice): InvoiceTimelineEvent[] {
         if (entry.from == null) events.push({ kind: 'created', ...base })
         break
       case 'issued':
-        events.push({ kind: 'issued', ...base })
+        // A void or a refund puts a bill back to issued: it is not issued again.
+        if (entry.from == null || entry.from === 'draft') events.push({ kind: 'issued', ...base })
         break
       case 'overdue':
         events.push({ kind: 'overdue', ...base })
         break
       case 'paid':
-        events.push({ kind: 'paid', ...base })
+        // Once the bill owes money again, it was not paid in full.
+        if (!history.slice(i + 1).some((later) => later.from === 'paid')) events.push({ kind: 'paid', ...base })
         break
       case 'cancelled':
         events.push({ kind: 'cancelled', ...base })
@@ -114,7 +118,7 @@ export function buildInvoiceTimeline(
   }))
 
   const paymentEvents: InvoiceTimelineEvent[] = payments
-    .filter((p) => PAYMENT_LIKE_STATUSES.has(p.status))
+    .filter((p) => PAYMENT_LIKE_STATUSES.has(p.status) || isVoided(p))
     .map((p) => ({
       kind: 'payment' as const,
       at: p.paidAt ?? p.createdAt,
@@ -124,6 +128,15 @@ export function buildInvoiceTimeline(
       paymentId: p.id,
     }))
 
+  const voidEvents: InvoiceTimelineEvent[] = payments.filter(isVoided).map((p) => ({
+    kind: 'voided' as const,
+    at: String(p.metadata?.voidedAt),
+    reason: typeof p.metadata?.voidReason === 'string' ? p.metadata.voidReason : undefined,
+    amount: amountAppliedToInvoice(p, invoice.id),
+    receiptNumber: p.receiptNumber ?? undefined,
+    paymentId: p.id,
+  }))
+
   // Newest first. Ties (e.g. a full payment and its `paid` transition in the
   // same second) rank the terminal status above the payment that caused it.
   const RANK: Record<InvoiceTimelineEventKind, number> = {
@@ -132,11 +145,12 @@ export function buildInvoiceTimeline(
     overdue: 2,
     payment: 3,
     paid: 4,
+    voided: 5,
     cancelled: 4,
     written_off: 4,
     adjusted: 3,
   }
-  return [...statusEvents, ...adjustmentEvents, ...paymentEvents].sort((a, b) => {
+  return [...statusEvents, ...adjustmentEvents, ...paymentEvents, ...voidEvents].sort((a, b) => {
     const dt = Date.parse(b.at) - Date.parse(a.at)
     if (dt !== 0) return dt
     return RANK[b.kind] - RANK[a.kind]

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { usePersonas, useFinanceFlag } from '@edforge/abac'
+import { usePersonas } from '@edforge/abac'
 import { apiGet } from '@edforge/api-client'
 import {
   useApproveMoneyRequest,
@@ -16,9 +16,9 @@ import { decides, isFinancePersona, moneyRight } from '../../../lib/money/rights
 export function useVoidRequest(schoolId: string | undefined, invoiceId: string) {
   const personas = usePersonas(undefined, schoolId).filter(isFinancePersona)
   const right = moneyRight(personas, 'void-invoice')
-  const flag = useFinanceFlag('finMoneyApprovals')
-  const requests = useMoneyRequests(flag ? schoolId : undefined)
-  const live = flag && requests.state === 'ready'
+  // The server's answer says whether this school holds requests.
+  const requests = useMoneyRequests(right === 'none' ? undefined : schoolId)
+  const live = requests.state === 'ready'
   const waiting = live ? requests.rows.find((r) => r.kind === 'invoice_void' && r.status === 'pending' && r.targetId === invoiceId) : undefined
   const approvals = useMoneyApprovals(waiting ? schoolId : undefined)
   const mine = !!waiting && !!approvals.data?.items.find((a) => a.id === waiting.id)?.canWithdraw
@@ -35,8 +35,12 @@ export function useVoidRequest(schoolId: string | undefined, invoiceId: string) 
     asker,
     principal,
     deciding: !!waiting && decides(right) && !mine,
-    /** The office asks; only the principal voids. */
+    /** The accountant asks; the principal and the admin void. */
     asks: live && right === 'ask',
+    /** Not yet known whether this person's cancel is a request. */
+    checking: right === 'ask' && requests.state !== 'ready' && requests.state !== 'off',
+    /** The principal and the admin void without asking anyone. */
+    principals: right === 'approve',
     ask: useAskForMoneyChange(schoolId ?? ''),
     approve: useApproveMoneyRequest(schoolId ?? ''),
     decline: useDeclineMoneyRequest(schoolId ?? ''),

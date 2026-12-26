@@ -19,18 +19,23 @@ const money = (n: number) => `NPR ${n}`
 afterEach(cleanup)
 
 describe('CreditNotesBand: credit not applied yet', () => {
+  it('does not say to open a note when this person has no Apply', () => {
+    render(<CreditNotesBand band={band} todayLabel="today" applies={false} money={(n) => `NPR ${n}`} loading={false} partial={false} />)
+    expect(screen.getByText('creditNotes.band.left.unapplied NPR 22700')).toBeTruthy()
+  })
+
   it('nudges to apply the credit that is left', () => {
-    render(<CreditNotesBand band={band} todayLabel="today" money={money} loading={false} partial={false} />)
+    render(<CreditNotesBand band={band} todayLabel="today" applies money={money} loading={false} partial={false} />)
     expect(screen.getByText('creditNotes.band.left.nudge NPR 22700')).toBeInTheDocument()
   })
 
   it('says nothing when no credit is left', () => {
-    render(<CreditNotesBand band={{ ...band, left: 0, applied: 22700 }} todayLabel="today" money={money} loading={false} partial={false} />)
+    render(<CreditNotesBand band={{ ...band, left: 0, applied: 22700 }} todayLabel="today" applies money={money} loading={false} partial={false} />)
     expect(screen.queryByText(/left\.nudge/)).toBeNull()
   })
 
   it('says nothing while the figures load', () => {
-    render(<CreditNotesBand band={band} todayLabel="today" money={money} loading partial={false} />)
+    render(<CreditNotesBand band={band} todayLabel="today" applies money={money} loading partial={false} />)
     expect(screen.queryByText(/left\.nudge/)).toBeNull()
   })
 })

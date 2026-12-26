@@ -105,13 +105,13 @@ describe('receipt money rules', () => {
     expect(has(/^receiptPage\.void/)).toBe(true)
   })
 
-  it('has the admin ask, as the server does, once the school has the money rule', () => {
+  it('lets the admin refund and void alone once the school has the money rule', () => {
     h.personas = ['admin']
     h.askFlag = true
     render(<FinanceReceiptPage />)
-    expect(has(/receiptPage\.askRefund/)).toBe(true)
-    expect(has(/receiptPage\.askVoid/)).toBe(true)
-    expect(has(/^receiptPage\.(refund|void)/)).toBe(false)
+    expect(has(/^receiptPage\.refund/)).toBe(true)
+    expect(has(/^receiptPage\.void/)).toBe(true)
+    expect(has(/receiptPage\.ask/)).toBe(false)
   })
 
   it('lets the accountant void on the day the money was taken, and still not refund', () => {

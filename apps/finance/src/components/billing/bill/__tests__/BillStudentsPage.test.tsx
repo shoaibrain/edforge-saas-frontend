@@ -153,6 +153,20 @@ describe('Bill students: one child', () => {
     expect(await screen.findByText('1 invoice issued')).toBeTruthy()
   })
 
+  it('a one-off charge alone can not be billed, and the page says a fee is needed', async () => {
+    render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
+    for (const box of screen.getAllByRole('checkbox', { name: /^Bill / })) if ((box as HTMLInputElement).checked) fireEvent.click(box)
+    fireEvent.click(screen.getByRole('button', { name: /One-off charge/ }))
+    const dialog = screen.getByRole('dialog')
+    const [name, amount] = within(dialog).getAllByRole('textbox')
+    fireEvent.change(name!, { target: { value: 'Picnic' } })
+    fireEvent.change(amount!, { target: { value: '500' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }))
+    expect((await screen.findAllByText('Tick a fee too. A one-off charge is added to a fee bill.')).length).toBeGreaterThan(0)
+    expect((screen.getByRole('button', { name: 'Issue invoice' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
   it('several months make one invoice per month', async () => {
     render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
     fireEvent.click(screen.getByRole('button', { name: /^Mangsir/ }))
@@ -300,7 +314,7 @@ describe('Bill students: many students go in groups of 25', () => {
     await dockReady()
     fireEvent.click(screen.getByRole('button', { name: 'Save as drafts' }))
     expect(await screen.findByText('25 drafts made')).toBeTruthy()
-    expect(screen.getByText(/The server refused this request/)).toBeTruthy()
+    expect(screen.getByText(/The server refused this request.*The bills above were made/)).toBeTruthy()
   })
 })
 

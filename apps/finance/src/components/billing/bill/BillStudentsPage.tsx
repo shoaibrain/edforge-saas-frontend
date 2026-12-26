@@ -210,7 +210,7 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
             </div>
           </TaskStep>
 
-          <TaskStep id="bill-fees" n={3} title={k('fees.title')} done={p.choices.ticked.size + p.choices.oneOffs.length > 0} value={k('fees.ticked', { count: p.choices.ticked.size })}>
+          <TaskStep id="bill-fees" n={3} title={k('fees.title')} done={p.choices.ticked.size > 0} value={k('fees.ticked', { count: p.choices.ticked.size })}>
             {p.feesLoading ? (
               <p role="status" className="text-sm text-[rgb(var(--text-secondary))]">{k('fees.loading')}</p>
             ) : (
