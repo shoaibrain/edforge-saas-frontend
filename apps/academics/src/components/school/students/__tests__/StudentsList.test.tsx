@@ -407,6 +407,13 @@ describe('Students, Absent today', { timeout: 20_000 }, () => {
     expect(screen.queryByRole('columnheader', { name: 'Today' })).not.toBeInTheDocument()
   })
 
+  it('counts only students marked absent, not those in a class still to take attendance', async () => {
+    absent.byStudent = new Map([['0412', { word: null, excused: false, guardian: null }]])
+    absent.taken = { due: 3, waiting: ['s-10A', 's-8A'] }
+    await show()
+    expect(preset(/Absent today\s*1/)).toBeInTheDocument()
+  })
+
   it('is not offered to the vice principal, who reads nothing for it', async () => {
     who.role = 'VicePrincipal'
     search.value = { show: 'today' }
