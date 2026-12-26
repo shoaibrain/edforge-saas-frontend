@@ -31,6 +31,7 @@ export const attendanceKindKeys = {
   due: (schoolId: Id, mine: boolean) => ['attendance', 'backlog', schoolId, mine] as const,
   followUps: (schoolId: Id, days?: number) => ['attendance', 'follow-ups', schoolId, days ?? null] as const,
   out: (schoolId: Id, date: string) => ['attendance', 'out', schoolId, date] as const,
+  outAndLate: (schoolId: Id, date: string) => ['attendance', 'out-and-late', schoolId, date] as const,
 }
 
 const touched = [['section-attendance'], ['attendance'], ['students'], ['sections', 'summary-read'], timetableKeys.all, ['home', 'attendance-overview']]
@@ -82,6 +83,27 @@ export function useSchoolAbsences(schoolId: Id, date: string, { canRead }: Acces
       return { items, readAt: Date.now() }
     },
     ready: !!schoolId && !!date, canRead, staleTime: 0,
+  })
+}
+
+/**
+ * Who is out or came late on one day across the school. No guardian contact is
+ * asked for, so no family's phone number leaves the server.
+ */
+export function useSchoolOutAndLate(schoolId: Id, date: string, { canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: attendanceKindKeys.outAndLate(schoolId, date),
+    fetch: async () => {
+      const items: AttendanceListItemDto[] = []
+      let cursor: string | undefined
+      do {
+        const page = await apiGet<AttendanceListResponseDto>(DAY, { schoolId, date, status: 'absent,excused,late,tardy', limit: 200, ...(cursor && { cursor }) }, asStaff)
+        items.push(...page.items)
+        cursor = page.hasMore ? page.lastEvaluatedKey : undefined
+      } while (cursor)
+      return items
+    },
+    ready: !!schoolId && !!date, canRead,
   })
 }
 
