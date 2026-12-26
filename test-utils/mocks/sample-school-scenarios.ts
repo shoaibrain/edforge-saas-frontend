@@ -52,6 +52,19 @@ const parentBills = (bills: readonly { studentId: string }[]) => http.get('/api/
   return student ? HttpResponse.json({ items: bills.filter((b) => b.studentId === student), hasMore: false }) : undefined
 })
 
+/** Each child's bills answer once, then the school can't be reached. */
+const readOnceThenFail = () => {
+  const read = new Set<string>()
+  return http.get('/api/finance/schools/:schoolId/invoices', ({ request }) => {
+    const student = new URL(request.url).searchParams.get('studentId')
+    if (student && !read.has(student)) {
+      read.add(student)
+      return undefined
+    }
+    return HttpResponse.json({ message: 'The bills could not be read' }, { status: 500 })
+  })
+}
+
 const PAYMENTS = 'finance-payments-payments'
 const F = '/api/finance/schools/:schoolId'
 type PeriodSummary = (from: string, to: string) => ReturnType<typeof paymentsSummaryOf>
@@ -980,7 +993,10 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${FEES_PAGE}:paid`]: [parentBills(FAMILY_BILLS_PAID.map((b) => b.invoice))],
   [`${FEES_PAGE}:empty`]: [parentBills([])],
   [`${FEES_PAGE}:loading`]: [http.get(`${F}/invoices`, held)],
-  [`${FEES_PAGE}:error`]: [http.get(`${F}/invoices`, () => HttpResponse.json({ message: 'The bills could not be read' }, { status: 500 }))],
+  // Drawn over this morning's figures: a new list each time, so each capture starts unread.
+  get [`${FEES_PAGE}:error`]() {
+    return [readOnceThenFail()]
+  },
   [`${FEES_PAGE}:offline`]: [],
   [`${RECEIPT}:refunded`]: [paymentAs(refundedPayment)],
   [`${RECEIPT}:voided`]: [paymentAs(voidedPayment)],

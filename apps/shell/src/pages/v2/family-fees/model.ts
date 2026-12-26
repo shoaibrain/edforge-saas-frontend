@@ -91,6 +91,7 @@ export interface ReceiptRow {
   gateway: Payment['gateway']
   /** Whose bills it paid. */
   studentIds: string[]
+  payer?: string
 }
 
 const RECEIPTED = new Set<Payment['status']>(['completed', 'refunded', 'partially_refunded'])
@@ -102,7 +103,7 @@ export function receiptsOf(reads: readonly { studentId: string; payments: readon
     for (const p of payments) {
       if (!p.receiptNumber || !p.paidAt || !RECEIPTED.has(p.status)) continue
       const row = rows.get(p.id)
-      if (!row) rows.set(p.id, { paymentId: p.id, receiptNumber: p.receiptNumber, amount: p.amount, paidAt: p.paidAt, gateway: p.gateway, studentIds: [studentId] })
+      if (!row) rows.set(p.id, { paymentId: p.id, receiptNumber: p.receiptNumber, amount: p.amount, paidAt: p.paidAt, gateway: p.gateway, studentIds: [studentId], ...(p.payerName ? { payer: p.payerName } : {}) })
       else if (!row.studentIds.includes(studentId)) row.studentIds.push(studentId)
     }
   }

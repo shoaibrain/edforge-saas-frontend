@@ -97,3 +97,20 @@
 .sp-receipt .sp-stamp { display: inline-block; border: 1.5px solid currentColor; border-radius: 6px; padding: 1px 8px; font-size: 12px; font-weight: 700; }
 .sp-receipt .sp-time { font-size: 12px; }
 [data-theme^="dark"] .sp-receipt { filter: var(--paper-night, brightness(.82) sepia(.14)); }
+/* The same receipt seen small beside a list (a parent's Fees): the 480x662 page, scaled down, as the school's
+   paper with the crest and the amount first. */
+.sp-look-box { display: block; position: relative; width: 218px; height: 300px; overflow: hidden; border-radius: 6px; background: rgb(var(--background-elevated)); box-shadow: var(--paper-lift); }
+[data-theme^="dark"] .sp-look-box { box-shadow: var(--paper-lift-night); }
+.sp-look { display: block; box-sizing: border-box; position: absolute; left: 0; top: 0; width: 480px; height: 662px; transform: scale(.453); transform-origin: 0 0; padding: 36px 34px; background: #ffffff; color: #24211d; font: 400 18px/26px Inter, 'Inter Variable', sans-serif; text-align: left; }
+.sp-look > span, .sp-look .sp-head-look > span { display: block; }
+.sp-look .sp-head-look { display: grid; justify-items: center; text-align: center; gap: 8px; }
+.sp-look .sp-school { font-size: 24px; line-height: 30px; font-weight: 700; }
+.sp-look .sp-amount { margin: 26px 0 2px; font-size: 62px; line-height: 68px; font-weight: 700; letter-spacing: -.02em; text-align: center; color: var(--sp-ink); font-variant-numeric: tabular-nums; }
+.sp-look .sp-method { margin: 0 0 26px; text-align: center; color: #4d4840; }
+.sp-look .sp-method::first-letter { text-transform: uppercase; }
+.sp-look .sp-line { display: flex; justify-content: space-between; gap: 12px; padding: 13px 0; border-bottom: 1px solid #ddd8cf; font-variant-numeric: tabular-nums; }
+.sp-look .sp-total { border: 0; border-top: 2px dashed #9a948b; padding-top: 16px; font-size: 21px; line-height: 28px; font-weight: 700; }
+.sp-look .sp-from { margin-top: 24px; color: #4d4840; }
+.sp-look-small { width: 181px; height: 250px; }
+.sp-look-small .sp-look { transform: scale(.377); }
+[data-theme^="dark"] .sp-look { filter: var(--paper-night, brightness(.82) sepia(.14)); }

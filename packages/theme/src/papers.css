@@ -76,7 +76,11 @@
 .ed-line .ed-win { width: 52px; height: 44px; flex: none; display: grid; place-items: center; }
 .ed-line > .end { flex: none; font-size: 14px; line-height: 20px; color: rgb(var(--text-secondary)); font-variant-numeric: tabular-nums; }
 .ed-line > .ed-status { flex: none; font-size: 14px; line-height: 20px; margin: 0; }
-.ed-line + .ed-line { border-top: .5px solid rgb(var(--separator)); }
+.ed-line + .ed-line,
+[data-statements]:not(:empty) + .ed-line { border-top: .5px solid rgb(var(--separator)); }
+/* A list with the chosen paper beside it: the chosen row is marked (a parent's Fees). */
+.ed-pick .ed-line { padding: 8px 12px; border-radius: 10px; }
+.ed-pick .ed-line[aria-current] { background: rgb(var(--background-tertiary)); }
 
 .ed-shelf.scroll { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin: -16px -16px 0; padding: 16px 16px 6px; scroll-padding: 16px; } .ed-shelf.scroll::-webkit-scrollbar { display: none; } .ed-shelf.scroll > * { flex: none; scroll-snap-align: start; }
 
