@@ -190,3 +190,52 @@ export function roomChanges(room: LocationResponseDto, form: RoomForm): UpdateLo
   if (form.floorNumber !== before.floorNumber) changes.floorNumber = form.floorNumber ?? undefined
   return changes
 }
+
+/** One row of the Rooms settings page: a floor of classrooms, or one lab or shared room. */
+export interface DrawnLine {
+  key: string
+  /** Set on a floor's row; a single room's row is named by the room. */
+  room?: string
+  floor: number | null
+  building: string | null
+  names: string[]
+  classes: string[]
+}
+
+export interface DrawnRooms {
+  classrooms: DrawnLine[]
+  shared: DrawnLine[]
+  /** More than one building among the classroom floors, so a row names its building. */
+  severalBuildings: boolean
+}
+
+const classNames = (row: RoomRow) => [...new Set(row.occupants.map((o) => o.name))]
+
+const singleLine = (row: RoomRow): DrawnLine => ({
+  key: row.room.locationId,
+  room: row.room.roomNumber,
+  floor: row.room.floorNumber ?? null,
+  building: row.room.buildingName?.trim() || null,
+  names: [row.room.roomNumber],
+  classes: classNames(row),
+})
+
+/** Classrooms by building and floor; labs one by one under them; every other room is shared. */
+export function drawnRooms(rows: readonly RoomRow[]): DrawnRooms {
+  const floors = groupRooms(rows.filter((r) => r.room.locationType === 'classroom')).flatMap((building) =>
+    building.floors.map(({ floor, rooms }) => ({
+      key: `${building.key}:${floor ?? 'none'}`,
+      floor,
+      building: building.name,
+      names: rooms.map((r) => r.room.roomNumber),
+      classes: [],
+    })),
+  )
+  const labs = rows.filter((r) => r.room.locationType === 'lab').map(singleLine)
+  const shared = rows.filter((r) => r.room.locationType !== 'classroom' && r.room.locationType !== 'lab').map(singleLine)
+  return {
+    classrooms: [...floors, ...labs],
+    shared,
+    severalBuildings: new Set(floors.map((f) => f.building)).size > 1,
+  }
+}

@@ -312,6 +312,11 @@
     "allClear": "Nothing needs you right now"
   },
   "todayPage": {
+    "ways": {
+      "label": "Students and classes",
+      "students": "Students",
+      "classes": "Classes"
+    },
     "title": "Today",
     "byGrade": {
       "title": "Attendance by grade",
@@ -356,7 +361,9 @@
       "guardian": "Guardian",
       "call": "Call {{name}} about {{student}}",
       "noPhone": "No phone number",
-      "noGuardian": "No guardian on file"
+      "noGuardian": "No guardian on file",
+      "restricted": "Do not contact",
+      "askOffice": "Ask the office before calling"
     },
     "routines": {
       "title": "Today's routine",

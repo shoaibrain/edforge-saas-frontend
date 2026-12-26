@@ -8,22 +8,28 @@ import { mockAcademicsApi } from '../../fixtures/academics'
 import { EXAM_IDS, mockExamsApi } from '../../fixtures/exams'
 
 test.describe('Exams wave 4 — TenantAdmin', () => {
-  test('list: band, term strip, flags and the quick look @smoke', async ({ page }) => {
+  test('list: the year on five stages, with what each exam needs @smoke', async ({ page }) => {
     await mockAcademicsApi(page)
     await mockExamsApi(page)
     const errors = await collectConsoleErrors(page)
     await page.goto('/academics/exams')
-    const band = page.getByRole('region', { name: 'Exams this year' })
-    await expect(band).toBeVisible()
-    await expect(page.getByRole('radiogroup', { name: 'Terms' })).toBeVisible()
-    await expect(band.getByRole('button', { name: /ends today/ })).toBeVisible()
-    await band.getByRole('button', { name: /results failed/ }).click()
-    await expect(page.getByText('Showing exams whose results failed to build')).toBeVisible()
-    await expect(page.getByRole('row', { name: /Second Terminal Exam/ })).toBeVisible()
-    await page.getByRole('row', { name: /Second Terminal Exam/ }).click()
-    const ql = page.getByRole('complementary', { name: /quick look/i })
-    await expect(ql.getByRole('button', { name: 'Fix and try again' })).toBeVisible()
+    const list = page.getByRole('region', { name: 'Exams', exact: true })
+    const failed = list.getByRole('link', { name: /Second Terminal Exam/ })
+    await expect(failed).toContainText('Results did not build')
+    const stages = page.getByRole('group', { name: 'Exam stage' })
+    await stages.getByRole('button', { name: /^Results/ }).click()
+    await expect(failed).toBeVisible()
+    await failed.click()
+    await expect(page).toHaveURL(/\/academics\/exams\/[^/]+$/)
     await expectNoConsoleErrors(errors.filter((e) => !e.includes('Failed to load resource')))
+  })
+
+  test('list: the earlier table still answers at its address, for export and bulk changes', async ({ page }) => {
+    await mockAcademicsApi(page)
+    await mockExamsApi(page)
+    await page.goto('/academics/exams?view=table')
+    await expect(page.getByRole('region', { name: 'Exams this year' })).toBeVisible()
+    await expect(page.getByRole('row', { name: /Second Terminal Exam/ })).toBeVisible()
   })
 
   test('create: a draft with one paper posts the exam, then its papers', async ({ page }) => {
@@ -95,14 +101,19 @@ test.describe('Exams wave 4 — TenantAdmin', () => {
     await expect(page).toHaveURL(/tab=sections/)
   })
 
-  test('overview: the Exams column counts the exams ready to publish and opens them', async ({ page }) => {
+  test('overview: results ready to publish are listed and open the exam', async ({ page }) => {
     await mockAcademicsApi(page)
     await mockExamsApi(page)
+    await page.route('**/api/tenants/*/settings?include=switches**', (route) =>
+      route.fulfill({ json: { featureSwitches: { acadApprovalsInbox: true } } }),
+    )
+    await page.route('**/academics/approvals/inbox**', (route) =>
+      route.fulfill({ json: { items: [{ id: EXAM_IDS.unitTest, kind: 'results_publish', title: 'Unit Test 2' }] } }),
+    )
     await page.goto('/academics')
     await expect(page.getByRole('heading', { level: 1, name: 'Academics' })).toBeVisible()
-    // The approved landing counts them in "Exams this year", and the row opens them.
-    const exams = page.getByRole('region', { name: 'Exams this year' })
-    await exams.getByRole('link', { name: /Results ready\s*1/ }).or(exams.getByRole('button', { name: /Results ready\s*1/ })).click()
+    await expect(page.getByText('Unit Test 2 results are ready to publish')).toBeVisible()
+    await page.getByRole('button', { name: 'Check and publish' }).click()
     await expect(page).toHaveURL(/\/academics\/exams/)
   })
 })

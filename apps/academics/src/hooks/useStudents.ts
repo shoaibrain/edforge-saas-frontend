@@ -54,6 +54,7 @@ import {
   type DuplicateCheckResult,
 } from '../services/academics.service'
 import type { StudentFilterDto, StudentResponseDto, StudentListResponseDto, StudentProfileResponseDto, CreateStudentDto, UpdateStudentDto, CreateEnrollmentDto, EnrollmentResponseDto } from '@aibrains/shared-types'
+import { useActiveSchoolId } from '../stores/app.store'
 import type {
   AdmissionBody,
   AdmissionResponse,
@@ -318,6 +319,7 @@ export function useStudentProfile({
  */
 export function useUpdateStudent() {
   const queryClient = useQueryClient()
+  const schoolId = useActiveSchoolId()
 
   return useMutation<
     StudentResponseDto,
@@ -325,7 +327,7 @@ export function useUpdateStudent() {
     /** `silent`: the caller reports the outcome itself (it saves more than the profile). */
     { studentId: string; data: UpdateStudentDto; silent?: boolean }
   >({
-    mutationFn: ({ studentId, data }) => updateStudent(studentId, data),
+    mutationFn: ({ studentId, data }) => updateStudent(studentId, data, schoolId ?? undefined),
     onSuccess: (data, variables) => {
       // Invalidate student lists
       queryClient.invalidateQueries({ queryKey: studentKeys.lists() })
@@ -338,7 +340,7 @@ export function useUpdateStudent() {
         queryKey: studentKeys.profile(variables.studentId),
       })
 
-      if (!variables.silent) toast.success('Student updated successfully')
+      if (!reportNotSaved(data) && !variables.silent) toast.success('Student updated successfully')
     },
     onError: (error, variables) => {
       if (isVersionConflict(error)) {
@@ -366,20 +368,21 @@ export function useUpdateStudent() {
  */
 export function useUpdateStudentDescriptors() {
   const queryClient = useQueryClient()
+  const schoolId = useActiveSchoolId()
 
   return useMutation<
     StudentResponseDto,
     Error,
     { studentId: string; data: StudentDescriptorPatchInput }
   >({
-    mutationFn: ({ studentId, data }) => updateStudentDescriptors(studentId, data),
+    mutationFn: ({ studentId, data }) => updateStudentDescriptors(studentId, data, schoolId ?? ''),
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: studentKeys.lists() })
       queryClient.setQueryData(studentKeys.detail(variables.studentId), data)
       queryClient.invalidateQueries({
         queryKey: studentKeys.profile(variables.studentId),
       })
-      toast.success('Demographics updated')
+      if (!reportNotSaved(data)) toast.success('Demographics updated')
     },
     onError: (error) => {
       const parsed = parseApiError(error)
@@ -447,9 +450,10 @@ export function useCreateEnrollment() {
  */
 export function useDeleteStudent() {
   const queryClient = useQueryClient()
+  const schoolId = useActiveSchoolId()
 
   return useMutation<void, Error, string>({
-    mutationFn: (studentId) => deleteStudent(studentId),
+    mutationFn: (studentId) => deleteStudent(studentId, schoolId ?? undefined),
     onSuccess: (_, studentId) => {
       // Invalidate student lists, enrollments, and enrolled-this-year overview counts
       queryClient.invalidateQueries({ queryKey: studentKeys.lists() })
@@ -496,6 +500,7 @@ import type {
   IemisImportAsyncAck,
   IemisImportJob,
 } from '../components/students/iemis/iemis-import.types'
+import { reportNotSaved } from '../lib/school/not-saved'
 
 /**
  * Mutation hook for the IEMIS dry-run preview. Synchronous; backend
@@ -545,10 +550,11 @@ export function useStartIemisImport() {
  */
 export function useIemisImportJob(jobId: string | null | undefined) {
   const queryClient = useQueryClient()
+  const schoolId = useActiveSchoolId()
   return useQuery<IemisImportJob, Error>({
     queryKey: ['iemis-import-job', jobId],
-    queryFn: () => getIemisImportJob(jobId as string),
-    enabled: !!jobId,
+    queryFn: () => getIemisImportJob(jobId as string, schoolId as string),
+    enabled: !!jobId && !!schoolId,
     refetchInterval: (query) => {
       const status = query.state.data?.status
       return status === 'succeeded' || status === 'failed' ? false : 2000

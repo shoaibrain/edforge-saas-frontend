@@ -175,8 +175,10 @@ const classroomsCreateRoute = createRoute({
     getParentRoute: () => classroomsLayoutRoute,
     path: '/create',
     component: SectionCreatePage,
-    validateSearch: (search: Record<string, unknown>): { grade?: string } =>
-        typeof search.grade === 'string' && search.grade.trim() ? { grade: search.grade.trim() } : {},
+    validateSearch: (search: Record<string, unknown>): { grade?: string; add?: 'section' } => ({
+        ...(typeof search.grade === 'string' && search.grade.trim() && { grade: search.grade.trim() }),
+        ...(search.add === 'section' && { add: 'section' as const }),
+    }),
 })
 
 // Detail: /classrooms/$sectionId
@@ -196,13 +198,15 @@ const classroomEditRoute = createRoute({
     validateSearch: parseClassroomGuide,
 })
 
-// Enter scores: /classrooms/$sectionId/marks?exam=. A sibling of the detail route, as the edit page is.
+// Enter scores: /classrooms/$sectionId/marks?exam=; `view=bring` brings a sheet in. A sibling of the detail route, as the edit page is.
 const classroomMarksRoute = createRoute({
     getParentRoute: () => classroomsLayoutRoute,
     path: '/$sectionId/marks',
     component: EnterScoresPage,
-    validateSearch: (search: Record<string, unknown>): { exam?: string } =>
-        typeof search.exam === 'string' && search.exam.trim() ? { exam: search.exam.trim() } : {},
+    validateSearch: (search: Record<string, unknown>): { exam?: string; view?: 'bring' } => ({
+        ...(typeof search.exam === 'string' && search.exam.trim() ? { exam: search.exam.trim() } : {}),
+        ...(search.view === 'bring' ? { view: 'bring' } : {}),
+    }),
 })
 
 // Take attendance: /classrooms/$sectionId/attendance, a sibling of the detail route like edit.

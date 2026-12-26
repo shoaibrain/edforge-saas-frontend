@@ -13,6 +13,7 @@ import { personPicture } from '@edforge/ui/avatar'
 import { useSchoolFamilies, useStudentAccountsInfinite } from '@edforge/finance-services'
 import type { StudentAccount } from '@edforge/types'
 import { WhoField } from '../bill/WhoField'
+import { useCanMoney } from '../../../lib/money/useCanMoney'
 import { gradeLabelOf } from '../generate-invoice/labels'
 import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 
@@ -32,16 +33,19 @@ export function CounterOpen({ schoolId, today, money }: CounterOpenProps) {
   const k = (key: string, o?: Record<string, unknown>) => t(`paymentsMonth.counterOpen.${key}`, o)
   const { num } = useLocalNumbers()
   const navigate = useNavigate()
+  const can = useCanMoney(schoolId)
   const families = useSchoolFamilies(schoolId)
   const owing = useStudentAccountsInfinite(schoolId, { hasOutstandingBalance: true, enrollment: 'active' })
   const expected = useMemo(() => expectedToday(owing.items, today), [owing.items, today])
 
-  const pay = (search: { studentId?: string; familyId?: string }) => void navigate({ to: '/payments/record', search: search as never })
+  const pay = (search: { studentId?: string; familyId?: string }) => void navigate({ to: '/counter', search: search as never })
   const open = (studentId: string) => (event: MouseEvent) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
     pay({ studentId })
   }
+
+  if (!can('take-payment')) return <p className="mb-6 mt-2 text-sm text-[rgb(var(--text-secondary))]">{k('noneYet')}</p>
 
   return (
     <section className="mb-6 mt-2 grid items-start md:gap-7 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
@@ -79,7 +83,7 @@ export function CounterOpen({ schoolId, today, money }: CounterOpenProps) {
               return (
                 <li key={a.studentId} className="flex items-center">
                   <a
-                    href={`/finance/payments/record?studentId=${encodeURIComponent(a.studentId)}`}
+                    href={`/finance/counter?studentId=${encodeURIComponent(a.studentId)}`}
                     onClick={open(a.studentId)}
                     className="flex min-h-15 w-full min-w-0 items-center gap-3 px-4 py-2 text-[rgb(var(--text-primary))] no-underline hover:bg-[rgb(var(--background-tertiary)/0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]"
                   >

@@ -8,6 +8,7 @@
 import { Avatar, Who, type SheetColumn, type TableSheet } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
 import { statusLabel, type AccountRow } from './accounts-view'
+import { PayerPhone } from './PayerPhone'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
@@ -32,7 +33,7 @@ export function lastContact(row: AccountRow, t: Translate, day: (iso: string) =>
   const promise = row.account.promise
   if (promise) return t('accountsFamily.promised', { date: day(promise.promisedDate) })
   const notice = row.account.lastNotice
-  return notice ? t('accountsFamily.messaged', { date: day(notice.sentAt.slice(0, 10)) }) : null
+  return notice ? t('accountsFamily.messaged', { date: day(notice.sentAt) }) : null
 }
 
 export function accountsSheet(o: AccountsSheetOptions): TableSheet<AccountRow> {
@@ -60,17 +61,10 @@ export function accountsSheet(o: AccountsSheetOptions): TableSheet<AccountRow> {
     cell: (r) => {
       const c = r.contact
       if (!c) return <span className="text-[rgb(var(--text-tertiary))]">{c === null ? l('contact.none') : '—'}</span>
-      const tel = c.phone?.replace(/[^\d+]/g, '')
       return (
         <span data-clarity-mask="true" className="flex min-w-0 flex-col">
           <span className="truncate">{c.name}</span>
-          {c.phone && tel ? (
-            <a href={`tel:${tel}`} onClick={(e) => e.stopPropagation()} className="w-fit whitespace-nowrap text-sm tabular-nums text-tint hover:underline" aria-label={l('contact.call', { name: c.name, phone: c.phone })}>
-              {c.phone}
-            </a>
-          ) : (
-            <span className="text-xs text-[rgb(var(--text-tertiary))]">{l('contact.noPhone')}</span>
-          )}
+          <PayerPhone contact={c} studentId={r.account.studentId} className="w-fit whitespace-nowrap text-sm tabular-nums text-tint hover:underline" />
         </span>
       )
     },

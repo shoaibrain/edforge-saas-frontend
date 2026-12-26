@@ -10,7 +10,10 @@ import { sampleScenarios } from '../../../../../../../test-utils/mocks/sample-sc
 import { SAMPLE } from '../../../../../../../test-utils/fixtures/sample-school'
 
 const navigate = vi.hoisted(() => vi.fn())
-vi.mock('@tanstack/react-router', async (orig) => ({ ...(await orig<object>()), useNavigate: () => navigate }))
+const at = vi.hoisted(() => ({ search: {} as Record<string, string> }))
+vi.mock('@tanstack/react-router', async (orig) => ({ ...(await orig<object>()), useNavigate: () => navigate,
+  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { search: at.search } }),
+}))
 vi.mock('@edforge/abac', () => ({ usePermissionCheck: () => () => true, useFinanceFlag: () => true }))
 vi.mock('../../../../lib/shell-context', () => ({ useShell: () => ({ setActiveSchool: () => {} }), useSettings: () => ({ timezone: 'America/Denver', currency: 'USD', locale: 'en-US', dateFormat: 'MMM D, YYYY' }) }))
 vi.mock('../useSchoolClock', () => ({ useSchoolClock: () => '10:48' }))
@@ -59,6 +62,15 @@ describe('an accountant’s Today', () => {
     fireEvent.change(field, { target: { value: ' Ethan ' } })
     fireEvent.submit(field.closest('form')!)
     expect(navigate).toHaveBeenCalledWith({ to: '/finance/accounts', search: { q: 'Ethan' } })
+  })
+
+  it('opens already asking when Search’s “Send receipts” brought them', async () => {
+    at.search = { receipts: 'send' }
+    show()
+    const sheet = within(await screen.findByRole('alertdialog', undefined, wait))
+    fireEvent.click(sheet.getByRole('button', { name: 'Cancel' }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/home', replace: true })
+    at.search = {}
   })
 
   it('sends the missing receipts only once confirmed', async () => {
@@ -144,5 +156,29 @@ describe('an accountant’s Today', () => {
     show()
     expect(await screen.findByText('Latest 3 of 14, as of 10:48 AM.', undefined, wait)).toBeInTheDocument()
     expect([...asked].sort()).toEqual(['completed', 'partially_refunded'])
+  })
+
+  it('counts every receipt not sent, however many pages today’s payments take', async () => {
+    const at = (i: number, day: string) => ({ id: `${day}-${i}`, amount: 10, gateway: 'cash', status: 'completed', paidAt: `${day}T16:00:00Z`, studentName: 'Bennett, Blake' })
+    // Newest first, as the server lists them: 150 taken today, then the days before.
+    const rows = [...Array.from({ length: 150 }, (_, i) => at(i, '2027-02-10')), ...Array.from({ length: 150 }, (_, i) => at(i, '2027-02-09'))]
+    let pages = 0
+    server.use(
+      http.get(paid('schools/:schoolId/payments'), ({ request }) => {
+        const q = new URL(request.url).searchParams
+        if (q.get('status') !== 'completed') return HttpResponse.json({ items: [], hasMore: false })
+        pages += 1
+        const from = Number(q.get('cursor') ?? 0)
+        const to = from + Number(q.get('limit'))
+        return HttpResponse.json({ items: rows.slice(from, to), hasMore: to < rows.length, lastEvaluatedKey: String(to) })
+      }),
+      http.get(paid('schools/:schoolId/billing-messages'), ({ request }) => HttpResponse.json({
+        items: new URL(request.url).searchParams.get('ids')!.split(',').map((id) => ({ kind: 'receipt', id, state: 'not_sent', deliveryKnown: true, messages: [] })),
+      })),
+    )
+    show()
+    expect(await screen.findByText('150 payments need a receipt', undefined, wait)).toBeInTheDocument()
+    // The second page already reaches yesterday, so the third isn't asked for.
+    expect(pages).toBe(2)
   })
 })

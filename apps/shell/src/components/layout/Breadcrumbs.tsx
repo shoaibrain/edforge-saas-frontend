@@ -31,7 +31,7 @@ import { useAppStore } from '../../stores/app.store'
 import { phonePersona, portalPersona } from '../../lib/phone-persona'
 import { LEVEL_1, MODULE_PLACES, PORTAL_PLACES, hasModuleLevel, wideNavGroups } from '../../lib/persona-places'
 import type { PhonePersona } from '../../lib/phone-persona'
-import { isPlacePage, placeRouteAt, v2FrameOn, v2Role, type V2Role } from '../../config/nav-v2'
+import { isPlacePage, placeRouteAt, trailsFromModule, v2FrameOn, v2Role, type V2Role } from '../../config/nav-v2'
 
 // ============================================================================
 // ROUTE LABEL FALLBACKS
@@ -193,6 +193,9 @@ const NO_TRAIL: RegExp[] = [/^\/finance\/payments\/[^/]+\/receipt$/, /^\/finance
  */
 const PAGELESS_ID_PATHS: RegExp[] = [/^\/finance\/payments\/[^/]+$/, /^\/finance\/configuration\/discount-rules\/[^/]+$/]
 
+/** Segments of a trail that have no page of their own. */
+const PAGELESS_PATHS: RegExp[] = [/^\/people\/transport\/routes$/]
+
 // ============================================================================
 // BREADCRUMB TYPES
 // ============================================================================
@@ -205,13 +208,20 @@ interface BreadcrumbItem {
   isDynamic: boolean
   isNonNavigable: boolean
   routeId?: string
+  record?: boolean
 }
 
 // ============================================================================
 // BREADCRUMBS COMPONENT
 // ============================================================================
 
-/** A remote names one URL segment (a person, a classroom) with `edforge:crumb` { segment, label }. */
+/**
+ * A remote names one URL segment (a person, a classroom) with `edforge:crumb`
+ * { segment, label, page? }. `page` names what is open under that record without
+ * an address of its own (`?state=`), as the last crumb. `record`: the design
+ * draws the last crumb of a record's page at the weight of the rest. An empty
+ * `label` takes the name back.
+ */
 const CRUMB_EVENT = 'edforge:crumb'
 
 /**
@@ -239,12 +249,19 @@ function useSentTrail(): SentTrail | null {
   return sent
 }
 
-function useCrumbLabels(): Record<string, string> {
-  const [labels, setLabels] = useState<Record<string, string>>({})
+interface CrumbName {
+  label: string
+  page?: string
+  record?: boolean
+}
+
+function useCrumbLabels(): Record<string, CrumbName> {
+  const [labels, setLabels] = useState<Record<string, CrumbName>>({})
   useEffect(() => {
     const onCrumb = (e: Event) => {
-      const { segment, label } = (e as CustomEvent<{ segment?: string; label?: string }>).detail ?? {}
-      if (segment && label) setLabels((prev) => (prev[segment] === label ? prev : { ...prev, [segment]: label }))
+      const { segment, label, page, record } = (e as CustomEvent<{ segment?: string } & Partial<CrumbName>>).detail ?? {}
+      // An empty label takes the name back, for a segment other pages share (`create`).
+      if (segment && label !== undefined) setLabels((prev) => (prev[segment]?.label === label && prev[segment]?.page === page ? prev : { ...prev, [segment]: { label, page, record } }))
     }
     window.addEventListener(CRUMB_EVENT, onCrumb)
     return () => window.removeEventListener(CRUMB_EVENT, onCrumb)
@@ -288,14 +305,17 @@ function personaTrail(trail: BreadcrumbItem[], persona: PhonePersona | null, t: 
 
 /**
  * The v2 frame's trail: none on a page the role reaches as a place (Drive, Buses), no module crumb, and a crumb at a
- * place reads the place's word ("Classes › Grade 9 A", design 2.0.2).
+ * place reads the place's word ("Classes › Grade 9 A", design 2.0.2). Timetable is reached through its module and
+ * reads it first ("Academics › Timetable").
  */
 function v2Trail(trail: BreadcrumbItem[], pathname: string, role: V2Role, t: (key: string, opts?: { defaultValue?: string }) => string): BreadcrumbItem[] {
-  if (isPlacePage(pathname)) return []
+  const fromModule = trailsFromModule(pathname, role)
+  if (!fromModule && isPlacePage(pathname)) return []
   return trail
-    .filter((crumb) => crumb.isCurrentPage || !MODULE_ROOTS.has(crumb.path))
+    .filter((crumb) => fromModule || crumb.isCurrentPage || !MODULE_ROOTS.has(crumb.path))
     .map((crumb) => {
-      const place = crumb.isDynamic ? null : placeRouteAt(crumb.path, role)
+      // The module's crumb reads the module's name, not its overview place's word.
+      const place = crumb.isDynamic || (fromModule && MODULE_ROOTS.has(crumb.path)) ? null : placeRouteAt(crumb.path, role)
       if (!place) return crumb
       return { ...crumb, label: place.labelKey ? t(`phoneTabs.${place.labelKey}`, { defaultValue: place.word }) : place.word }
     })
@@ -371,18 +391,19 @@ export function Breadcrumbs() {
       const isDynamic = isDynamicSegment(segment) || !!paramKey
       const isNonNavigable = NON_NAVIGABLE_SEGMENTS.has(segment)
       if (isDynamic && !isCurrentPage && PAGELESS_ID_PATHS.some(re => re.test(path))) return []
+      if (!isCurrentPage && PAGELESS_PATHS.some(re => re.test(path))) return []
       const matchingRoute = matches.find(m => m.pathname === path)
 
       let label: string
-      if (named[segment]) {
-        label = named[segment]
+      if (named[segment]?.label) {
+        label = named[segment].label
       } else if (isDynamic) {
         label = paramKey ? getParamLabel(paramKey) : tNav('breadcrumb.details', { defaultValue: 'Details' })
       } else {
         label = getSegmentLabel(segment)
       }
 
-      return [{
+      const crumb: BreadcrumbItem = {
         id: `crumb-${path}`,
         label,
         path,
@@ -390,7 +411,11 @@ export function Breadcrumbs() {
         isDynamic,
         isNonNavigable,
         routeId: matchingRoute?.routeId,
-      }]
+        record: named[segment]?.record,
+      }
+      const page = isCurrentPage ? named[segment]?.page : undefined
+      if (!page) return [crumb]
+      return [{ ...crumb, isCurrentPage: false }, { ...crumb, id: `crumb-${path}?page`, label: page, isDynamic: false, isNonNavigable: true }]
     })
 
     // "This school" pages read Settings › School profile › {page} (P-4, S7-11; was the
@@ -435,7 +460,7 @@ export function Breadcrumbs() {
   useAssigned()
   const role = v2FrameOn() ? v2Role(user, activeSchoolId) : null
   const pathname = matches[matches.length - 1]?.pathname ?? '/'
-  const breadcrumbs = useMemo(() => {
+  const breadcrumbs = useMemo((): BreadcrumbItem[] => {
     if (sent && pathname.endsWith(sent.path)) {
       return sent.items.map((item, index) => ({
         id: `crumb-sent-${index}`,
@@ -466,7 +491,7 @@ export function Breadcrumbs() {
               {index > 0 && <span aria-hidden="true">›</span>}
               {crumb.isCurrentPage || crumb.isNonNavigable ? (
                 <span
-                  className={cn('max-w-52 truncate', crumb.isCurrentPage && 'font-semibold text-[rgb(var(--text-primary))]')}
+                  className={cn('max-w-52 truncate', crumb.isCurrentPage && !crumb.record && 'font-semibold text-[rgb(var(--text-primary))]')}
                   aria-current={crumb.isCurrentPage ? 'page' : undefined}
                   title={crumb.label}
                 >
