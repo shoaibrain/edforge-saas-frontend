@@ -28,7 +28,7 @@ import { backStatus, nextStatus, transitionCopyKey } from '../../../lib/exams/st
 import type { ExamDay, ScheduledPaper } from '../../../lib/exams/schedule'
 import { examPdf } from '../../../services/exam-papers.service'
 import { saveFile } from '../../../lib/download'
-import { ExamDock, Stages, Title, useExamTrail } from './ExamHead'
+import { ExamDock, SECTION_HEADING, Stages, Title, useExamTrail } from './ExamHead'
 import { useAcademicsI18n } from '../../../lib/i18n'
 
 const TOUCH = '(pointer: coarse)'
@@ -177,7 +177,7 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
             ...(range ? [{ value: range, label: '' }] : []),
           ]}
         />
-        <h2 className="mx-1 mb-3 text-phone-subhead font-bold">{k('heading')}</h2>
+        <h2 className={`mx-1 mb-3 mt-0 ${SECTION_HEADING}`}>{k('heading')}</h2>
         {phone && shown ? (
           <>
             <div role="group" aria-label={k('days')} className="mb-3 flex gap-2 overflow-x-auto p-0.5">

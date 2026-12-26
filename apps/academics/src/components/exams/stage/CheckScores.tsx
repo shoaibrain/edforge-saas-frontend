@@ -23,7 +23,7 @@ import { gradeListLabel } from '../../../lib/exams/grades'
 import { getSectionRoster } from '../../../services/academics.service'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { CloseScoring } from './CloseScoring'
-import { ExamDock, Stages, Title, useExamTrail } from './ExamHead'
+import { ExamDock, SECTION_HEADING, Stages, Title, useExamTrail } from './ExamHead'
 import { PaperCheck } from './PaperCheck'
 
 const TOUCH = '(hover: none) and (pointer: coarse)'
@@ -167,7 +167,7 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
         <tbody>
           {classes.map((name) => (
             <tr key={name} className="border-t-[0.5px] border-[rgb(var(--separator))]">
-              <th scope="row" className="h-14 whitespace-nowrap px-3 text-phone-subhead font-semibold">{name}</th>
+              <td role="rowheader" className="h-14 whitespace-nowrap px-3 text-phone-subhead font-semibold">{name}</td>
               {subjects.map((s) => (
                 <td key={s} className="px-3">{cell(at(name, s))}</td>
               ))}
@@ -200,7 +200,7 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
         <>
           {changes.data?.items.length || idle.size ? (
             <section aria-label={k('needs')} className="mb-6">
-              <h2 className="mx-1 mb-2 text-phone-subhead font-bold">{k('needs')}</h2>
+              <h2 className={`mx-1 mb-2 mt-0 ${SECTION_HEADING}`}>{k('needs')}</h2>
               <ul className="m-0 list-none rounded-xl bg-background-secondary px-4 py-0">
                 {(changes.data?.items ?? []).map((r) => (
                   <ChangeRow key={r.requestId} request={r} schoolId={ctx.schoolId} papers={papers} words={k} onOpen={() => setAsked(r)} />

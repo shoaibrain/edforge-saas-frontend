@@ -2,7 +2,7 @@
 import { useEffect } from 'react'
 import { useDockPlace, type DockPlace } from '@edforge/config/dock-place'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
-import { Segmented, useIsPhone } from '@edforge/ui'
+import { Tabs, useIsPhone } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { publishTrail } from '../../../lib/classroom-title'
 
@@ -38,15 +38,19 @@ export function Title({ title, sub }: { title: string; sub: string }) {
   )
 }
 
+/** A section's name as the exam pages draw it. */
+export const SECTION_HEADING = "font-display text-lg font-semibold leading-6.5 tracking-normal text-text-primary [font-variation-settings:'wdth'_88]"
+
 /** Schedule, Scoring, Results: the exam moves itself along, so the stages not open wait, disabled. */
 export function Stages({ at, note, words, onScoring, onSchedule }: { at: 'schedule' | 'scoring' | 'results'; note?: string; words: (key: string) => string; onScoring?: () => void; onSchedule?: () => void }) {
   return (
     <div className="mb-5 flex flex-wrap items-center gap-3">
-      <Segmented
+      <Tabs
+        variant="segmented"
         aria-label={words('stage')}
         value={at}
-        onChange={(to) => { if (to === 'scoring') onScoring?.(); if (to === 'schedule') onSchedule?.() }}
-        options={(['schedule', 'scoring', 'results'] as const).map((value) => ({ value, label: words(value), disabled: value !== at && !(value === 'scoring' && onScoring) && !(value === 'schedule' && onSchedule) }))}
+        onChange={(to) => { if (to === at) return; if (to === 'scoring') onScoring?.(); if (to === 'schedule') onSchedule?.() }}
+        tabs={(['schedule', 'scoring', 'results'] as const).map((id) => ({ id, label: words(id), disabled: id !== at && !(id === 'scoring' && onScoring) && !(id === 'schedule' && onSchedule) }))}
       />
       {note ? <span className="text-phone-footnote text-text-secondary">{note}</span> : null}
     </div>
