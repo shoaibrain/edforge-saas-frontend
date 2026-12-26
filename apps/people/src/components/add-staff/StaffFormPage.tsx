@@ -856,7 +856,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
         </div>
 
         <aside className="flex min-w-0 flex-col gap-3 xl:sticky xl:top-4" aria-label={t('addStaff.rail.label')}>
-          <h2 className={cn('font-semibold text-[rgb(var(--text-secondary))]', drawn ? 'text-[13px]' : 'text-sm')}>{t('addStaff.rail.label')}</h2>
+          <h2 className={cn('font-semibold text-[rgb(var(--text-secondary))]', drawn ? 'text-xs' : 'text-sm')}>{t('addStaff.rail.label')}</h2>
           <IdCard
             brand={brandFromSchool(school ?? { name: schoolName ?? '' }, CARD_COLOR)}
             kind="staff"
