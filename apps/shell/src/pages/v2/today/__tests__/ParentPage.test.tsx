@@ -1,10 +1,11 @@
 // The design's parent at Alder Ridge School, 10:48 AM on Wednesday February 10 2027: two children.
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initI18n } from '@edforge/i18n'
 import { server } from '../../../../../../../test-utils/mocks/server'
-import { sampleSchoolHandlers } from '../../../../../../../test-utils/mocks/sample-school'
+import { sampleSchoolHandlers, switchesOn } from '../../../../../../../test-utils/mocks/sample-school'
 import { sampleScenarios } from '../../../../../../../test-utils/mocks/sample-school-scenarios'
 import { SAMPLE } from '../../../../../../../test-utils/fixtures/sample-school'
 
@@ -24,11 +25,11 @@ const hrefs: Record<string, string> = { 'family-fees': '/parent-portal/fees' }
 
 function show() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 0 } } })
-  return render(
+  return { client, ...render(
     <QueryClientProvider client={client}>
       <ParentPage schoolId={SAMPLE.school.id} href={(to) => hrefs[to] ?? null} />
     </QueryClientProvider>,
-  )
+  ) }
 }
 
 const card = async (name: string) => within((await screen.findByRole('heading', { level: 2, name }, { timeout: 5000 })).closest('section')!)
@@ -97,5 +98,22 @@ describe('a parent’s Today', () => {
     expect(await screen.findByText("Couldn't load Anna’s day. The rest of Today is up to date.", undefined, { timeout: 5000 })).toBeInTheDocument()
     expect((await card('Ethan')).getByText('$4,500 due')).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: "Anna's pages" })).toBeInTheDocument()
+  })
+
+  it('drops a child’s ask and residence once the server refuses this parent', async () => {
+    let refuse = false
+    server.use(
+      http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: {}, featureSwitches: { ...switchesOn(), acadResidential: true, acadResidentialFamily: true } })),
+      http.get('*/residential/students/:studentId/room', () => refuse
+        ? HttpResponse.json({ code: 'FORBIDDEN' }, { status: 403 })
+        : HttpResponse.json({ room: { residenceName: 'Girls’ residence', roomName: 'G-12', bed: '1', roommates: [] }, passes: [{ leaveId: 'p', status: 'requested', familyAgreement: 'waiting', reason: 'Home', expectedOut: '2027-02-23T23:00:00Z', expectedReturn: '2027-02-25T15:00:00Z' }] })),
+    )
+    const { client } = show()
+    const ethan = await card('Ethan')
+    expect(await ethan.findByText('Asks to go home')).toBeInTheDocument()
+    refuse = true
+    await act(() => client.invalidateQueries({ queryKey: ['child-passes'] }))
+    await waitFor(() => expect(ethan.queryByText('Asks to go home')).toBeNull())
+    expect(ethan.queryByText(/Girls’ residence/)).toBeNull()
   })
 })

@@ -17,7 +17,7 @@ import { useTranslation } from '@edforge/i18n'
 import { Avatar, EmptyState, ErrorState, LoadingState, NoAccess, PageHero, PillSelect, RecordColumns, RecordGroup, RecordRow, StatusWord } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { rtAccess, serverTakesIt } from '../../lib/care-transport/access'
-import { groupPasses } from '../../lib/care-transport/passes'
+import { familyOf, groupPasses } from '../../lib/care-transport/passes'
 import { PassSheet } from './PassSheet'
 import { useRoll } from './useRoll'
 import { useHeadTakes } from './useHeadTakes'
@@ -85,7 +85,9 @@ function Passes({ schoolId, residence, others, onResidence, decides, agrees }: P
   const students = useRoll(schoolId)
   const timeZone = useSchoolSettings()?.timezone
   const words = usePassWords(timeZone)
-  const [open, setOpen] = useState<ResidentialLeaveResponseDto>()
+  const [openId, setOpen] = useState<string>()
+  // The row as last read, so an answer that arrives while the sheet is open shows in it.
+  const open = read.data?.find((p) => p.leaveId === openId)
 
   const groups = useMemo(() => groupPasses(read.data ?? [], residence.residenceId), [read.data, residence.residenceId])
   const roomOf = (studentId: string) => rooms.data?.rooms.find((r) => r.beds.some((b) => b.studentId === studentId))?.name
@@ -106,7 +108,7 @@ function Passes({ schoolId, residence, others, onResidence, decides, agrees }: P
         sub={<span data-clarity-mask="true">{line}</span>}
         after={extra ? <span className="block text-phone-footnote text-[rgb(var(--text-tertiary))]">{extra}</span> : undefined}
         value={p.status === 'out' && p.overdue ? <StatusWord tone="danger" label={t('passes.late')} glyph={<Clock />} /> : undefined}
-        onPress={() => setOpen(p)}
+        onPress={() => setOpen(p.leaveId)}
       />
     )
   }
@@ -150,7 +152,7 @@ function Passes({ schoolId, residence, others, onResidence, decides, agrees }: P
       {group(
         agrees ? t('passes.askingYou') : decides ? t('passes.askingOffice') : t('passes.askingHead'),
         groups.asking.length,
-        groups.asking.length ? groups.asking.map((p) => row(p, `${where(p)} · ${words.span(p.expectedOut, p.expectedReturn)}`, words.asked(p.createdAt))) : <RecordRow title={t('passes.noAsk')} />,
+        groups.asking.length ? groups.asking.map((p) => row(p, `${where(p)} · ${words.span(p.expectedOut, p.expectedReturn)}`, familyOf(p) === 'waiting' && p.status === 'requested' ? t('passes.waitingParent') : words.asked(p.createdAt))) : <RecordRow title={t('passes.noAsk')} />,
       )}
       {groups.leaving.length > 0 &&
         group(
@@ -172,7 +174,7 @@ function Passes({ schoolId, residence, others, onResidence, decides, agrees }: P
     <>
       <RecordColumns start={coming} end={away} />
       {open && (
-        <PassSheet schoolId={schoolId} pass={open} decides={decides} agrees={agrees} room={roomOf(open.studentId)} student={students.get(open.studentId)} onClose={() => setOpen(undefined)} />
+        <PassSheet schoolId={schoolId} pass={open} decides={decides} agrees={agrees} room={roomOf(open.studentId)} student={students.get(open.studentId)} onClose={() => setOpen(undefined)} onStale={() => void read.refetch()} />
       )}
     </>,
   )

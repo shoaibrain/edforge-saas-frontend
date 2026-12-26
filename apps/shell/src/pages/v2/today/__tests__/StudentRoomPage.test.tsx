@@ -48,7 +48,7 @@ describe('a student’s own room', () => {
   it('says who a waiting pass is with, in place of asking again', () => {
     state.read = read({ ...ROOM, passes: [{ leaveId: 'p', status: 'requested', familyAgreement: 'waiting', reason: 'Home', expectedOut: '2027-02-23T21:00:00Z', expectedReturn: '2027-02-25T23:00:00Z' }] })
     draw()
-    expect(screen.getByText('Waiting for a parent or guardian, then the residence head')).toBeTruthy()
+    expect(screen.getByText('Waiting for a parent, then the residence head')).toBeTruthy()
     expect(screen.queryByText('Ask to go home')).toBeNull()
   })
 
@@ -65,5 +65,16 @@ describe('a student’s own room', () => {
     expect(send.disabled).toBe(true)
     fireEvent.click(send)
     expect(state.asked).not.toHaveBeenCalled()
+  })
+
+  it('sends one request for a double press', () => {
+    draw()
+    fireEvent.click(screen.getByText('Ask to go home'))
+    fireEvent.change(screen.getByLabelText('Why'), { target: { value: 'Family visit' } })
+    for (const [label, value] of [['Leave on', '2099-02-12'], ['Leave at', '16:00'], ['Back on', '2099-02-14'], ['Back at', '18:00']] as const) fireEvent.change(screen.getByLabelText(label), { target: { value } })
+    const send = screen.getByRole('button', { name: 'Send' })
+    fireEvent.click(send)
+    fireEvent.click(send)
+    expect(state.asked.mock.calls.length).toBe(1)
   })
 })
