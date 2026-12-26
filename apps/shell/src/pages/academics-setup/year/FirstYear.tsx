@@ -25,17 +25,16 @@ import {
   ListRow,
   LockedValue,
   MobilePageFrame,
-  MonthRibbon,
   OptionCardGroup,
   Skeleton,
   StatusWord,
   SummaryRail,
   SummaryRecord,
   Switch,
-  TermBars,
   type CheckItem,
   type FormStepState,
 } from '@edforge/ui'
+import { MonthRibbon, TermBars } from '@edforge/ui/components/scheduling/MonthRibbon'
 import { Input } from '@edforge/ui/forms'
 import { cn } from '@/lib/utils'
 import type { PlanCalendar, PlanYear } from './plan'
@@ -579,7 +578,7 @@ function Outcome({ props, form, outcome }: { props: FirstYearProps; form: Form; 
               <li>{k('result.holidaysSkipped')}</li>
             ) : (
               <li>
-                {k('result.holidays', { added: n(outcome.holidays.added), total: n(outcome.holidays.total) })}
+                {k('result.holidays', { count: outcome.holidays.total, added: n(outcome.holidays.added), total: n(outcome.holidays.total) })}
                 {failedNames.length > 0 && ` ${k('result.notAdded', { names: failedNames.join(', ') })}`}
               </li>
             ))}

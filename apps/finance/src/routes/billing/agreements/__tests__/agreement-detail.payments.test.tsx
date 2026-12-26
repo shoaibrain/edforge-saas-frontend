@@ -35,6 +35,8 @@ const h = vi.hoisted(() => ({ apiGet: vi.fn(), agreement: {} as Record<string, u
 vi.mock('@edforge/api-client', () => ({ apiGet: (...a: unknown[]) => h.apiGet(...a), apiPost: vi.fn(), apiPatch: vi.fn(), apiDelete: vi.fn(), apiPut: vi.fn(), api: { get: vi.fn() } }))
 vi.mock('@edforge/finance-services', async (importOriginal) => ({
   ...(await importOriginal<typeof FinanceServices>()),
+  useContactReach: () => ({ known: true, mayReach: () => true }),
+  useStudentFamily: () => ({ data: undefined }),
   useAgreement: () => ({ data: h.agreement, isLoading: false, isPending: false, error: null, refetch: vi.fn() }),
   useAgreementVersions: () => ({ data: [] }),
   useActivateAgreement: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -43,7 +45,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => ({
   useFeeStructures: () => ({ data: [] }),
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, startDate: '2026-04-14', endDate: '2027-04-13' }] }),
 }))
-vi.mock('@edforge/abac', () => ({ useFinanceFlag: () => false, useIsTenantAdmin: () => true, usePermission: () => true }))
+vi.mock('@edforge/abac', () => ({ usePersonas: () => ['admin'], useFinanceFlag: () => false, useIsTenantAdmin: () => true, usePermission: () => true }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 'school-1' }) }))
 vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-16' }))

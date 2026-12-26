@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { withoutPaperChecks } from '../private-addresses'
+import { privateAddress, withoutPaperChecks } from '../private-addresses'
 
 describe('withoutPaperChecks', () => {
   it.each([
@@ -12,5 +12,12 @@ describe('withoutPaperChecks', () => {
 
   it.each(['https://app.example.com/home', 'https://app.example.com/academics/verify-marks', 'https://app.example.com/verify'])('keeps %s', (url) => {
     expect(withoutPaperChecks({ url })).toEqual({ url })
+  })
+})
+
+describe('privateAddress', () => {
+  it('drops a paper check and cuts the token from an inquiry link', () => {
+    expect(privateAddress({ url: 'https://x.test/verify/abc_123' })).toBeNull()
+    expect(privateAddress({ url: 'https://x.test/inquire/abc_123' })).toEqual({ url: 'https://x.test/inquire/[token]' })
   })
 })

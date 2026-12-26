@@ -101,6 +101,7 @@ vi.mock('../../../../hooks/useCurrentUserName', () => ({
 }))
 
 import { RecordPaymentDrawer } from '../RecordPaymentDrawer'
+import { holdPayment } from '../../../../lib/held-payment'
 
 let invoice = {
   id: 'inv-1',
@@ -146,6 +147,8 @@ const keys = () => recordedDtos.map((dto) => dto.idempotencyKey)
 
 function resetAll() {
   cleanup()
+  sessionStorage.clear()
+  invoice = { ...invoice, id: 'inv-1', amountDue: 5000 }
   calendar = { calendarSystem: 'gregorian', enableDualDateDisplay: false }
   recordedDtos.length = 0
   outcomes = []
@@ -192,7 +195,7 @@ describe('RecordPaymentDrawer idempotency key (#501)', () => {
 describe('RecordPaymentDrawer amount field (FIN-2.0)', () => {
   beforeEach(resetAll)
 
-  it('keeps only a valid amount: 1e5 and -5 are refused, 12.345 is cut, Devanagari digits are read', () => {
+  it('keeps only a valid amount: 1e5 and -5 are refused, 12.345 is cut, Devanagari digits are read', async () => {
     renderDrawer()
     const input = screen.getByLabelText('recordPayment.drawer.amountLabel') as HTMLInputElement
     const shown = ['50', '1e5', '-5', '12.345', '१२५'].map((v) => {
@@ -200,6 +203,7 @@ describe('RecordPaymentDrawer amount field (FIN-2.0)', () => {
       return input.value
     })
     expect(shown).toEqual(['50', '50', '50', '12.34', '125'])
+    await act(async () => {})
   })
 })
 
@@ -239,16 +243,17 @@ describe('RecordPaymentDrawer paid date (FIN-3.2)', () => {
     expect(mutateAsync).not.toHaveBeenCalled()
   })
 
-  it('shows the chosen day in the tenant format; the value stays ISO (FIN-5 drawer date)', () => {
+  it('shows the chosen day in the tenant format; the value stays ISO (FIN-5 drawer date)', async () => {
     calendar = { calendarSystem: 'gregorian', enableDualDateDisplay: false, dateFormat: 'DD/MM/YYYY' }
     renderDrawer()
     const date = document.getElementById('record-payment-date') as HTMLInputElement
     fireEvent.change(date, { target: { value: '2026-01-15' } })
     expect(date.value).toBe('2026-01-15')
     expect(screen.getByTestId('record-payment-date-tenant').textContent).toBe('15/01/2026')
+    await act(async () => {})
   })
 
-  it('a Bikram Sambat tenant picks the day on the BS calendar, labelled by the field', () => {
+  it('a Bikram Sambat tenant picks the day on the BS calendar, labelled by the field', async () => {
     calendar = { calendarSystem: 'bikram_sambat', enableDualDateDisplay: true, dateFormat: 'DD/MM/YYYY' }
     renderDrawer()
     const trigger = document.getElementById('record-payment-date') as HTMLElement
@@ -256,13 +261,15 @@ describe('RecordPaymentDrawer paid date (FIN-3.2)', () => {
     expect(trigger.getAttribute('aria-haspopup')).toBe('dialog')
     expect(screen.getByLabelText('recordPayment.drawer.dateLabel')).toBe(trigger)
     expect(screen.getByTestId('record-payment-date-tenant').textContent).toMatch(/· BS /)
+    await act(async () => {})
   })
 
-  it('a past paid date is accepted', () => {
+  it('a past paid date is accepted', async () => {
     renderDrawer()
     const date = document.getElementById('record-payment-date') as HTMLInputElement
     fireEvent.change(date, { target: { value: '2026-01-15' } })
     expect(screen.queryByRole('alert')).toBeNull()
+    await act(async () => {})
   })
 })
 
@@ -416,5 +423,118 @@ describe('RecordPaymentDrawer request-bound key and truthful panel (FIN-3.5)', (
     expect(rereadInvoice).toHaveBeenCalled()
     await submit()
     expect(keys()[1]).toBe(keys()[0])
+  })
+})
+
+describe('RecordPaymentDrawer keeps an unanswered request across closing', () => {
+  beforeEach(resetAll)
+
+  const amountField = () => screen.getByLabelText('recordPayment.drawer.amountLabel') as HTMLInputElement
+  const reopen = async (setOpen: (open: boolean) => void) => {
+    await act(async () => setOpen(false))
+    await act(async () => setOpen(true))
+  }
+  const loseAnswer = async (reread: Reread) => {
+    outcomes = ['fail', 'ok']
+    rereads = [reread]
+    const view = renderDrawer()
+    fireEvent.change(amountField(), { target: { value: '1000' } })
+    await submit()
+    return view
+  }
+
+  it.each([
+    ['the invoice could not be read', 'error' as Reread],
+    ['the payment is not on the invoice yet', { invoice: { amountDue: 5000 }, payments: [] } as Reread],
+  ])('closed and reopened after a lost answer (%s): the same key goes again', async (_, reread) => {
+    const { setOpen } = await loseAnswer(reread)
+    rereads = [{ invoice: { amountDue: 5000 }, payments: [] }]
+    await reopen(setOpen)
+
+    expect(amountField().value).toBe('1000')
+    expect(amountField().disabled).toBe(true)
+    expect(screen.queryByText('recordPayment.drawer.payEverything')).toBeNull()
+    await submit()
+    expect(recordedDtos).toHaveLength(2)
+    expect(recordedDtos[1]).toEqual(recordedDtos[0])
+  })
+
+  it('leaving the page and coming back keeps the key too', async () => {
+    await loseAnswer('error')
+    cleanup()
+    rereads = [{ invoice: { amountDue: 5000 }, payments: [] }]
+    await act(async () => void renderDrawer())
+    await submit()
+    expect(keys()[1]).toBe(keys()[0])
+  })
+
+  it('reopening shows the payment as recorded once the invoice has it, and lets it go', async () => {
+    knownPayments = []
+    const { setOpen } = await loseAnswer('error')
+    rereads = [
+      {
+        invoice: { amountDue: 4000 },
+        payments: [{ id: 'pay-9', amount: 1000, gateway: 'cash', status: 'completed', receiptNumber: 'RCP-0009' }],
+      },
+    ]
+    await reopen(setOpen)
+    expect(screen.getByText('RCP-0009')).toBeTruthy()
+
+    await reopen(setOpen)
+    await submit()
+    expect(keys()[1]).not.toBe(keys()[0])
+  })
+
+  it('a refused first try is not held', async () => {
+    outcomes = [{ err: apiError('SOME_REFUSAL', 'No.') }, 'ok']
+    const { setOpen } = renderDrawer()
+    await submit()
+    await reopen(setOpen)
+    expect(amountField().disabled).toBe(false)
+  })
+
+  it('another invoice is not locked by it', async () => {
+    await loseAnswer('error')
+    cleanup()
+    invoice = { ...invoice, id: 'inv-2' }
+    renderDrawer()
+    expect(amountField().disabled).toBe(false)
+  })
+
+  it('confirming a change lets the held request go', async () => {
+    const { setOpen } = await loseAnswer({ invoice: { amountDue: 5000 }, payments: [] })
+    await press(button(/^recordPayment\.drawer\.changePayment/))
+    await press(button(/^recordPayment\.drawer\.changeConfirm/))
+    await reopen(setOpen)
+    expect(amountField().disabled).toBe(false)
+  })
+})
+
+describe('RecordPaymentDrawer and a payment held at the counter', () => {
+  beforeEach(resetAll)
+
+  it('records nothing for a student whose counter payment is unanswered', async () => {
+    invoice = { ...invoice, studentId: 's1' }
+    holdPayment('school-1', { dto: { invoiceId: 'inv-9', gateway: 'cash', amount: 100 }, key: 'k', from: 'counter', students: ['s1'] })
+    renderDrawer()
+    expect(screen.getByRole('alert').textContent).toBe('heldPayment.atCounter')
+    expect(recordButton()?.disabled).toBe(true)
+  })
+})
+
+describe('RecordPaymentDrawer with no connection', () => {
+  beforeEach(resetAll)
+  afterEach(() => vi.restoreAllMocks())
+
+  it('says a connection is needed, and sends and keeps nothing', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    renderDrawer()
+
+    expect(screen.getByText('heldPayment.offline')).toBeInTheDocument()
+    expect(recordButton()?.disabled).toBe(true)
+    await submit()
+
+    expect(mutateAsync).not.toHaveBeenCalled()
+    expect(sessionStorage.getItem('ef.held-payments:school-1')).toBeNull()
   })
 })

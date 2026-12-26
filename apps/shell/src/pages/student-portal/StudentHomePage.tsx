@@ -1,18 +1,20 @@
 /**
  * Student Portal — Home Page (v2)
  *
- * Content pane: hero greeting → stat strip → today timeline →
+ * Content pane: hero greeting → record rows → today timeline →
  * this week assignments. Shares section components with Parent Home.
  *
  * Enabled by scope exception §1.0 (router.tsx line 631-632 change).
  * New page — no inline apiGet calls to migrate.
  */
 
+import { PortalLoadFailed } from '../portal-shared/PortalLoadFailed'
 import { schoolDayOf, useSchoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
-import { WidgetErrorBoundaryV2 } from '@edforge/ui'
-import { StatStrip, type StatStripItem } from '@edforge/ui'
+import { OverviewSection, WidgetErrorBoundaryV2, type OverviewRow } from '@edforge/ui'
 import { useAppStore } from '../../stores/app.store'
+import { v2FrameOn } from '../../config/nav-v2'
+import { hasV2Page } from '../../config/nav-v2-pages'
 import { useShell } from '../../lib/shell-context'
 import { useStudentPortal } from './StudentPortalLayout'
 import { usePortalStudentGrades } from '../../hooks/usePortalStudentGrades'
@@ -36,6 +38,8 @@ export default function StudentHomePage() {
   const { activeSchoolYear } = useShell()
 
   const schoolId = activeSchoolId ?? studentProfile.schoolId
+  // Where the new Today is served, it holds the day. This page is then the record it links to, with no second timetable.
+  const dayIsOnToday = v2FrameOn() && hasV2Page('today', 'student')
 
   return (
     <div className="px-7 py-8 space-y-10 max-w-5xl mx-auto">
@@ -49,21 +53,23 @@ export default function StudentHomePage() {
       </WidgetErrorBoundaryV2>
 
       <WidgetErrorBoundaryV2>
-        <StatStripSection
+        <RecordSection
           studentId={studentId}
           schoolId={schoolId}
           academicYearId={activeSchoolYear?.id}
         />
       </WidgetErrorBoundaryV2>
 
-      <WidgetErrorBoundaryV2>
-        <TodaySection
-          studentId={studentId}
-          schoolId={schoolId}
-          academicYearId={activeSchoolYear?.id}
-          gradeLevel={studentProfile.gradeLevel}
-        />
-      </WidgetErrorBoundaryV2>
+      {!dayIsOnToday && (
+        <WidgetErrorBoundaryV2>
+          <TodaySection
+            studentId={studentId}
+            schoolId={schoolId}
+            academicYearId={activeSchoolYear?.id}
+            gradeLevel={studentProfile.gradeLevel}
+          />
+        </WidgetErrorBoundaryV2>
+      )}
 
       <WidgetErrorBoundaryV2>
         <AssignmentsSection
@@ -107,7 +113,7 @@ function HeroSection({
   return <HeroGreeting name={name} contextLine={contextLine} staggerIndex={0} />
 }
 
-function StatStripSection({
+function RecordSection({
   studentId,
   schoolId,
   academicYearId,
@@ -133,41 +139,22 @@ function StatStripSection({
     return dueDay != null && dueDay >= today
   }).length ?? 0
 
-  const items: StatStripItem[] = [
-    {
-      label: t('stats.gpa'),
-      value: grades?.gpa?.cumulativeGpa != null
-        ? grades.gpa.cumulativeGpa.toFixed(2)
-        : '—',
-      subtitle: '/ 4.00',
-      loading: gradesLoading,
-      error: gradesError,
-      onRetry: () => refetchGrades(),
-    },
-    {
-      label: t('stats.attendanceRate'),
-      value: attendance?.attendanceRate != null
-        ? `${Math.round(attendance.attendanceRate)}%`
-        : '—',
-      loading: attendanceLoading,
-      error: attendanceError,
-      onRetry: () => refetchAttendance(),
-    },
-    {
-      label: t('stats.activeCourses'),
-      value: sections ? String(sections.length) : '—',
-      loading: sectionsLoading,
-    },
-    {
-      label: t('stats.openAssignments'),
-      value: String(openAssignments),
-      loading: classworkLoading || sectionsLoading,
-    },
+  const row = (key: string, title: string, value: string, loading: boolean, failed: boolean, retry?: () => void): OverviewRow => ({
+    key,
+    title,
+    value: loading ? '…' : failed ? '—' : value,
+    ...(failed && { sub: t('empty.retry'), onSelect: retry }),
+  })
+  const rows = [
+    row('gpa', t('stats.gpa'), grades?.gpa?.cumulativeGpa != null ? `${grades.gpa.cumulativeGpa.toFixed(2)} / 4.00` : '—', gradesLoading, gradesError, () => void refetchGrades()),
+    row('attendance', t('stats.attendanceRate'), attendance?.attendanceRate != null ? `${Math.round(attendance.attendanceRate)}%` : '—', attendanceLoading, attendanceError, () => void refetchAttendance()),
+    row('courses', t('stats.activeCourses'), sections ? String(sections.length) : '—', sectionsLoading, false),
+    row('assignments', t('stats.openAssignments'), String(openAssignments), classworkLoading || sectionsLoading, false),
   ]
 
   return (
     <div className="animate-fade-in stagger-2">
-      <StatStrip items={items} />
+      <OverviewSection title={t('stats.title')} rows={rows} />
     </div>
   )
 }
@@ -184,7 +171,7 @@ function TodaySection({
   gradeLevel?: string
 }) {
   const { t } = useTranslation('portal')
-  const { data: sections, isLoading: sectionsLoading } =
+  const { data: sections, isLoading: sectionsLoading, isError: sectionsError, refetch: refetchSections } =
     useStudentSections(studentId, schoolId, { academicYearId })
   const today = usePortalShiftDay(schoolId, gradeLevel)
   const { data: periods } = usePortalGradingPeriods(schoolId, academicYearId ?? '')
@@ -195,8 +182,8 @@ function TodaySection({
       profile={today.profile}
       sections={sections}
       loading={today.isLoading || sectionsLoading}
-      error={today.isError}
-      onRetry={() => void today.refetch()}
+      error={today.isError || (sectionsError && !sections)}
+      onRetry={() => { void today.refetch(); void refetchSections() }}
       now={today.now}
       today={today.date}
       resultDate={resultDate}
@@ -213,15 +200,17 @@ function AssignmentsSection({
   studentId: string
   schoolId: string
 }) {
-  const { data: sections } = useStudentSections(studentId, schoolId)
+  const { data: sections, isError: sectionsError, refetch: refetchSections } = useStudentSections(studentId, schoolId)
   const sectionIds = sections?.map((s) => s.sectionId) ?? []
-  const { data: classwork, isLoading } = useStudentClasswork(sectionIds, schoolId)
+  const { data: classwork, isLoading, queries } = useStudentClasswork(sectionIds, schoolId)
+
+  // Part of the list would read as all of it, so one failed class fails the block.
+  // A class whose refetch failed still has its list; only one with nothing fails the block.
+  if ((sectionsError && !sections) || queries?.some((q) => q.isError && !q.data)) {
+    return <PortalLoadFailed onRetry={() => { void refetchSections(); queries.forEach((q) => void q.refetch()) }} />
+  }
 
   return (
-    <AssignmentList
-      items={classwork}
-      loading={isLoading}
-      staggerIndex={3}
-    />
+    <AssignmentList items={classwork} loading={isLoading} />
   )
 }

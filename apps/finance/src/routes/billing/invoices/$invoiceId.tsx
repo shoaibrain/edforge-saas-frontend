@@ -12,9 +12,9 @@ import { useRef, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import { showErrorToast } from '../../../lib/requestIdToast'
-import { MobilePageFrame, Skeleton } from '@edforge/ui'
+import { MobilePageFrame, Skeleton, useOnlineStatus } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
-import { AlertTriangle, FileText } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, FileText } from 'lucide-react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import type { Payment } from '@edforge/types'
@@ -44,6 +44,12 @@ import {
   RecordPaymentDrawer,
   paymentsHeldOn,
 } from '../../../components/billing/invoice-detail'
+import { InvoiceRecord } from '../../../components/billing/invoice-page/InvoiceRecord'
+import { useVoidRequest } from '../../../components/billing/invoice-page/useVoidRequest'
+import { isPayable } from '../../../components/billing/invoice-detail/invoice-detail-utils'
+import { AuditTrailCard } from '../../../components/billing/audit/AuditTrailCard'
+import type { ActionsMenuItem } from '../../../components/shared'
+import { useCanMoney } from '../../../lib/money/useCanMoney'
 import { GeneratedBanner } from '../../../components/billing/generate-invoice'
 import { AgreementCoversDraftDialog } from '../../../components/billing/AgreementCoversDraftDialog'
 import { parseAgreementCoversDraft, type AgreementCoversDraftError } from '../../../lib/agreement-errors'
@@ -64,15 +70,18 @@ export default function InvoiceDetailPage() {
   const { format } = useCurrency(settings)
   const { t, i18n } = useTranslation('payments')
   const today = useSchoolToday()
+  const online = useOnlineStatus()
 
   const {
     data: invoice,
     isLoading,
     isPending,
+    fetchStatus,
     error,
     refetch,
+    dataUpdatedAt: readAt,
   } = useInvoice(schoolId ?? '', invoiceId)
-  const { data: payments } = useInvoicePayments(schoolId ?? '', invoiceId)
+  const { data: payments, isError: paymentsFailed, refetch: refetchPayments } = useInvoicePayments(schoolId ?? '', invoiceId)
   const issueMutation = useIssueInvoice(schoolId ?? '')
   const cancelMutation = useCancelInvoice(schoolId ?? '')
   const adjustMutation = useAdjustInvoiceCharge(schoolId ?? '')
@@ -84,8 +93,13 @@ export default function InvoiceDetailPage() {
   const [showCancelDialog, setShowCancelDialog] = useState(false)
   const [coversDraft, setCoversDraft] = useState<AgreementCoversDraftError | null>(null)
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
+  const can = useCanMoney(schoolId)
+  const voidRequest = useVoidRequest(schoolId ?? undefined, invoiceId)
+  const takePayment = can('take-payment') ? () => setRecordPaymentOpen(true) : undefined
   const [adjustOpen, setAdjustOpen] = useState(false)
   const [applyOpen, setApplyOpen] = useState(false)
+  // Not on the drawn record: opened from More.
+  const [shown, setShown] = useState({ provenance: false, audit: false })
   // Per invoice on this page until a success, so a reopened dialog replays.
   const adjustKeyRef = useRef<{ signature: string; key: string } | null>(null)
 
@@ -109,8 +123,9 @@ export default function InvoiceDetailPage() {
 
   const handleConfirmCancel = async (reason: string) => {
     try {
-      await cancelMutation.mutateAsync({ invoiceId, reason })
-      toast.success(t('invoices.cancelSuccess'))
+      if (voidRequest.asks) await voidRequest.ask.mutateAsync({ kind: 'invoice_void', invoiceId, reason })
+      else await cancelMutation.mutateAsync({ invoiceId, reason })
+      toast.success(voidRequest.asks ? t('invoicePage.voidSent', { name: voidRequest.principal || t('receiptPage.thePrincipal') }) : t('invoices.cancelSuccess'))
       setShowCancelDialog(false)
     } catch (err) {
       // The payments card on this page lists what the invoice holds.
@@ -119,7 +134,8 @@ export default function InvoiceDetailPage() {
     }
   }
 
-  if (isLoading || isPending) {
+  /* Offline, a first read waits rather than fails: say it could not load. */
+  if (isLoading || (isPending && fetchStatus !== 'paused')) {
     return <InvoiceDetailSkeleton />
   }
 
@@ -166,13 +182,28 @@ export default function InvoiceDetailPage() {
     ? payments
     : ((payments as { items?: Payment[] } | undefined)?.items ?? [])
 
-  return (
-    <MobilePageFrame
-      title={invoice.invoiceNumber || t('invoiceDetail.backToInvoices')}
-      titleDisplay="hidden"
-      back={{ label: t('invoices.title'), onPress: () => void navigate({ to: '/invoices' }) }}
-    >
-      <div className="mx-auto max-w-7xl space-y-4 p-6 phone:p-4">
+  const recorded = invoice.status !== 'draft' && invoice.status !== 'written_off'
+  const payable = isPayable(invoice.status)
+  const remind = () =>
+    backendPending(t('invoices.sendReminder'), ['POST send to guardians · invoice, receipt, statement (B10)'], { everyClick: true })
+  const jobs: ActionsMenuItem[] = []
+  const offline = !online
+  if (payable && adjustmentsOn && (invoice.amountDue ?? 0) > 0) {
+    if (approver) jobs.push({ label: t('invoiceDetail.actions.adjustCharge'), disabled: offline, onClick: () => setAdjustOpen(true) })
+    if (canManage) jobs.push({ label: t('invoiceDetail.actions.applyCreditNote'), disabled: offline, onClick: () => setApplyOpen(true) })
+  }
+  if (payable && can('void-invoice'))
+    jobs.push({ label: voidRequest.asks ? t('invoicePage.askVoid') : t('invoices.cancelInvoice'), danger: true, voids: true, disabled: offline, onClick: () => setShowCancelDialog(true) })
+
+  if (recorded) {
+    jobs.push(
+      { label: t('invoicePage.provenance'), onClick: () => setShown((s) => ({ ...s, provenance: !s.provenance })) },
+      { label: t('invoicePage.auditTrail'), onClick: () => setShown((s) => ({ ...s, audit: !s.audit })) },
+    )
+  }
+
+  const page = (
+    <>
         {/* No back link: the frame's back row on a phone, the shell's breadcrumb from 768 px (S7-07). */}
         {generated && (
           <GeneratedBanner
@@ -183,24 +214,57 @@ export default function InvoiceDetailPage() {
           />
         )}
 
+        {recorded ? (
+          <InvoiceRecord
+            schoolId={schoolId ?? ''}
+            invoice={invoice}
+            payments={paymentsList}
+            readAt={readAt}
+            voidRequest={voidRequest}
+            onRetryPayments={paymentsFailed ? () => void refetchPayments() : undefined}
+            settings={settings}
+            onTake={can('take-payment-from-family-record') ? () => setRecordPaymentOpen(true) : undefined}
+            onRemind={can('remind-from-accounts') ? remind : undefined}
+            jobs={jobs}
+          >
+            <InvoiceBroughtForwardCard invoice={invoice} settings={settings} format={format} />
+            {shown.provenance && <InvoiceProvenanceCard schoolId={schoolId ?? ''} invoice={invoice} format={format} />}
+            {shown.audit && schoolId && (
+              <AuditTrailCard
+                schoolId={schoolId}
+                entityType="INVOICE"
+                entityId={invoice.id}
+                settings={settings}
+                format={format}
+                knownStudents={invoice.studentId && invoice.studentName ? { [invoice.studentId]: invoice.studentName } : undefined}
+              />
+            )}
+            {invoice.notes && <p className="m-0 text-sm text-text-secondary">{invoice.notes}</p>}
+          </InvoiceRecord>
+        ) : (
+          <>
+        {/* The shell draws no trail on an invoice, so this page carries its own way back on a computer. */}
+        <button type="button" onClick={() => void navigate({ to: '/invoices' })} className="inline-flex items-center gap-1.5 text-sm font-medium text-[rgb(var(--tint))] phone:hidden">
+          <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+          {t('invoiceDetail.backToInvoices')}
+        </button>
+
         <InvoiceStateBanner invoice={invoice} settings={settings} />
 
         <InvoiceDetailHeader
           invoice={invoice}
           schoolId={schoolId ?? ''}
-          onIssue={() => handleIssue()}
+          onIssue={can('bill-students') ? () => handleIssue() : undefined}
           issuePending={issueMutation.isPending}
-          onCancel={() => setShowCancelDialog(true)}
+          onCancel={can(invoice.status === 'draft' ? 'bill-students' : 'void-invoice') ? () => setShowCancelDialog(true) : undefined}
           onAdjustCharge={
             adjustmentsOn && approver && (invoice.amountDue ?? 0) > 0 ? () => setAdjustOpen(true) : undefined
           }
           onApplyCreditNote={
             adjustmentsOn && canManage && (invoice.amountDue ?? 0) > 0 ? () => setApplyOpen(true) : undefined
           }
-          onRecordPayment={() => setRecordPaymentOpen(true)}
-          onSendReminder={() =>
-            backendPending(t('invoices.sendReminder'), ['POST send to guardians · invoice, receipt, statement (B10)'], { everyClick: true })
-          }
+          onRecordPayment={takePayment}
+          onSendReminder={can('remind-from-accounts') ? remind : undefined}
         />
 
         <InvoiceSummaryBand
@@ -218,7 +282,7 @@ export default function InvoiceDetailPage() {
             <InvoicePaymentsCard
               invoice={invoice}
               payments={paymentsList}
-              onRecordPayment={() => setRecordPaymentOpen(true)}
+              onRecordPayment={takePayment}
               settings={settings}
               format={format}
             />
@@ -237,6 +301,8 @@ export default function InvoiceDetailPage() {
             format={format}
           />
         </div>
+          </>
+        )}
 
         {/* Cancel Invoice Dialog */}
         <AnimatePresence>
@@ -249,8 +315,9 @@ export default function InvoiceDetailPage() {
               heldPayments={paymentsHeldOn(paymentsList, invoice.id)}
               heldPaymentsLoading={payments === undefined}
               format={format}
-              isPending={cancelMutation.isPending}
-              approverOnly={invoice.status === 'overdue' && !approver}
+              isPending={cancelMutation.isPending || voidRequest.ask.isPending}
+              asks={voidRequest.asks ? { approver: voidRequest.principal || t('receiptPage.thePrincipal'), amount: format(invoice.amountDue ?? 0), student: invoice.studentName } : undefined}
+              approverOnly={!voidRequest.asks && invoice.status === 'overdue' && !approver}
               onConfirm={handleConfirmCancel}
               onClose={() => setShowCancelDialog(false)}
             />
@@ -308,7 +375,7 @@ export default function InvoiceDetailPage() {
         {/* Record Payment drawer */}
         {schoolId && (
           <RecordPaymentDrawer
-            open={recordPaymentOpen}
+            open={recordPaymentOpen && !!takePayment}
             onClose={() => setRecordPaymentOpen(false)}
             invoice={invoice}
             schoolId={schoolId}
@@ -358,7 +425,17 @@ export default function InvoiceDetailPage() {
             }
           }
         `}</style>
-      </div>
+    </>
+  )
+  // The record page stands on the frame's own margins; the draft and written-off page keeps its own.
+  if (recorded) return page
+  return (
+    <MobilePageFrame
+      title={invoice.invoiceNumber || t('invoiceDetail.backToInvoices')}
+      titleDisplay="hidden"
+      back={{ label: t('invoices.title'), onPress: () => void navigate({ to: '/invoices' }) }}
+    >
+      <div className="mx-auto max-w-7xl space-y-4 p-6 phone:p-4">{page}</div>
     </MobilePageFrame>
   )
 }

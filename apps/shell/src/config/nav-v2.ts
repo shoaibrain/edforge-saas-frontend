@@ -9,8 +9,9 @@
  * landed, otherwise today's page for it (`ON_UAT`). A place with no page on
  * uat yet is not drawn: there is no dead button.
  */
+import { assignedAt, assignedNow } from './place-assignments'
 import type { LucideIcon } from 'lucide-react'
-import { BedDouble, BookOpen, Bus, CalendarClock, CalendarDays, ClipboardCheck, Clock, Coins, CalendarX, CreditCard, DoorOpen, FileText, Files, GraduationCap, HeartPulse, Home, Inbox, LayoutGrid, MessageSquare, Presentation, Printer, Receipt, Route, Settings, Store, UserCheck, Users, UsersRound, Wallet } from 'lucide-react'
+import { BedDouble, BookOpen, Bus, CalendarClock, CalendarDays, ClipboardCheck, Clock, Coins, CalendarX, CreditCard, DoorOpen, FileText, Files, GraduationCap, HeartPulse, Home, Inbox, Moon, LayoutGrid, MessageSquare, Presentation, Printer, Receipt, Route, Settings, Store, UserCheck, Users, UsersRound, Wallet } from 'lucide-react'
 import type { PlaceGlyphId } from '@edforge/ui'
 import { hasV2Page, isPlaceWired } from './nav-v2-pages'
 import type { UserIdentity } from '@edforge/types'
@@ -51,7 +52,11 @@ export const NAV_DESIGN = NAV.design
 export function v2Role(user: Pick<UserIdentity, 'globalRole' | 'assignments'> | null, schoolId: string | null): V2Role | null {
   if (!user) return null
   if (user.globalRole === 'TenantAdmin') return 'admin'
-  switch (schoolId ? user.assignments[schoolId] : undefined) {
+  const school = schoolId ? user.assignments[schoolId] : undefined
+  // A residence's warden, a bus's driver or helper: the school role is Staff, the design role the assignment.
+  const held = school === 'Staff' ? assignedAt(schoolId)[0] : undefined
+  if (held && ownDockIsDrawn(held)) return held
+  switch (school) {
     case 'Principal':
       return 'principal'
     case 'VicePrincipal':
@@ -82,10 +87,8 @@ export function v2Role(user: Pick<UserIdentity, 'globalRole' | 'assignments'> | 
  * page lands.
  */
 export const ON_UAT: Readonly<Record<string, string | null>> = {
-  '/finance/counter': '/finance/payments/record',
   '/finance/billing': '/finance/invoices/generate',
   '/fees': '/parent-portal/fees',
-  '/finance/reports/collections': null,
   '/finance/families/$familyId': null,
   '/messages': null,
   '/messages/send': null,
@@ -109,7 +112,6 @@ export const ON_UAT: Readonly<Record<string, string | null>> = {
   '/academics/meeting-day': null,
   '/academics/print': null,
   '/academics/timetable': null,
-  '/academics/students/$studentId/leave': null,
   '/home/bus/$studentId': null,
   '/settings/leave-edforge': null,
 }
@@ -129,14 +131,18 @@ const OWNED_ON_UAT: Readonly<Record<string, string>> = {
   '/student-portal': 'today',
 }
 
-/** A place's route on uat for a role, or null when it has no page there yet. */
-export function routeOnUat(placeId: string, role: V2Role): string | null {
+/** Pages on uat behind a switch: linked only for a caller who says the switch is on. */
+const SWITCHED_ON_UAT: ReadonlySet<string> = new Set(['/home/bus/$studentId'])
+
+/** A place's route on uat for a role, or null when it has no page there yet. `busPages`: acadBusPages is on for this school. */
+export function routeOnUat(placeId: string, role: V2Role, busPages = false): string | null {
   // A v2 page built for the role opens at the design's route (pages/v2/<place>), once the router shows it there.
   if (isPlaceWired(placeId) && hasV2Page(placeId, role)) return ROUTES[placeId] ?? null
   const own = ROLE_ON_UAT[role]
   if (own && placeId in own) return own[placeId]
   const route = ROUTES[placeId]
   if (!route) return null
+  if (busPages && SWITCHED_ON_UAT.has(route)) return route
   return route in ON_UAT ? ON_UAT[route] : route
 }
 
@@ -154,14 +160,14 @@ export function todayRedirect(role: V2Role | null): string | null {
  * resolves only where the role's v2 page is shown at that route. The anchor
  * rides along as the hash. A route's `$params` come from `params`.
  */
-export function placeHref(target: string, role: V2Role, params: Readonly<Record<string, string>> = {}): string | null {
+export function placeHref(target: string, role: V2Role, params: Readonly<Record<string, string>> = {}, busPages = false): string | null {
   const [path, anchor] = target.split('#')
   const [placeId, view] = path.split('/')
   const views = VIEWS[placeId]
   if (view && !views?.includes(view)) return null
   const other = !!view && view !== views[0]
   if (other && !(isPlaceWired(placeId) && hasV2Page(placeId, role))) return null
-  const route = routeOnUat(placeId, role)
+  const route = routeOnUat(placeId, role, busPages)
   if (!route) return null
   const href = route.replace(/\$([A-Za-z]+)/g, (whole, name: string) => (params[name] !== undefined ? encodeURIComponent(params[name]) : whole))
   if (href.includes('$')) return null
@@ -206,11 +212,15 @@ const META: Readonly<Record<string, PlaceMeta>> = {
   'bill-students': { labelKey: 'billStudents', icon: FileText, permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
   'fee-setup': { labelKey: 'feeSetup', icon: CreditCard, permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
   'family-fees': { labelKey: 'fees', icon: Wallet, permission: { action: 'view', resource: 'parent-portal:fees' } },
+  // The Collections report asks for billing.
+  collections: { labelKey: 'collections', icon: LayoutGrid, permission: BILLING_VIEW },
   // No page on uat yet (ON_UAT null): drawn only for the capture build's sample school, so none asks for a permission.
-  collections: { labelKey: 'collections', icon: LayoutGrid },
   'sick-bay': { labelKey: 'healthRoom', icon: HeartPulse },
   care: { labelKey: 'care', icon: BedDouble },
   rooms: { labelKey: 'rooms', icon: DoorOpen },
+  'night-attendance': { labelKey: 'night', icon: Moon },
+  'drive-mode': { labelKey: 'drive', icon: Bus },
+  'helper-trip': { labelKey: 'trip', icon: Route },
   timetable: { labelKey: 'timetable', icon: CalendarClock },
   inquiries: { labelKey: 'inquiries', icon: Inbox },
   'meeting-day': { labelKey: 'meetingDay', icon: Users },
@@ -292,12 +302,37 @@ export interface V2RolePlaces {
 
 const ROLE_PLACES = new Map<string, V2RolePlaces>()
 
+/**
+ * The nav a role draws: its own, and after it the places of whatever else the
+ * person is assigned to, so a teacher who is also a warden keeps both sets.
+ */
+/** Until every page of a role's dock is drawn, its holder keeps the staff places and gets the drawn ones after them. */
+function ownDockIsDrawn(role: V2Role): boolean {
+  const every = drawsEveryPlace()
+  return PERSONAS[role].dock.every((entry) => placeOf(entry, role, every))
+}
+
+function navOf(role: V2Role): { dock: NavEntry[]; more: NavEntry[] } {
+  const own = PERSONAS[role]
+  const has = new Set([...own.dock, ...own.more].map((e) => e.place ?? e.module))
+  const more = assignedNow()
+    .filter((held) => held !== role)
+    .flatMap((held) => [...PERSONAS[held].dock, ...PERSONAS[held].more])
+    .filter((e) => {
+      const id = e.place ?? e.module
+      if (!id || has.has(id)) return false
+      has.add(id)
+      return true
+    })
+  return more.length ? { dock: own.dock, more: [...own.more, ...more] } : own
+}
+
 export function rolePlaces(role: V2Role): V2RolePlaces {
   const every = drawsEveryPlace()
-  const key = `${role}|${every}`
+  const key = `${role}|${every}|${assignedNow().join()}`
   let places = ROLE_PLACES.get(key)
   if (!places) {
-    const nav = PERSONAS[role]
+    const nav = navOf(role)
     const dock = drawn(nav.dock, role, every)
     const more = drawn(nav.more, role, every)
     places = { dock, more: more.filter((p) => !LAST.has(p.id)), last: more.filter((p) => LAST.has(p.id)) }
@@ -347,7 +382,9 @@ export function placeAtPath(pathname: string, role: V2Role): string | null {
       score = s
     }
   }
-  for (const id of Object.keys(ROUTES)) consider(id, routeOnUat(id, role))
+  // Where every place is drawn, a page not on uat yet is lit at its design route.
+  const every = drawsEveryPlace()
+  for (const id of Object.keys(ROUTES)) consider(id, routeOnUat(id, role) ?? (every ? ROUTES[id] : null))
   for (const [route, id] of Object.entries(OWNED_ON_UAT)) consider(id, route)
   return best
 }
@@ -368,7 +405,7 @@ export interface V2Lit {
 export function v2Lit(pathname: string, role: V2Role): V2Lit {
   const at = placeAtPath(pathname, role)
   if (!at) return { place: null }
-  const nav = PERSONAS[role]
+  const nav = navOf(role)
   const own = (id: string) => [...nav.dock, ...nav.more].some((e) => (e.choice ?? [e]).some((x) => !x.module && x.place === id))
   for (const id of [at, OWNERS[at], OWNERS[OWNERS[at]]]) {
     if (!id) continue
@@ -431,7 +468,7 @@ const GROUPS = new Map<string, NavItemGroup[]>()
 
 /** Every place the role's frame can draw, as nav groups for the sidebar's ABAC filter. One stable array per role. */
 export function v2NavGroups(role: V2Role): NavItemGroup[] {
-  const key = `${role}|${drawsEveryPlace()}`
+  const key = `${role}|${drawsEveryPlace()}|${assignedNow().join()}`
   let groups = GROUPS.get(key)
   if (!groups) {
     const own = rolePlaces(role)
@@ -492,6 +529,15 @@ export function placeRouteAt(pathname: string, role: V2Role): V2PlaceRoute | nul
       return parts.length === segs.length && parts.every((part, i) => part.startsWith('$') || part === segs[i])
     }) ?? null
   )
+}
+
+/** Module extras whose approved frames draw a trail from their module ("Academics › Timetable"). */
+const UNDER_ACADEMICS = ['/academics/timetable']
+
+/** Whether the page is reached through Academics by this role, so its trail starts there. A role with no module level has none. */
+export function trailsFromModule(pathname: string, role: V2Role): boolean {
+  if (!UNDER_ACADEMICS.some((route) => pathname === route || pathname.startsWith(`${route}/`))) return false
+  return [...PERSONAS[role].dock, ...PERSONAS[role].more].some((entry) => (entry.choice ?? [entry]).some((leaf) => leaf.module === 'academics'))
 }
 
 /** Whether the path is a place's own page for any role (a driver's Drive, a helper's Trip): the frame draws no trail there. */

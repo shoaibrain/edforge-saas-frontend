@@ -2,11 +2,11 @@ export { IdCard, type IdCardProps, type IdCardField, type IdCardSide, type IdCar
 export { SchoolPaperPreview, type SchoolPaperPreviewProps } from './SchoolPaperPreview'
 export {
   brandFromSchool,
+  PAPER,
   contrastRatio,
   inkOnFill,
   inkOnPaper,
   monogramOf,
-  PAPER,
   paperColors,
   type IdCardTemplate,
   type LocalizedText,

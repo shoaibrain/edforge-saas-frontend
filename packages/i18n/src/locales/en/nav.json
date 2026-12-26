@@ -97,6 +97,7 @@
     "view-attendance": "Attendance",
     "view-schedule": "Schedule",
     "school-overview": "School profile",
+    "school-setup": "School setup",
     "academics-setup": "School setup",
     "school-attendance": "Attendance policy",
     "agreements": "Agreements"
@@ -210,7 +211,12 @@
     "labelWithRole": "Your account, {{name}}, {{role}}",
     "roleAt": "{{role}} · {{school}}",
     "schoolNurse": "School nurse",
-    "languageSaveFailed": "Your language is set on this device, but we couldn't save it to your account."
+    "languageSaveFailed": "Your language is set on this device, but we couldn't save it to your account.",
+    "assigned": {
+      "warden": "Residence head",
+      "driver": "Bus driver",
+      "helper": "Bus helper"
+    }
   },
   "schoolSwitcher": {
     "label": "{{school}}, switch school",
@@ -227,6 +233,8 @@
     "manageSchools": "Manage schools",
     "createSchool": "Create a school",
     "noSchool": "No school assigned",
+    "loadFailed": "Schools didn't load",
+    "retry": "Try again",
     "loading": "Loading schools",
     "switching": "Switching…",
     "choose": "Choose a school",
@@ -272,7 +280,10 @@
     "print": "Print",
     "trips": "Trips",
     "buses": "Buses",
-    "documents": "Documents"
+    "documents": "Documents",
+    "night": "Night",
+    "drive": "Drive",
+    "trip": "Trip"
   },
   "dock": {
     "needYou_one": "{{label}} {{n}}, needs you",
@@ -301,10 +312,22 @@
   },
   "accountSheet": {
     "install": {
-      "row": "Install EdForge",
-      "iosTitle": "Add EdForge to your Home Screen",
-      "iosShare": "Tap Share in Safari's toolbar",
-      "iosAdd": "Choose Add to Home Screen"
+      "row": "Add to Home Screen",
+      "title": "Add EdForge to your Home Screen",
+      "body": "It opens straight to Today, full screen, like your other apps.",
+      "bodyAndroid": "It opens straight to Today, like your other apps.",
+      "showMe": "Show me how",
+      "install": "Install",
+      "notNow": "Not now",
+      "later": "You can add it later from your account menu.",
+      "inSafari": "In Safari, 3 steps",
+      "share": "Tap Share",
+      "shareWhere": "at the bottom of Safari",
+      "add": "Choose Add to Home Screen",
+      "addWhere": "scroll down the list if you don’t see it",
+      "tapAdd": "Tap Add",
+      "tapAddWhere": "EdForge appears next to your other apps",
+      "done": "Done"
     }
   },
   "routeError": {
@@ -328,12 +351,7 @@
     "title": "Search",
     "try": "Try {{example}}",
     "examples": {
-      "name": "a name",
-      "number": "a student number",
-      "teacher": "a teacher",
-      "invoice": "an invoice number",
-      "job": "something to do",
-      "setting": "a setting"
+      "name": "a name"
     },
     "cancel": "Cancel",
     "clearScope": "Search everything",
@@ -369,11 +387,9 @@
       "invoice": "invoices"
     },
     "next": {
-      "takePayment": "Take payment",
       "openSetting": "Open the setting"
     },
     "say": {
-      "payForm": "Opens the payment form with {{name}} filled in.",
       "twoStep": "Ask for a code from the phone as well as the password. On for admins."
     },
     "group": {
@@ -391,27 +407,27 @@
       "invoiceNumber": "Invoice {{number}}"
     },
     "needs": {
-      "classesNotMarked_one": "{{n}} class hasn’t taken attendance",
-      "classesNotMarked_other": "{{n}} classes haven’t taken attendance",
-      "staffCantSignIn_one": "{{n}} staff member can’t sign in",
-      "staffCantSignIn_other": "{{n}} staff can’t sign in",
-      "examsToPublish_one": "Results for {{n}} exam are ready to publish",
-      "examsToPublish_other": "Results for {{n}} exams are ready to publish",
-      "accountsOverdue30_one": "{{n}} account is more than 30 days late",
-      "accountsOverdue30_other": "{{n}} accounts are more than 30 days late",
-      "invoicesToIssue_one": "{{n}} invoice is waiting to be sent",
-      "invoicesToIssue_other": "{{n}} invoices are waiting to be sent"
+      "leave_one": "{{count}} leave request is waiting",
+      "leave_other": "{{count}} leave requests are waiting",
+      "leaveWho": "{{staff}} staff and {{students}} students",
+      "classes_one": "{{n}} class hasn’t taken attendance",
+      "classes_other": "{{n}} classes haven’t taken attendance",
+      "lateInvoices_one": "{{count}} invoice is late",
+      "lateInvoices_other": "{{count}} invoices are late",
+      "inFinance": "Finance · {{amount}}",
+      "and": "{{a}} and {{b}}",
+      "andMore_one": "{{count}} more",
+      "andMore_other": "{{count}} more",
+      "thisMorning": "{{amount}}, this morning"
     },
     "action": {
+      "staffGate": "Staff gate times",
       "leave": "Approve leave",
       "attendance": "Take attendance",
       "admit": "Admit a student",
-      "import": "Import students",
-      "classroom": "New classroom",
-      "exam": "Create an exam",
       "payment": "Take a payment",
       "invoices": "Bill students",
-      "event": "Add to the calendar"
+      "sendReceipts": "Send receipts"
     },
     "module": {
       "home": "Today",
@@ -425,14 +441,28 @@
     },
     "about": {
       "calendar": "Classes, exams and school events",
-      "finance": "Payments, invoices and accounts"
+      "finance": "Payments, invoices and accounts",
+      "payments": "Every payment and its receipt"
     },
     "words": {
       "twoStep": "2FA, MFA, code, authenticator, password",
-      "access": "users, roles, permissions, invite",
-      "appearance": "dark, light, theme"
+      "access": "users, roles, permissions, invite"
     },
-    "settingUnder": "Settings › {{page}}"
+    "settingUnder": "Settings › {{page}}",
+    "noneHelpV2": "Check the spelling, or try a phone number or a class like 8B.",
+    "everywhere": "Search everywhere for “{{query}}”",
+    "didYouMean": "Did you mean “{{name}}”?",
+    "studentsIn": "Students in {{name}}",
+    "forRecord": "For {{name}}",
+    "countIn_one": "{{n}} result in {{what}}",
+    "countIn_other": "{{n}} results in {{what}}",
+    "payTeacher": "Payments are taken at the accounts office.",
+    "settingsNone": "Nothing called “{{query}}” that you can open.",
+    "settingsNoneHelp": "School settings are for the organization admin. Your own sign-in is under Your account.",
+    "daysLate_one": "{{count}} day late",
+    "daysLate_other": "{{count}} days late",
+    "viaParent": "Parent: {{name}}",
+    "fieldLabel": "Search for a student, parent, teacher, class or invoice"
   },
   "account": {
     "title": "Your account",
@@ -470,6 +500,8 @@
       "moreContrast": "more contrast",
       "tintedGlass": "tinted glass",
       "solidGlass": "solid glass"
-    }
+    },
+    "picture": "Your picture",
+    "pictureAdd": "Add your own"
   }
 }

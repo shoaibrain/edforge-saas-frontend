@@ -5,7 +5,7 @@ import type * as Hooks from '@edforge/api-client/hooks'
 // Alder Ridge School at 10:48 AM, Wednesday February 10 2027: the admin's Today (admin23 dump).
 const attendance = vi.hoisted(() => ({ notMarked: 26, quiet: false }))
 const flags = vi.hoisted(() => ({ sample: false }))
-const school = vi.hoisted(() => ({ noYear: false }))
+const school = vi.hoisted(() => ({ noYear: false, yearFailed: false, askAgain: vi.fn() }))
 vi.mock('@edforge/abac', () => ({ usePermissionCheck: () => () => true, useAcadFlag: () => flags.sample }))
 vi.mock('@edforge/api-client/hooks', async (orig) => {
   const real = await orig<typeof Hooks>()
@@ -23,12 +23,12 @@ vi.mock('@edforge/finance-services', async () => {
     usePaymentsSummary: (_s: string, p: { from: string; to: string }) =>
       p.from === p.to && counterRead.failed
         ? { data: undefined, isError: true, refetch: counterRead.refetch }
-        : { data: p.from === p.to ? { totalCount: 14, netCollected: 38400 } : { totalCount: 60, netCollected: 273200 } },
+        : { data: p.from === p.to ? { totalCount: 16, netCollected: 38400, completed: { count: 14 }, partiallyRefunded: { count: 0 } } : { totalCount: 60, netCollected: 273200 } },
     useLateBills: () => ({ count: known(24), amount: known(143280) }),
   }
 })
 vi.mock('@tanstack/react-query', async (orig) => ({ ...(await orig<object>()), useQuery: () => ({ data: [{ name: 'Fall term', startDate: '2026-08-24', endDate: '2026-11-24' }, { name: 'Winter term', startDate: '2026-11-30', endDate: '2027-02-26' }] }) }))
-vi.mock('../../../../hooks/useHomeData', () => ({ useHomeAcademicYear: () => ({ data: school.noYear ? null : { yearId: 'y' }, isLoading: false }) }))
+vi.mock('../../../../hooks/useHomeData', () => ({ useHomeAcademicYear: () => ({ data: school.noYear || school.yearFailed ? undefined : { yearId: 'y' }, isLoading: false, isError: school.yearFailed, refetch: school.askAgain }) }))
 vi.mock('../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'America/Denver', weekStartsOn: 'sunday' }) }))
 const screenIs = vi.hoisted(() => ({ phone: false }))
 vi.mock('@edforge/ui', async (orig) => ({ ...(await orig<object>()), useIsPhone: () => screenIs.phone }))
@@ -48,7 +48,7 @@ vi.mock('../useThisWeek', () => ({
     state: 'ready',
     view: {
       summary: 'Exams begin Friday. Teachers hand them in Thursday by 4 PM.',
-      rows: [{ key: 'x', day: 'Friday', date: 'Feb 12', title: 'Winter term exams begin', sub: 'Grades 6 to 12 · until Feb 22' }],
+      rows: [{ key: 'x', on: '2027-02-12', day: 'Friday', date: 'Feb 12', title: 'Winter term exams begin', sub: 'Grades 6 to 12 · until Feb 22' }],
       foot: { text: '21 events in the next 7 days', label: 'See the calendar', to: 'calendar/week', aria: 'See the calendar at this week' },
     },
   },
@@ -70,9 +70,32 @@ vi.mock('../useStaffAway', () => ({
   },
 }))
 
+const inbox = vi.hoisted(() => ({ on: false }))
+vi.mock('../approvals/useDecisionsPanel', () => ({ DECISIONS_HREF: '#decisions', useDecisionsPanel: () => ({ on: inbox.on, open: false, money: true, close: () => {} }) }))
+vi.mock('../approvals/ApprovalsPanel', () => ({ ApprovalsPanel: () => null }))
+
 import { LeaderPage } from '../LeaderPage'
 
 describe('LeaderPage (admin)', () => {
+  it('says attendance couldn’t load when the current year read fails, with a way to ask again', () => {
+    school.yearFailed = true
+    render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByText('Couldn\'t load attendance. The rest of Today is up to date.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /try again|retry/i }))
+    expect(school.askAgain).toHaveBeenCalled()
+    school.yearFailed = false
+  })
+
+  it.each(['admin', 'principal'] as const)('opens today’s absent students from the attendance sentence, for the %s', (persona) => {
+    render(<LeaderPage persona={persona} schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByRole('link', { name: '412 of 438 students are in' })).toHaveAttribute('href', '/students?show=today')
+  })
+
+  it('keeps the attendance sentence plain for the vice principal, whose list has no such preset', () => {
+    render(<LeaderPage persona="vice-principal" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.queryByRole('link', { name: '412 of 438 students are in' })).not.toBeInTheDocument()
+  })
+
   it('draws the title, the lead, the figures, the day, the jobs, late invoices and the counter', () => {
     render(<LeaderPage persona="admin" schoolId="s" href={(to) => `/${to}`} />)
     expect(screen.getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument()
@@ -150,7 +173,8 @@ describe('LeaderPage (principal)', () => {
     render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
     expect(screen.getByRole('heading', { name: 'This week' })).toBeInTheDocument()
     expect(screen.getByText('Exams begin Friday. Teachers hand them in Thursday by 4 PM.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Winter term exams begin/ })).toHaveAttribute('href', '/calendar/day')
+    expect(screen.getByRole('link', { name: /Winter term exams begin/ })).toHaveAttribute('href', '/calendar/day?view=day&date=2083-10-29')
+    expect(screen.getByRole('link', { name: /Add an event/ })).toHaveAttribute('href', '/academics/setup/year?select=event:new')
     expect(screen.getByRole('link', { name: /21 events in the next 7 days/ })).toHaveAttribute('href', '/calendar/week')
   })
 
@@ -183,7 +207,7 @@ describe('LeaderPage (principal)', () => {
   it('says it is offline under the title and keeps the day', () => {
     const line = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
-    expect(screen.getByRole('status', { name: '' }).textContent).toBe('No internet. Changes wait on this device and send by themselves.')
+    expect(screen.getByRole('status', { name: '' }).textContent).toBe("No internet. Some things won't load or save until you are back online.")
     expect(screen.getByText('Grade 9 B and Grade 7 A didn’t take attendance')).toBeInTheDocument()
     line.mockRestore()
   })

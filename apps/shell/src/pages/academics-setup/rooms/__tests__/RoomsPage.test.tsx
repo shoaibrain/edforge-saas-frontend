@@ -6,8 +6,8 @@
  */
 import type { ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor, within, act } from '@testing-library/react'
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import type { LocationResponseDto } from '@aibrains/shared-types'
 import { initI18n } from '@edforge/i18n'
 import { getPhoneChrome } from '@edforge/config/phone-chrome'
@@ -16,7 +16,7 @@ import type * as LocationService from '@/services/location.service'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../../test-utils/phone'
 
 const perms = vi.hoisted(() => ({ granted: new Set<string>() }))
-const route = vi.hoisted(() => ({ navigate: vi.fn() }))
+const route = vi.hoisted(() => ({ navigate: vi.fn(), manage: true as boolean | undefined }))
 const svc = vi.hoisted(() => ({
   rooms: [] as LocationResponseDto[],
   calls: [] as string[],
@@ -24,6 +24,7 @@ const svc = vi.hoisted(() => ({
   update: vi.fn(),
   remove: vi.fn(),
   move: vi.fn(),
+  classesFail: false,
 }))
 
 vi.mock('@edforge/abac', () => ({
@@ -32,6 +33,7 @@ vi.mock('@edforge/abac', () => ({
 }))
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => route.navigate,
+  useSearch: () => ({ manage: route.manage }),
   Link: ({ to, children, ...rest }: { to: string; children: ReactNode }) => (
     <a href={to} {...rest}>
       {children}
@@ -66,7 +68,7 @@ vi.mock('@/lib/scheduling/shifts', () => {
 vi.mock('@/services/section-rooms.service', async (importOriginal) => ({
   ...(await importOriginal<typeof SectionRooms>()),
   getYearSections: () =>
-    Promise.resolve([
+    svc.classesFail ? Promise.reject(new Error('down')) : Promise.resolve([
       { sectionId: 's-1a', sectionName: 'Class 1 A', courseId: 'c-1', locationId: 'r-101', isActive: true },
       { sectionId: 's-2a', sectionName: 'Class 2 A', courseId: 'c-2', locationId: 'r-101', isActive: true },
       { sectionId: 's-1b', sectionName: 'Class 1 B', courseId: 'c-1', isActive: true },
@@ -131,6 +133,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   svc.calls = []
   svc.rooms = ROOMS
+  svc.classesFail = false
   svc.remove.mockResolvedValue(undefined)
   svc.move.mockResolvedValue(undefined)
   svc.create.mockResolvedValue({})
@@ -142,6 +145,22 @@ beforeEach(() => {
 afterEach(() => resetViewport())
 
 describe('desktop (DeskRooms)', () => {
+  it('offers no add or delete when the classes could not be read', async () => {
+    svc.classesFail = true
+    renderPage()
+    expect(await screen.findByRole('button', { name: /try again|retry/i })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /add/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /delete|remove/i })).not.toBeInTheDocument()
+  })
+
+  it('does not treat classes still waiting for a connection as none', async () => {
+    onlineManager.setOnline(false)
+    renderPage()
+    expect(await screen.findByRole('button', { name: /try again|retry/i })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /delete|remove/i })).not.toBeInTheDocument()
+    onlineManager.setOnline(true)
+  })
+
   it('lists rooms by building and floor with each shift class, and the classes with no room', async () => {
     renderPage()
     expect(await screen.findByRole('heading', { name: 'Main', level: 2 })).toBeInTheDocument()
@@ -226,7 +245,39 @@ describe('phone (PhoneRooms)', () => {
     expect(screen.queryByRole('navigation', { name: 'Setup steps' })).not.toBeInTheDocument()
     const chrome = getPhoneChrome()
     expect(chrome).toMatchObject({ chrome: 'pushed', title: 'Rooms', primaryAction: { label: 'Add room' } })
-    chrome!.primaryAction!.onPress()
+    act(() => chrome!.primaryAction!.onPress())
     expect(await screen.findByRole('dialog')).toHaveTextContent('Add a room')
+  })
+})
+
+describe('settings page (drawn)', () => {
+  beforeEach(() => {
+    route.manage = undefined
+  })
+  afterEach(() => {
+    route.manage = true
+  })
+
+  it('counts classrooms by floor, each row opening the editor', async () => {
+    renderPage()
+    const first = await screen.findByRole('link', { name: /First floor/ })
+    expect(first).toHaveTextContent('101')
+    expect(first).toHaveAttribute('href', '/academics/setup/rooms')
+    expect(screen.getByRole('link', { name: /Second floor/ })).toHaveTextContent('102')
+    expect(screen.getByRole('link', { name: /Other classrooms/ })).toHaveTextContent('B-1')
+    expect(screen.queryByRole('button', { name: 'Add room' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/A principal or an organization admin can change them/)).not.toBeInTheDocument()
+  })
+
+  it('offers the first room to someone who can add it', async () => {
+    svc.rooms = []
+    renderPage()
+    expect(await screen.findByRole('link', { name: 'Add a room' })).toBeInTheDocument()
+  })
+
+  it('reads only for someone who cannot change rooms', async () => {
+    perms.granted = new Set(['view:scheduling'])
+    renderPage()
+    expect(await screen.findByText(/A principal or an organization admin can change them/)).toBeInTheDocument()
   })
 })

@@ -4,9 +4,9 @@
  * never "No academic year is set up yet" or an endless spinner, and must not
  * retry the refusal. Mocked at the apiGet boundary with a real 403 envelope.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import type { ComponentType } from 'react'
 import { retryTransient } from '@edforge/api-client/errors'
 import en from '@edforge/i18n/locales/en/payments.json'
@@ -19,7 +19,7 @@ vi.mock('@edforge/api-client', async (importOriginal) => ({
   apiGet: (...a: unknown[]) => h.apiGet(...a),
 }))
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warning: vi.fn(), dismiss: vi.fn() } }))
-vi.mock('@edforge/abac', () => ({ useFinanceFlag: () => false, useIsConcessionApprover: () => true, usePermission: () => true, usePersonas: () => [], useIsTenantAdmin: () => false }))
+vi.mock('@edforge/abac', () => ({ useFinanceFlag: () => false, useIsConcessionApprover: () => true, usePermission: () => true, usePersonas: () => ['accountant'], useIsTenantAdmin: () => false }))
 vi.mock('../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 's-1' }) }))
 vi.mock('../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-24', useSchoolTimeZone: () => 'Asia/Kathmandu' }))
 vi.mock('../../hooks/useSchoolGradeOptions', () => ({ useSchoolGradeOptions: () => ({ options: [{ value: '', label: 'All' }] }) }))
@@ -30,6 +30,7 @@ vi.mock('../../layouts/FinanceLayout', () => ({
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => vi.fn(),
   useSearch: () => ({}),
+  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { state: {} } }),
   Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a>,
 }))
 vi.mock('@edforge/i18n', () => {
@@ -43,6 +44,7 @@ vi.mock('@edforge/i18n', () => {
 import Overview from '../overview'
 import InvoicesPage from '../billing/invoices'
 import PaymentsPage from '../billing/payments'
+import RepeatsPage from '../billing/invoices/repeats'
 
 const refused = Object.assign(new Error('Request failed with status code 403'), {
   response: { status: 403, data: { statusCode: 403, errorCode: 'FORBIDDEN', message: 'Insufficient permissions', timestamp: '2026-11-24T06:00:00.000Z', requestId: 'req-test', path: YEARS_URL } },
@@ -85,5 +87,21 @@ describe.each([
     expect(await screen.findByText(en.yearAccess.failed)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: en.yearAccess.retry })).toBeInTheDocument()
     await waitFor(() => expect(yearCalls()).toBe(2))
+  })
+})
+
+describe.each([
+  ['Invoices', InvoicesPage],
+  ['Payments', PaymentsPage],
+  ['Review repeats', RepeatsPage],
+])('%s offline, before the school year was ever read', (_name, Page) => {
+  afterEach(() => onlineManager.setOnline(true))
+
+  it('says the year could not load, not that none is set up', async () => {
+    onlineManager.setOnline(false)
+    renderPage(Page)
+    expect(await screen.findByText(en.yearAccess.failed)).toBeInTheDocument()
+    expect(screen.queryByText(en.invoicesMonth.noYear)).toBeNull()
+    expect(screen.getByRole('button', { name: en.yearAccess.retry })).toBeInTheDocument()
   })
 })

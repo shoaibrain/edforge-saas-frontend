@@ -23,7 +23,7 @@
  */
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { PanelLeft, Search } from 'lucide-react'
-import { Avatar, BackPill, BarActionButtons, TopBar as PhoneBar, Tooltip, cn, useBarLine, useHeadControlsPlace, usePublishedPageActions, useShellScroll, useShellScrollPart } from '@edforge/ui'
+import { Avatar, BackPill, BarActionButtons, TopBar as PhoneBar, Tooltip, cn, useBarLine, useHeadControlsPlace, usePublishedPageActions, useSchoolLinePlaces, useShellScroll, useShellScrollPart } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { type PhoneChrome } from '@edforge/config/phone-chrome'
 import { openAccountSheet } from '@edforge/config/account-sheet'
@@ -124,11 +124,11 @@ function YouButton() {
 }
 
 /** A root screen's large title: it scrolls under the bar, which then carries it. */
-function LargeTitle({ title }: { title: string }) {
+function LargeTitle({ title, tight }: { title: string; tight?: boolean }) {
   const ref = useRef<HTMLHeadingElement>(null)
   useShellScrollPart('title', ref)
   return (
-    <h1 ref={ref} className="ef-ltitle">
+    <h1 ref={ref} className="ef-ltitle" data-tight={tight || undefined}>
       {title}
     </h1>
   )
@@ -153,6 +153,9 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
   const rootTitle = useRootTitle(chrome)
   const published = usePublishedPageActions()
   const line = useBarLine()
+  const onRecord = useDockPlaceValue()?.shape === 'record'
+  // A page that draws the school after its own line has the bar leave the name out (kit Finance `.f-school`).
+  const pageNamesSchool = useSchoolLinePlaces().some((place) => place.dataset.pageSchoolLine === 'plain')
   const actions = published && <BarActionButtons actions={published.actions} variant="phone" />
   const trailing =
     actions ? <span className="flex items-center gap-2">{actions}</span> : undefined
@@ -177,11 +180,11 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
         <header
           className={cn(
             'flex flex-col px-[max(1rem,var(--safe-left))]',
-            trailing ? 'pb-4' : 'pb-1 pt-[calc(var(--safe-top)+4px)] [&>button]:mt-3.75',
+            trailing ? 'pb-4' : cn('pt-[calc(var(--safe-top)+4px)] [&>button]:mt-3.75', pageNamesSchool ? 'pb-3' : 'pb-1'),
           )}
         >
-          <LargeTitle title={rootTitle} />
-          <SchoolLine />
+          <LargeTitle title={rootTitle} tight={moduleId === 'finance'} />
+          {!pageNamesSchool && <SchoolLine />}
         </header>
       </>
     )
@@ -190,7 +193,8 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
   if (moduleId === 'settings' && pathname !== '/settings') {
     return <PhoneBar title={sections?.section ?? ''} titled back={backToSettings(t('root.back'))} trailing={trailing} />
   }
-  if (!sections && !trailing) return null
+  // A record page names itself and the dock goes back, so nothing sits over it.
+  if (!trailing && (!sections || onRecord)) return null
   // A page that declares nothing draws its own bar; the shell names the section above it, as words, not a menu:
   // the dock carries the module's places (SH-4).
   return (

@@ -1,0 +1,108 @@
+/**
+ * /academics/classrooms/:sectionId for a family: the classroom a parent's child
+ * or the student is enrolled in, its teacher and room, and its stream. A
+ * classroom none of them is in shows nothing of it, and while the stream is off
+ * the address stays closed to families as before.
+ */
+
+import { Link, useNavigate, useParams } from '@tanstack/react-router'
+import { useQueries } from '@tanstack/react-query'
+import { ClassStream } from '@edforge/academics/class-stream'
+import type { RoleContext } from '@edforge/api-client'
+import { useFeatureSwitches } from '@edforge/api-client/features'
+import { useTranslation } from '@edforge/i18n'
+import { MobilePageFrame, PageHero, StreamError, StreamLoading, StreamNoAccess, useIsPhone } from '@edforge/ui'
+import { useParentChildren } from '../../hooks/useParentChildren'
+import { useStudentIdentity } from '../../hooks/useStudentIdentity'
+import type { StudentSection } from '../../hooks/useStudentSections'
+import { apiGet } from '../../lib/api'
+import { retryUnlessRoleRefused, roleRequest } from '../../lib/portal-role'
+import { useShell } from '../../lib/shell-context'
+import { useAppStore } from '../../stores/app.store'
+
+export default function FamilyClassroomPage() {
+  const { t } = useTranslation('portal')
+  const { sectionId = '' } = useParams({ strict: false }) as { sectionId?: string }
+  const switches = useFeatureSwitches()
+  const on = switches.isOn('acadClassroomStream')
+  const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
+  const { activeSchoolYear } = useShell()
+  const phone = useIsPhone()
+  const navigate = useNavigate()
+  const parent = useParentChildren()
+  const student = useStudentIdentity()
+
+  const role: RoleContext = student.studentId ? 'Student' : 'Parent'
+  const people: { studentId: string; name?: string }[] = student.studentId
+    ? [{ studentId: student.studentId }]
+    : parent.children.map((c) => ({ studentId: c.studentId, name: c.firstName }))
+  const read = useQueries({
+    queries: people.map(({ studentId }) => ({
+      queryKey: ['portal-sections', 'list', studentId, role],
+      queryFn: () =>
+        apiGet<StudentSection[]>(`/academics/students/${studentId}/sections`, { schoolId, ...(activeSchoolYear?.id && { academicYearId: activeSchoolYear.id }) }, roleRequest(role)),
+      enabled: on && !!schoolId,
+      retry: retryUnlessRoleRefused,
+    })),
+    combine: (results) => ({
+      loading: results.some((r) => r.isLoading),
+      failed: results.some((r) => r.isError),
+      sections: results.map((r) => r.data ?? []),
+      refetch: () => results.forEach((r) => void r.refetch()),
+    }),
+  })
+
+  const loading = switches.status === 'loading' || parent.isLoading || student.isLoading || read.loading
+  if (loading) {
+    return <div className="p-4 lg:p-6"><StreamLoading aside={false} /></div>
+  }
+
+  const at = read.sections.findIndex((list) => list.some((s) => s.sectionId === sectionId))
+  const section = on ? read.sections[at]?.find((s) => s.sectionId === sectionId) : undefined
+  if (!section) {
+    const failed = on && (read.failed || !!parent.error || !!student.error)
+    if (failed) {
+      const retry = () => {
+        read.refetch()
+        void parent.refetch()
+        void student.refetch()
+      }
+      return <div className="p-4 lg:p-6"><StreamError title={t('classroom.failed')} onRetry={retry} /></div>
+    }
+    return (
+      <StreamNoAccess
+        what={t('classroom.notYours')}
+        who={t('classroom.notYoursHint')}
+        action={<Link to="/home">{t('classroom.back')}</Link>}
+      />
+    )
+  }
+
+  const childName = people[at]?.name
+  const room = section.room || section.roomNumber
+  const subtitle = [
+    childName ? t('classroom.childClass', { name: childName }) : t('classroom.yourClass'),
+    section.teacherName,
+    room ? t('classroom.room', { room }) : undefined,
+  ].filter(Boolean).join(' · ')
+
+  const name = section.sectionName || section.courseName
+  const stream = <ClassStream key={section.sectionId} role={role} schoolId={schoolId} sectionId={section.sectionId} teacher={{ teacherName: section.teacherName, courseName: section.courseName }} />
+  // On a phone the class is its own screen under its own name, with the way back to Today.
+  if (phone) {
+    return (
+      <MobilePageFrame chrome="pushed" title={name} back={{ label: t('classroom.today'), onPress: () => void navigate({ to: '/home' }) }}>
+        <div className="flex flex-col gap-4">
+          <p className="m-0 text-phone-subhead text-[rgb(var(--text-secondary))]">{subtitle}</p>
+          {stream}
+        </div>
+      </MobilePageFrame>
+    )
+  }
+  return (
+    <div className="mx-auto flex w-full max-w-160 flex-col gap-4 p-4 lg:p-6">
+      <PageHero variant="page" title={name} description={subtitle} summary={<p className="m-0 text-phone-subhead text-[rgb(var(--text-secondary))]">{subtitle}</p>} className="pb-0 md:pb-0" />
+      {stream}
+    </div>
+  )
+}

@@ -13,18 +13,18 @@
  * account, the student is looked up: an id that is no student of this school
  * (404, and no invoices) reads as not found, not as a student without one.
  *
- * Wave 2 (G7): the band ages what is owed and sets this year's billed against
- * collected; fees billed twice are said before anyone takes money; the family
- * shows with each child's balance; Set previous dues lives in the menu.
+ * The page is design 2.0's family record (finance-accounts-statement): the
+ * balance, what of it is late, the jobs under it and the statement; beside
+ * them the open bills, the family and this year's totals. Fees billed twice
+ * are said before anyone takes money.
  * Phones get PhoneAccount: the balance, what is owed, optional fees and
  * Take a payment (#717 spec §5.2).
  */
 
-import { useCarriedName } from '@edforge/config/carried-name'
 import { useState } from 'react'
-import { useFinanceFlag } from '@edforge/abac'
+import { useFinanceFlag, useIsConcessionApprover } from '@edforge/abac'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
-import { AlertTriangle, ArrowLeft, UserX } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Receipt, UserX } from 'lucide-react'
 import { Avatar, Button, EmptyState, Skeleton, Tabs, buttonVariants, useIsPhone } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
 import { readApiError } from '@edforge/api-client/errors'
@@ -48,6 +48,7 @@ import {
   AccountInvoices,
   AccountLedger,
   AccountOwedCard,
+  StatementDownload,
   openInvoicesOf,
   owedItems,
   previousBalanceOf,
@@ -59,7 +60,8 @@ import { useYearLabel } from '../../../hooks/useYearLabel'
 import { calendarKind, dayLabel } from '../../../lib/finance'
 import { FollowUpHistory } from '../../../components/billing/follow-up/FollowUpHistory'
 import { collapseFees } from '../../../components/billing/generate-invoice/catalog'
-import { AccountBand } from '../../../components/billing/student-account/AccountBand'
+import { useCanMoney } from '../../../lib/money/useCanMoney'
+import { carryName, useCarriedName } from '@edforge/config/carried-name'
 import { AccountRepeats } from '../../../components/billing/student-account/AccountRepeats'
 import { PreviousDuesDialog } from '../../../components/billing/student-account/PreviousDuesDialog'
 import { accountFigures } from '../../../components/billing/student-account/account-model'
@@ -118,7 +120,7 @@ function DesktopStudentAccount() {
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
   const settings = useFinanceSettings()
   const followUpOn = useFinanceFlag('finS6Contracts')
-  const { format, formatCompact } = useCurrency(settings, { platformLanguage: i18n.language })
+  const { format } = useCurrency(settings, { platformLanguage: i18n.language })
   const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
   // Paisa only where there are any.
   const money = (n: number) => format(n, { decimals: Math.round(n * 100) % 100 === 0 ? 0 : 2 })
@@ -126,6 +128,8 @@ function DesktopStudentAccount() {
   const studentFamily = useStudentFamily(schoolId, studentId).data
   const family = useFamilySummary(schoolId, studentFamily?.family?.id).data ?? null
   const [settingDues, setSettingDues] = useState(false)
+  const can = useCanMoney(schoolId)
+  const approver = useIsConcessionApprover(schoolId)
 
   const accounts = useStudentAccounts(schoolId, { studentId })
   const history = useStudentInvoiceHistory(schoolId, studentId)
@@ -245,6 +249,7 @@ function DesktopStudentAccount() {
     )
   }
 
+  const takesHere = can('take-payment-from-family-record')
   const name = account.studentFullName ?? account.studentName
   const previous = previousBalanceOf(account)
   const open = openInvoicesOf(invoices, schoolId)
@@ -264,40 +269,40 @@ function DesktopStudentAccount() {
         name={name}
         gradeLevel={account.gradeLevel}
         openedAt={account.createdAt}
-        schoolId={schoolId}
-        accountId={account.id}
-        canCollect={account.balance > 0}
-        statementPeriod={{ key: activeKey, from: period.from, to: period.to }}
+        canCollect={account.balance > 0 && takesHere}
+        amount={money(Math.max(0, account.balance))}
+        payInMenu={account.balance > 0 && !takesHere && can('take-payment')}
         settings={settings}
-        family={family}
-        money={money}
         onSetDues={() => setSettingDues(true)}
-      />
-
-      <AccountBand
-        account={account}
-        figures={figures}
-        money={money}
-        short={formatCompact}
-        yearName={academicYear ? yearLabel(academicYear) : undefined}
-        todayLabel={dayLabel(today, calendarKind(settings.calendarSystem), lang)}
       />
 
       {figures && <AccountRepeats repeats={figures.repeats} studentId={studentId} name={name} money={money} />}
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-4">
-          <AccountOwedCard
-            items={items}
-            balance={account.balance}
-            loading={history.isLoading}
-            failed={history.isError}
-            onRetry={() => void history.refetch()}
-            note={previous?.note}
-            settings={settings}
-            format={money}
-            repeatIds={repeatIds}
-          />
+          <section aria-label={t('accountPage.hero.label')} className="space-y-1">
+            <p className="text-sm text-[rgb(var(--text-secondary))]">{account.balance < 0 ? t('accountPage.band.credit') : t('accountPage.band.owed')}</p>
+            <p data-clarity-mask="true" className="text-4xl font-bold tabular-nums tracking-tight text-[rgb(var(--text-primary))]">{money(Math.abs(account.balance))}</p>
+            {figures && account.balance > 0 && (
+              <p className={figures.age.oldestDaysLate > 0 ? 'text-sm font-semibold text-[rgb(var(--state-danger-fg))]' : 'text-sm text-[rgb(var(--text-secondary))]'}>
+                {figures.age.oldestDaysLate > 0 ? t('accountPage.band.late', { count: figures.age.oldestDaysLate, amount: money(figures.age.late) }) : t('accountPage.band.noneLate')}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2 pt-2 print:hidden">
+              {can('bill-students') && (
+                <Link to="/invoices/generate" search={{ studentId }} state={carryName(name)} className={buttonVariants({ variant: 'secondary', size: 'md' })}>
+                  <Receipt className="h-4 w-4" aria-hidden="true" />
+                  {t('accountPage.bill')}
+                </Link>
+              )}
+              {approver && (
+                <Link to="/credit-notes/new" search={{ studentId }} state={carryName(name)} className={buttonVariants({ variant: 'secondary', size: 'md' })}>
+                  {t('accountPage.creditNote')}
+                </Link>
+              )}
+              <StatementDownload schoolId={schoolId} accountId={account.id} studentName={name} initial={{ key: activeKey, from: period.from, to: period.to }} />
+            </div>
+          </section>
 
           <section className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]">
             <Tabs
@@ -340,7 +345,33 @@ function DesktopStudentAccount() {
           )}
         </div>
 
-        <AccountAside schoolId={schoolId} account={account} previous={previous} name={name} settings={settings} format={money} family={family} />
+        <div className="min-w-0 space-y-4">
+          <AccountOwedCard
+            items={items}
+            balance={account.balance}
+            loading={history.isLoading}
+            failed={history.isError}
+            onRetry={() => void history.refetch()}
+            note={previous?.note}
+            settings={settings}
+            format={money}
+            repeatIds={repeatIds}
+          />
+          <AccountAside schoolId={schoolId} account={account} previous={previous} name={name} settings={settings} format={money} family={family} />
+          {figures && (
+            <section aria-labelledby="account-year" className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-4 py-3">
+              <h2 id="account-year" className="text-sm font-semibold text-[rgb(var(--text-primary))]">{academicYear ? t('accountPage.band.year', { year: yearLabel(academicYear) }) : t('accountPage.band.yearNone')}</h2>
+              <dl className="mt-2 grid grid-cols-3 gap-2 text-sm text-[rgb(var(--text-secondary))]">
+                {([['billed', figures.year.billed], ['paid', figures.year.paid], ['owes', Math.max(0, account.balance)]] as const).map(([key, value]) => (
+                  <div key={key}>
+                    <dt>{t(`accountPage.totals.${key}`)}</dt>
+                    <dd data-clarity-mask="true" className="text-base font-semibold tabular-nums text-[rgb(var(--text-primary))]">{money(value)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
+        </div>
       </div>
 
       {settingDues && (

@@ -1,156 +1,137 @@
 /**
- * Nepal Onboarding E2E Test
+ * A new school in Nepal, from the first sign-in to its first pages.
  *
- * Full journey test for a Nepal tenant — from creation to data entry.
- * Verifies that regional defaults (NPR, BS calendar, NST timezone) flow
- * correctly through the provisioning pipeline and into the platform.
- *
- * Prerequisites:
- * - AdminWeb and platform app running locally
- * - A clean test tenant ID (or ability to create one)
- *
- * The mocked suite has neither, so the journey is skipped there and counts as
- * not run. E2E_REAL_BACKEND=1 runs it against a real test setup.
+ * The account and its regional defaults are created by the operator before the
+ * first sign-in (the backend's tenant seeder), so the journey starts there: the
+ * API is mocked with the settings a Nepal tenant is seeded with.
  */
 
-import { test, expect } from '@playwright/test'
+import { test, expect } from '../fixtures/test'
+import { E2E_TENANT } from '../fixtures/role-data.mjs'
+import { mockFinanceApi, payment, pinSchoolDay } from '../fixtures/finance'
+import type { Page } from '@playwright/test'
 
-const TEST_TENANT_NAME = `E2E Nepal ${Date.now()}`
-const ADMIN_EMAIL = 'admin@test-nepal.edforge.dev'
+const json = (body: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
 
-test.describe('Nepal tenant onboarding', { tag: '@real-backend' }, () => {
-  test.skip(process.env.E2E_REAL_BACKEND !== '1', 'Needs AdminWeb and a real backend; set E2E_REAL_BACKEND=1.')
+/** A tenant nobody has set up yet. The wizard's own saves move it on. */
+async function mockNewNepalSchool(page: Page) {
+  const settings: Record<string, unknown> = {
+    regional: {
+      defaultCurrency: 'NPR',
+      defaultTimezone: 'Asia/Kathmandu',
+      defaultCalendarSystem: 'bikram_sambat',
+      defaultLocale: 'ne-NP',
+      defaultNumberFormat: 'south_asian',
+      defaultWeekStartsOn: 'sunday',
+    },
+    lockHolders: [],
+  }
+  await page.route(`**/api/tenants/${E2E_TENANT.tenantId}`, (r) =>
+    r.fulfill(json({ id: E2E_TENANT.tenantId, name: 'Alder Ridge School', archetype: 'PABSON', country: 'NPL', tier: 'BASIC', schools: [] })))
+  await page.route(`**/api/tenants/${E2E_TENANT.tenantId}/settings**`, (r) => r.fulfill(json(settings)))
+  await page.route(`**/api/tenants/${E2E_TENANT.tenantId}/settings/confirm`, (r) => {
+    settings.workspaceConfirmedAt = '2026-12-25T00:00:00.000Z'
+    return r.fulfill(json({ confirmed: true, workspaceConfirmedAt: settings.workspaceConfirmedAt }))
+  })
+  await page.route(`**/api/tenants/${E2E_TENANT.tenantId}/onboarding/complete`, (r) => {
+    settings.onboardingCompletedAt = '2026-12-25T00:00:00.000Z'
+    return r.fulfill(json({ completed: true, onboardingCompletedAt: settings.onboardingCompletedAt }))
+  })
+  await page.route('**/api/schools', (r) => r.fulfill(json({ schoolId: 'school-new', id: 'school-new', name: 'Himalaya School' })))
+  await page.route('**/api/schools/*/academic-years', (r) => r.fulfill(json({ yearId: 'year-new', id: 'year-new', name: '2083' })))
+  await page.route('**/api/schools?**', (r) => r.fulfill(json({ items: [], hasMore: false })))
+}
 
-  test('Step 1: Create Nepal tenant via AdminWeb', async ({ page }) => {
-    await test.step('Navigate to AdminWeb tenant creation', async () => {
-      await page.goto('/admin/tenants/create')
+async function toWorkspaceStep(page: Page) {
+  await page.goto('/')
+  await expect(page).toHaveURL(/\/onboarding$/)
+  await page.getByRole('button', { name: 'Get Started' }).click()
+  await page.getByRole('button', { name: 'Skip for now' }).click()
+  await expect(page.getByRole('heading', { name: 'Workspace Settings' })).toBeVisible()
+}
+
+test.describe('Nepal school onboarding', () => {
+  test.use({ role: 'TenantAdmin' })
+
+  test('the wizard shows Nepal settings and creates the school and year with them', async ({ page }) => {
+    await mockNewNepalSchool(page)
+    await toWorkspaceStep(page)
+
+    await expect(page.getByText('Configured for Nepal')).toBeVisible()
+    // Currency and time zone are choosers, already set; the other two are only shown.
+    for (const value of ['NPR', 'Asia/Kathmandu']) {
+      await expect(page.locator('select', { has: page.locator(`option[value="${value}"]`) })).toHaveValue(value)
+    }
+    for (const value of ['Bikram Sambat', 'South Asian (10,00,000)']) {
+      await expect(page.getByText(value).first()).toBeVisible()
+    }
+    await page.getByRole('button', { name: 'Confirm & Continue' }).click()
+
+    await expect(page.getByRole('heading', { name: 'Create Your First School' })).toBeVisible()
+    await page.getByPlaceholder('e.g. Sunrise Academy').fill('Himalaya School')
+    const school = page.waitForRequest((r) => r.method() === 'POST' && new URL(r.url()).pathname.endsWith('/api/schools'))
+    await page.getByRole('button', { name: 'Create School' }).click()
+    expect((await school).postDataJSON()).toMatchObject({
+      name: 'Himalaya School',
+      calendarSystem: 'bikram_sambat',
+      timezone: 'Asia/Kathmandu',
+      locale: 'ne-NP',
     })
 
-    await test.step('Fill in tenant details with NPL country', async () => {
-      await page.fill('[name="tenantName"]', TEST_TENANT_NAME)
-      await page.fill('[name="email"]', ADMIN_EMAIL)
-      await page.selectOption('[name="country"]', 'NPL')
-      await page.selectOption('[name="tier"]', 'standard')
-    })
+    await expect(page.getByRole('heading', { name: 'Academic Year' })).toBeVisible()
+    await page.getByLabel('Year Name').fill('2083')
+    await page.getByLabel('Start Date').fill('2026-04-14')
+    await page.getByLabel('End Date').fill('2027-04-13')
+    const year = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/academic-years'))
+    await page.getByRole('button', { name: 'Create Year' }).click()
+    expect((await year).postDataJSON()).toMatchObject({ name: '2083', startDate: '2026-04-14', endDate: '2027-04-13' })
 
-    await test.step('Submit and verify creation', async () => {
-      await page.click('button[type="submit"]')
-      await expect(page.locator('text=Tenant created')).toBeVisible({ timeout: 30000 })
-    })
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await page.getByRole('button', { name: 'Go to Dashboard' }).click()
+    await expect(page).toHaveURL(/\/home$/)
   })
 
-  test('Step 2: Verify workspace settings API returns Nepal defaults', async ({ request }) => {
-    await test.step('GET /api/tenants/:id/settings returns NPL config', async () => {
-      // Note: tenantId would come from Step 1 in a real run
-      const response = await request.get('/api/tenants/test-tenant-id/settings')
-      expect(response.ok()).toBeTruthy()
-      const settings = await response.json()
-      expect(settings.regional.defaultCurrency).toBe('NPR')
-      expect(settings.regional.defaultCalendarSystem).toBe('bikram_sambat')
-      expect(settings.regional.defaultTimezone).toBe('Asia/Kathmandu')
-    })
+  test('the year step never offers a Bikram Sambat year as a calendar date', async ({ page }) => {
+    await mockNewNepalSchool(page)
+    await toWorkspaceStep(page)
+    await page.getByRole('button', { name: 'Confirm & Continue' }).click()
+    await page.getByPlaceholder('e.g. Sunrise Academy').fill('Himalaya School')
+    await page.getByRole('button', { name: 'Create School' }).click()
+
+    // A date field is Gregorian: a prefilled 2082-01-01 would be saved as the year 2082 AD.
+    await expect(page.getByLabel('Start Date')).toHaveValue('')
+    await expect(page.getByLabel('End Date')).toHaveValue('')
+    await expect(page.getByRole('button', { name: 'Create Year' })).toBeDisabled()
   })
 
-  test('Step 3-4: Login and complete WorkspaceSetupGate', async ({ page }) => {
-    await test.step('Log in as tenant admin', async () => {
-      await page.goto('/login')
-      await page.fill('[name="email"]', ADMIN_EMAIL)
-      await page.fill('[name="password"]', 'TempPassword123!')
-      await page.click('button[type="submit"]')
-    })
-
-    await test.step('WorkspaceSetupGate appears with Nepal defaults', async () => {
-      await expect(page.locator('text=Welcome')).toBeVisible({ timeout: 10000 })
-      await expect(page.locator('text=NPR')).toBeVisible()
-      await expect(page.locator('text=Bikram Sambat')).toBeVisible()
-      await expect(page.locator('text=Asia/Kathmandu')).toBeVisible()
-    })
-
-    await test.step('Confirm workspace settings', async () => {
-      await page.click('text=Confirm & Start Using EdForge')
-      await expect(page.locator('text=Welcome')).not.toBeVisible({ timeout: 5000 })
-    })
-  })
-
-  test('Step 5: Home page loads without errors', async ({ page }) => {
-    const consoleErrors: string[] = []
-    page.on('console', (msg) => {
-      if (msg.type() === 'error') consoleErrors.push(msg.text())
-    })
-
-    await page.goto('/')
-    await page.waitForLoadState('networkidle')
-    expect(consoleErrors).toHaveLength(0)
-  })
-
-  test('Step 6: Create school with BS calendar pre-selected', async ({ page }) => {
-    await test.step('Navigate to school creation', async () => {
-      await page.goto('/settings/schools')
-      await page.click('text=Create New School')
-    })
-
-    await test.step('Verify BS calendar is pre-selected', async () => {
-      // Calendar system should be inherited from workspace settings
-      await expect(page.locator('text=Bikram Sambat')).toBeVisible()
-      await expect(page.locator('text=Asia/Kathmandu')).toBeVisible()
-    })
-
-    await test.step('Fill school details and create', async () => {
-      await page.fill('[placeholder*="school"]', 'Test Nepal School')
-      await page.click('text=Create School')
-      await expect(page.locator('text=School created')).toBeVisible({ timeout: 10000 })
-    })
-  })
-
-  test('Step 7: Create academic year with BS dates', async ({ page }) => {
-    await test.step('Navigate to academic years', async () => {
-      await page.goto('/settings/schools')
-      await page.click('text=Academic Years')
-    })
-
-    await test.step('Create BS academic year 2082/2083', async () => {
-      await page.click('text=Create Academic Year')
-      // BS date inputs should be shown for bikram_sambat calendar
-      await expect(page.locator('text=Year (BS)')).toBeVisible()
-    })
-  })
-
-  test('Step 8: Finance overview renders with NPR currency', async ({ page }) => {
-    await test.step('Navigate to Finance', async () => {
-      await page.goto('/finance')
+  for (const path of ['/home', '/academics']) {
+    test(`${path} loads for a Nepal school without errors`, async ({ page }) => {
+      const errors: string[] = []
+      page.on('pageerror', (e) => errors.push(e.message))
+      // The local server has no Vercel analytics scripts; nothing else may 404.
+      page.on('console', (m) => {
+        if (m.type() === 'error' && !m.location().url.includes('/_vercel/')) errors.push(m.text())
+      })
+      await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
       await page.waitForLoadState('networkidle')
+      expect(errors).toEqual([])
     })
+  }
 
-    await test.step('KPI tiles render with NPR', async () => {
-      // Finance overview should show currency in NPR
-      await expect(page.locator('text=NPR').first()).toBeVisible({ timeout: 10000 })
-    })
+  test('Finance shows Nepali rupees', async ({ page }) => {
+    await pinSchoolDay(page)
+    await mockFinanceApi(page)
+    await page.goto('/finance')
+    await expect(page.getByText(/NPR/).first()).toBeVisible()
   })
 
-  test('Step 9: Finance payments show dual date format', async ({ page }) => {
-    await test.step('Navigate to Payments', async () => {
-      await page.goto('/finance/billing/payments')
-      await page.waitForLoadState('networkidle')
-    })
-
-    await test.step('Date columns show DD/MM/YYYY + BS format', async () => {
-      // When data is present, dates should show dual format
-      // (BS: YYYY/MM/DD) appended to Gregorian dates
-      const dateCell = page.locator('td:has-text("(BS:")')
-      if (await dateCell.count() > 0) {
-        await expect(dateCell.first()).toBeVisible()
-      }
-    })
-  })
-
-  test('Step 10: Academics loads without errors', async ({ page }) => {
-    const consoleErrors: string[] = []
-    page.on('console', (msg) => {
-      if (msg.type() === 'error') consoleErrors.push(msg.text())
-    })
-
-    await page.goto('/academics')
-    await page.waitForLoadState('networkidle')
-    expect(consoleErrors).toHaveLength(0)
+  test('a payment is dated in Bikram Sambat', async ({ page }) => {
+    await pinSchoolDay(page)
+    await mockFinanceApi(page, { payments: [payment({ paidAt: '2026-01-15T06:00:00.000Z', createdAt: '2026-01-15T06:00:00.000Z' })] })
+    await page.goto('/finance/payments?month=all')
+    await page.getByRole('cell', { name: /RCT-2082-0001/ }).last().click()
+    // 15 January 2026 is 1 Magh 2082, 11:45 in Kathmandu.
+    await expect(page.getByText(/Magh.*11:45/)).toBeVisible()
   })
 })

@@ -2,7 +2,8 @@
  * #701: a student's opt-in fees on the account page, with End, Change and Add.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { toast } from 'sonner'
 
 const h = vi.hoisted(() => ({
   bulk: vi.fn(),
@@ -33,6 +34,8 @@ const settings = { calendarSystem: 'gregorian', locale: 'en-US', timezone: 'Asia
 const format = (n: number) => `NPR ${n}`
 
 beforeEach(() => {
+  vi.mocked(toast.success).mockClear()
+  vi.mocked(toast.error).mockClear()
   h.bulk.mockReset().mockResolvedValue({ action: 'assign', changed: ['stu-1'], unchanged: [], failed: [] })
   h.end.mockReset().mockResolvedValue({})
   h.items = [{ feeStructureId: 'bus-a', studentId: 'stu-1', effectiveFrom: '2026-10-01', status: 'active' }]
@@ -40,6 +43,9 @@ beforeEach(() => {
   h.canEdit = true
 })
 afterEach(cleanup)
+
+// A click that starts a mutation or opens the list: let what follows settle inside act.
+const press = (el: HTMLElement) => act(async () => { fireEvent.click(el) })
 
 const render1 = () => render(<AccountOptionalFees schoolId="s-1" studentId="stu-1" settings={settings} format={format} />)
 
@@ -52,7 +58,7 @@ describe('AccountOptionalFees', () => {
   it('ends an assignment after a confirm', async () => {
     render1()
     fireEvent.click(screen.getByRole('button', { name: 'studentAccount.aside.optionalFees.end' }))
-    fireEvent.click(screen.getByRole('button', { name: 'studentAccount.aside.optionalFees.endYes' }))
+    await press(screen.getByRole('button', { name: 'studentAccount.aside.optionalFees.endYes' }))
     await vi.waitFor(() => expect(h.end).toHaveBeenCalledWith({ feeStructureId: 'bus-a', studentId: 'stu-1' }))
     expect(h.bulk).not.toHaveBeenCalled()
   })
@@ -60,13 +66,31 @@ describe('AccountOptionalFees', () => {
   it('changes to another route: ends the current one, then assigns the new one from today', async () => {
     render1()
     fireEvent.click(screen.getByRole('button', { name: 'studentAccount.aside.optionalFees.change' }))
-    fireEvent.click(screen.getByRole('button', { name: /studentAccount\.aside\.optionalFees\.changeTo/ }))
-    fireEvent.click(await screen.findByRole('option', { name: /Bus · Route B/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'studentAccount.aside.optionalFees.changeYes' }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'studentAccount.aside.optionalFees.changeTo' }), { target: { value: 'bus-b' } })
+    await press(screen.getByRole('button', { name: 'studentAccount.aside.optionalFees.changeYes' }))
     await vi.waitFor(() => expect(h.bulk).toHaveBeenCalled())
     expect(h.end).toHaveBeenCalledWith({ feeStructureId: 'bus-a', studentId: 'stu-1' })
     expect(h.bulk).toHaveBeenCalledWith({ feeStructureId: 'bus-b', dto: { studentIds: ['stu-1'], action: 'assign', effectiveFrom: '2026-11-29' } })
     expect(h.end.mock.invocationCallOrder[0]).toBeLessThan(h.bulk.mock.invocationCallOrder[0])
+  })
+
+  const changeToRouteB = async () => {
+    render1()
+    fireEvent.click(screen.getByRole('button', { name: 'studentAccount.aside.optionalFees.change' }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'studentAccount.aside.optionalFees.changeTo' }), { target: { value: 'bus-b' } })
+    await press(screen.getByRole('button', { name: 'studentAccount.aside.optionalFees.changeYes' }))
+  }
+
+  it('does not say added when the server refuses the student, and keeps the new fee to add', async () => {
+    h.bulk.mockResolvedValue({ action: 'assign', changed: [], unchanged: [], failed: [{ studentId: 'stu-1' }] })
+    await changeToRouteB()
+    expect(toast.success).not.toHaveBeenCalled()
+    expect(toast.error).toHaveBeenCalledWith('studentAccount.aside.optionalFees.stoppedNotAdded')
+
+    await press(screen.getByRole('button', { name: 'studentAccount.aside.optionalFees.addYes' }))
+    expect(h.end).toHaveBeenCalledTimes(1)
+    expect(h.bulk).toHaveBeenCalledTimes(2)
+    expect(toast.error).toHaveBeenLastCalledWith('studentAccount.aside.optionalFees.notAdded')
   })
 
   it('offers no Add when the only other fee is a copy of the one assigned (S3-14)', () => {

@@ -8,11 +8,11 @@
  * sidebar toggle (desktop only) and, once a surface registers, search.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within, cleanup, act } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { initI18n } from '@edforge/i18n'
 import type { School } from '@edforge/types'
-import { HeadControls } from '@edforge/ui'
+import { HeadControls, PageSchoolLine } from '@edforge/ui'
 import { registerSearch } from '@edforge/config/search-channel'
 import { publishPageActions, type PageActionsHandle } from '@edforge/config/phone-chrome'
 import { publishDockPlace, setDockOwnsBack } from '@edforge/config/dock-place'
@@ -56,7 +56,10 @@ vi.mock('@edforge/ui', async (importOriginal) => {
   }
 })
 vi.mock('../../../hooks/useSidebarModule', () => ({
-  useSidebarModule: () => ({ moduleId: state.pathname.startsWith('/academics') ? 'academics' : 'home', isSubModule: false, config: { title: 'Home', groups: [] } }),
+  useSidebarModule: () =>
+    state.pathname.startsWith('/people')
+      ? { moduleId: 'people', isSubModule: true, config: { title: 'People', groups: [{ items: [{ id: 'staff', label: 'Staff' }] }] } }
+      : { moduleId: state.pathname.startsWith('/academics') ? 'academics' : 'home', isSubModule: false, config: { title: 'Home', groups: [] } },
   useActiveNavItem: () => null,
   usePathname: () => state.pathname,
 }))
@@ -107,6 +110,7 @@ beforeEach(() => {
 
 const published: PageActionsHandle[] = []
 afterEach(() => {
+  cleanup()
   published.splice(0).forEach((h) => h.release())
   resetViewport()
 })
@@ -153,6 +157,20 @@ describe('Today: a root screen titled "Today" (SH-2, FS-7)', () => {
     state.pathname = '/settings/security'
     show()
     expect(screen.queryByRole('heading', { name: /^Today/ })).not.toBeInTheDocument()
+  })
+
+  it('a record page on the phone has nothing over it: it names itself and the dock goes back', () => {
+    state.pathname = '/people/staff/s03'
+    const { container } = show()
+    const section = container.textContent
+    expect(section).not.toBe('')
+    let handle!: ReturnType<typeof publishDockPlace>
+    act(() => {
+      handle = publishDockPlace({ shape: 'record', kind: 'Staff' })
+    })
+    expect(container).toBeEmptyDOMElement()
+    act(() => handle.release())
+    expect(container.textContent).toBe(section)
   })
 
   it('a pushed page draws its own bar: the shell draws none', () => {
@@ -233,10 +251,10 @@ describe('the wide bar (Round 4 C-01, C-10, FS-7)', () => {
     expect(document.querySelector('[data-crumb]')).toBeNull()
     expect(screen.getByRole('button', { name: 'Hide sidebar' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Search for a name: student, parent, teacher, class or invoice' })).toBeInTheDocument()
-    task.release()
+    act(() => task.release())
     rerender(<TopBar kind="wide" chrome={null} sidebar={{ collapsed: false, onToggle: vi.fn() }} />)
     expect(screen.getByRole('navigation', { name: 'Breadcrumb navigation' })).toBeInTheDocument()
-    unregister()
+    act(() => unregister())
     main.remove()
   })
 
@@ -247,7 +265,7 @@ describe('the wide bar (Round 4 C-01, C-10, FS-7)', () => {
     const task = publishDockPlace({ shape: 'task', kind: 'Section' })
     render(<TopBar kind="wide" chrome={null} />)
     expect(screen.getByRole('navigation', { name: 'Breadcrumb navigation' })).toBeInTheDocument()
-    task.release()
+    act(() => task.release())
     main.remove()
   })
 
@@ -255,7 +273,7 @@ describe('the wide bar (Round 4 C-01, C-10, FS-7)', () => {
     const list = publishDockPlace({ shape: 'list', kind: 'students' })
     render(<TopBar kind="wide" chrome={null} />)
     expect(screen.getByRole('navigation', { name: 'Breadcrumb navigation' })).toBeInTheDocument()
-    list.release()
+    act(() => list.release())
   })
 
   it('once a search surface registers, the field opens it', () => {
@@ -265,7 +283,7 @@ describe('the wide bar (Round 4 C-01, C-10, FS-7)', () => {
     const field = screen.getByRole('button', { name: 'Search for a name: student, parent, teacher, class or invoice' })
     fireEvent.click(field)
     expect(handler).toHaveBeenCalledTimes(1)
-    unregister()
+    act(() => unregister())
   })
 })
 
@@ -295,7 +313,7 @@ describe('the iPad head (FS-7)', () => {
       expect(head).toHaveClass('pointer-events-none')
       expect(head).not.toHaveClass('-mb-10')
     } finally {
-      setDockOwnsBack(false)
+      act(() => setDockOwnsBack(false))
     }
   })
 
@@ -447,6 +465,31 @@ describe('the screen’s own actions in the bar (FS-7, kit .pact / .ih-act)', ()
     expect(within(head).getByRole('button', { name: 'Admit a student' })).toHaveTextContent('Admit a student')
   })
 
+  it('phone: a page that draws the school under its own line has the bar leave the name out', () => {
+    state.schools = [schoolRow('scoggins'), schoolRow('himalayan')]
+    const page = (names: boolean) => (
+      <>
+        <TopBar kind="phone" chrome={{ chrome: 'root', title: 'Finance', hideTabBar: false }} />
+        {names && <PageSchoolLine plain />}
+      </>
+    )
+    const { rerender } = render(page(false))
+    expect(within(banner()).getByRole('button', { name: 'Scoggins Middle School' })).toBeInTheDocument()
+    rerender(page(true))
+    expect(within(banner()).queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('the plain line has no chevron and opens the same list of schools', () => {
+    state.schools = [schoolRow('scoggins'), schoolRow('himalayan')]
+    render(<SchoolLine plain />)
+    const line = screen.getByRole('button', { name: 'Scoggins Middle School' })
+    expect(line.querySelector('svg')).toBeNull()
+    // 24px is the smallest box the design sweep and WCAG 2.5.8 allow a target.
+    expect(line).toHaveClass('min-h-6')
+    fireEvent.click(line)
+    expect(screen.getByText('school list')).toBeInTheDocument()
+  })
+
   it('iPad: the school’s name under a page’s title opens the schools as a menu; with one school there is no line', () => {
     resetViewport()
     state.schools = [schoolRow('scoggins'), schoolRow('himalayan')]
@@ -537,7 +580,7 @@ describe('the screen’s own actions in the bar (FS-7, kit .pact / .ih-act)', ()
     const head = container.querySelector('[data-top-bar="ipad"]') as HTMLElement
     expect(within(head).getByRole('button', { name: 'Select students' })).toBeInTheDocument()
     expect(within(head).queryByRole('button', { name: 'Admit a student' })).not.toBeInTheDocument()
-    list.release()
+    act(() => list.release())
   })
 
   it('the desktop bar carries none: they stay in the page head', () => {

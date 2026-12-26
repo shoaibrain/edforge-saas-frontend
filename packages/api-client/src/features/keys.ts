@@ -15,6 +15,7 @@ export const FEATURE_KEYS = [
   'acadEnrollGradeCheck',
   'acadEnrollRosterChecks',
   'acadExamScoreEnrollment',
+  'acadScoreSheets',
   'acadStandardIds',
   'acadExitReasonCatalog',
   'acadImportRepeatedRows',
@@ -47,11 +48,15 @@ export const FEATURE_KEYS = [
   'acadRollCall',
   'acadDining',
   'acadWardens',
+  'acadWardenDecides',
   'acadRollCallAlerts',
   'acadInquiries',
   'acadGuardianLinkGrant',
   'acadTransport',
+  'acadTransportGateBoarding',
   'acadBusTracking',
+  'acadCollectors',
+  'acadTransportPlanChanges',
   'acadQrScan',
   'acadDevices',
   'acadLibrary',
@@ -100,6 +105,10 @@ export const FEATURE_KEYS = [
   'acadPaperExpiryWarnings',
   'acadAttendanceNudge',
   'acadCalendarEventDetail',
+  // From open shoaibrain/edforge PR 2529 (backend release 2); dark until the server answers it.
+  'acadCalendarAddEvent',
+  // edforge: a whole-school event can be kept from families; off per school group.
+  'acadCalendarFamilyVisibility',
   'acadCoarseActivity',
   'acadResidenceRoomRules',
   'acadTransportRiderDays',
@@ -109,6 +118,9 @@ export const FEATURE_KEYS = [
   'acadImageThumbnails',
   'acadAbsenceQueueRoles',
   'acadFeeReminders',
+  // Backend release 2 (edforge 4491d229).
+  'acadCalendarAddEvent',
+  'acadCoverOffers',
   // Proposed for backend release 2, not built yet: the UI follows the proposed schema in
   // hooks/kinds/proposed.ts and stays dark until the server answers them.
   'acadBusAideGaps',

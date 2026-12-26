@@ -3,7 +3,7 @@
  * into one mark, the MiniMonth that draws it and says it, and the shared key.
  */
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { i18n, initI18n } from '@edforge/i18n'
 import { axeViolations } from '../../../__tests__/axe'
 import { CalendarKey, MiniMonth, markOf, type CalendarDayInput } from '..'
@@ -13,6 +13,7 @@ beforeAll(async () => {
 })
 
 afterEach(async () => {
+  cleanup()
   if (i18n.language !== 'en') await i18n.changeLanguage('en')
 })
 

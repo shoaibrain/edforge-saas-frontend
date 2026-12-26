@@ -4,7 +4,8 @@
  */
 
 import { useState } from 'react'
-import { Select } from '@edforge/ui'
+import { Button, Input, NativeSelect } from '@edforge/ui'
+import type { GlobalRole } from '@edforge/types'
 import { IdempotencyKeys } from '@edforge/api-client/idempotency'
 import { usersService } from '../../../services/users.service'
 import type { OnboardingStepProps } from '../onboarding.types'
@@ -70,7 +71,12 @@ export function InviteTeamStep({ data, setData, onNext, onBack }: OnboardingStep
       // An invitee that went through keeps its key: pressing the button again
       // after a later failure replays it instead of inviting twice.
       for (const invitee of invitees) {
-        const body = { email: invitee.email, firstName: invitee.firstName, lastName: invitee.lastName }
+        const body = {
+          email: invitee.email,
+          firstName: invitee.firstName,
+          lastName: invitee.lastName,
+          globalRole: invitee.globalRole as GlobalRole,
+        }
         try {
           await usersService.createUser(body, { idempotencyKey: idempotency.keyFor(body) })
         } catch (err) {
@@ -97,43 +103,42 @@ export function InviteTeamStep({ data, setData, onNext, onBack }: OnboardingStep
       {/* Add form */}
       <div className="space-y-3 mb-4">
         <div className="grid grid-cols-2 gap-3">
-          <input
+          <Input
             type="text"
             value={firstName}
             onChange={(e) => setFirstName(e.target.value)}
-            className="px-3 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))] text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.40)]"
             placeholder="First name"
+            aria-label="First name"
           />
-          <input
+          <Input
             type="text"
             value={lastName}
             onChange={(e) => setLastName(e.target.value)}
-            className="px-3 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))] text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.40)]"
             placeholder="Last name"
+            aria-label="Last name"
           />
         </div>
-        <div className="flex gap-3">
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => { setEmail(e.target.value); setAddError(null) }}
-            className="flex-1 px-3 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))] text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.40)]"
-            placeholder="Email address"
-            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAdd() } }}
-          />
-          <Select
+        <div className="flex flex-wrap gap-3">
+          <div className="w-full sm:w-auto sm:flex-1">
+            <Input
+              type="email"
+              value={email}
+              onChange={(e) => { setEmail(e.target.value); setAddError(null) }}
+              placeholder="Email address"
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAdd() } }}
+              aria-label="Email address"
+            />
+          </div>
+          <NativeSelect
             aria-label="Role"
-            className="w-40"
+            className="flex-1 sm:w-40 sm:flex-none"
             value={role}
-            onChange={(v) => setRole(v ?? '')}
+            onChange={(v) => setRole(v ?? 'StandardUser')}
             options={ROLE_OPTIONS}
           />
-          <button
-            onClick={handleAdd}
-            className="px-4 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))] text-sm font-medium text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))] transition-colors"
-          >
+          <Button variant="secondary" onClick={handleAdd}>
             Add
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -143,11 +148,11 @@ export function InviteTeamStep({ data, setData, onNext, onBack }: OnboardingStep
 
       {/* Invitee list */}
       {invitees.length > 0 && (
-        <div className="space-y-2 mb-6 max-h-40 overflow-y-auto">
+        <div className="mb-6 max-h-40 overflow-y-auto divide-y divide-[rgb(var(--border-primary))]">
           {invitees.map((inv) => (
             <div
               key={inv.email}
-              className="flex items-center justify-between px-3 py-2 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))]"
+              className="flex items-center justify-between py-2"
             >
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-full bg-[rgb(var(--tint))]/15 flex items-center justify-center">
@@ -161,10 +166,12 @@ export function InviteTeamStep({ data, setData, onNext, onBack }: OnboardingStep
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-xs px-2 py-0.5 rounded-full bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-tertiary))]">
+                <span className="text-xs px-2 py-0.5 rounded-full bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]">
                   {ROLE_OPTIONS.find((r) => r.value === inv.globalRole)?.label}
                 </span>
                 <button
+                  type="button"
+                  aria-label={`Remove ${inv.firstName} ${inv.lastName}`}
                   onClick={() => handleRemove(inv.email)}
                   className="text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--state-danger-fg))] transition-colors"
                 >
@@ -188,7 +195,7 @@ export function InviteTeamStep({ data, setData, onNext, onBack }: OnboardingStep
         <p className="text-xs text-[rgb(var(--state-danger-fg))] mb-4">{error}</p>
       )}
 
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <button
             onClick={onBack}
