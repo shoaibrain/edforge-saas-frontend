@@ -7,6 +7,7 @@
 import { useCarriedName } from '@edforge/config/carried-name'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from '@edforge/i18n'
+import { useOnlineStatus } from '@edforge/ui'
 import { useFinanceFlag } from '@edforge/abac'
 import { schoolDayOf } from '@edforge/date-utils'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -178,13 +179,17 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
   // This payer's money may already be recorded: it is settled before more is taken.
   const waiting = !!payer && heldFor(held, students).length > 0
   const [busy, setBusy] = useState(false)
+  // Requests this form is still waiting on: not yet a payment with no answer.
+  const [sending, setSending] = useState<ReadonlySet<string>>(new Set())
+  const online = useOnlineStatus()
   const [result, setResult] = useState<PayResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   // The server said counter discounts are off for this school: hide the control.
   const [discountsDisabled, setDiscountsDisabled] = useState(false)
   const referenceMissing = referenceRequired(method) && !reference.trim()
-  const blocked =
-    !payer
+  const blocked = !online
+    ? t('heldPayment.offline')
+    : !payer
       ? t('takePayment.blocked.who')
       : waiting
         ? t('heldPayment.blocked')
@@ -221,7 +226,12 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
         ...(familyId && 'applications' in req && people.length > 1 ? { familyId } : {}),
       }
       const key = crypto.randomUUID()
+      if (!navigator.onLine) {
+        failed = { message: t('heldPayment.offline'), left: requests.length - i }
+        break
+      }
       // Held before it goes out: the page may be left while it is in flight.
+      setSending((keys) => new Set([...keys, key]))
       holdPayment(schoolId, { dto, key, from: 'counter', students })
       try {
         recorded.push(await record.mutateAsync({ ...dto, idempotencyKey: key }))
@@ -239,6 +249,7 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
       }
     }
     setBusy(false)
+    setSending(new Set())
     // What is owed may have changed under us (another payment landed): reload it.
     if (failed) for (const q of payables) void q.refetch()
     // Nothing recorded: the form stays as it is. A refusal says why; a lost answer shows in the held notice.
@@ -323,6 +334,7 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
     },
     blocked,
     busy,
+    sending,
     submit,
     result,
     error,
