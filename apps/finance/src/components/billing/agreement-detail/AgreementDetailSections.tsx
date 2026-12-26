@@ -14,9 +14,10 @@ import { personPicture } from '@edforge/ui/avatar'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { appLinkClick } from '@edforge/config/school-context-channel'
 import { formatDate, formatDateTime } from '../../../utils/format-date'
-import { bsSubOf } from '../invoice-detail/invoice-detail-utils'
+import { adSubOf } from '../invoice-detail/invoice-detail-utils'
 import { FinanceWordMark } from '../../shared'
 import { invoiceWord, planWord } from '../../../lib/finance-words'
+import { usePayerReach } from '../../../hooks/usePayerReach'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { feeTypeLabel } from '../../shared/fee-types'
 import {
@@ -47,11 +48,11 @@ const linkAccent = 'inline-flex items-center gap-0.5 font-semibold text-[rgb(var
 
 function DateCell({ date, settings }: { date?: string; settings: ResolvedSettings }) {
   if (!date) return <span className={muted}>—</span>
-  const bs = bsSubOf(date, settings)
+  const ad = adSubOf(date, settings)
   return (
     <>
       {formatDate(date, settings)}
-      {bs && <span className={cn('block text-xs', muted)}>{bs}</span>}
+      {ad && <span className={cn('block text-xs', muted)}>{ad}</span>}
     </>
   )
 }
@@ -127,7 +128,7 @@ export function AgreementInvoicesCard({
   const { t } = useTranslation('payments')
   const invoices = detail.relatedInvoices ?? []
   const names = new Map((detail.students ?? []).map((st) => [st.studentId, st]))
-  const th = 'whitespace-nowrap bg-[rgb(var(--background-secondary))] px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
+  const th = 'whitespace-nowrap bg-[rgb(var(--background-secondary))] px-4 py-2.5 text-xs font-semibold text-[rgb(var(--text-tertiary))]'
   const td = 'whitespace-nowrap px-4 py-3 align-top'
 
   return (
@@ -315,7 +316,7 @@ export function AgreementHistoryCard({ detail, settings }: { detail: AgreementDe
               sub = actor ? t('agreement.page.history.by', { actor }) : null
               reason = item.entry.reason
             }
-            const bs = bsSubOf(when, settings)
+            const ad = adSubOf(when, settings)
             return (
               <li key={`${item.kind}-${item.at}-${i}`} className={cn('flex gap-3 px-4 py-3', i > 0 && 'border-t border-[rgb(var(--border-primary))]')}>
                 {dot(tone, icon)}
@@ -326,7 +327,7 @@ export function AgreementHistoryCard({ detail, settings }: { detail: AgreementDe
                 </div>
                 <span className={cn('flex-none text-right text-xs', muted)}>
                   {dateOnly ? formatDate(when, settings) : formatDateTime(when, settings)}
-                  {bs && <span className="block">{bs}</span>}
+                  {ad && <span className="block">{ad}</span>}
                 </span>
               </li>
             )
@@ -355,10 +356,12 @@ function Kv({ label, children }: { label: string; children: React.ReactNode }) {
   )
 }
 
-export function AgreementPayerCard({ detail }: { detail: AgreementDetail }) {
+export function AgreementPayerCard({ schoolId, detail }: { schoolId: string; detail: AgreementDetail }) {
   const { t } = useTranslation('payments')
   const ended = detail.status === 'cancelled' || detail.status === 'expired'
   const { payer } = detail
+  const reachable = usePayerReach(schoolId, detail.studentIds, detail.familyId)(payer)
+  const withheld = <span className={cn('font-normal', muted)}>{t('agreement.page.payer.notShown')}</span>
   return (
     <section className={card} aria-labelledby="agreement-payer-title">
       <div className={cardHead}><h2 id="agreement-payer-title" className={cardTitle}>{t('agreement.payer')}</h2></div>
@@ -373,10 +376,10 @@ export function AgreementPayerCard({ detail }: { detail: AgreementDetail }) {
       </div>
       <dl>
         <Kv label={t('agreement.page.payer.phone')}>
-          {payer.phone ? <a href={`tel:${payer.phone}`} className="tabular-nums text-[rgb(var(--state-success-fg))] hover:underline">{payer.phone}</a> : <span className={cn('font-normal', muted)}>{t('agreement.page.payer.notRecorded')}</span>}
+          {payer.phone && !reachable ? withheld : payer.phone ? <a href={`tel:${payer.phone}`} className="tabular-nums text-[rgb(var(--state-success-fg))] hover:underline">{payer.phone}</a> : <span className={cn('font-normal', muted)}>{t('agreement.page.payer.notRecorded')}</span>}
         </Kv>
         <Kv label={t('agreement.page.payer.email')}>
-          {payer.email ? <a href={`mailto:${payer.email}`} className="text-[rgb(var(--state-success-fg))] hover:underline">{payer.email}</a> : <span className={cn('font-normal', muted)}>{t('agreement.page.payer.notRecorded')}</span>}
+          {payer.email && !reachable ? withheld : payer.email ? <a href={`mailto:${payer.email}`} className="text-[rgb(var(--state-success-fg))] hover:underline">{payer.email}</a> : <span className={cn('font-normal', muted)}>{t('agreement.page.payer.notRecorded')}</span>}
         </Kv>
         <Kv label={t('agreement.page.payer.family')}>
           {detail.familyId ? t('agreement.page.payer.linked') : <span className={cn('font-normal', muted)}>{t('agreement.page.payer.notLinked')}</span>}
@@ -406,7 +409,7 @@ export function AgreementTermsCard({
         <h2 id="agreement-terms-title" className={cardTitle}>{t('agreement.detail.terms')}</h2>
       </div>
       <div className="px-4 pb-3 pt-3.5">
-        <div className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
+        <div className="text-xs font-semibold text-[rgb(var(--text-tertiary))]">
           {t(ended ? 'agreement.page.terms.replaced' : 'agreement.page.terms.replaces')}
         </div>
         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -427,7 +430,7 @@ export function AgreementTermsCard({
       </dl>
       {versions.length > 1 && (
         <div className="border-t border-[rgb(var(--border-primary))] px-4 py-3">
-          <div className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t('agreement.detail.versions')}</div>
+          <div className="text-xs font-semibold text-[rgb(var(--text-tertiary))]">{t('agreement.detail.versions')}</div>
           <ul className="mt-2 space-y-1.5">
             {[...versions].sort((a, b) => (b.termsVersion ?? b.version) - (a.termsVersion ?? a.version)).map((v) => (
               <li key={v.id} className="flex items-center justify-between gap-2 text-sm">

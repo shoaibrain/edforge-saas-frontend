@@ -11,21 +11,37 @@ import type {
   ConversationAttachmentThumbnailDto,
   ConversationAttachmentUploadDto,
   ConversationMessageDto,
+  MessageConsentListDto,
+  ConversationMessagesDto,
+  ConversationRecipientDto,
+  ConversationSummaryDto,
   MarkSystemMessageReadDto,
   MarkWhatsappDto,
   MessageAttachmentDto,
+  MessagePrefsDto,
+  PushKeyDto,
   SendAbsenceTextDto,
   SendConversationMessageDto,
   StartConversationDto,
   StartConversationResultDto,
+  SystemInboxItemDto,
   UpdateAbsenceTemplateDto,
   WhatsappQueueDto,
 } from '@aibrains/shared-types'
+import { useQueries } from '@tanstack/react-query'
 import type { RoleContext } from '../../index'
 import { apiGet, apiPost, apiPut } from '../../index'
-import { asStaff, given, metaFor, seg, SLOW_MS, useKindPages, useKindRead, useKindWrite, withSchool, type Access, type Id, type ListPage } from './read'
+import { asStaff, FRESH_MS, given, metaFor, seg, SLOW_MS, useKindPages, useKindRead, useKindWrite, withSchool, type Access, type Id, type ListPage } from './read'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { store } from './store'
-import type { AbsenceAutoNotice, Conversation, ConversationPage, Recipient, SchoolMessage } from './unpublished'
+import type { AbsenceAutoNotice } from './unpublished'
+
+export type Conversation = ConversationSummaryDto
+export type ConversationPage = ConversationMessagesDto
+/** Someone the person may write to. */
+export type Recipient = ConversationRecipientDto
+/** A message from the school itself. */
+export type SchoolMessage = SystemInboxItemDto
 
 const BASE = '/messages/conversations'
 const ABSENCE = '/messages/guardians/absence'
@@ -39,6 +55,9 @@ export const messageKeys = {
   file: (schoolId: Id, conversationId: Id, attachmentId: Id, part: 'file' | 'thumbnail', role?: RoleContext) => ['conversations', 'file', schoolId, conversationId ?? null, attachmentId, part, role ?? null] as const,
   fromSchool: (schoolId: Id, role?: RoleContext) => ['school-messages', schoolId, role ?? null] as const,
   textQueue: (schoolId: Id) => ['whatsapp-queue', schoolId] as const,
+  textConsents: (schoolId: Id, studentId: Id) => ['text-consents', schoolId, studentId] as const,
+  prefs: (schoolId: Id, role?: RoleContext) => ['message-preferences', schoolId, role ?? null] as const,
+  pushKey: () => ['message-push-key'] as const,
   absenceTemplate: (schoolId: Id) => ['absence-notes', schoolId, 'template'] as const,
   absenceAuto: (schoolId: Id) => ['absence-notes', schoolId, 'automatic'] as const,
   absenceNotes: (schoolId: Id, sendId: Id) => ['absence-notes', schoolId, 'sent', sendId] as const,
@@ -144,6 +163,57 @@ export function useMarkSchoolMessageRead(schoolId: Id, role?: RoleContext) {
   )
 }
 
+// ── What may reach a person's devices ───────────────────────────────────────
+
+/** What this person lets reach their devices, in the role they act in. */
+export function useMessagePrefs(schoolId: Id, { canRead, role }: Access = {}) {
+  return useKindRead({
+    queryKey: messageKeys.prefs(schoolId, role),
+    fetch: () => apiGet<MessagePrefsDto>('/messages/preferences', { schoolId }, metaFor(role)),
+    ready: !!schoolId, feature: 'acadMessagePrefs', canRead,
+  })
+}
+
+/** Saves the whole answer. It shows at once and goes back if the server does not take it. */
+export function useSaveMessagePrefs(schoolId: Id, role?: RoleContext) {
+  const client = useQueryClient()
+  const key = messageKeys.prefs(schoolId, role)
+  return useMutation({
+    mutationFn: (next: MessagePrefsDto) => apiPut<MessagePrefsDto>('/messages/preferences', { ...next, schoolId }, metaFor(role)),
+    onMutate: async (next) => {
+      await client.cancelQueries({ queryKey: key })
+      const before = client.getQueryData<MessagePrefsDto>(key)
+      client.setQueryData(key, next)
+      return { before }
+    },
+    onError: (_error, _next, context) => client.setQueryData(key, context?.before),
+    onSuccess: (saved) => client.setQueryData(key, saved),
+  })
+}
+
+/** The key a browser subscribes with. `failed` means push can't be set up just now. */
+export function usePushKey({ canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: messageKeys.pushKey(),
+    fetch: () => apiGet<PushKeyDto>('/messages/push/key', undefined, asStaff),
+    ready: true, feature: 'acadMessagePrefs', canRead, staleTime: SLOW_MS,
+  })
+}
+
+export interface PushDeviceKeys {
+  endpoint: string
+  keys: { p256dh: string; auth: string }
+}
+
+/** Puts this device on the person's list. The server keeps at most five. */
+export function subscribePushDevice(schoolId: string, device: PushDeviceKeys, role?: RoleContext) {
+  return apiPost<{ subscribed: true }>('/messages/push/subscriptions', { schoolId, ...device }, metaFor(role))
+}
+
+export function unsubscribePushDevice(schoolId: string, endpoint: string, role?: RoleContext) {
+  return apiPost<{ unsubscribed: true }>('/messages/push/unsubscribe', { schoolId, endpoint }, metaFor(role))
+}
+
 // ── The office's inbox ──────────────────────────────────────────────────────
 
 /**
@@ -228,6 +298,27 @@ type AbsentStudents = Pick<SendAbsenceTextDto, 'date' | 'studentIds'>
  */
 export function useCheckAbsenceNotes(schoolId: Id) {
   return useKindWrite((students: AbsentStudents) => apiPost<AbsenceTextSendDto>(ABSENCE, { ...students, schoolId, dryRun: true, whatsapp: true }, asStaff), [])
+}
+
+/**
+ * Each student's recorded consents to texts, by channel. The dry run above only
+ * knows SMS consent; the text queue goes by the `whatsapp` rows. A student is
+ * missing from the map until their read answers.
+ */
+export function useTextConsents(schoolId: Id, studentIds: readonly string[]) {
+  return useQueries({
+    queries: studentIds.map((studentId) => ({
+      queryKey: messageKeys.textConsents(schoolId, studentId),
+      queryFn: () => apiGet<MessageConsentListDto>('/messages/consents', { schoolId, studentId }, asStaff),
+      enabled: !!schoolId,
+      staleTime: FRESH_MS,
+    })),
+    combine: (results) => ({
+      byStudent: new Map(results.flatMap((r, i) => (r.data ? [[studentIds[i]!, r.data.items] as const] : []))),
+      failed: results.some((r) => r.isError && !r.data),
+      refetch: () => results.forEach((r) => r.isError && void r.refetch()),
+    }),
+  })
 }
 
 /** Puts the families of absent students on the queue. Sending the same `requestId` again queues nobody twice. */

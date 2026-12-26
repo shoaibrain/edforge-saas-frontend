@@ -18,8 +18,13 @@ import type { Page } from '@playwright/test'
 import { FEW_SCHOOLS, SAMPLE, classByKey, schoolDto, sessionPermissions, sessionPersona, sessionProfile, staffNamed, studentNamed } from '../../test-utils/fixtures/sample-school'
 import { lessonSectionDto, lessonsOf } from '../../test-utils/fixtures/sample-school/day'
 import { PAID_RECEIPT, WAITING_RECEIPT } from '../../test-utils/fixtures/sample-school/receipts'
+import { UNIT_TEST, WINTER_EXAM } from '../../test-utils/fixtures/sample-school/exam-sheets'
+import { SAMPLE_EXAMS } from '../../test-utils/fixtures/sample-school/exams'
 import { PERIOD_ROLL } from '../../test-utils/fixtures/sample-school/drawn'
+import { LATE_INVOICES } from '../../test-utils/fixtures/sample-school/money'
 import { sampleSchoolHandlers } from '../../test-utils/mocks/sample-school'
+import { coverPeriod } from '../../test-utils/mocks/sample-school-cover'
+import { LEAVING_PUPIL } from '../../test-utils/fixtures/sample-school/leaving'
 import { serveHandlers } from './msw-route'
 import { AUTH_STORAGE_KEY } from './role-data.mjs'
 
@@ -32,31 +37,85 @@ export const SAMPLE_PERSONA_IDS = [...SAMPLE.personas.map((p) => p.id), 'visitor
 const lessonId = (classKey: string, subject: string) => lessonSectionDto(lessonsOf(classKey).find((l) => l.subject === subject)!).sectionId
 
 /** The record each approved screen is drawn on, by screen id or its start; the rest open on the first of each kind below. */
+import { BUS_2_ROUTE } from '../../test-utils/fixtures/sample-school/transport'
 const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<string, string>]> = [
+  // The drawn route and bus are Mill Creek's, Bus 2.
+  ['people-transport-route-detail', () => ({ routeId: BUS_2_ROUTE.routeId })],
+  ['people-transport-bus', () => ({ vehicleId: BUS_2_ROUTE.vehicleId! })],
+  // The public inquiry link: any token opens the sample school's form.
+  ['final-inquiries-public-form', () => ({ schoolSlug: 'sample' })],
   ['finance-payments-receipt--waiting', () => ({ paymentId: WAITING_RECEIPT.payment.id })],
   ['finance-payments-receipt', () => ({ paymentId: PAID_RECEIPT.payment.id })],
+  ['finance-billing-invoice', () => ({ invoiceId: LATE_INVOICES.find((i) => i.invoiceNumber === 'INV-2026-0412')!.id })],
   ['academics-classes-rollcall--period', () => ({ sectionId: lessonId(PERIOD_ROLL.classKey, PERIOD_ROLL.subject) })],
   ['academics-classes-marks', () => ({ sectionId: lessonId('10A', 'Science') })],
-  // Drawn on Preston Sullivan, whom the design's data file does not have: left unfilled until it does.
-  ['pending-leaving-leave-school', () => ({ studentId: '$studentId' })],
+  ['academics-exams-exam', () => ({ examId: WINTER_EXAM.examId })],
+  ['academics-exams-results', () => ({ examId: SAMPLE_EXAMS.find((e) => e.examName === 'Fall term exams')!.examId })],
+  ['academics-exams-', () => ({ examId: UNIT_TEST.examId })],
+  // Drawn on Preston Sullivan, whom the design's data file does not have: a made-up record, on no roll.
+  ['pending-leaving-leave-school', () => ({ studentId: LEAVING_PUPIL.studentId })],
   ['people-staff-give-login', () => ({ staffId: staffNamed('Rebecca Sanders').id })],
+  // The profile's other three people, and their own pages (design 2.0.2).
+  ['people-staff-staff-profile--office', () => ({ staffId: staffNamed('Nathan Lawson').id })],
+  ['people-staff-staff-profile--as-staff', () => ({ staffId: staffNamed('Nathan Lawson').id })],
+  ['people-staff-staff-profile--nurse', () => ({ staffId: staffNamed('Grace Holloway').id })],
+  ['people-staff-staff-profile--as-nurse', () => ({ staffId: staffNamed('Grace Holloway').id })],
+  ['people-staff-staff-profile--driver', () => ({ staffId: staffNamed('Robert Turner').id })],
+  ['people-staff-staff-profile--as-driver', () => ({ staffId: staffNamed('Robert Turner').id })],
   ['final-documents-staff-papers--claire', () => ({})],
   ['final-documents-staff-papers', () => ({ staffId: staffNamed('Robert Turner').id })],
   ['final-hostel-part-month', () => ({ familyId: studentNamed('Ava Hernandez').familyId })],
+  // Grade 6 A Art in Period 2, waiting for Paige Lawson.
+  ['academics-timetable-cover', () => ({ coverSectionId: coverPeriod().sectionId, coverPeriodId: coverPeriod().classPeriodId })],
   ['finance-accounts-payment-plan', () => ({ familyId: studentNamed('Alexandra Kowalski-Brennan').familyId })],
 ]
 
 /**
  * A capture's route with its record filled in: Grade 8 B, Ethan Carter and his family, Claire Greene,
- * unless the screen draws another. A record the sample school doesn't hold yet (an exam, an invoice, a
+ * unless the screen draws another. A record the sample school doesn't hold yet (an invoice, a
  * bus route) stays as written, so its page says the record is missing.
  */
-export function sampleRoute(screen: string, route: string): string {
+export function sampleRoute(screen: string, route: string, search?: string): string {
   // Search has no page of its own: the locked map gives its captures "/search", and each opens it over a page.
   if (route === '/search') return screen.startsWith('shell-search-search--in-a-list') ? '/finance/invoices' : '/home'
+  // Settings places drawn as sections of /settings are views of it; the locked map names only the address.
+  const view = route === '/settings' && /^(?:pending-settings|people-transport)-(student-photos|transport-rules)/.exec(screen)?.[1]
+  if (view) return `/settings?view=${view}`
   const ethan = studentNamed('Ethan Carter')
   const record: Record<string, string> = { sectionId: classByKey('8B').id, studentId: ethan.id, familyId: ethan.familyId, staffId: staffNamed('Claire Greene').id, ...DRAWN_ON.find(([start]) => screen.startsWith(start))?.[1]() }
-  return route.replace(/\$(\w+)/g, (written, key: string) => record[key] ?? written)
+  const path = route.replace(/\$(\w+)/g, (written, key: string) => record[key] ?? written)
+  if (!search) return path
+  // A sheet opened on another view's route (map.json `search`): every key must be filled, or the capture would open nothing.
+  const query = search.replace(/\$(\w+)/g, (written, key: string) => {
+    if (record[key] === undefined) throw new Error(`${screen}: search names $${key}, which the sample school's record for it doesn't give (DRAWN_ON)`)
+    return encodeURIComponent(record[key])
+  })
+  return `${path}?${query}`
+}
+
+/**
+ * The server's dry run over the sample school: a row lacking a name or a birthday waits for a fix,
+ * a student already on the roll is skipped, a class the year doesn't have is held, and the duplicate
+ * check is on, so the same child twice in one file holds the second row.
+ */
+function importDryRun(students: Record<string, string>[], classes: ReadonlySet<string>) {
+  const needed = [['firstName', 'first_name_required'], ['lastName', 'last_name_required'], ['birthDate', 'birth_date_invalid']] as const
+  const onRoll = new Set(SAMPLE.students.map((s) => `${s.firstName} ${s.lastName}|${s.dateOfBirth}`))
+  const seen = new Map<string, number>()
+  const rows = students.map((student, i) => {
+    const row = i + 1
+    const missing = needed.find(([field]) => !student[field])
+    if (missing) return { row, outcome: 'fix', reasons: [{ code: missing[1], field: missing[0], message: missing[1] }] }
+    const key = `${student.firstName} ${student.lastName}|${student.birthDate}`
+    const earlier = seen.get(key)
+    if (earlier) return { row, outcome: 'fix', reasons: [{ code: 'repeated_in_file', message: `The same child as row ${earlier}`, otherRow: earlier }] }
+    seen.set(key, row)
+    if (onRoll.has(key)) return { row, outcome: 'skip', reasons: [{ code: 'already_here', message: 'Same name and birthday' }] }
+    if (student.section && !classes.has(`${student.gradeLevel}|${student.section}`)) return { row, outcome: 'fix', reasons: [{ code: 'section_not_found', field: 'section', message: 'No open classroom has that name' }] }
+    return { row, outcome: 'new', reasons: [] }
+  })
+  const count = (outcome: string) => rows.filter((r) => r.outcome === outcome).length
+  return { dryRun: true, imported: 0, enrolled: 0, skipped: count('skip'), errors: [], rows, counts: { new: count('new'), update: 0, fix: count('fix'), skip: count('skip') } }
 }
 
 export async function mockSampleSchool(page: Page, opts: { persona: string; /** Another moment than the school's `now` (ISO): a state the design draws on another day. */ now?: string }): Promise<void> {
@@ -91,6 +150,11 @@ export async function mockSampleSchool(page: Page, opts: { persona: string; /** 
           : route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ message: 'Not mocked' }) }),
     )
   }
+  // The Import page's check of a chosen file (a dry run): a row lacking a name or a birthday waits for a fix.
+  await page.route('**/api/academics/students/import', (route) => {
+    const body = route.request().method() === 'POST' ? (route.request().postDataJSON() as { dryRun?: boolean; students: Record<string, string>[] }) : null
+    return body?.dryRun ? route.fulfill(json(importDryRun(body.students, new Set(SAMPLE.classes.map((c) => `${c.gradeLevel}|${c.section}`))))) : route.fallback()
+  })
   await gets(page, '**/api/tenants/*', () => ({
     id: SAMPLE.tenant.id,
     name: SAMPLE.tenant.name,
@@ -102,11 +166,14 @@ export async function mockSampleSchool(page: Page, opts: { persona: string; /** 
     schools: FEW_SCHOOLS.map((o) => o.id),
     activeSchoolYear: SAMPLE.year.id,
   }))
-  await gets(page, '**/api/schools?**', () => ({
+  // The workspace's schools, asked for with a query (the Schools page) or without one (Add staff).
+  const schools = () => ({
     items: [
       schoolDto(),
       ...SAMPLE.otherSchools.slice(0, FEW_SCHOOLS.length - 1).map((o) => ({ ...schoolDto(), schoolId: o.id, schoolCode: o.mark, name: o.name, shortName: o.name, address: { street1: o.town, city: o.town, state: school.address.state, zipCode: school.address.zipCode, country: 'USA' }, studentCount: undefined, staffCount: undefined, teacherCount: undefined })),
     ],
     hasMore: false,
-  }))
+  })
+  await gets(page, '**/api/schools', schools)
+  await gets(page, '**/api/schools?**', schools)
 }

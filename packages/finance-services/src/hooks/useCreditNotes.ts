@@ -4,7 +4,7 @@
  */
 
 import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { IdempotencyKeys } from '@edforge/api-client/idempotency'
 import type { CreateCreditNoteDto, CreditNote, CreditNoteStatus, CreditNoteType } from '@edforge/types'
 import {
@@ -18,6 +18,7 @@ import {
 import { useFinancePaginatedQuery } from './useFinancePaginatedQuery'
 import { paymentKeys } from './usePayments'
 import { ledgerAuditKeys } from './useLedgerAudit'
+import { useMoneyMutation } from './useMoneyMutation'
 
 export interface CreditNoteFilters {
   status?: CreditNoteStatus
@@ -110,7 +111,8 @@ export function useStudentCreditNotes(schoolId: string, studentId: string | null
 
 export function useCreateCreditNote(schoolId: string) {
   const queryClient = useQueryClient()
-  return useMutation<CreditNote, Error, CreateCreditNoteDto>({
+  // The published DTO has no `idempotencyKey` yet; the server reads it.
+  return useMoneyMutation<CreditNote, Error, CreateCreditNoteDto & { idempotencyKey: string }>({
     mutationFn: (data) => createCreditNote(schoolId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: creditNoteKeys.lists(schoolId) })
@@ -133,7 +135,7 @@ export interface ApplyCreditNoteRequest {
 export function useApplyCreditNote(schoolId: string) {
   const queryClient = useQueryClient()
   const [keys] = useState(() => new IdempotencyKeys())
-  return useMutation<CreditNote, Error, ApplyCreditNoteRequest>({
+  return useMoneyMutation<CreditNote, Error, ApplyCreditNoteRequest>({
     mutationFn: ({ creditNoteId, invoiceId, amount }) =>
       applyCreditNote(schoolId, creditNoteId, {
         invoiceId,
@@ -158,7 +160,7 @@ export function useApplyCreditNote(schoolId: string) {
 
 export function useCancelCreditNote(schoolId: string) {
   const queryClient = useQueryClient()
-  return useMutation<void, Error, string>({
+  return useMoneyMutation<void, Error, string>({
     mutationFn: (creditNoteId) => cancelCreditNote(schoolId, creditNoteId),
     onSettled: (_r, _e, creditNoteId) => {
       queryClient.invalidateQueries({ queryKey: creditNoteKeys.lists(schoolId) })

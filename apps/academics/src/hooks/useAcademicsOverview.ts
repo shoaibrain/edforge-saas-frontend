@@ -22,7 +22,8 @@ import {
   type DailyAttendanceSummary,
   type AttendanceAlert,
 } from '../services/academics.service'
-import type { DashboardOverviewResponse, EnrollmentSummaryResponse } from '../services/academics.service'
+import type { DashboardOverviewDto } from '@aibrains/shared-types'
+import type { EnrollmentSummaryResponse } from '../services/academics.service'
 import type { SectionListResponseDto } from '@aibrains/shared-types'
 export type { AttendanceAlert } from '../services/academics.service'
 import { useCurrentAcademicYear, useGradingPeriods } from './useSchool'
@@ -79,10 +80,10 @@ export function useAcademicsOverview(
 
   // Primary: unified dashboard overview endpoint (1 call instead of 3)
   const client = useQueryClient()
-  const dashboard = useQuery<DashboardOverviewResponse, Error>({
+  const dashboard = useQuery<DashboardOverviewDto, Error>({
     queryKey: overviewKeys.dashboardOverview(schoolId!, academicYearId!, today),
     // Today's read of the same overview, when the shell made it.
-    ...seedFrom<DashboardOverviewResponse>(client, shellKeys.dashboardOverview(schoolId ?? '', academicYearId ?? '', today)),
+    ...seedFrom<DashboardOverviewDto>(client, shellKeys.dashboardOverview(schoolId ?? '', academicYearId ?? '', today)),
     queryFn: () => getDashboardOverview(schoolId!, academicYearId!, today),
     enabled,
     staleTime: 60 * 1000,
@@ -260,7 +261,7 @@ export interface AttendanceTrendPoint {
 export function useAtRiskStudents(
   schoolId: string | null,
   academicYearId: string | undefined,
-): { students: AttendanceAlert[]; totalAtRiskCount?: number; isLoading: boolean } {
+): { students: AttendanceAlert[]; totalAtRiskCount?: number; isLoading: boolean; isRead: boolean; isError: boolean; retry: () => void } {
   const today = useSchoolToday()
   const enabled = !!schoolId && !!academicYearId
   const canViewAttendance = usePermission('view', 'attendance', schoolId ?? undefined)
@@ -268,7 +269,7 @@ export function useAtRiskStudents(
   const yearStart = useCurrentAcademicYear(schoolId ?? '', enabled).data?.startDate
   const span = periods.isPending ? null : atRiskWindow(today, periods.data, yearStart)
 
-  const { data, isLoading } = useQuery<AttendanceAlertsResult, Error>({
+  const { data, isLoading, isError, refetch } = useQuery<AttendanceAlertsResult, Error>({
     queryKey: [...overviewKeys.all, 'alerts-attendance', schoolId, span?.from],
     queryFn: () => getAttendanceAlerts(schoolId!, academicYearId!, LOW_ATTENDANCE_THRESHOLD, span!.from, span!.to),
     enabled: enabled && canViewAttendance && !!span,
@@ -288,5 +289,5 @@ export function useAtRiskStudents(
         : [],
     [data],
   )
-  return { students, totalAtRiskCount: data?.totalAtRiskCount, isLoading }
+  return { students, totalAtRiskCount: data?.totalAtRiskCount, isLoading, isRead: !!data, isError, retry: () => void refetch() }
 }

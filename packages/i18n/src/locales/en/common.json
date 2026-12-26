@@ -9,6 +9,7 @@
   "conflict": {
     "reloaded": "Someone else changed this. We reloaded it; check and save again."
   },
+  "needsConnection": "No internet. This needs a connection.",
   "apiBusy": "EdForge is busy — try again in a moment",
   "update": {
     "available": "New version available",
@@ -54,6 +55,8 @@
   "importKit": {
     "stage": "Stage",
     "stepOf": "step {{n}} of {{total}}",
+    "stepsFinished": "Finished",
+    "allSteps": "all {{total}} steps",
     "stepDone": "done",
     "steps": {
       "bring": "Bring",
@@ -66,6 +69,7 @@
     "rowsWord_one": "row",
     "rowsWord_other": "rows",
     "tabsWord_one": "tab",
+    "keptAsSent": "kept as sent",
     "tabsWord_other": "tabs",
     "bring": {
       "chooseFile": "Choose a file",
@@ -97,7 +101,13 @@
       "cellLabel": "{{column}}, row {{n}}",
       "saveFix": "Save the fix",
       "leaveThisRowOut": "Leave this row out",
-      "notBroughtIn": "Not brought in: {{columns}}"
+      "notBroughtIn": "Not brought in: {{columns}}",
+      "rowsLeft_one": "{{rows}} row to fix",
+      "rowsLeft_other": "{{rows}} rows to fix",
+      "questionThenRows_one": "{{questions}} question, then {{rows}} row",
+      "questionThenRows_other": "{{questions}} question, then {{rows}} rows",
+      "questionsOnly_one": "{{questions}} question",
+      "questionsOnly_other": "{{questions}} questions"
     },
     "add": {
       "progress": "Added so far",
@@ -105,7 +115,8 @@
       "leftOutIfAdd_one": "{{n}} row left out if you add now",
       "leftOutIfAdd_other": "{{n}} rows left out if you add now",
       "undoFor_one": "Undo for {{n}} day",
-      "undoFor_other": "Undo for {{n}} days"
+      "undoFor_other": "Undo for {{n}} days",
+      "nextCheck": "Next: check the rows"
     }
   },
   "refresh": "Refresh",
@@ -125,11 +136,13 @@
       "present": "{{present}} of {{students}}",
       "notMarked": "Not marked",
       "roomPresent": "{{name}}: {{present}} of {{students}} present",
+      "roomNotMarked_one": "{{name}}: not marked yet, {{students}} student",
       "roomNotMarked": "{{name}}: not marked yet, {{students}} students",
       "taken": "{{taken}} of {{count}} taken",
       "keyTaken": "Taken",
       "keyAbsent": "{{n}} or more absent",
       "order": "Not-marked grades first",
+      "roomTaken_one": "{{name}}: taken, {{students}} student",
       "roomTaken": "{{name}}: taken, {{students}} students"
     }
   },
@@ -168,8 +181,8 @@
     "notSaved": "Not saved: check your connection",
     "tryAgain": "Try again",
     "undo": "Undo",
-    "offline": "No internet. Your work is kept on this phone.",
-    "offlineWide": "No internet. Changes are saved once you are back online.",
+    "offline": "No internet. Some things won't load or save until you are back online.",
+    "offlineWide": "No internet. Some things won't load or save until you are back online.",
     "loading": "Loading",
     "stepDone": "done",
     "done": "Done",
@@ -458,6 +471,10 @@
   },
   "states": {
     "loading": "Loading",
+    "offline": {
+      "now": "No internet. Some things won't load or save until you are back online.",
+      "since": "No internet. Showing what was here at {{since}}."
+    },
     "tryAgain": "Try again",
     "back": "Back",
     "route": {
@@ -559,5 +576,6 @@
     "save": "Save",
     "findByName": "Find by name",
     "noOneByThatName": "No one by that name here."
-  }
+  },
+  "unanswered": "No answer came back, so this may have been saved. Check before trying again."
 }

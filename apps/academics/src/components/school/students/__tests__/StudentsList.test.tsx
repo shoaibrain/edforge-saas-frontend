@@ -49,6 +49,8 @@ vi.mock('@edforge/ui', async (orig) => ({
     actions.value = a
   },
 }))
+// The mark across brothers and sisters has its own tests; here only this record's own.
+vi.mock('../../../../hooks/useGuardianReach', () => ({ useGuardianReach: () => (g: { contactRestricted?: boolean }) => (g.contactRestricted ? 'restricted' : 'allowed') }))
 vi.mock('../useStudentsList', () => ({ useStudentsList: () => data.value }))
 vi.mock('../../../../hooks/useStudents', () => ({ useStudent: () => ({ data: undefined }) }))
 
@@ -195,6 +197,46 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     expect(screen.getByText(/Mother · \(970\) •••-0110/)).toBeInTheDocument()
   })
 
+  it('the quick look says a student is out today, and what home said', async () => {
+    search.value = { sel: '0412' }
+    await show()
+    expect(screen.getByText(/^Absent today ·/)).toHaveTextContent('Absent today · Fever')
+    // Reading it for the quick look doesn't add the list's own view.
+    expect(preset(/^Absent today/)).toBeNull()
+  })
+
+  it('the quick look never calls a restricted parent: it names and calls another, or nobody', async () => {
+    const mother = { isPrimary: true, relationship: 'mother', firstName: 'Ruth', lastName: 'Carter', phone: '(970) 555-0110', contactRestricted: true }
+    const father = { isPrimary: false, relationship: 'father', firstName: 'Owen', lastName: 'Carter', phone: '(970) 555-0199' }
+    data.value = list([row('0412', 'Ethan', 'Carter', '8', 'B', {}, { guardians: [mother, father] })])
+    search.value = { sel: '0412' }
+    const { unmount } = await show()
+    expect(screen.getByRole('link', { name: /Call/ })).toHaveAttribute('href', 'tel:9705550199')
+    expect(screen.getByText('Owen Carter')).toBeInTheDocument()
+    unmount()
+    data.value = list([row('0412', 'Ethan', 'Carter', '8', 'B', {}, { guardians: [mother] })])
+    for (const role of ['Principal', 'Counselor']) {
+      who.role = role
+      const view = await show()
+      expect(screen.queryByRole('link', { name: /Call/ })).toBeNull()
+      expect(screen.queryByText(/0110/)).toBeNull()
+      expect(screen.getByText('Restricted')).toBeInTheDocument()
+      view.unmount()
+    }
+  })
+
+  it('never shows or calls a number the row gives as a restricted parent’s', async () => {
+    const guardians = [
+      { isPrimary: true, relationship: 'mother', firstName: 'Ruth', lastName: 'Carter', contactRestricted: true },
+      { relationship: 'father', firstName: 'Owen', lastName: 'Carter' },
+    ]
+    data.value = list([row('0412', 'Ethan', 'Carter', '8', 'B', {}, { guardians, guardianName: 'Ruth Carter', guardianPhone: '(970) 555-0110' })])
+    search.value = { sel: '0412' }
+    await show()
+    expect(screen.queryByText(/0110/)).toBeNull()
+    expect(screen.queryByRole('link', { name: /Call/ })).toBeNull()
+  })
+
   it('a vice principal without students:create fixes and selects but is offered no admit or import', async () => {
     who.role = 'VicePrincipal'
     who.create = false
@@ -216,6 +258,7 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     await show()
     expect(screen.queryByRole('button', { name: /Import a spreadsheet/ })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Admit one student' })).toBeNull()
+    expect(screen.getByText("Students show here once they're admitted.")).toBeInTheDocument()
   })
 
   it('hides To fix at zero', async () => {
@@ -229,6 +272,12 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     await show()
     expect(preset(/^To fix\d/)).toBeNull()
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
+  })
+
+  it('a teacher reads the class letter even where they teach the grade’s only section they can see', async () => {
+    who.role = 'Teacher'
+    await show()
+    expect(preset(/^Grade 10 A\d/)).toBeInTheDocument()
   })
 
   it('a teacher gets their classes as presets and no grade pill', async () => {
@@ -271,6 +320,13 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     expect(navigate).toHaveBeenCalled()
   })
 
+  it('while pages are still coming, says how many are loaded and puts no totals on the presets', async () => {
+    data.value = { ...list(ROWS), total: 2000, loading: true }
+    await show()
+    expect(screen.getByText('6 of 2,000 students loaded')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^All\s*\d/ })).toBeNull()
+  })
+
   it('with no list to search, the dock keeps its own Search name', async () => {
     touch.value = true
     data.value = { ...list([], []), total: 0 }
@@ -293,6 +349,8 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     data.value = list([], [])
     await show()
     expect(screen.getByRole('heading', { name: 'No students yet' })).toBeInTheDocument()
+    // With no classes, nothing says they are ready.
+    expect(screen.queryByText(/Classes are ready/)).not.toBeInTheDocument()
     screen.getByRole('button', { name: /Import a spreadsheet/ }).click()
     expect(navigate).toHaveBeenLastCalledWith({ to: '/students/import' })
     screen.getByRole('button', { name: 'Admit one student' }).click()
@@ -321,6 +379,19 @@ describe('Students, Absent today', { timeout: 20_000 }, () => {
     expect(screen.getByText(/1 has no word from home · 1 class hasn’t taken attendance · As of/)).toBeInTheDocument()
   })
 
+  it('with no contact on the day, names the person whose number it dials, never a restricted parent', async () => {
+    search.value = { show: 'today' }
+    const guardians = [
+      { isPrimary: true, relationship: 'mother', firstName: 'Ruth', lastName: 'Carter', contactRestricted: true },
+      { relationship: 'father', firstName: 'Omar', lastName: 'Carter' },
+    ]
+    data.value = list([row('0412', 'Ethan', 'Carter', '8', 'B', {}, { guardians, guardianName: 'Omar Carter', guardianPhone: '(970) 555-0199' })])
+    absent.byStudent = new Map([['0412', { word: null, excused: false, guardian: null }]])
+    await show()
+    expect(screen.getByRole('link', { name: 'Call Omar Carter' })).toHaveAttribute('href', 'tel:9705550199')
+    expect(screen.queryByText(/Ruth/)).not.toBeInTheDocument()
+  })
+
   it('says when no attendance has been taken yet, never that everyone is in', async () => {
     search.value = { show: 'today' }
     absent.byStudent = new Map()
@@ -330,8 +401,15 @@ describe('Students, Absent today', { timeout: 20_000 }, () => {
     expect(screen.queryByText('No one is absent today')).not.toBeInTheDocument()
   })
 
+  it('is not a preset on the list as it opens, which reads nothing for it', async () => {
+    await show()
+    expect(preset(/Absent today/)).not.toBeInTheDocument()
+    expect(absent.asked.every((asked) => !asked)).toBe(true)
+  })
+
   it('is not offered to the vice principal, who reads nothing for it', async () => {
     who.role = 'VicePrincipal'
+    search.value = { show: 'today' }
     await show()
     expect(preset(/Absent today/)).not.toBeInTheDocument()
     expect(absent.asked.every((asked) => !asked)).toBe(true)

@@ -132,6 +132,10 @@ const section = [
   write('useAddLesson', () => kinds.useAddLesson(S), { sectionId: 'x1', title: 'Ratios' }, 'POST', '/academics/sections/x1/lessons?schoolId=s1', { title: 'Ratios' }),
   write('useSaveLesson', () => kinds.useSaveLesson(S), { sectionId: 'x1', lessonId: 'l1', version: 1 }, 'PATCH', '/academics/sections/x1/lessons/l1?schoolId=s1', { version: 1 }),
   write('useSaveDiary', () => kinds.useSaveDiary(S), { sectionId: 'x1', date: DAY, note: 'Bring a ruler' }, 'PUT', `/academics/sections/x1/diary/${DAY}?schoolId=s1`, { note: 'Bring a ruler' }),
+  read('useCoverOffers', () => kinds.useCoverOffers(S, { date: DAY }), '/academics/cover-offers', { schoolId: S, date: DAY }),
+  read('useCoverFree', () => kinds.useCoverFree(S, 'x1', 'p3'), '/academics/cover-offers', { schoolId: S, view: 'free', sectionId: 'x1', classPeriodId: 'p3' }),
+  write('useOfferCover', () => kinds.useOfferCover(S), { sectionId: 'x1', classPeriodId: 'p3', staffIds: ['t1'] }, 'POST', '/academics/cover-offers', { schoolId: S, sectionId: 'x1', classPeriodId: 'p3', staffIds: ['t1'] }),
+  write('useAnswerCoverOffer', () => kinds.useAnswerCoverOffer(S), { offerId: 'o1', action: 'accept' }, 'PATCH', '/academics/cover-offers/o1?schoolId=s1', { action: 'accept' }),
 ]
 
 const course = [
@@ -155,6 +159,12 @@ const exam = [
   read('useScores', () => kinds.useScores(S, 'e1', { examCourseId: 'p1' }), '/academics/exams/e1/scores', { schoolId: S, examCourseId: 'p1' }),
   write('useSaveScores', () => kinds.useSaveScores(S, 'e1'), { scores: [] }, 'POST', '/academics/exams/e1/scores/bulk?schoolId=s1', { scores: [] }),
   write('useCorrectScore', () => kinds.useCorrectScore(S, 'e1'), { scoreId: 'm1', marksObtained: 41 }, 'PATCH', '/academics/exams/e1/scores/m1?schoolId=s1', { marksObtained: 41 }),
+  read('useExamScoreSheets', () => kinds.useExamScoreSheets(S, 'e1', { examCourseId: 'p1' }), '/academics/exams/e1/score-sheets', { schoolId: S, examCourseId: 'p1' }),
+  write('useMoveScoreSheet', () => kinds.useMoveScoreSheet(S, 'e1'), { action: 'return', examCourseId: 'p1', sectionId: 'x1', part: 'whole', expectedVersion: 2, note: 'Check row 4' }, 'POST', '/academics/exams/e1/score-sheets/return?schoolId=s1', { examCourseId: 'p1', sectionId: 'x1', part: 'whole', expectedVersion: 2, note: 'Check row 4' }),
+  read('useScoreChanges', () => kinds.useScoreChanges(S, 'e1', { status: 'pending' }), '/academics/exams/e1/score-change-requests', { schoolId: S, status: 'pending' }),
+  write('useRequestScoreChange', () => kinds.useRequestScoreChange(S, 'e1'), { examCourseId: 'p1', enrollmentId: 'n1', rawScore: 41, reason: 'Added wrong' }, 'POST', '/academics/exams/e1/score-change-requests?schoolId=s1', { examCourseId: 'p1', enrollmentId: 'n1', rawScore: 41, reason: 'Added wrong' }),
+  write('useDecideScoreChange', () => kinds.useDecideScoreChange(S, 'e1'), { requestId: 'q1', decision: 'approve', expectedVersion: 1 }, 'POST', '/academics/exams/e1/score-change-requests/q1/approve?schoolId=s1', { expectedVersion: 1 }),
+  read('useScoreHistory', () => kinds.useScoreHistory(S, 'e1', 'm1'), '/academics/exams/e1/scores/m1/history', { schoolId: S }),
 ]
 
 const attendance = [
@@ -278,6 +288,9 @@ const message = [
   write('useSendMessage', () => kinds.useSendMessage(S, 'v1'), { text: 'Hi' }, 'POST', `${M}/v1/messages`, { schoolId: S, text: 'Hi' }),
   write('useMarkConversationRead', () => kinds.useMarkConversationRead(S, 'v1'), 41, 'POST', `${M}/v1/read`, { schoolId: S, seq: 41 }),
   read('useSchoolMessages', () => kinds.useSchoolMessages(S), '/messages/system/inbox', { schoolId: S }),
+  read('useMessagePrefs', () => kinds.useMessagePrefs(S), '/messages/preferences', { schoolId: S }),
+  write('useSaveMessagePrefs', () => kinds.useSaveMessagePrefs(S), { push: true, mutedCategories: [] }, 'PUT', '/messages/preferences', { push: true, mutedCategories: [], schoolId: S }),
+  read('usePushKey', () => kinds.usePushKey(), '/messages/push/key'),
   write('useMarkSchoolMessageRead', () => kinds.useMarkSchoolMessageRead(S), { sendId: 'm1', deliveredAt: `${DAY}T16:00:00Z` }, 'POST', '/messages/system/read', { schoolId: S, sendId: 'm1', deliveredAt: `${DAY}T16:00:00Z` }),
   read('useAbsenceNoteQueue', () => kinds.useAbsenceNoteQueue(S), '/messages/whatsapp/queue', { schoolId: S }),
   read('useMessageFile', () => kinds.useMessageFile(S, 'v1', 'a1'), `${M}/v1/attachments/a1`, { schoolId: S }),
@@ -354,6 +367,7 @@ const NEXT_RELEASE: Row[] = [
   write('useAddComment', () => kinds.useAddComment(S, 'x1', post), 'Done', 'POST', `${X}/stream/classwork/w1/comments?schoolId=s1`, { text: 'Done' }),
   write('useDeleteComment', () => kinds.useDeleteComment(S, 'x1', post), 'c1', 'DELETE', `${X}/stream/classwork/w1/comments/c1?schoolId=s1`),
   write('useHideComment', () => kinds.useHideComment(S, 'x1', post), { commentId: 'c1', hidden: true }, 'PUT', `${X}/stream/classwork/w1/comments/c1/visibility?schoolId=s1`, { hidden: true }),
+  write('useCoverOfferAction', () => kinds.useCoverOfferAction(S), { offerId: 'o1', action: 'accept', expectedVersion: 1 }, 'PATCH', '/academics/cover-offers/o1?schoolId=s1', { action: 'accept', expectedVersion: 1 }),
   write('useCopyOfferings', () => kinds.useCopyOfferings(S), { fromSessionId: 'a', toSessionId: 'b', gradeLevel: '7', dryRun: true }, 'POST', '/academics/course-offerings/copy', { schoolId: S, fromSessionId: 'a', toSessionId: 'b', gradeLevel: '7', dryRun: true }),
   read('useDayEvents', () => kinds.useDayEvents(S, DAY), EV),
   read('useRangeEvents', () => kinds.useRangeEvents(S, DAY, DAY), '/schools/s1/calendar-events', { from: DAY, to: DAY }),
@@ -362,7 +376,12 @@ const NEXT_RELEASE: Row[] = [
   write('useDismissDuplicate', () => kinds.useDismissDuplicate(S), ['st1', 'st2'], 'POST', '/academics/students/duplicate-candidates/dismiss', { schoolId: S, studentIds: ['st1', 'st2'] }),
 ]
 
-const ROWS: Row[] = [timetable, approval, student, enrollment, contact, staff, section, course, exam, attendance, leave, room, transport, loan, meeting, notice, message, inquiry, document, healthRoom].flat()
+const calendar = [
+  write('useAddCalendarEvent', () => kinds.useAddCalendarEvent(S), { kind: 'club', title: 'Robotics', date: DAY, isAllDay: true, audience: 'whole_school' }, 'POST', '/schools/s1/calendar-events', { kind: 'club', title: 'Robotics', date: DAY, isAllDay: true, audience: 'whole_school' }),
+  write('useRemoveCalendarEvent', () => kinds.useRemoveCalendarEvent(S), { date: DAY, eventKey: 'other.0a1b2c3d4e.0' }, 'DELETE', `/schools/s1/calendar-dates/${DAY}/events/other.0a1b2c3d4e.0`),
+]
+
+const ROWS: Row[] = [calendar, timetable, approval, student, enrollment, contact, staff, section, course, exam, attendance, leave, room, transport, loan, meeting, notice, message, inquiry, document, healthRoom].flat()
 
 const switches = (on: boolean) => Object.fromEntries(FEATURE_KEYS.map((key) => [key, on]))
 function mount<T>(use: () => T, on: Record<string, boolean> = switches(true)) {
@@ -392,7 +411,7 @@ describe('every hook asks for exactly one thing', () => {
     tested.add('useAddSchoolDocument').add('useUploadMessageFile')
     // Reads several notices at once: its own test below.
     tested.add('useNoticesNotRead').add('useBusAideGaps')
-    tested.add('useOwnProctorDuties').add('useScoreSheets').add('useStaffLeaveWaitingHeld')
+    tested.add('useOwnProctorDuties').add('useScoreSheets').add('useTextConsents').add('useStaffLeaveWaitingHeld')
     expect(Object.keys(kinds).filter((name) => /^use(?!Kind)/.test(name) && !tested.has(name))).toEqual([])
   })
 })

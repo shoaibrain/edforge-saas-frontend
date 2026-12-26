@@ -72,6 +72,13 @@ describe('screens a change reaches (G-7)', { timeout: 30_000 }, () => {
     expect(built([file])).toHaveLength(captures)
   })
 
+  it('tells a component added to an unbuilt page from a touch to the old one', () => {
+    const page = 'apps/shell/src/components/today/TodayPage.tsx'
+    type New = Hit & { built?: string }
+    expect((reached([page], map, undefined, [page]) as New[])[0]).toMatchObject({ unbuilt: true, built: page })
+    expect((reached([page], map) as New[])[0].built).toBeUndefined()
+  })
+
   it('a change to the own page of a screen not built yet is reported as unbuilt', () => {
     expect(reached(['apps/shell/src/pages/HomePage.tsx'], map)).toEqual([expect.objectContaining({ id: 'shell-today-today', unbuilt: true })])
   })
@@ -271,6 +278,21 @@ describe('a capture is held to the role the app shows its persona', () => {
       const user = role === 'TenantAdmin' ? { globalRole: 'TenantAdmin', assignments: {} } : { globalRole: 'User', assignments: { s1: role } }
       expect(runtimeRole(persona, map.personas), persona).toBe(v2Role(user as never, 's1'))
     }
+  })
+})
+
+describe('a sheet built on another view\'s route (map.json search)', { timeout: 30_000 }, () => {
+  it('counts as that sheet only: the whole-school view, switched off in roles.ts, stays not built and is not held', () => {
+    const shared = {
+      personas: { admin: 'TenantAdmin' },
+      screens: {
+        'academics-timetable-cover': { status: 'mapped', kind: 'sheet', route: '/academics/timetable', persona: 'admin', search: 'view=cover&section=$coverSectionId&period=$coverPeriodId' },
+        'academics-timetable-whole-school': { status: 'not built yet', kind: 'view', route: '/academics/timetable', persona: 'admin' },
+      },
+    }
+    const hits = reached(['apps/shell/src/pages/v2/timetable/cover/CoverTask.tsx'], shared) as Hit[]
+    expect(hits.map((h) => h.id)).toEqual(['academics-timetable-cover'])
+    expect(hits.some((h) => h.unbuilt)).toBe(false)
   })
 })
 

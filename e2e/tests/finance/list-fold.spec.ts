@@ -45,7 +45,7 @@ for (const size of SIZES) {
 
     test('Student accounts: the first account row', async ({ page }) => {
       await mockFinanceApi(page)
-      const account = { id: 'acct-aarav', studentId: 'stu-aarav', studentName: 'Aarav Sharma', studentFullName: 'Aarav Sharma', gradeLevel: '5', balance: 5000, totalPaid: 1500, lastPaymentDate: '2026-06-01', createdAt: '2026-05-01T00:00:00.000Z', updatedAt: '2026-06-01T00:00:00.000Z' }
+      const account = { id: 'acct-aarav', studentId: 'stu-aarav', studentName: 'Aarav Sharma', studentFullName: 'Aarav Sharma', gradeLevel: '5', balance: 5000, overdueAmount: 5000, daysLate: 45, totalPaid: 1500, lastPaymentDate: '2026-06-01', createdAt: '2026-05-01T00:00:00.000Z', updatedAt: '2026-06-01T00:00:00.000Z' }
       await page.route('**/api/finance/schools/*/student-accounts**', (route) => {
         const path = new URL(route.request().url()).pathname
         const body = path.endsWith('/summary')
@@ -60,9 +60,9 @@ for (const size of SIZES) {
 
     test('Take a payment: the page title, then the find field', async ({ page }) => {
       await mockFinanceApi(page)
-      await page.goto('/finance/payments/record')
-      await expect(page.getByRole('heading', { level: 1, name: 'Take a payment' })).toBeVisible()
-      const find = page.getByRole('combobox').or(page.getByRole('textbox')).first()
+      await page.goto('/finance/counter')
+      await expect(page.getByRole('heading', { level: 1, name: 'Who is paying?' })).toBeVisible()
+      const find = page.getByRole('searchbox').first()
       expect(await bottomOf(page, find)).toBeLessThanOrEqual(size.height)
     })
 

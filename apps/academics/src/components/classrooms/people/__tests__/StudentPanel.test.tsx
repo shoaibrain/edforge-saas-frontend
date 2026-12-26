@@ -21,6 +21,8 @@ vi.mock('sonner', () => ({ toast: { success: (...a: unknown[]) => toastSuccess(.
 vi.mock('@edforge/config/school-context-channel', () => ({
   getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat' } }),
 }))
+// The mark across brothers and sisters has its own tests; here only this record's own.
+vi.mock('../../../../hooks/useGuardianReach', () => ({ useGuardianReach: () => (g: { contactRestricted?: boolean }) => (g.contactRestricted ? 'restricted' : 'allowed') }))
 vi.mock('../../../../hooks/useStudents', () => ({ useStudent: (opts: unknown) => useStudent(opts) }))
 vi.mock('../../../../hooks/useSections', async () => ({
   ...(await vi.importActual<object>('../../../../hooks/useSections')),
@@ -134,7 +136,7 @@ describe('StudentPanel', () => {
 
   it('loads the guardian and other classrooms for this student and year, with a Call link', () => {
     renderPanel()
-    expect(useStudent).toHaveBeenCalledWith({ studentId: 's2' })
+    expect(useStudent).toHaveBeenCalledWith({ studentId: 's2', schoolId: SCHOOL })
     expect(useStudentSections).toHaveBeenCalledWith({ studentId: 's2', schoolId: SCHOOL, academicYearId: 'y-2083' })
     expect(screen.getByText('Sara Kent')).toBeInTheDocument()
     expect(screen.getByText(/Mother · primary contact/)).toBeInTheDocument()
@@ -144,7 +146,7 @@ describe('StudentPanel', () => {
     expect(screen.queryByText('ECD A')).toBeNull()
   })
 
-  it('marks a restricted primary guardian beside the Call link', () => {
+  it('marks a restricted primary guardian and offers no Call', () => {
     useStudent.mockReturnValue({
       data: { guardians: [{ guardianId: 'g2', relationship: 'mother', firstName: 'Sara', lastName: 'Kent', phone: '980 000 0002', isPrimary: true, contactRestricted: true }] },
       isLoading: false,
@@ -152,7 +154,23 @@ describe('StudentPanel', () => {
     })
     renderPanel()
     expect(screen.getByText('guardian.contactRestricted')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Call Sara Kent, 980 000 0002' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Call/ })).toBeNull()
+  })
+
+  it('shows the guardian who may be called in place of a restricted primary', () => {
+    useStudent.mockReturnValue({
+      data: {
+        guardians: [
+          { guardianId: 'g2', relationship: 'mother', firstName: 'Sara', lastName: 'Kent', phone: '980 000 0002', isPrimary: true, contactRestricted: true },
+          { guardianId: 'g1', relationship: 'father', firstName: 'Ross', lastName: 'Kent', phone: '9800000001', isPrimary: false },
+        ],
+      },
+      isLoading: false,
+      isError: false,
+    })
+    renderPanel()
+    expect(screen.getByRole('link', { name: 'Call Ross Kent, 9800000001' })).toHaveAttribute('href', 'tel:9800000001')
+    expect(screen.queryByText('Sara Kent')).toBeNull()
   })
 
   it('says so when there is no guardian or other classroom', () => {

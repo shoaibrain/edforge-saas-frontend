@@ -4,6 +4,7 @@
  * (design 2.0.1 + Shell 23, admin and principal). Pure strings and places;
  * the page adds the glyphs. Anything not read is left off, never said as zero.
  */
+import { schoolDayOf } from '@edforge/date-utils'
 import { figureValue, type Figure } from '@edforge/api-client/hooks'
 import type { Payment } from '@edforge/types'
 import { clock, plural } from './words'
@@ -41,7 +42,7 @@ export interface NeedWords {
   title: string
   sub?: string
   subTone?: 'warning'
-  action?: { label: string; to: string }
+  action?: { label: string; to: string; params?: Readonly<Record<string, string>> }
 }
 
 /** "24 invoices are late · $143,280". Only when both the count and what is owed were read. */
@@ -105,13 +106,13 @@ const initials = (who: string) => who.split(',')[0].split(/\s+/).filter(Boolean)
 export const COUNTER_TITLE = 'The counter this morning'
 
 /** "The counter this morning": the count and total so far, the latest two. */
-export function counterWords(o: { count: number; total: number; asOf: string; latest: readonly CounterPayment[] }, money: (n: number) => string): CounterWords | null {
+export function counterWords(o: { count: number; total: number; asOf: string | undefined; latest: readonly CounterPayment[] }, money: (n: number) => string): CounterWords | null {
   if (o.count === 0) return null
   const latest = o.latest.slice(0, 2)
   return {
     title: COUNTER_TITLE,
-    summary: `${plural(o.count, 'payment')}, ${money(o.total)}, as of ${clock(o.asOf)}.`,
-    rows: latest.map((p) => ({ key: p.paymentId, title: p.who, sub: p.method ? `${p.method} · ${clock(p.at)}` : clock(p.at), value: money(p.amount), to: 'receipt', initials: initials(p.who) })),
+    summary: `${plural(o.count, 'payment')}, ${money(o.total)}${o.asOf ? `, as of ${clock(o.asOf)}` : ''}.`,
+    rows: latest.map((p) => ({ key: p.paymentId, title: p.who, sub: [p.method, p.at && clock(p.at)].filter(Boolean).join(' · '), value: money(p.amount), to: 'receipt', initials: initials(p.who) })),
     foot: o.count > latest.length ? { text: `Latest ${latest.length} of ${o.count}`, label: 'See all', to: 'payments', aria: 'See all payments this morning, in Finance' } : undefined,
   }
 }
@@ -138,11 +139,10 @@ export async function takenPayments(
 }
 
 /** The latest two taken today, on the school's calendar: a time alone never stands for another day. */
-export function latestAtCounter(payments: readonly Payment[] | undefined, today: string, timeZone: string | undefined): CounterPayment[] {
+export function latestAtCounter(payments: readonly Payment[] | undefined, today: string, timeZone: string | undefined, timeless = false): CounterPayment[] {
   const hhmm = (iso: string) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(new Date(iso))
-  const dayOf = (iso: string) => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).format(new Date(iso))
   return [...(payments ?? [])]
     .sort((a, b) => Date.parse(b.paidAt ?? '') - Date.parse(a.paidAt ?? ''))
-    .flatMap((p) => (p.studentName && p.paidAt && TAKEN.has(p.status) && dayOf(p.paidAt) === today ? [{ paymentId: p.id, who: p.studentName, method: METHOD[p.gateway ?? ''] ?? '', at: hhmm(p.paidAt), amount: p.amount }] : []))
+    .flatMap((p) => (p.studentName && p.paidAt && TAKEN.has(p.status) && schoolDayOf(p.paidAt, timeZone) === today ? [{ paymentId: p.id, who: p.studentName, method: METHOD[p.gateway ?? ''] ?? '', at: timeless || !p.paidAt.includes('T') ? '' : hhmm(p.paidAt), amount: p.amount }] : []))
     .slice(0, 2)
 }

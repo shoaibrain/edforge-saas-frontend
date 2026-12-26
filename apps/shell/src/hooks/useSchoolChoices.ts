@@ -18,7 +18,7 @@ export function useSchoolChoices() {
   const isTransitioning = useAppStore((s) => s.isSchoolTransitioning)
   const { setActiveSchool } = useShell()
 
-  const { data: allSchools = [], isLoading } = useQuery({
+  const { data: allSchools, isLoading, isError, fetchStatus, refetch } = useQuery({
     queryKey: ['schools', user?.tenantId],
     queryFn: () => tenantService.getSchools(user?.tenantId || ''),
     enabled: !!user?.tenantId,
@@ -29,7 +29,9 @@ export function useSchoolChoices() {
   const isTenantAdmin = user?.globalRole === 'TenantAdmin'
   const workIds = user ? workSchoolIds(user) : []
   const isStudentOrParent = !!user && !isTenantAdmin && workIds.length === 0 && Object.keys(user.assignments ?? {}).length > 0
-  const schools = isTenantAdmin ? schoolsArray : schoolsArray.filter((s) => workIds.includes(s.id) || s.id === activeSchoolId)
+  // Work switches between work schools; a family between the schools their children are at.
+  const ownIds = isStudentOrParent ? Object.keys(user?.assignments ?? {}) : workIds
+  const schools = isTenantAdmin ? schoolsArray : schoolsArray.filter((s) => ownIds.includes(s.id) || s.id === activeSchoolId)
   const activeSchool = schoolsArray.find((s) => s.id === activeSchoolId)
 
   // The work roles there; a family's role only where they hold no other.
@@ -46,12 +48,17 @@ export function useSchoolChoices() {
   return {
     user,
     schools,
+    /** False until the list has arrived: an empty one before that says nothing about this person. */
+    schoolsKnown: allSchools !== undefined,
     hasAnySchool: schoolsArray.length > 0,
     activeSchool,
     activeSchoolId,
     isTenantAdmin,
     isStudentOrParent,
     isLoading,
+    /** No answer from GET /schools: an empty list then means "unknown", not "none". */
+    loadFailed: allSchools === undefined && (isError || fetchStatus === 'paused'),
+    retry: () => void refetch(),
     isTransitioning,
     roleLabel,
     choose: setActiveSchool,

@@ -1,21 +1,23 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import FamilyClassroomPage from '../FamilyClassroomPage'
 
 const sent = vi.hoisted(() => vi.fn())
-const state = { on: true, sections: [] as unknown[], rows: [] as unknown[], seenRole: '' }
+const state = { on: true, sections: [] as unknown[], rows: [] as unknown[], seenRole: '', view: '', studentId: undefined as string | undefined, stream: { items: [] as unknown[] } }
 
 vi.mock('@tanstack/react-router', () => ({
   useParams: () => ({ sectionId: 'sec-1' }),
+  useSearch: () => ({ view: state.view || undefined }),
+  useNavigate: () => vi.fn(),
   Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
 }))
 vi.mock('@edforge/api-client/features', () => ({ useFeatureSwitches: () => ({ isOn: () => state.on, status: 'ready' }) }))
 vi.mock('../../../lib/shell-context', () => ({ useShell: () => ({ activeSchoolYear: { id: 'y' } }), useSettings: () => ({ timezone: 'UTC' }) }))
 vi.mock('../../../stores/app.store', () => ({ useAppStore: (pick: (s: { activeSchoolId: string }) => unknown) => pick({ activeSchoolId: 'sch' }) }))
 vi.mock('../../../hooks/useParentChildren', () => ({ useParentChildren: () => ({ children: [{ studentId: 's1', firstName: 'Ethan' }], isLoading: false, error: null, refetch: vi.fn() }) }))
-vi.mock('../../../hooks/useStudentIdentity', () => ({ useStudentIdentity: () => ({ studentId: undefined, isLoading: false, error: null, refetch: vi.fn() }) }))
-vi.mock('../../../lib/api', () => ({ apiGet: vi.fn(async () => state.sections) }))
+vi.mock('../../../hooks/useStudentIdentity', () => ({ useStudentIdentity: () => ({ studentId: state.studentId, isLoading: false, error: null, refetch: vi.fn() }) }))
+vi.mock('../../../lib/api', () => ({ apiGet: vi.fn(async (path: string) => (path.endsWith('/stream') ? state.stream : state.sections)) }))
 vi.mock('@edforge/api-client/hooks', () => ({
   useClassPosts: (_s: string, _x: string, access: { role: string }) => {
     state.seenRole = access.role
@@ -35,6 +37,8 @@ const page = () =>
 describe('a family on a classroom address', () => {
   beforeEach(() => {
     state.on = true
+    state.view = ''
+    state.studentId = undefined
     state.sections = [{ sectionId: 'sec-1', sectionName: 'Grade 8 B', courseName: 'Math', teacherName: 'Claire Greene', room: '203' }]
     state.rows = [{ kind: 'classwork', postId: 'p1', postedAt: '2027-02-10T10:31:00Z', authorId: 'u', title: 'Fractions worksheet', classwork: { type: 'assignment', dueDate: '2027-02-12' }, commentsOpen: false, canComment: false, commentCount: 0 }]
   })
@@ -75,5 +79,29 @@ describe('a family on a classroom address', () => {
     page()
     expect(await screen.findByRole('heading')).toBeInTheDocument()
     expect(screen.queryByText('Grade 8 B')).not.toBeInTheDocument()
+  })
+
+  it('lists a student’s homework by the day it is due', async () => {
+    state.studentId = 's1'
+    state.view = 'homework'
+    state.stream = { items: [{ kind: 'classwork', postId: 'h1', postedAt: '2026-01-01T10:00:00Z', authorId: 'u', title: 'Read chapter 7', classwork: { type: 'assignment', dueDate: '2099-02-12' }, commentsOpen: false, canComment: false, commentCount: 0 }] }
+    page()
+    expect((await screen.findAllByText('Read chapter 7')).length).toBeGreaterThan(0)
+  })
+
+  it('gives a parent the class, not the homework list', async () => {
+    state.view = 'homework'
+    page()
+    expect(await screen.findByText('Fractions worksheet')).toBeInTheDocument()
+  })
+
+  it('offline with nothing kept, never says the class is not theirs or that there is no homework', async () => {
+    const lost = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    onlineManager.setOnline(false)
+    page()
+    expect(await screen.findByRole('alert')).toHaveTextContent('classroom.failed')
+    expect(screen.queryByText('classroom.notYours')).not.toBeInTheDocument()
+    onlineManager.setOnline(true)
+    lost.mockRestore()
   })
 })

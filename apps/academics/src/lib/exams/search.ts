@@ -33,6 +33,8 @@ export interface ExamsSearch {
   size?: number
   /** The phone list's filters (`encodeFilters`). */
   filters?: string
+  /** `table` opens the earlier desktop table, for the jobs the new list doesn't have yet. */
+  view?: 'table'
 }
 
 export function validateExamsSearch(s: Record<string, unknown>): ExamsSearch {
@@ -49,10 +51,11 @@ export function validateExamsSearch(s: Record<string, unknown>): ExamsSearch {
     page: int(s.page, 1, 10_000),
     size: pick(String(s.size ?? ''), ['25', '50', '100'] as const) ? Number(s.size) : undefined,
     filters: str(s.filters, 500),
+    view: pick(s.view, ['table'] as const),
   }
 }
 
-export const DETAIL_TABS = ['overview', 'subjects', 'marks', 'cards'] as const
+const DETAIL_TABS = ['overview', 'subjects', 'marks', 'cards'] as const
 export type DetailTab = (typeof DETAIL_TABS)[number]
 
 export interface ExamDetailSearch {
@@ -64,6 +67,8 @@ export interface ExamDetailSearch {
   card?: string
   cardsChip?: 'ng' | 'noRemark'
   cardsGrade?: string
+  /** A teacher reading the schedule of an exam being scored. */
+  stage?: 'schedule'
 }
 
 export function validateExamDetailSearch(s: Record<string, unknown>): ExamDetailSearch {
@@ -76,6 +81,7 @@ export function validateExamDetailSearch(s: Record<string, unknown>): ExamDetail
     card: str(s.card),
     cardsChip: pick(s.cardsChip, ['ng', 'noRemark'] as const),
     cardsGrade: str(s.cardsGrade, 12),
+    stage: pick(s.stage, ['schedule'] as const),
   }
 }
 

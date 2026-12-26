@@ -20,7 +20,7 @@ import { validateAttendanceSearch, validateLeaveSearch, validateProfileSearch, v
 // One chunk per area (named below), not one for the whole module: a phone on a slow
 // link fetches the area it opens. Finer than this, the extra chunks cost more than they save.
 const StaffPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-staff" */ './routes/staff'))
-const StaffDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-staff" */ './routes/staff/detail'))
+const StaffPersonPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-staff" */ './routes/staff/person'))
 const StaffNewPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-staff" */ './routes/staff/new'))
 const StaffEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-staff" */ './routes/staff/edit'))
 const AttendancePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-time" */ './routes/attendance'))
@@ -29,6 +29,12 @@ const ResidencePage = lazyRouteComponent(() => import(/* webpackChunkName: "peop
 const HealthRoomPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-care" */ './routes/residence/health-room'))
 const RoomsPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-care" */ './routes/residence/rooms'))
 const NightPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-care" */ './routes/residence/night'))
+const DrivePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/drive'))
+const TripsPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/office'))
+const AddRoutePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/add-route'))
+const RoutePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/route'))
+const BusesPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/buses'))
+const HelperTripPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/trip'))
 
 // ============================================================================
 // ROOT ROUTE
@@ -64,11 +70,11 @@ const staffNewRoute = createRoute({
     component: StaffNewPage,
 })
 
-// Staff Detail
+// One person: the design 2 profile in the v2 frame, the tabbed page before it (routes/staff/person.tsx).
 const staffDetailRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/staff/$staffId',
-    component: StaffDetailPage,
+    component: StaffPersonPage,
     validateSearch: validateProfileSearch,
 })
 
@@ -124,6 +130,49 @@ const attendanceRoute = createRoute({
     validateSearch: validateAttendanceSearch,
 })
 
+// Drive mode: the driver's trip
+const driveRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/transport/drive',
+    component: DrivePage,
+})
+
+// Today's trip: the bus helper's page
+const helperRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/transport/trip',
+    component: HelperTripPage,
+})
+
+// Trips today: the transport office's view
+const tripsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/transport',
+    component: TripsPage,
+})
+
+// Add a route
+const addRouteRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/transport/routes/new',
+    component: AddRoutePage,
+})
+
+// One route: its stops and riders
+const routeDetailRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/transport/routes/$routeId',
+    component: RoutePage,
+})
+
+// Buses, and one bus as `?bus=`
+const busesRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/transport/buses',
+    component: BusesPage,
+    validateSearch: (search: Record<string, unknown>): { bus?: string } => (typeof search.bus === 'string' ? { bus: search.bus } : {}),
+})
+
 const routeTree = rootRoute.addChildren([
     indexRoute,
     staffRoute,
@@ -136,6 +185,12 @@ const routeTree = rootRoute.addChildren([
     healthRoomRoute,
     leaveRoute,
     attendanceRoute,
+    driveRoute,
+    helperRoute,
+    tripsRoute,
+    busesRoute,
+    routeDetailRoute,
+    addRouteRoute,
 ])
 
 export const router = createRemoteRouter({

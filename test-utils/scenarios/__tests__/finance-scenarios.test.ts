@@ -82,7 +82,7 @@ describe('finance scenarios cover the manifest', () => {
     const expected = manifest.flatMap((m) => m.states.map((s) => `${m.id}:${s}`)).sort()
     expect(Object.keys(financeScenarios).sort()).toEqual(expected)
     expect(Object.keys(scenarios).sort()).toEqual(expected)
-    expect(expected.length).toBe(106)
+    expect(expected.length).toBe(107)
   })
 
   it('scenarioHandlers throws on an unknown name', () => {

@@ -71,7 +71,8 @@ export interface LedgerStripProps {
   facts: ReactNode;
   /** "Saved 10:42 AM", the offline line, or the sent and checked lines. */
   fresh?: ReactNode;
-  bring?: { label: string; onPress: (anchor: HTMLButtonElement) => void };
+  /** `menu: false` when pressing it goes straight to a page. */
+  bring?: { label: string; menu?: boolean; onPress: (anchor: HTMLButtonElement) => void };
 }
 
 export function LedgerStrip({ facts, fresh, bring }: LedgerStripProps) {
@@ -87,7 +88,7 @@ export function LedgerStrip({ facts, fresh, bring }: LedgerStripProps) {
           variant="plain"
           type="button"
           id="ledger-bring"
-          aria-haspopup="menu"
+          aria-haspopup={bring.menu === false ? undefined : "menu"}
           onClick={(e) => bring.onPress(e.currentTarget)}
         >
           <Download aria-hidden="true" strokeWidth={1.75} />
@@ -171,9 +172,9 @@ export interface LedgerShapeProps {
   outOf: number;
   pass: number;
   passLabel: string;
-  /** Last term's middle score: a short mark on the axis. */
-  last: number;
-  lastLabel: string;
+  /** Last term's middle score, where it is known: a short mark on the axis. */
+  last?: number;
+  lastLabel?: string;
   label: string;
   /** "Middle score 59, last term 60. 1 under the passing score." */
   caption: string;
@@ -232,11 +233,13 @@ export function LedgerShape({
             {passLabel}
           </b>
         </span>
-        <span
-          title={lastLabel}
-          className="absolute -bottom-1.25 h-2.5 border-l-[1.5px] border-[rgb(var(--text-primary))]"
-          style={{ left: `${(last / outOf) * 100}%` }}
-        />
+        {last === undefined ? null : (
+          <span
+            title={lastLabel}
+            className="absolute -bottom-1.25 h-2.5 border-l-[1.5px] border-[rgb(var(--text-primary))]"
+            style={{ left: `${(last / outOf) * 100}%` }}
+          />
+        )}
       </div>
       <div className="flex justify-between text-xs text-[rgb(var(--text-tertiary))] tabular-nums">
         <span>0</span>

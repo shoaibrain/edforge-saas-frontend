@@ -93,7 +93,7 @@ describe('Health room', () => {
     const words = 'Ryan came to the health room at 10:45 AM: injury. What was done: cleaned and bandaged. Ryan is going back to class.'
     expect(screen.getByText(`“${words}”`)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Save and tell the family' }))
-    await waitFor(() => expect(state.saved).toEqual([{ visitId: 'v2', why: 'injury', done: ['cleaned_bandaged'], then: 'back_to_class', familyMessage: words }]))
+    await waitFor(() => expect(state.saved).toEqual([{ visitId: 'v2', why: 'injury', done: ['cleaned_bandaged'], then: 'back_to_class', familyMessage: words.replace(' AM', '\u00a0AM') }]))
   })
 
   it('writes what was added onto the first save when the reply to it was lost', async () => {

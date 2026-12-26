@@ -45,6 +45,7 @@ import { getResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { SAMPLE, classByKey, sectionDto, staffNamed, studentNamed } from '../fixtures/sample-school'
 import { daysBetween } from '../fixtures/sample-school/day'
+import { WINTER_EXAM } from '../fixtures/sample-school/exam-sheets'
 import { MANY_EXAMS } from '../fixtures/sample-school/exams'
 import { sampleRoute } from '../../e2e/fixtures/sample-school'
 import { sampleSchoolHandlers } from './sample-school'
@@ -203,11 +204,11 @@ describe('Today', () => {
     const left = o.sectionCompletion.sections.filter((s) => s.expected && !s.isComplete)
     expect(left.map((s) => s.sectionId)).toEqual([classByKey('7A').id, classByKey('9B').id])
   })
-  it('26 classes are in session in every period, with today\u2019s four covers', async () => {
+  it('26 classes are in session in every period, with today\u2019s five covers', async () => {
     const t = sectionTimetableResponseSchema.parse(await leader(`/api/academics/sections?view=timetable&scope=school&date=${TODAY}`))
     for (let order = 1; order <= 8; order++) expect(t.periods.filter((p) => p.order === order)).toHaveLength(26)
     expect(t.periods.filter((p) => p.cover).map((p) => [p.order, p.sectionName, p.cover!.substituteName])).toEqual([
-      [1, 'Grade 5 A', 'Kyle Lindgren'], [1, 'Grade 10 A', 'Paige Young'], [1, 'Grade 11 B', 'Angelina Turner'], [2, 'Grade 11 B', 'Walter Lawson'],
+      [1, 'Grade 5 A', 'Kyle Lindgren'], [1, 'Grade 10 A', 'Paige Young'], [1, 'Grade 11 B', 'Angelina Turner'], [2, 'Grade 11 B', 'Walter Lawson'], [8, 'Grade 8 B', 'Kyle Lindgren'],
     ])
     expect(t.periods.find((p) => p.cover?.substituteName === 'Walter Lawson')).toMatchObject({ courseName: 'Science', room: 'Room 303' })
   })
@@ -455,8 +456,9 @@ describe('money', () => {
     expect(await office(`${F}/invoices/${mine.id}`)).toMatchObject({ invoiceNumber: 'INV-2026-0412', amountDue: 4500, dueDate: '2027-01-30' })
   })
   it('this morning\u2019s 14 payments come to $38,400, $6,250 of it cash, Blake Bennett\u2019s the latest', async () => {
-    const { items } = await office(`${F}/payments?limit=50`)
-    for (const p of items) paymentResponseSchema.parse(p)
+    const all = (await office(`${F}/payments?limit=50`)).items
+    for (const p of all) paymentResponseSchema.parse(p)
+    const items = all.filter((p: Payment) => p.paidAt!.startsWith(TODAY))
     const sum = (rows: Payment[]) => rows.reduce((n, p) => n + p.amount, 0)
     expect([items.length, sum(items), sum(items.filter((p: Payment) => p.gateway === 'cash'))]).toEqual([14, 38400, 6250])
     expect(items.slice(0, 2)).toMatchObject([{ studentName: 'Blake Bennett', amount: 5100, receiptNumber: 'R-1214' }, { studentName: 'Amelia Adams', amount: 7950 }])
@@ -507,13 +509,18 @@ describe('the records the screens are drawn on', () => {
     ['academics-students-record', '/academics/students/$studentId', `/academics/students/${ethan.id}`],
     ['academics-classes-rollcall--as-teacher', '/academics/classrooms/$sectionId/attendance', `/academics/classrooms/${b8}/attendance`],
     ['people-staff-give-login--sent', '/people/staff/$staffId', `/people/staff/${staffNamed('Rebecca Sanders').id}`],
-    ['academics-exams-exam', '/academics/exams/$examId', '/academics/exams/$examId'],
+    ['academics-exams-exam', '/academics/exams/$examId', `/academics/exams/${WINTER_EXAM.examId}`],
     ['shell-search-search--as-principal', '/search', '/home'],
     ['shell-search-search--in-a-list@vice-principal', '/search', '/finance/invoices'],
   ])('%s', (screen, route, opens) => expect(sampleRoute(screen, route)).toBe(opens))
   it('attendance for a period opens on Math in 9 B', async () => {
     const id = sampleRoute('academics-classes-rollcall--period', '$sectionId')
     expect(await leader(`/api/academics/sections/${id}`)).toMatchObject({ sectionName: 'Grade 9 B', courseName: 'Math' })
+  })
+  it('the leaving screen opens on its own pupil, who is on no roll', async () => {
+    const id = sampleRoute('pending-leaving-leave-school', '$studentId')
+    expect(await leader(`/api/academics/students/${id}`)).toMatchObject({ fullName: 'Preston Sullivan' })
+    expect(SAMPLE.students.some((s) => s.id === id)).toBe(false)
   })
   it('every other screen\u2019s record is in the sample school', () => {
     for (const id of ['academics-classes-marks', 'pending-leaving-leave-school', 'final-documents-staff-papers', 'final-hostel-part-month', 'finance-accounts-payment-plan']) expect(() => sampleRoute(id, '$studentId')).not.toThrow()

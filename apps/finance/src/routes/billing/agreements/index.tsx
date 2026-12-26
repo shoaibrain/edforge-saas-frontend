@@ -16,7 +16,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { useCanMoney } from '../../../lib/money/useCanMoney'
 import { usePermission } from '@edforge/abac'
-import { InlineAlert, PageHero, PillSelect, SearchPill, Tabs, cn } from '@edforge/ui'
+import { InlineAlert, NoAccess, PageHero, PillSelect, SearchPill, Tabs, cn } from '@edforge/ui'
 import { useAcademicYears, useSchoolAgreements } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useAppStore } from '../../../stores/app.store'
@@ -86,6 +86,9 @@ export default function AgreementsListPage() {
       primary={managesBilling ? { label: k('newAgreement'), icon: <Plus className="h-4 w-4" aria-hidden="true" />, onClick: () => void navigate({ to: '/agreements/create' }) } : undefined}
     />
   )
+
+  // A refusal is not a failed load: trying again can't change it.
+  if ((query.error as { response?: { status?: number } } | null)?.response?.status === 403) return <NoAccess />
 
   if (query.isError) {
     return (
@@ -186,6 +189,7 @@ export default function AgreementsListPage() {
           {selected && (
             <div className="xl:sticky xl:top-4">
               <AgreementQuickLook
+                schoolId={schoolId}
                 key={selected.agreement.id}
                 row={selected}
                 calendar={calendar}
@@ -196,7 +200,7 @@ export default function AgreementsListPage() {
                 onOpen={() => void navigate({ to: '/agreements/$agreementId', params: { agreementId: selected.agreement.id } })}
                 onPay={!can('take-payment') ? undefined : () => {
                   const kid = selected.kids[0]
-                  void navigate({ to: '/payments/record', search: kid ? { studentId: kid.studentId } : {}, state: carryName(kid?.name) })
+                  void navigate({ to: '/counter', search: kid ? { studentId: kid.studentId } : {}, state: carryName(kid?.name) })
                 }}
                 onBill={!can('bill-students') ? undefined : () => {
                   const kid = selected.kids[0]

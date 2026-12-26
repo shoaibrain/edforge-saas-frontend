@@ -62,6 +62,7 @@ import {
   buildRegister,
   byLeaveAsked,
   classLabelOf,
+  clockIn,
   dayCounts,
   dayPlaceOf,
   dayWordOf,
@@ -85,6 +86,7 @@ import {
 } from '../lib/people'
 import { canGiveLogin } from '../lib/staff-lifecycle'
 import { MARK_IN_KIND, keepMarkIn } from '../lib/mark-in-queue'
+import { isAttendanceConflict } from '../hooks/useSaveStaffDay'
 import { staffSheet } from '../components/staff-list/staff-sheet'
 import { StaffQuickLook } from '../components/staff-list/StaffQuickLook'
 import { TodayCard } from '../components/staff-list/TodayCard'
@@ -107,19 +109,6 @@ function LineLink({ onPress, children }: { onPress: () => void; children: ReactN
   )
 }
 
-/** The school's clock now, HH:MM, as staff attendance keeps check-in times. */
-function clockNow(timeZone: string | undefined): string {
-  const parts = (zone: string | undefined) => new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: zone }).formatToParts(new Date())
-  let p: Intl.DateTimeFormatPart[]
-  try {
-    p = parts(timeZone)
-  } catch {
-    p = parts(undefined)
-  }
-  const part = (type: string) => p.find((x) => x.type === type)?.value ?? '00'
-  return `${part('hour').padStart(2, '0')}:${part('minute')}`
-}
-
 export default function StaffPage() {
   const { t, i18n } = useTranslation('people')
   const { t: tNav } = useTranslation('nav')
@@ -138,16 +127,24 @@ export default function StaffPage() {
   const { rows: all, today, ready, error, refetch, truncated, leaveMissing, leaves, asOf, classroomsReady } = usePeopleRoster(schoolId, { leave: true, classrooms: true })
   const presence = usePresenceSummary()
   const config = useSchoolConfig(schoolId)
-  const attendanceOn = leader && config.data?.features?.staffAttendance === true
-  const attendance = useStaffAttendance(schoolId, today, today, attendanceOn)
+  const takesAttendance = leader && config.data?.features?.staffAttendance === true
+  const attendance = useStaffAttendance(schoolId, today, today, takesAttendance)
   const mark = useMarkStaffAttendance(schoolId ?? '')
   const schoolDays = useSchoolDays(schoolId)
+  // Who has each class of the people who aren't in, from the whole school's timetable today.
+  const timetable = useSchoolTimetable(schoolId, today, { canRead: leader })
+  // On a day off nobody is "in" or "not in yet", unless a day was saved for it all the same. The weekly days off
+  // are the school's own; a holiday is as the timetable read, already made here, says it.
+  const shut = !schoolDays.includes(new Date(`${today}T00:00:00Z`).getUTCDay()) || timetable.data?.isSchoolDay === false
+  const dayOff = leader && shut && !attendance.data?.days.some((d) => d.date === today)
+  const attendanceOn = takesAttendance && !dayOff
   const [giveLoginFor, setGiveLoginFor] = useState<PersonRow | null>(null)
   /** Mark in taps not yet read back from the server: the row moves at once (counts move in the same moment). */
   const [marked, setMarked] = useState<ReadonlyMap<string, StaffAttendanceEntryDto>>(new Map())
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set())
   /** Online marks the server refused or never answered: said beside their button (FR-4). */
   const [refused, setRefused] = useState<ReadonlySet<string>>(new Set())
+  const [clashed, setClashed] = useState<ReadonlySet<string>>(new Set())
   const saves = useWaitingSaves()
   /** Marks kept on this device for today, by staff id: waiting, sending, refused or just sent (FR-2). */
   const kept = useMemo(() => {
@@ -212,11 +209,9 @@ export default function StaffPage() {
     },
     [t],
   )
-  // Who has each class of the people who aren't in, from the whole school's timetable today.
-  const timetable = useSchoolTimetable(schoolId, today, { canRead: leader })
   const byId = useMemo(() => new Map(onStaff.map((r) => [r.id, r])), [onStaff])
   const labels = useMemo(() => new Map(onStaff.flatMap((r) => r.teaching.classrooms.map((c) => [c.sectionId, classLabelOf(c)] as const))), [onStaff])
-  const clock = clockNow(timeZone)
+  const clock = clockIn(timeZone)
   const coverOf = useCallback(
     (r: PersonRow) =>
       placeOf(r) === 'in'
@@ -269,6 +264,7 @@ export default function StaffPage() {
     })
   const busy = toggle(setPending)
   const fail = toggle(setRefused)
+  const clash = toggle(setClashed)
 
   /**
    * One tap records In at the current time (PUT replaces the day's entries, so the saved ones go up with it).
@@ -276,8 +272,9 @@ export default function StaffPage() {
    */
   const markIn = async (r: PersonRow) => {
     if (!schoolId || pending.has(r.id) || kept.has(r.id)) return
-    const entry: StaffAttendanceEntryDto = { staffId: r.id, status: 'present', checkIn: clockNow(timeZone) }
+    const entry: StaffAttendanceEntryDto = { staffId: r.id, status: 'present', checkIn: clockIn(timeZone) }
     fail(r.id, false)
+    clash(r.id, false)
     if (!connected) {
       keepMarkIn({ schoolId, date: today, entry }, r.name)
       return
@@ -286,7 +283,7 @@ export default function StaffPage() {
     settle(r.id, entry)
     busy(r.id, true)
     try {
-      const saved = await mark.mutateAsync({ date: today, entries: [...before.filter((e) => e.staffId !== r.id), entry], expectedVersion: savedDay?.version })
+      const saved = await mark.mutateAsync({ date: today, entries: [...before.filter((e) => e.staffId !== r.id), entry], expectedVersion: savedDay?.version ?? 0 })
       showToast({
         message: t('staffDir.markedIn', { name: r.name, time: periodClockLabel(entry.checkIn!, i18n.language) }),
         // The day can't be put back to no entries at all (the PUT takes at least one), so the first mark of a day has no Undo.
@@ -300,9 +297,14 @@ export default function StaffPage() {
             }
           : undefined,
       })
-    } catch {
+    } catch (err) {
       settle(r.id, null)
       fail(r.id, true)
+      // Someone else saved the day first: read it, so Try again adds to theirs.
+      if (isAttendanceConflict(err)) {
+        clash(r.id, true)
+        void attendance.refetch()
+      }
     } finally {
       busy(r.id, false)
     }
@@ -316,14 +318,14 @@ export default function StaffPage() {
           name={r.name}
           busy={pending.has(r.id)}
           kept={kept.get(r.id)}
-          failed={refused.has(r.id)}
+          failed={refused.has(r.id) && (clashed.has(r.id) ? 'conflict' : true)}
           onPress={() => void markIn(r)}
           onRetry={kept.get(r.id)?.status === 'parked' ? () => void retrySave(kept.get(r.id)!.id) : undefined}
         />
       ) : null,
     // markIn reads the latest day through state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [placeOf, lines, connected, pending, refused, kept, savedDay],
+    [placeOf, lines, connected, pending, refused, clashed, kept, savedDay, dayOff],
   )
 
   const go = useCallback(
@@ -331,11 +333,11 @@ export default function StaffPage() {
     [navigate],
   )
   const presets = useMemo<StaffPreset[]>(
-    () => (leader ? ['in', 'leave', ...(attendanceOn ? (['unmarked'] as const) : []), ...(admin ? ([CANT_SIGN_IN_PRESET] as const) : [])] : []),
-    [leader, attendanceOn, admin],
+    () => (leader ? [...(dayOff ? [] : (['in'] as const)), 'leave' as const, ...(attendanceOn ? (['unmarked'] as const) : []), ...(admin ? ([CANT_SIGN_IN_PRESET] as const) : [])] : []),
+    [leader, attendanceOn, admin, dayOff],
   )
   /** The presets plus See all's everyone-who-isn't-in, which has no button of its own (rule 5b). */
-  const filters = useMemo<StaffPreset[]>(() => (leader ? [...presets, NOT_IN_PRESET] : []), [leader, presets])
+  const filters = useMemo<StaffPreset[]>(() => (leader ? [...presets, ...(dayOff ? [] : [NOT_IN_PRESET as StaffPreset])] : []), [leader, presets, dayOff])
   const pressed = raw.show && filters.includes(raw.show as StaffPreset) ? (raw.show as StaffPreset) : undefined
 
   const sheet = useMemo(
@@ -345,6 +347,7 @@ export default function StaffPage() {
         leader,
         admin,
         attendanceOn,
+        dayOff,
         departments,
         jobOf,
         wordOf,
@@ -451,7 +454,7 @@ export default function StaffPage() {
     <EmptyState
       icon={<Users />}
       title={t('staffDir.empty.title')}
-      description={t('staffDir.empty.body')}
+      description={t(canAddStaff ? 'staffDir.empty.body' : 'staffDir.empty.bodyReadOnly')}
       action={
         canAddStaff ? (
           <span className="flex flex-wrap justify-center gap-2">
@@ -500,6 +503,11 @@ export default function StaffPage() {
   const searching = !!typed
   const card =
     leader && ready && !error && !empty && !preset && !searching ? (
+      dayOff ? (
+        <section aria-label={t('staffDir.card.label')} data-today-card="day-off" className="rounded-2xl md:-mt-2 bg-[rgb(var(--background-secondary))] px-4.5 py-3">
+          <p className="m-0 text-phone-subhead font-medium leading-5 text-[rgb(var(--text-secondary))]">{t('staffDir.card.noSchool')}</p>
+        </section>
+      ) : (
       <TodayCard
         counts={dayCounts(onStaff, placeOf)}
         rows={todayRows(onStaff, placeOf, awayOf, awayOrder)}
@@ -509,6 +517,7 @@ export default function StaffPage() {
         // A step of its own in history, so Back returns to All.
         onSeeAll={() => void navigate({ to: '/staff', search: ((prev: Record<string, unknown>) => ({ ...prev, show: NOT_IN_PRESET })) as never })}
       />
+      )
     ) : null
   const top = (
     <>
@@ -540,7 +549,7 @@ export default function StaffPage() {
             key={open.id}
             row={open}
             today={today}
-            leader={leader ? { word: wordOf(open), seen: seenOf(open), markIn: canMark ? markInCell(open) : undefined, ...(preset === 'leave' && placeOf(open) === 'away' && { away: words.line(awayOf(open).away, awayOf(open).back), cover: coverOf(open) }) } : undefined}
+            leader={leader ? { word: dayOff ? undefined : wordOf(open), seen: seenOf(open), markIn: canMark ? markInCell(open) : undefined, ...(preset === 'leave' && placeOf(open) === 'away' && { away: words.line(awayOf(open).away, awayOf(open).back), cover: coverOf(open) }) } : undefined}
             active={leader ? undefined : activeOf(open)}
             classesKnown={classroomsReady}
             onClose={closeOpen}

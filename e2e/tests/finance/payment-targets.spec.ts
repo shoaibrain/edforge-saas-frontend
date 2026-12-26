@@ -5,6 +5,7 @@
 import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
 import { mockFinanceApi, paymentShapes } from '../../fixtures/finance'
+import { useBsSchool } from '../../fixtures/bs-school'
 
 const row = (page: Page, receipt: string) =>
   page.getByRole('row').filter({ hasText: receipt })
@@ -24,7 +25,7 @@ test.describe('Payment targets on the Payments list', () => {
     await page.goto('/finance/payments?month=all')
 
     await expect(row(page, 'RCT-2082-0002')).toContainText('Sita Sharma')
-    await expect(row(page, 'RCT-2082-0002')).toContainText(/Previous dues · as of .*2026/)
+    await expect(row(page, 'RCT-2082-0002')).toContainText('Previous dues · as of 1 Baishakh 2083')
     await expect(row(page, 'RCT-2082-0003')).toContainText('Aarav Sharma')
     await expect(row(page, 'RCT-2082-0003')).toContainText('INV-2082-0001 + Previous dues')
     // A family payment names each student it paid for (the row no longer adds a count).
@@ -90,7 +91,7 @@ test.describe('Payment targets on the payment detail / receipt page', () => {
     const s = paymentShapes()
     await mockFinanceApi(page, { payments: [s.previousOnly] })
     await page.goto('/finance/payments/pay-prev/receipt')
-    await expect(paid(page).getByRole('link', { name: /Previous dues.*Sita Sharma · as of .*2026/ })).toBeVisible()
+    await expect(paid(page).getByRole('link', { name: /Previous dues.*Sita Sharma · as of 1 Baishakh 2083/ })).toBeVisible()
   })
 
   test('a voided previous-balance payment still names its student', async ({ page }) => {
@@ -108,5 +109,21 @@ test.describe('Payment targets on the payment detail / receipt page', () => {
     await expect(page.getByText(/^Refunded by cash on /)).toBeVisible()
     await expect(paid(page).getByRole('link', { name: /INV-2082-0001/ })).toHaveAttribute('href', /\/finance\/invoices\/inv-1$/)
     await expect(page.getByRole('region', { name: 'From' }).getByRole('link', { name: /Aarav Sharma/ })).toBeVisible()
+  })
+})
+
+test.describe('Payment dates on a Bikram Sambat school', () => {
+  test.use({ role: 'Accountant' })
+
+  test('the list and the receipt name a previous balance by the same day', async ({ page }) => {
+    test.setTimeout(60_000)
+    const s = paymentShapes()
+    await mockFinanceApi(page, { payments: [s.previousOnly] })
+    await useBsSchool(page)
+    await page.goto('/finance/payments?month=all')
+    await expect(row(page, 'RCT-2082-0002')).toContainText('Previous dues · as of 1 Baishakh 2083')
+
+    await page.goto('/finance/payments/pay-prev/receipt')
+    await expect(page.getByRole('region', { name: 'What it paid' }).getByRole('link', { name: /as of 1 Baishakh 2083/ })).toBeVisible()
   })
 })

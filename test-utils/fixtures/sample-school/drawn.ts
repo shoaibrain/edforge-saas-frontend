@@ -89,12 +89,12 @@ export const PLANNED_TODAY = [
 /** The section attendance opens on for a period: Math in 9 B, Period 3. */
 export const PERIOD_ROLL = { classKey: '9B', subject: 'Math' } as const
 
-type SubjectArea = 'mathematics' | 'science' | 'world_languages' | 'arts' | 'social_studies' | 'technology'
+type SubjectArea = 'mathematics' | 'science' | 'world_languages' | 'arts' | 'social_studies' | 'technology' | 'english_language_arts' | 'physical_education'
 interface DrawnLesson { classKey: string; subject: string; area: SubjectArea; teacher: string; room?: string; /** Weekday (1 = Monday) and period. */ meets: ReadonlyArray<readonly [day: number, period: number]> }
 const daily = (period: number) => [1, 2, 3, 4, 5].map((day) => [day, period] as const)
 /** The subject classes the Staff, Classes and Today screens name. A class not named here has only its homeroom. */
 export const LESSONS: readonly DrawnLesson[] = [
-  { classKey: '8B', subject: 'Math', area: 'mathematics', teacher: 'Claire Greene', meets: daily(1) },
+  { classKey: '8B', subject: 'Math', area: 'mathematics', teacher: 'Claire Greene', meets: [...daily(1), [2, 4], [4, 4]] },
   { classKey: '10A', subject: 'Math', area: 'mathematics', teacher: 'Claire Greene', meets: daily(2) },
   { classKey: '9B', subject: 'Math', area: 'mathematics', teacher: 'Claire Greene', meets: daily(3) },
   { classKey: '11A', subject: 'Math', area: 'mathematics', teacher: 'Claire Greene', meets: daily(5) },
@@ -102,7 +102,14 @@ export const LESSONS: readonly DrawnLesson[] = [
   { classKey: '10A', subject: 'Science', area: 'science', teacher: 'Claire Greene', meets: [[2, 6], [4, 6]] },
   { classKey: '11B', subject: 'Science', area: 'science', teacher: 'Ryan Doyle', meets: [[1, 2], [3, 2], [5, 2]] },
   { classKey: '8A', subject: 'History', area: 'social_studies', teacher: 'Paul Rivera', meets: daily(4) },
-  { classKey: '8B', subject: 'History', area: 'social_studies', teacher: 'Paul Rivera', meets: daily(5) },
+  { classKey: '8B', subject: 'History', area: 'social_studies', teacher: 'Paul Rivera', meets: daily(2) },
+  // With Math and History above, 8 B's week is full, and Wednesday runs as its class page draws it.
+  { classKey: '8B', subject: 'Spanish', area: 'world_languages', teacher: 'Brenda Shepherd', meets: [[1, 3], [2, 3], [3, 3], [4, 5], [4, 8], [5, 4]] },
+  { classKey: '8B', subject: 'Science', area: 'science', teacher: 'Walter Lawson', meets: [[1, 4], [2, 6], [3, 4], [4, 3], [5, 3], [5, 5]] },
+  { classKey: '8B', subject: 'English', area: 'english_language_arts', teacher: 'Angelina Turner', meets: [[1, 5], [2, 5], [2, 8], [3, 5], [4, 6], [5, 6]] },
+  { classKey: '8B', subject: 'Health', area: 'physical_education', teacher: 'Richard Brennan', meets: [[1, 6], [2, 7], [3, 6]] },
+  { classKey: '8B', subject: 'Computing', area: 'technology', teacher: 'Dominic Cooper', meets: [[1, 7], [3, 7], [4, 7], [5, 7]] },
+  { classKey: '8B', subject: 'Art', area: 'arts', teacher: 'Paige Lawson', meets: [[1, 8], [3, 8], [5, 8]] },
   { classKey: '5A', subject: 'Spanish', area: 'world_languages', teacher: 'Allison Porter', meets: daily(1) },
   { classKey: '12A', subject: 'Computing', area: 'technology', teacher: 'Dominic Cooper', meets: daily(6) },
   { classKey: '7A', subject: 'Music', area: 'arts', teacher: 'Kyle Lindgren', meets: daily(8) },
@@ -126,6 +133,8 @@ export const COVERS = [
   { classKey: '10A', subject: 'Science', period: 1, away: 'Ryan Doyle', by: 'Paige Young' },
   { classKey: '11B', subject: 'Spanish', period: 1, away: 'Jasmine Garcia', by: 'Angelina Turner' },
   { classKey: '11B', subject: 'Science', period: 2, away: 'Ryan Doyle', by: 'Walter Lawson' },
+  // Paige Lawson isn't in yet: 8 B's class page draws who takes its Art.
+  { classKey: '8B', subject: 'Art', period: 8, away: 'Paige Lawson', by: 'Kyle Lindgren' },
 ] as const
 
 type Seen = 'now' | 'never' | 'noTime' | { minutes: number } | { today: string } | { yesterday: string }
@@ -167,6 +176,41 @@ export const STAFF_LIST: readonly DrawnStaff[] = [
 export const NOT_IN_YET = person('Paige Lawson', 'Teacher · Art', 'Lower School', 2022, { yesterday: '16:10' })
 /** Late today: the time they were marked in. */
 export const STAFF_LATE: Record<string, string> = { 'Dominic Cooper': '09:20' }
+
+interface DrawnProfile {
+  gender: 'female' | 'male'
+  /** The mobile's last four, where the Staff list draws none. */
+  phone?: string
+  home: string
+  emergency: { name: string; relationship: string; phone: string }
+  /** Marked in today at. */
+  checkIn: string
+  /** The papers kept as credentials: name, kind, issued, runs out. */
+  papers?: Array<[string, 'license' | 'degree', string, string?]>
+  /** Leave this school year, approved: the kind, from, to, school days. */
+  leave: Array<[string, string, string, number]>
+}
+/** The four people the Staff profile opens (people-staff-staff-profile, 2.0.2), as it draws them. */
+export const PROFILES: Record<string, DrawnProfile> = {
+  'Claire Greene': {
+    gender: 'female', home: '18 Meadow Lane, Ridgeton', emergency: { name: 'Christian Anderson', relationship: 'Husband', phone: '(970) 555-0130' }, checkIn: '08:35',
+    papers: [['Teaching license', 'license', '2022-03-23', '2027-03-23'], ['Bachelor’s degree', 'degree', '2014-05-17']],
+    leave: [['Annual', '2026-12-14', '2026-12-17', 4], ['Personal', '2027-02-02', '2027-02-04', 3], ['Annual', '2027-03-23', '2027-03-25', 3]],
+  },
+  'Nathan Lawson': {
+    gender: 'male', phone: '0144', home: '4 Elm Court, Ridgeton', emergency: { name: 'Linda Lawson', relationship: 'Mother', phone: '(970) 555-0149' }, checkIn: '08:38',
+    leave: [['Personal', '2027-01-19', '2027-01-19', 1]],
+  },
+  'Grace Holloway': {
+    gender: 'female', phone: '0162', home: '9 Pine Hollow Road, Ridgeton', emergency: { name: 'Mark Holloway', relationship: 'Husband', phone: '(970) 555-0167' }, checkIn: '07:50',
+    leave: [['Annual', '2026-12-21', '2026-12-23', 3]],
+  },
+  'Robert Turner': {
+    gender: 'male', phone: '0175', home: '22 Quarry Road, Ridgeton', emergency: { name: 'Helen Turner', relationship: 'Wife', phone: '(970) 555-0171' }, checkIn: '08:56',
+    papers: [['Driver’s license', 'license', '2023-02-23', '2027-02-23'], ['High school diploma', 'degree', '2004-06-04']],
+    leave: [['Sick', '2027-01-26', '2027-01-26', 1]],
+  },
+}
 /** The kind of each absence in the data file's words. The reason a person writes is never on the list. */
 export const LEAVE_KIND: Record<string, 'sick' | 'professional_development' | 'personal' | 'annual' | 'maternity'> = {
   Sick: 'sick', 'Training in Ridgeton': 'professional_development', 'Personal, morning': 'personal', Personal: 'personal', Annual: 'annual', Training: 'professional_development', Maternity: 'maternity',
@@ -253,6 +297,30 @@ export const COUNTER_TODAY: ReadonlyArray<{ student: string; amount: number; by:
 ]
 /** The latest receipt's number; the ones before it count down. */
 export const LATEST_RECEIPT = 1214
+/** The payments whose receipt hasn't gone to the parent yet: $13,050 of today's. */
+export const RECEIPT_NOT_SENT = ['Blake Bennett', 'Amelia Adams'] as const
+/** February's payments taken back: $7,050 in all, each taken by Kevin Doyle. The time of day is not drawn. */
+export const REVERSED_IN_FEBRUARY: ReadonlyArray<{ student: string; amount: number; by: 'apple_pay' | 'cash' | 'bank'; day: string; receipt: string; kind: 'voided' | 'refunded'; why: string }> = [
+  { student: 'June Jordan', amount: 5100, by: 'cash', day: '2027-02-08', receipt: 'R-1188', kind: 'voided', why: 'Wrong student chosen, taken again on the right one' },
+  { student: 'Elijah Gordon', amount: 1500, by: 'apple_pay', day: '2027-02-03', receipt: 'R-1177', kind: 'refunded', why: 'Enrollment fee paid twice' },
+  { student: 'Sophia Edwards', amount: 450, by: 'bank', day: '2027-02-02', receipt: 'R-1166', kind: 'refunded', why: 'Paid for a field trip that was canceled' },
+]
+/** February as Payments writes it. The drawn week's money is more than the month's: they are two screens, each held as drawn. */
+export const MONEY_IN_FEBRUARY = { total: 251_620, payments: 96 } as const
+/** Payments at the drawn "big" school. How the $177,100 that isn't cash divides, and voids against refunds, is made up. */
+export const MONEY_BIG = {
+  today: { total: 211_500, payments: 77, byMethod: { cash: 34_400, stripe: 121_300, cheque: 27_600, bank_transfer: 28_200 } },
+  month: { total: 1_385_720, payments: 529 },
+  voided: { count: 4, amount: 15_300 },
+  refunded: { count: 9, amount: 16_500 },
+  waiting: 4,
+} as const
+/** Who said they would come in to pay today, drawn before the day's first payment. */
+export const EXPECTED_TODAY = [
+  { student: 'Chloe Greene', amount: 5100, words: 'answered the reminder: coming in today' },
+  { student: 'Kyle Rivera', amount: 4880, words: 'said at drop-off they would pay after school' },
+  { student: 'Summer Porter', amount: 4500, words: 'booked a time with the office, 2:30 PM' },
+] as const
 
 /**
  * The calendar's week, February 8 to 12, less the counselor's own appointments and staff leave. `staff`
@@ -286,4 +354,25 @@ export const WEEK_EVENTS: readonly DrawnEvent[] = [
   { day: '2027-02-12', from: '10:00', to: '12:30', what: 'Exams, Grades 9 to 12', where: 'Their own classrooms', type: 'exam_window', grades: ['9', '10', '11', '12'], expected: 174 },
   { day: '2027-02-12', from: '13:00', to: '15:30', what: 'Exams, Grades 6 to 8', where: 'Their own classrooms', type: 'exam_window', grades: ['6', '7', '8'], expected: 119 },
   { day: '2027-02-12', from: '15:30', to: '16:15', what: 'Clubs: art, chess and coding', where: 'Rooms 3, 5 and the lab', type: 'school_program', expected: 96 },
+]
+
+/**
+ * Cover a class (academics-timetable-cover): Grade 6 A Art in Period 2 waits for Paige Lawson, who
+ * hasn't signed in; attendance was taken in Period 1. The teachers free that period, in the order the
+ * sheet draws them: who knows the class first.
+ */
+export const COVER_WAITING = { classKey: '6A', subject: 'Art', period: 2, teacher: 'Paige Lawson', attendanceTakenIn: 'Period 1' } as const
+export const COVER_FREE = [
+  { name: 'Elena Cooper', knows: 'section', teaches: 'Grade 6 A Science', subject: 'Science', freeUntil: '11:00' },
+  { name: 'Kyle Lindgren', knows: 'grade', teaches: 'Grade 6 Music', subject: 'Music', freeUntil: '11:00' },
+  { name: 'Gary Park', knows: null, teaches: null, subject: 'History', freeUntil: '12:15' },
+] as const
+/** asked and covered: the leader asked, or Elena Cooper took it, at 10:48 AM. */
+export const COVER_AT = '10:48'
+
+/** The receipts a parent's Fees lists (finance/parent/fees), the latest first: the Carters' three paid bills. */
+export const FAMILY_PAID: ReadonlyArray<{ student: string; month: 'Nov' | 'Dec' | 'Jan'; amount: number; by: 'card' | 'bank'; paidOn: string; receipt: string }> = [
+  { student: 'Anna Carter', month: 'Jan', amount: 3600, by: 'card', paidOn: '2027-01-28', receipt: 'R-1129' },
+  { student: 'Ethan Carter', month: 'Dec', amount: 4500, by: 'bank', paidOn: '2026-12-29', receipt: 'R-1104' },
+  { student: 'Ethan Carter', month: 'Nov', amount: 4500, by: 'card', paidOn: '2026-11-25', receipt: 'R-0864' },
 ]

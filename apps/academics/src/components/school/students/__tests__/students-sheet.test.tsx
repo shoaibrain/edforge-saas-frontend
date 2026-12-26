@@ -14,6 +14,8 @@ const row: StudentRow = {
     studentNumber: 'ID 2024-0412',
     status: 'active',
     guardians: [{ isPrimary: true, relationship: 'mother', firstName: 'Sarah', lastName: 'Carter', hasPhone: true }],
+    guardianName: 'Sarah Carter',
+    guardianRelationship: 'mother',
     guardianPhone: '(970) 555-0110',
   } as never,
   name: 'Ethan Carter',
@@ -60,6 +62,17 @@ describe('Students sheet, Parent column (design v2 students/list)', () => {
     render(<div>{columns.find((c) => c.id === 'parent')!.cell({ ...row, student: { ...row.student, guardianPhone: '*******110', guardianPhoneMasked: true } as never })}</div>)
     expect(screen.getByText(/Sarah Carter/)).toHaveTextContent('Sarah Carter · •••-110')
   })
+
+  it('names whoever the number belongs to, and no one when the row does not say', () => {
+    const columns = studentsSheet('admin', ctx).columns as unknown as { id: string; cell: (r: StudentRow) => React.ReactNode }[]
+    const cell = (extra: Record<string, unknown>) => render(<div data-testid="cell">{columns.find((c) => c.id === 'parent')!.cell({ ...row, student: { ...row.student, ...extra } as never })}</div>)
+    const other = cell({ guardianName: 'Owen Carter' })
+    expect(screen.getByTestId('cell')).toHaveTextContent('Owen Carter · (970) •••-0110')
+    expect(screen.queryByText(/Sarah Carter/)).not.toBeInTheDocument()
+    other.unmount()
+    cell({ guardianName: undefined })
+    expect(screen.getByTestId('cell').textContent).toBe('(970) •••-0110')
+  })
 })
 
 describe('Students sheet, what a row says beside the name and on a phone', () => {
@@ -79,5 +92,26 @@ describe('Students sheet, what a row says beside the name and on a phone', () =>
     render(<div>{value(false)}</div>)
     expect(screen.getByText('96%')).toBeInTheDocument()
     expect(value(true)).toBeNull()
+  })
+})
+
+describe('Students sheet while brothers and sisters are not checked', () => {
+  const absent = new Map([['st-1', { guardian: { name: 'Sarah Carter', phone: '(970) 555-0110' }, word: null, excused: false }]])
+  type Column = { id: string; cell: (r: StudentRow) => React.ReactNode }
+  const drawn = (familyMarks: 'pending' | 'failed', out?: unknown) => {
+    const sheet = studentsSheet('admin', { ...ctx, ...(out ? { absent: out as never } : {}) })
+    const r = { ...row, student: { ...row.student, familyMarks } as never }
+    const columns = sheet.columns as unknown as Column[]
+    return render(<div>{columns.map((c) => <div key={c.id}>{c.cell(r)}</div>)}</div>)
+  }
+
+  it.each(['pending', 'failed'] as const)('draws no number and no call while %s, in the list and in Absent today', (state) => {
+    for (const out of [undefined, absent]) {
+      const { unmount, container } = drawn(state, out)
+      expect(container).not.toHaveTextContent('0110')
+      expect(container.querySelector('a[href^="tel:"]')).toBeNull()
+      expect(container.textContent?.includes('studentRecord.askOffice')).toBe(state === 'failed')
+      unmount()
+    }
   })
 })

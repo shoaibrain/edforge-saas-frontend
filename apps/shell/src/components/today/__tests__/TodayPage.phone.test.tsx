@@ -401,7 +401,7 @@ describe('the principal (T2)', () => {
     data.noClasswork = 3
     show('principal')
     expect(needs().map((a) => a.textContent)).toEqual(['2 classes haven’t taken attendance', '2 exams ready to publish', '6 staff can’t sign in', '3 classrooms have no classwork this term'])
-    expect(needs().at(-1)).toHaveAttribute('href', '/academics/classrooms')
+    expect(needs().at(-1)).toHaveAttribute('href', '/academics/classrooms?today=nowork')
   })
 
   it.each([null, undefined, 0])('leaves the classwork row out when the count is %s', (count) => {
