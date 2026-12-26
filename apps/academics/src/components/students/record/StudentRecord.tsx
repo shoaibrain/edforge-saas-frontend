@@ -18,6 +18,7 @@ import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import { useCurrency } from '@edforge/types/use-currency'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
+import { schoolDayOf, useSchoolSettings } from '@edforge/date-utils'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { statusGroup } from '../../../lib/school/students'
 import { homeClassroom, relationshipLabel } from '../../../lib/school/studentRecord'
@@ -79,6 +80,7 @@ function allowedPage(page: RecordPageId | null, sees: StudentRecordData['sees'],
 export function StudentRecord({ student, data, page: asked, actions, canEdit, onLeave }: StudentRecordProps) {
   const navigate = useNavigate()
   const { k, t, money, day, fullDay } = useRecordFormat()
+  const timeZone = useSchoolSettings()?.timezone
   const { sees } = data
   const page = allowedPage(asked, sees, canEdit)
   useFramePage()
@@ -262,7 +264,7 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit, on
               {sees.attendance && (
                 <RecordRow title={k('attendance')} sub={attendanceLine(data, k, day)} after={<TermStrip data={data} />} onPress={() => open('attendance')} />
               )}
-              {sees.grades && <RecordRow title={k('grades')} sub={gradesLine(data, k, day)} onPress={() => open('grades')} />}
+              {sees.grades && <RecordRow title={k('grades')} sub={gradesLine(data, k, day, timeZone)} onPress={() => open('grades')} />}
               {sees.fees && <RecordRow title={k('fees')} sub={data.moneyFailed ? k('loadFailed') : data.money ? (owing > 0 ? k('owing', { amount: money(owing) }) : k('nothingOwing')) : undefined} onPress={() => open('fees')} />}
             </RecordGroup>
             <ComingUp data={data} onOpen={sees.grades ? () => open('grades') : undefined} />
@@ -294,11 +296,11 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit, on
 type Words = ReturnType<typeof useRecordFormat>['k']
 
 /** The latest published results: which exam, where the reader can be told, and the day they came out. */
-function gradesLine(data: StudentRecordData, k: Words, day: (date: string) => string): string {
+function gradesLine(data: StudentRecordData, k: Words, day: (date: string) => string, timeZone?: string): string {
   if (data.cardsFailed) return k('loadFailed')
   const card = data.cards[data.cards.length - 1]
   if (!card) return k('gradesNone')
-  const published = card.publishedAt ? k('published', { date: day(card.publishedAt.slice(0, 10)) }) : k('gradesPublished')
+  const published = card.publishedAt ? k('published', { date: day(schoolDayOf(card.publishedAt, timeZone) ?? '') }) : k('gradesPublished')
   return [data.examName(card.examId), published].filter(Boolean).join(' · ')
 }
 
