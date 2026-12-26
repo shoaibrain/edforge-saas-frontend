@@ -148,7 +148,8 @@ function scan(dir, seen, found) {
     const route = routes
       .filter((r) => r.method === method && r.parts.length === parts.length && r.parts.every((p, i) => p.startsWith(':') || p === parts[i]))
       .sort((a, b) => b.rank.localeCompare(a.rank))[0]
-    if (!route) return 'unjudged'
+    // A route the list doesn't have yet still names its school when the path does.
+    if (!route) return parts[parts.indexOf('schools') + 1] === ':x' && parts.includes('schools') ? 'named' : 'unjudged'
     if (!route.where || route.where === 'path') return 'named'
 
     const [, first, second] = node.arguments
