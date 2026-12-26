@@ -52,7 +52,16 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "default"
+      "state": "default",
+      "scenario": "academics-classes-add-section:default",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": "^Add( a)? ?(section)?$"
+          }
+        }
+      ]
     },
     "academics-classes-add-section--as-principal": {
       "status": "not built yet",
@@ -72,7 +81,16 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "default"
+      "state": "default",
+      "scenario": "academics-classes-add-section:default",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": "^Add( a)? ?(section)?$"
+          }
+        }
+      ]
     },
     "academics-classes-add-section--error": {
       "status": "not built yet",
@@ -7443,7 +7461,7 @@
       "state": "offline"
     },
     "academics-timetable-cover": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/timetable/cover.html",
       "place": "timetable/cover",
       "kind": "sheet",
@@ -7460,10 +7478,11 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "default"
+      "state": "default",
+      "search": "view=cover&section=$coverSectionId&period=$coverPeriodId"
     },
     "academics-timetable-cover--as-principal": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/timetable/cover.html",
       "place": "timetable/cover",
       "kind": "sheet",
@@ -7480,10 +7499,11 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "default"
+      "state": "default",
+      "search": "view=cover&section=$coverSectionId&period=$coverPeriodId"
     },
     "academics-timetable-cover--as-vice-principal": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/timetable/cover.html",
       "place": "timetable/cover",
       "kind": "sheet",
@@ -7500,10 +7520,11 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "default"
+      "state": "default",
+      "search": "view=cover&section=$coverSectionId&period=$coverPeriodId"
     },
     "academics-timetable-cover--asked": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/timetable/cover.html",
       "place": "timetable/cover",
       "kind": "sheet",
@@ -7520,10 +7541,11 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "asked"
+      "state": "asked",
+      "search": "view=cover&section=$coverSectionId&period=$coverPeriodId"
     },
     "academics-timetable-cover--covered": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/timetable/cover.html",
       "place": "timetable/cover",
       "kind": "sheet",
@@ -7540,10 +7562,15 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "covered"
+      "state": "covered",
+      "search": "view=cover&section=$coverSectionId&period=$coverPeriodId"
     },
     "academics-timetable-cover--error": {
-      "status": "not built yet",
+      "status": "mapped",
+      "as": {
+        "principal": "mapped",
+        "vice-principal": "mapped"
+      },
       "design": "screens/academics/timetable/cover.html",
       "place": "timetable/cover",
       "kind": "sheet",
@@ -7560,10 +7587,15 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "error"
+      "state": "error",
+      "search": "view=cover&section=$coverSectionId&period=$coverPeriodId"
     },
     "academics-timetable-cover--loading": {
-      "status": "not built yet",
+      "status": "mapped",
+      "as": {
+        "principal": "mapped",
+        "vice-principal": "mapped"
+      },
       "design": "screens/academics/timetable/cover.html",
       "place": "timetable/cover",
       "kind": "sheet",
@@ -7580,10 +7612,12 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "loading"
+      "state": "loading",
+      "search": "view=cover&section=$coverSectionId&period=$coverPeriodId",
+      "score": false
     },
     "academics-timetable-cover--no-access": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/timetable/cover.html",
       "place": "timetable/cover",
       "kind": "sheet",
@@ -7600,10 +7634,15 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "no-access"
+      "state": "no-access",
+      "search": "view=cover&section=$coverSectionId&period=$coverPeriodId"
     },
     "academics-timetable-cover--offline": {
-      "status": "not built yet",
+      "status": "mapped",
+      "as": {
+        "principal": "mapped",
+        "vice-principal": "mapped"
+      },
       "design": "screens/academics/timetable/cover.html",
       "place": "timetable/cover",
       "kind": "sheet",
@@ -7620,10 +7659,16 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "offline"
+      "state": "offline",
+      "search": "view=cover&section=$coverSectionId&period=$coverPeriodId",
+      "steps": [
+        {
+          "offline": true
+        }
+      ]
     },
     "academics-timetable-cover--save-error": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/timetable/cover.html",
       "place": "timetable/cover",
       "kind": "sheet",
@@ -7640,10 +7685,19 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "save-error"
+      "state": "save-error",
+      "search": "view=cover&section=$coverSectionId&period=$coverPeriodId",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": "^Assign$"
+          }
+        }
+      ]
     },
     "academics-timetable-cover--untold": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/timetable/cover.html",
       "place": "timetable/cover",
       "kind": "sheet",
@@ -7660,7 +7714,15 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "untold"
+      "state": "untold",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": "^Undo$"
+          }
+        }
+      ]
     },
     "academics-timetable-whole-school": {
       "status": "not built yet",
@@ -25128,7 +25190,7 @@
       "state": "thread"
     },
     "pending-settings-student-photos": {
-      "status": "not built yet",
+      "status": "partial",
       "design": "screens/pending/settings/student-photos.html",
       "place": "settings/student-photos",
       "kind": "section",
@@ -25145,10 +25207,11 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "default"
+      "state": "default",
+      "note": "The server gives no count of students 13 to 18 and no sample student for the menu, so the count line and the named preview are not drawn (the preview is of any student 13 to 18)."
     },
     "pending-settings-student-photos--as-principal": {
-      "status": "not built yet",
+      "status": "partial",
       "design": "screens/pending/settings/student-photos.html",
       "place": "settings/student-photos",
       "kind": "section",
@@ -25165,7 +25228,8 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "default"
+      "state": "default",
+      "note": "The server gives no count of students 13 to 18 and no sample student for the menu, so the count line and the named preview are not drawn (the preview is of any student 13 to 18)."
     },
     "pending-settings-student-photos--as-student": {
       "status": "not built yet",
@@ -25208,7 +25272,7 @@
       "state": "denied"
     },
     "pending-settings-student-photos--error": {
-      "status": "not built yet",
+      "status": "partial",
       "design": "screens/pending/settings/student-photos.html",
       "place": "settings/student-photos",
       "kind": "section",
@@ -25225,10 +25289,19 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "error"
+      "state": "error",
+      "note": "The server gives no count of students 13 to 18 and no sample student for the menu, so the count line and the named preview are not drawn (the preview is of any student 13 to 18).",
+      "steps": [
+        {
+          "click": {
+            "role": "switch",
+            "name": "^Students 13 to 18"
+          }
+        }
+      ]
     },
     "pending-settings-student-photos--loading": {
-      "status": "not built yet",
+      "status": "partial",
       "design": "screens/pending/settings/student-photos.html",
       "place": "settings/student-photos",
       "kind": "section",
@@ -25245,10 +25318,11 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "loading"
+      "state": "loading",
+      "note": "The server gives no count of students 13 to 18 and no sample student for the menu, so the count line and the named preview are not drawn (the preview is of any student 13 to 18)."
     },
     "pending-settings-student-photos--offline": {
-      "status": "not built yet",
+      "status": "partial",
       "design": "screens/pending/settings/student-photos.html",
       "place": "settings/student-photos",
       "kind": "section",
@@ -25265,10 +25339,16 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "offline"
+      "state": "offline",
+      "note": "The count of students 13 to 18 and the named preview are not drawn: the server gives neither.",
+      "steps": [
+        {
+          "offline": true
+        }
+      ]
     },
     "pending-settings-student-photos--on": {
-      "status": "not built yet",
+      "status": "partial",
       "design": "screens/pending/settings/student-photos.html",
       "place": "settings/student-photos",
       "kind": "section",
@@ -25285,10 +25365,11 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "on"
+      "state": "on",
+      "note": "The server gives no count of students 13 to 18 and no sample student for the menu, so the count line and the named preview are not drawn (the preview is of any student 13 to 18)."
     },
     "pending-settings-student-photos--saved": {
-      "status": "not built yet",
+      "status": "partial",
       "design": "screens/pending/settings/student-photos.html",
       "place": "settings/student-photos",
       "kind": "section",
@@ -25305,7 +25386,16 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "saved"
+      "state": "saved",
+      "note": "The server gives no count of students 13 to 18 and no sample student for the menu, so the count line and the named preview are not drawn (the preview is of any student 13 to 18).",
+      "steps": [
+        {
+          "click": {
+            "role": "switch",
+            "name": "^Students 13 to 18"
+          }
+        }
+      ]
     },
     "pending-settings-student-photos--student-off": {
       "status": "not built yet",
@@ -34075,7 +34165,7 @@
       "state": "offline"
     },
     "people-transport-transport-rules": {
-      "status": "not built yet",
+      "status": "partial",
       "design": "screens/people/transport/transport-rules.html",
       "place": "settings/transport-rules",
       "kind": "section",
@@ -34092,10 +34182,11 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "default"
+      "state": "default",
+      "note": "The frame's 'Not reached list' sentence is not drawn: the server keeps no such rule. The value sheets are not drawn by the frame."
     },
     "people-transport-transport-rules--as-principal": {
-      "status": "not built yet",
+      "status": "partial",
       "design": "screens/people/transport/transport-rules.html",
       "place": "settings/transport-rules",
       "kind": "section",
@@ -34112,10 +34203,11 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "default"
+      "state": "default",
+      "note": "The frame's 'Not reached list' sentence is not drawn: the server keeps no such rule. The value sheets are not drawn by the frame."
     },
     "people-transport-transport-rules--changed": {
-      "status": "not built yet",
+      "status": "partial",
       "design": "screens/people/transport/transport-rules.html",
       "place": "settings/transport-rules",
       "kind": "section",
@@ -34132,10 +34224,31 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "changed"
+      "state": "changed",
+      "note": "The frame's 'Not reached list' sentence is not drawn: the server keeps no such rule. The value sheets are not drawn by the frame.",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": "^2 minutes$"
+          }
+        },
+        {
+          "fill": {
+            "selector": "[role=dialog] input[type=number]",
+            "text": "3"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "^Done$"
+          }
+        }
+      ]
     },
     "people-transport-transport-rules--error": {
-      "status": "not built yet",
+      "status": "partial",
       "design": "screens/people/transport/transport-rules.html",
       "place": "settings/transport-rules",
       "kind": "section",
@@ -34152,10 +34265,11 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "error"
+      "state": "error",
+      "note": "The frame's 'Not reached list' sentence is not drawn: the server keeps no such rule. The value sheets are not drawn by the frame."
     },
     "people-transport-transport-rules--loading": {
-      "status": "not built yet",
+      "status": "partial",
       "design": "screens/people/transport/transport-rules.html",
       "place": "settings/transport-rules",
       "kind": "section",
@@ -34172,10 +34286,12 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "loading"
+      "state": "loading",
+      "score": false,
+      "note": "The frame's 'Not reached list' sentence is not drawn: the server keeps no such rule. The value sheets are not drawn by the frame."
     },
     "people-transport-transport-rules--offline": {
-      "status": "not built yet",
+      "status": "partial",
       "design": "screens/people/transport/transport-rules.html",
       "place": "settings/transport-rules",
       "kind": "section",
@@ -34192,10 +34308,16 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "offline"
+      "state": "offline",
+      "note": "The frame's 'Not reached list' sentence is not drawn: the server keeps no such rule. The value sheets are not drawn by the frame.",
+      "steps": [
+        {
+          "offline": true
+        }
+      ]
     },
     "people-transport-transport-rules--saved": {
-      "status": "not built yet",
+      "status": "partial",
       "design": "screens/people/transport/transport-rules.html",
       "place": "settings/transport-rules",
       "kind": "section",
@@ -34212,7 +34334,34 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "saved"
+      "state": "saved",
+      "note": "The frame's 'Not reached list' sentence is not drawn: the server keeps no such rule. The value sheets are not drawn by the frame.",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": "^2 minutes$"
+          }
+        },
+        {
+          "fill": {
+            "selector": "[role=dialog] input[type=number]",
+            "text": "3"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "^Done$"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "^Save 1 change$"
+          }
+        }
+      ]
     },
     "people-transport-vehicles": {
       "status": "partial",
