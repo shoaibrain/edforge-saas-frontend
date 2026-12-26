@@ -257,9 +257,9 @@ describe('Edit exam: moving the dates and a paper day together (#1743)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(apiPatch).toHaveBeenCalledTimes(3))
     expect(apiPatch.mock.calls.map((c) => [c[0], c[1]])).toEqual([
-      ['/academics/exams/dr/courses/p1', { sittingDate: null, startTime: null, endTime: null }],
+      ['/academics/exams/dr/courses/p1?schoolId=school-1', { sittingDate: null, startTime: null, endTime: null }],
       [expect.stringMatching(/^\/academics\/exams\/dr/), expect.objectContaining({ startDate: day(10), endDate: day(12) })],
-      ['/academics/exams/dr/courses/p1', { sittingDate: day(11), startTime: '06:00', endTime: '09:00' }],
+      ['/academics/exams/dr/courses/p1?schoolId=school-1', { sittingDate: day(11), startTime: '06:00', endTime: '09:00' }],
     ])
   })
 })

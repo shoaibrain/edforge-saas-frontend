@@ -3,12 +3,15 @@
  * through the real InvoiceDetailAside.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import type * as InvoiceDetail from '../../../../components/billing/invoice-detail'
 
 const h = vi.hoisted(() => ({
   payments: [] as unknown,
   auditCalls: [] as unknown[][],
+  offline: false,
+  voidRequest: { waiting: undefined as undefined | { id: string; reason: string; amount: number; requestedAt: string }, deciding: false, mine: false, asks: false, asker: 'Kevin Doyle', principal: 'Margaret Whitfield', ask: { mutateAsync: vi.fn(), isPending: false }, approve: { mutateAsync: vi.fn(() => Promise.resolve()), isPending: false }, decline: { mutateAsync: vi.fn(), isPending: false }, withdraw: { mutateAsync: vi.fn(), isPending: false } },
+  accounts: [] as { balance: number }[],
   invoice: {
     id: 'inv-7',
     invoiceNumber: 'INV-2082-0007',
@@ -23,13 +26,25 @@ const h = vi.hoisted(() => ({
   },
 }))
 
+vi.mock('../../../../components/billing/invoice-page/useVoidRequest', () => ({
+  useVoidRequest: () => h.voidRequest,
+}))
+vi.mock('../../../../lib/share-receipt', () => ({ useShareInvoice: () => ({ mutate: vi.fn() }) }))
 vi.mock('@edforge/finance-services', () => ({
-  useInvoice: () => ({ data: h.invoice, isLoading: false, isPending: false, error: null, refetch: vi.fn() }),
+  useInvoice: () =>
+    h.offline
+      ? { data: undefined, isLoading: false, isPending: true, fetchStatus: 'paused', error: null, refetch: vi.fn() }
+      : { data: h.invoice, isLoading: false, isPending: false, error: null, refetch: vi.fn() },
   useInvoicePayments: () => ({ data: h.payments }),
   useIssueInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useCancelInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useAdjustInvoiceCharge: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useApplyCreditNote: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  usePaperDelivery: () => ({ data: undefined }),
+  usePdfErrorToast: () => () => {},
+  downloadInvoicePdf: vi.fn(),
+  useStudentAccountsInfinite: () => ({ items: h.accounts }),
+  useDownloadInvoicePdf: () => ({ mutate: vi.fn() }),
   useLedgerAudit: (...args: unknown[]) => {
     h.auditCalls.push(args)
     return { items: [], isLoading: false, isFetchingNextPage: false, hasMore: false, loadMore: vi.fn(), error: null, errorStatus: undefined, loadMoreFailed: false, refetch: vi.fn() }
@@ -81,9 +96,73 @@ afterEach(() => {
 })
 
 describe('InvoiceDetailPage audit trail (FIN-4.9)', () => {
-  it('renders the audit trail card for this invoice', () => {
+  it('opens the audit trail card for this invoice from More', () => {
     render(<InvoiceDetailPage />)
+    expect(screen.queryByRole('region', { name: 'auditTrail.title' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'invoicePage.more' }))
+    fireEvent.click(screen.getByText('invoicePage.auditTrail'))
     expect(screen.getByRole('region', { name: 'auditTrail.title' })).toBeTruthy()
     expect(h.auditCalls.at(-1)).toEqual(['school-1', 'INVOICE', 'inv-7'])
+  })
+})
+
+describe('line tax on the drawn invoice', () => {
+  it('names the tax on a taxed line', () => {
+    h.invoice.lineItems = [{ id: 'l1', description: 'Tuition', amount: 100, quantity: 1, taxAmount: 13, total: 113 }] as never[]
+    render(<InvoiceDetailPage />)
+    expect(screen.getByText('invoicePage.taxed')).toBeTruthy()
+    h.invoice.lineItems = []
+  })
+})
+
+describe('offline, before the invoice was ever read', () => {
+  it('says it could not load, with a retry', () => {
+    h.offline = true
+    render(<InvoiceDetailPage />)
+    expect(screen.getByText('error.failedToLoad')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'actions.retry' })).toBeTruthy()
+    h.offline = false
+  })
+})
+
+describe('the student row', () => {
+  it("speaks of the whole account, and says nothing while it is unread", () => {
+    render(<InvoiceDetailPage />)
+    expect(screen.queryByText(/invoicePage\.(owes|paidUp)/)).toBeNull()
+    cleanup()
+    h.accounts = [{ balance: 900 }]
+    render(<InvoiceDetailPage />)
+    expect(screen.getByText(/invoicePage\.owes/)).toBeTruthy()
+    h.accounts = []
+  })
+})
+
+describe('no internet, with the invoice already read', () => {
+  it('turns the money and reminder buttons off and keeps the figures', () => {
+    const net = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    render(<InvoiceDetailPage />)
+    const money = screen.getAllByRole('button', { name: /invoicePage\.(take|remind|print)/ })
+    expect(money.length).toBeGreaterThan(0)
+    for (const button of money) expect(button).toBeDisabled()
+    expect(screen.getByText(/invoicePage\.offlineDetail/)).toBeTruthy()
+    net.mockRestore()
+  })
+})
+
+describe('a void that waits for the principal', () => {
+  const waiting = { id: 'r1', reason: 'Billed at the wrong grade', amount: 3500, requestedAt: '2027-02-10T17:20:00Z' }
+  it('shows the request, and lets only the principal decide it', () => {
+    h.voidRequest.waiting = waiting
+    render(<InvoiceDetailPage />)
+    expect(screen.getByText('invoicePage.voidWhat')).toBeTruthy()
+    expect(screen.getByText('invoicePage.voidAsked')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /invoicePage\.approveVoid/ })).toBeNull()
+    cleanup()
+    h.voidRequest.deciding = true
+    render(<InvoiceDetailPage />)
+    fireEvent.click(screen.getByRole('button', { name: /invoicePage\.approveVoid/ }))
+    expect(h.voidRequest.approve.mutateAsync).toHaveBeenCalledWith({ requestId: 'r1' })
+    h.voidRequest.waiting = undefined
+    h.voidRequest.deciding = false
   })
 })

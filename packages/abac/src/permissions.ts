@@ -47,6 +47,7 @@ export type Resource =
   | 'gradebook'
   | 'scheduling'
   | 'courses'
+  | 'course-copy'
   | 'standards'
   // Exams (wave 4): decided by the server through SERVER_RULES
   | 'exams'
