@@ -30,7 +30,7 @@ import {
   type TaskCheck,
 } from '@edforge/ui'
 import { useFeeStructures } from '@edforge/finance-services'
-import { useAcadFlag, usePermission } from '@edforge/abac'
+import { useAcadFlag, usePermission, usePersonas } from '@edforge/abac'
 import { useDockPlace } from '@edforge/config/dock-place'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
@@ -45,6 +45,7 @@ import { uploadStudentDocument } from '../../../services/academic-files.service'
 import { UploadList } from '../../common/UploadList'
 import { useCurrentAcademicYear, useGradingPeriods, useSchoolProfile } from '../../../hooks/useSchool'
 import { useAllSchoolSections } from '../../../hooks/useSections'
+import { useAllSchoolCourses } from '../../../hooks/useCourses'
 import { admissionChecks, canSavePending, openDuplicates } from '../../../lib/school/admission'
 import { ageOn } from '../../../lib/school/students'
 import { periodId, pickTerm } from '../../../lib/progress'
@@ -59,7 +60,7 @@ import { ChildStep } from './admit/ChildStep'
 import { ClassStep } from './admit/ClassStep'
 import { PapersStep, HealthStep, ServicesStep, tooLong } from './admit/ExtraSteps'
 import { AdmitPreview, AdmitRow, InvoiceTile, checkLead, idCardFields } from './admit/AdmitPreview'
-import { classCode, classTitle, openSeats, registerSections } from './admit/classes'
+import { classCode, classTitle, classesWith, openSeats, registerSections } from './admit/classes'
 import type { StudentDocumentType } from '../../../types/wave1'
 
 // A school that has not chosen a colour prints in the paper's own ink (SP-3): any non-colour falls back to it.
@@ -84,6 +85,7 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
   const { data: profile } = useSchoolProfile(schoolId)
   const grades: string[] = useSchoolEnabledGradeOptions(schoolId).options.map((o) => o.value)
   const allSections = useAllSchoolSections(schoolId, year?.yearId)
+  const { courses } = useAllSchoolCourses(schoolId)
   const phoneLayout = useIsPhone()
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
   const title = t('school.students.admit.title')
@@ -97,6 +99,12 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
     finishId: search.finish,
     siblingId: search.sibling,
     familiesOn: data.familiesOn,
+    classesWithRegister: (registerId) => {
+      const register = allSections.sections.find((s) => s.sectionId === registerId)
+      if (!register) return []
+      const chosenByStudent = (courseId: string) => ['elective', 'enrichment', 'remedial'].includes(courses.find((c) => c.courseId === courseId)?.courseType ?? '')
+      return classesWith(allSections.sections, register, chosenByStudent).map((s) => ({ sectionId: s.sectionId, name: s.courseName ?? classTitle(s, t) }))
+    },
     t,
   })
   const { draft, phone, linked, admitted } = form
@@ -116,6 +124,10 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
   const section = sections.find((s) => s.sectionId === form.sectionId)
 
   const docsOn = useAcadFlag('acadStudentDocuments')
+  // Admit asks no bus or fee choice, so its finished page leads to where each is set.
+  const busOn = useAcadFlag('acadBusPages')
+  const assignsBus = usePersonas().includes('admin') && busOn
+  const seesFees = usePermission('view', 'billing', schoolId)
   const docQueue = useUploadQueue((err: unknown) => contentRefusal(err, t))
   const docs = docsOn ? docQueue.items : []
   const pickDoc = (type: StudentDocumentType, file: File) => {
@@ -202,6 +214,9 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
   const primary = draft.guardians.find((g) => g.isPrimary && g.firstName)
   const lower = (words: string) => words.toLocaleLowerCase(i18n.language)
   const contact = primary ? `${primary.firstName} ${primary.lastName}, ${lower(t(`school.students.relationship.${primary.relationship}`))}` : null
+  const newParents = linked !== 'linked' && !form.finishStudent && !!(draft.motherName.trim() || draft.fatherName.trim())
+  const collectors = draft.collects.map((r) => (r === 'mother' ? draft.motherName : draft.fatherName).trim()).filter(Boolean)
+  const pickup = !newParents ? null : collectors.length ? t('school.students.admit.collectsAnswer', { who: collectors.join(', ') }) : t('school.students.admit.noPickup')
   const phoneShown = !form.withheld(phone) ? phone : primary && !form.withheld(primary.phone) ? primary.phone : ''
   const linkedChild = draft.siblingId && !parentsMissing ? form.siblingData ?? data.students.find((s) => s.studentId === draft.siblingId) : undefined
   const linkedTo = linkedChild ? `${linkedChild.firstName} ${linkedChild.lastName}` : null
@@ -323,6 +338,7 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
             admitted.number ? t('school.students.admit.done.number', { number: admitted.number }) : null,
             made && !admitted.sectionFailed ? t('school.students.admit.done.seat', { teacher: made.primaryTeacherName ?? t('school.students.admit.theTeacher'), name: admitted.firstName }) : null,
             admitted.sectionFailed ? t('school.students.admit.done.noSeat', { where }) : null,
+            admitted.notJoined.length ? t('school.students.admit.done.notJoined', { classes: admitted.notJoined.join(', ') }) : null,
             // The phone has no list under the actions, so what is still owed is said here.
             phoneLayout && recordsOwed ? t('school.students.admit.done.recordsOwedPhone') : null,
           ]
@@ -331,6 +347,8 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
           actions={[
             { label: t('school.students.admit.done.open', { name: admitted.firstName }), filled: true, onPress: record },
             { label: t('school.students.admit.done.another'), icon: UserPlus, gray: true, onPress: another },
+            ...(assignsBus ? [{ label: t('school.students.admit.done.bus'), onPress: () => navigate({ to: '/people/transport' as never }) }] : []),
+            ...(seesFees ? [{ label: t('school.students.admit.done.fees'), onPress: () => navigate({ to: '/finance/accounts/$studentId' as never, params: { studentId: admitted.studentId } as never }) }] : []),
           ]}
           wideSide
           side={
@@ -440,7 +458,7 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
           </>
         }
       >
-        {step(1, 'family', [contact, phoneShown, linkedTo ? t(`school.students.admit.${draft.gender === 'male' ? 'brotherOf' : draft.gender === 'female' ? 'sisterOf' : 'siblingOf'}`, { name: linkedTo }) : null].filter(Boolean).join(' · '), <FamilyStep form={form} match={lookup.match} failed={lookup.failed} classOf={classOfStudent} />)}
+        {step(1, 'family', [contact, phoneShown, pickup, linkedTo ? t(`school.students.admit.${draft.gender === 'male' ? 'brotherOf' : draft.gender === 'female' ? 'sisterOf' : 'siblingOf'}`, { name: linkedTo }) : null].filter(Boolean).join(' · '), <FamilyStep form={form} match={lookup.match} failed={lookup.failed} classOf={classOfStudent} />)}
         {step(
           2,
           'child',

@@ -25,6 +25,8 @@ const apiPost = vi.fn()
 let flags: Record<string, boolean> = {}
 let canCreateStudent = true
 let classesFailed = false
+let subjectClasses: Array<Record<string, unknown>> = []
+let personas: string[] = []
 
 vi.mock('@edforge/finance-services', () => ({ useFeeStructures: () => ({ data: [] }) }))
 vi.mock('@tanstack/react-router', () => ({
@@ -41,7 +43,9 @@ vi.mock('@edforge/ui', async (importOriginal) => {
 vi.mock('@edforge/abac', () => ({
   useAcadFlag: (flag: string) => flags[flag] ?? false,
   usePermission: () => canCreateStudent,
+  usePersonas: () => personas,
 }))
+vi.mock('../../../../hooks/useCourses', () => ({ useAllSchoolCourses: () => ({ courses: [{ courseId: 'c-art', courseType: 'elective' }] }) }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 vi.mock('../../../../lib/api', () => ({ api: {}, apiGet: (...a: unknown[]) => apiGet(...a), apiPost: (...a: unknown[]) => apiPost(...a), apiPatch: vi.fn(), apiDelete: vi.fn() }))
 vi.mock('@edforge/config/school-context-channel', async (importOriginal) => ({ ...(await importOriginal<object>()), getSchoolContext: () => ({ resolvedSettings: { currency: 'USD', calendarSystem: 'gregorian' } }) }))
@@ -53,7 +57,7 @@ vi.mock('../../../../hooks/useSchool', () => ({
 }))
 vi.mock('../../../../hooks/useSections', () => ({
   useAllSchoolSections: () => ({
-    sections: classesFailed ? [] : [{ sectionId: 's4a', gradeLevel: '4', sectionNumber: 'A', keepsDailyRegister: true, primaryTeacherName: 'Angelina Turner', currentEnrollment: 17, maxEnrollment: 20 }],
+    sections: classesFailed ? [] : [{ sectionId: 's4a', gradeLevel: '4', sectionNumber: 'A', keepsDailyRegister: true, primaryTeacherName: 'Angelina Turner', currentEnrollment: 17, maxEnrollment: 20 }, ...subjectClasses],
     isLoading: false,
     isError: classesFailed,
     retry: vi.fn(),
@@ -108,6 +112,8 @@ beforeEach(() => {
   flags = {}
   canCreateStudent = true
   classesFailed = false
+  subjectClasses = []
+  personas = []
   for (const m of [navigate, createStudent, createEnrollment, admitStudent, checkDuplicate, addMember, createFamily, linkContact, apiGet, apiPost]) m.mockReset()
   vi.mocked(toast.error).mockReset()
   checkDuplicate.mockImplementation((_p, o: { onSuccess: (r: unknown) => void }) => o.onSuccess({ matches: [] }))
@@ -234,7 +240,7 @@ describe('Admit a student', () => {
     const { yearId, body } = admitStudent.mock.calls[0][0]
     expect(yearId).toBe('y27')
     expect(body.requestId).toMatch(/^[0-9a-f-]{36}$/)
-    expect(body.student).toMatchObject({ firstName: 'Asha', lastName: 'Sharma', currentGradeLevel: '4', guardians: [expect.objectContaining({ firstName: 'Sita', relationship: 'mother', phone: '9841111111', isPrimary: true })] })
+    expect(body.student).toMatchObject({ firstName: 'Asha', lastName: 'Sharma', currentGradeLevel: '4', guardians: [expect.objectContaining({ firstName: 'Sita', relationship: 'mother', phone: '9841111111', isPrimary: true, canPickup: false })] })
     expect(body.enrollment).toMatchObject({ gradeLevel: '4', enrollmentType: 'new' })
     expect(body).not.toHaveProperty('family')
     expect(apiPost).toHaveBeenCalledWith('/academics/sections/s4a/students?schoolId=school-1', { studentId: 'new-1' })
@@ -433,4 +439,48 @@ describe('Admit a student', () => {
     vi.unstubAllGlobals()
   })
 
+  it('lets a parent collect the child only once the office has ticked them', async () => {
+    const user = userEvent.setup()
+    show()
+    await newFamily(user)
+    const box = screen.getByRole('checkbox', { name: 'Sita Sharma, Mother' })
+    expect(box).not.toBeChecked()
+    expect(screen.getByText(/No one is ticked, so no one may collect/)).toBeInTheDocument()
+    await user.click(box)
+    await child(user)
+    await section(user)
+    expect(screen.getByText(/May collect: Sita Sharma/)).toBeInTheDocument()
+    await user.click(admit())
+    await waitFor(() => expect(admitStudent).toHaveBeenCalledTimes(1))
+    expect(admitStudent.mock.calls[0][0].body.student.guardians).toEqual([expect.objectContaining({ firstName: 'Sita', canPickup: true })])
+  })
+
+  it('puts the child in every class of the section, leaves electives, and names what it could not join', async () => {
+    subjectClasses = [
+      { sectionId: 'eng4a', courseId: 'c-eng', courseName: 'English', gradeLevel: '4', sectionNumber: 'A' },
+      { sectionId: 'sci4a', courseId: 'c-sci', courseName: 'Science', gradeLevel: '4', sectionNumber: '4A' },
+      { sectionId: 'art4a', courseId: 'c-art', courseName: 'Art', gradeLevel: '4', sectionNumber: 'A' },
+      { sectionId: 'eng4b', courseId: 'c-eng', courseName: 'English', gradeLevel: '4', sectionNumber: 'B' },
+    ]
+    apiPost.mockImplementation((url: string) => (url.includes('sci4a') ? Promise.reject(new Error('full')) : Promise.resolve(undefined)))
+    const user = userEvent.setup()
+    show()
+    await ready(user)
+    await user.click(admit())
+    expect(await screen.findByText(/Not added to Science\. Add them from the class\./)).toBeInTheDocument()
+    expect(apiPost.mock.calls.map((c) => c[0]).filter((u) => String(u).includes('/sections/')).map((u) => String(u).split('/')[3])).toEqual(['s4a', 'eng4a', 'sci4a'])
+  })
+
+  it('leads from the finished page to the bus routes and the fee account', async () => {
+    flags = { acadBusPages: true }
+    personas = ['admin']
+    const user = userEvent.setup()
+    show()
+    await ready(user)
+    await user.click(admit())
+    await user.click(await screen.findByRole('button', { name: 'Add to a bus route' }))
+    expect(navigate).toHaveBeenLastCalledWith({ to: '/people/transport' })
+    await user.click(screen.getByRole('button', { name: 'Open fees' }))
+    expect(navigate).toHaveBeenLastCalledWith({ to: '/finance/accounts/$studentId', params: { studentId: 'new-1' } })
+  })
 })

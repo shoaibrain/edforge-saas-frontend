@@ -1,5 +1,6 @@
 /** The class sections a child can be admitted into, and how one is named in short. */
 import type { SectionResponseDto } from '@aibrains/shared-types'
+import { sectionLetter } from '../../../../lib/grade-sections'
 import { gradeName } from '../../curriculum/labels'
 
 export function registerSections(sections: readonly SectionResponseDto[], grade: string): SectionResponseDto[] {
@@ -22,4 +23,21 @@ export function openSeats(sections: readonly SectionResponseDto[]): number | nul
   const counted = sections.filter((s) => s.maxEnrollment)
   if (!counted.length) return null
   return counted.reduce((n, s) => n + Math.max(0, (s.maxEnrollment ?? 0) - (s.currentEnrollment ?? 0)), 0)
+}
+
+/**
+ * The other classes a child joins with their register class: those of the same
+ * grade that share its section letter. Where the school's class names carry no
+ * letter (none shared, one register class), the grade is one class. Classes a
+ * student chooses are never added for them.
+ */
+export function classesWith(all: readonly SectionResponseDto[], register: SectionResponseDto, chosenByStudent: (courseId: string) => boolean): SectionResponseDto[] {
+  const grade = register.gradeLevel ?? ''
+  const peers = all.filter((s) => s.sectionId !== register.sectionId && s.gradeLevel === grade && s.status !== 'closed' && !chosenByStudent(s.courseId ?? ''))
+  const letter = (s: SectionResponseDto) => sectionLetter(s.sectionNumber ?? '', grade, s.courseName ?? '')
+  const sharing = peers.filter((s) => letter(s) === letter(register))
+  if (sharing.length) return sharing
+  // Sections numbered by subject share no letter. One section per course, under one register, is one class.
+  const oneClass = new Set([register, ...peers].map((s) => s.courseId)).size === peers.length + 1 && !peers.some((s) => s.keepsDailyRegister)
+  return oneClass ? peers : []
 }

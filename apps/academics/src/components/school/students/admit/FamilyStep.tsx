@@ -22,6 +22,8 @@ export function FamilyStep({ form, match, failed, classOf }: { form: AdmitForm; 
   const matchClass = match ? classOf?.(match.child.studentId, match.child.gradeLevel) : undefined
   const siblingName = form.siblingData?.firstName ?? ''
   const carried = linked === 'linked' && !!draft.siblingId && form.parents === 'read'
+  /** A new family's parents: the office says who may collect the child. A carried family keeps what its record says. */
+  const parentsNamed = linked === 'linked' || form.finishStudent ? [] : (['mother', 'father'] as const).filter((r) => (r === 'mother' ? draft.motherName : draft.fatherName).trim())
   /** A parent who comes with the family is read from their record, not typed over. */
   const fromRecord = (relationship: 'father' | 'mother') => carried && draft.guardians.some((g) => g.fromFamily && g.relationship === relationship)
   return (
@@ -48,7 +50,7 @@ export function FamilyStep({ form, match, failed, classOf }: { form: AdmitForm; 
             <>
               <p className="mt-3 mb-2 text-phone-footnote leading-4.5 text-[rgb(var(--text-primary))]">{t('school.students.admit.sibling', { child: first, sibling: match.child.firstName })}</p>
               <div className="flex flex-wrap gap-2">
-                <Button variant="gray" onClick={() => { setLinked('linked'); set({ siblingId: match.child.studentId, familyMode: 'join' }) }}>
+                <Button variant="gray" onClick={() => { setLinked('linked'); set({ siblingId: match.child.studentId, familyMode: 'join', collects: [] }) }}>
                   <Link2 className="h-4 w-4" aria-hidden="true" />
                   {t('school.students.admit.link', { child: match.child.firstName })}
                 </Button>
@@ -89,6 +91,20 @@ export function FamilyStep({ form, match, failed, classOf }: { form: AdmitForm; 
           {linked !== 'linked' && draft.fatherName.trim() && draft.motherName.trim() && (
             <Field label={t('school.students.admit.whose')} full>
               <Segmented aria-label={t('school.students.admit.whose')} value={owner} onChange={setOwner} options={[{ value: 'mother', label: t('school.students.relationship.mother') }, { value: 'father', label: t('school.students.relationship.father') }]} className="self-start" />
+            </Field>
+          )}
+          {parentsNamed.length > 0 && (
+            <Field label={t('school.students.admit.collects', { name: first })} hint={parentsNamed.some((r) => draft.collects.includes(r)) ? undefined : t('school.students.admit.collectsNobody')} full>
+              <div role="group" aria-label={t('school.students.admit.collects', { name: first })} className="flex flex-wrap gap-x-6 gap-y-1">
+                {parentsNamed.map((r) => (
+                  <Checkbox
+                    key={r}
+                    checked={draft.collects.includes(r)}
+                    onChange={(e) => set({ collects: e.target.checked ? [...draft.collects, r] : draft.collects.filter((x) => x !== r) })}
+                    label={`${(r === 'mother' ? draft.motherName : draft.fatherName).trim()}, ${t(`school.students.relationship.${r}`)}`}
+                  />
+                ))}
+              </div>
             </Field>
           )}
         </Grid>

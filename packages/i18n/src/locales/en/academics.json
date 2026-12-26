@@ -5713,6 +5713,9 @@
         }
       },
       "admit": {
+        "collectsAnswer": "May collect: {{who}}",
+        "collectsNobody": "No one is ticked, so no one may collect {{name}}. You can add it later on the record.",
+        "collects": "Who may collect {{name}}?",
         "title": "Admit a student",
         "theChild": "the child",
         "familyOf": "{{name}} family",
@@ -5847,6 +5850,9 @@
         "healthWait": "All of this can wait.",
         "healthTooLong": "One of these is over 100 characters. Put a comma between them, and leave the rest to the nurse.",
         "done": {
+          "fees": "Open fees",
+          "bus": "Add to a bus route",
+          "notJoined": "Not added to {{classes}}. Add them from the class.",
           "title": "{{name}} is in {{where}}",
           "number": "ID {{number}}.",
           "seat": "{{teacher}} will see {{name}} in tomorrow's attendance.",
