@@ -258,6 +258,7 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     await show()
     expect(screen.queryByRole('button', { name: /Import a spreadsheet/ })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Admit one student' })).toBeNull()
+    expect(screen.getByText("Students show here once they're admitted.")).toBeInTheDocument()
   })
 
   it('hides To fix at zero', async () => {
@@ -271,6 +272,12 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     await show()
     expect(preset(/^To fix\d/)).toBeNull()
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
+  })
+
+  it('a teacher reads the class letter even where they teach the grade’s only section they can see', async () => {
+    who.role = 'Teacher'
+    await show()
+    expect(preset(/^Grade 10 A\d/)).toBeInTheDocument()
   })
 
   it('a teacher gets their classes as presets and no grade pill', async () => {
