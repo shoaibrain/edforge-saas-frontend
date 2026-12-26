@@ -86,11 +86,11 @@ export function TeacherScoring({ read, examId }: { read: ExamStageRead; examId: 
 
   const group = (heading: string, rows: ClassPaper[], job: boolean) =>
     rows.length ? (
-      <RecordGroup heading={heading} className="[&>h2]:mx-1 [&>h2]:mb-2 [&>h2]:font-display [&>h2]:text-lg [&>h2]:leading-6.5 [&>h2]:text-text-primary [&>h2]:[font-variation-settings:'wdth'_88]">
+      <RecordGroup heading={heading} className="[&_li+li]:border-t-[0.5px] [&_li+li]:border-[rgb(var(--separator))] [&>h2]:mx-1 [&>h2]:mb-2 [&>h2]:font-display [&>h2]:text-lg [&>h2]:leading-6.5 [&>h2]:text-text-primary [&>h2]:[font-variation-settings:'wdth'_88]">
         {rows.map((p) => (
           <RecordRow
             key={p.key}
-            lead={phone ? undefined : <span className="w-13 flex-none text-phone-headline font-bold">{p.sectionName}</span>}
+            lead={phone ? undefined : <span className="w-13 flex-none text-lg leading-6.5 font-bold">{p.sectionName}</span>}
             title={`${p.courseName} · ${p.sectionName}`}
             sub={line(p)}
             subTone={p.returned ? 'warn' : undefined}
