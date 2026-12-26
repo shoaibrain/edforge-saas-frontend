@@ -407,8 +407,17 @@ describe('Students, Absent today', { timeout: 20_000 }, () => {
     expect(absent.asked.every((asked) => !asked)).toBe(true)
   })
 
-  it('is not offered to the vice principal, who reads nothing for it', async () => {
+  it('is the vice principal’s too, to call from, with no admitting on it', async () => {
     who.role = 'VicePrincipal'
+    search.value = { show: 'today' }
+    await show()
+    expect(preset(/Absent today\s*2/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Call Ruth Brooks' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Admit|Import/ })).not.toBeInTheDocument()
+  })
+
+  it('is not a teacher’s, who reads nothing for it', async () => {
+    who.role = 'Teacher'
     search.value = { show: 'today' }
     await show()
     expect(preset(/Absent today/)).not.toBeInTheDocument()

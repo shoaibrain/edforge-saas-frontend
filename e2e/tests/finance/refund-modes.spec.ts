@@ -6,7 +6,7 @@
 
 import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
-import { mockFinanceApi, payment } from '../../fixtures/finance'
+import { mockFinanceApi, payment, pinSchoolDay } from '../../fixtures/finance'
 
 const SINGLE = payment({ id: 'pay-single', receiptNumber: 'RCT-2082-0101', amount: 5000 })
 const FAMILY = payment({
@@ -21,9 +21,10 @@ const FAMILY = payment({
 })
 
 async function openRefund(page: Page, receipt: string) {
-  await page.goto('/finance/payments')
-  const row = page.getByRole('row').filter({ hasText: receipt })
-  await row.getByRole('button', { name: 'Refund payment' }).click()
+  await pinSchoolDay(page, '2026-06-01')
+  await page.goto('/finance/payments?show=today')
+  await page.getByRole('row').filter({ hasText: receipt }).click()
+  await page.getByRole('button', { name: 'Refund', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel(/reason/i).fill('Discount agreed after payment')
   return dialog

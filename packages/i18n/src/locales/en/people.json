@@ -2297,12 +2297,14 @@
     "open": "to take",
     "free_one": "{{count}} bed free",
     "free_other": "{{count}} beds free",
+    "onDuty": "On duty tonight",
     "outTonight": "Out tonight",
     "passes": "Weekend passes",
     "asking_one": "{{count}} asking",
     "asking_other": "{{count}} asking",
     "fees": "Fees for the residence are in Finance.",
-    "readOnly": "You can see the residence. The residence heads and an organization admin make changes."
+    "readOnly": "You can see the residence. The residence heads and an organization admin make changes.",
+    "heads": "Residence heads"
   },
   "passes": {
     "title": "Weekend passes",
@@ -2334,7 +2336,7 @@
     "lastOnes": "Last passes",
     "onTime": "Back on time",
     "cameLate": "Back late",
-    "sayingYes": "{{name}} is away until {{when}}. Saying yes tells the family and leaves {{name}} out of attendance until then.",
+    "sayingYes": "{{name}} is away until {{when}}. Saying yes leaves {{name}} out of attendance until then.",
     "sayNo": "Say no",
     "letGo": "Let {{name}} go",
     "again": "Try again",
