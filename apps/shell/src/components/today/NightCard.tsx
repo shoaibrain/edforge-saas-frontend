@@ -17,10 +17,12 @@ const button = (variant: 'filled' | 'tonal') => cn(buttonVariants({ variant }), 
 export function NightCard({ night, buses = [], busHref, className }: { night: NightCheck; buses?: readonly BusCheckItem[]; busHref?: string; className?: string }) {
   const { t, i18n } = useTranslation('dashboard')
   const online = useOnlineStatus()
-  const unchecked = night.on && (!online || !!night.retry || !night.settled)
+  // Only a failed, stale or offline read is a failure. A read still on its way says it is checking.
+  const unchecked = night.on && (!online || !!night.retry)
+  const checking = night.on && !unchecked && !night.settled
   const missing = night.on ? night.missing : []
   const notTaken = night.on ? night.notTaken : []
-  if (!missing.length && !notTaken.length && !buses.length && !unchecked) return null
+  if (!missing.length && !notTaken.length && !buses.length && !unchecked && !checking) return null
 
   const day = (date: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(i18n.language, { ...options, timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
   const which = (date: string) => (date === night.today ? 'Tonight' : date === night.lastNight ? 'LastNight' : 'Older')
@@ -87,6 +89,12 @@ export function NightCard({ night, buses = [], busHref, className }: { night: Ni
           </Block>
         </Card>
       ))}
+      {checking && (
+        <p role="status" className="m-0 flex items-center gap-3 rounded-xl bg-[rgb(var(--background-secondary))] px-4 py-3.5 text-sm text-[rgb(var(--text-secondary))]">
+          <RefreshCw aria-hidden="true" className="h-5 w-5 shrink-0" />
+          {t('todayPage.missingBoarders.checking')}
+        </p>
+      )}
       {unchecked && (
         <section role="alert" className="flex flex-wrap items-start gap-3 rounded-xl bg-[rgb(var(--background-secondary))] px-4 py-3.5">
           <CircleAlert aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-[rgb(var(--state-danger-fg))]" />

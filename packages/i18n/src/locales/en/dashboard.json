@@ -329,6 +329,7 @@
       "noneBody_one": "{{count}} boarder lives there. No one recorded whether they were in.",
       "noneBody_other": "{{count}} boarders live there. No one recorded whether they were in.",
       "unnamed": "A boarder",
+      "checking": "Checking last night’s attendance…",
       "uncheckedTitle": "Couldn’t check last night’s attendance",
       "uncheckedBody": "A student may be marked missing. Try again, or open the attendance to see.",
       "retry": "Try again"

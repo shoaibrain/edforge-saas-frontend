@@ -86,12 +86,18 @@ describe('the night alert on Today', () => {
   it.each([
     ['the read fails', true, 'failed'],
     ['offline', false, 'ready'],
-    ['still loading', true, 'loading'],
   ])('never looks like a clear day when %s', (_, on, state) => {
     online.mockReturnValue(on)
     read.mockImplementation(() => answer({ state }))
     render(<MissingBoarders />)
     expect(screen.getByText('uncheckedTitle')).toBeInTheDocument()
+  })
+
+  it('says it is checking while the reads are on their way, without calling that a failure', () => {
+    read.mockImplementation(() => answer({ state: 'loading' }))
+    render(<MissingBoarders />)
+    expect(screen.getByRole('status')).toHaveTextContent('checking')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('leaves a leader to the v2 page, which shows the card itself', () => {
