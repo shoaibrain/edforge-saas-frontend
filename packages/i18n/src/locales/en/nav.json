@@ -97,10 +97,12 @@
     "view-attendance": "Attendance",
     "view-schedule": "Schedule",
     "school-overview": "School profile",
-    "school-setup": "School setup",
+    "student-photos": "Student photos",
+    "transport-rules": "Transport rules",
     "academics-setup": "School setup",
     "school-attendance": "Attendance policy",
-    "agreements": "Agreements"
+    "agreements": "Agreements",
+    "school-setup": "School setup"
   },
   "group": {
     "main": "MAIN",
@@ -233,6 +235,8 @@
     "manageSchools": "Manage schools",
     "createSchool": "Create a school",
     "noSchool": "No school assigned",
+    "loadFailed": "Schools didn't load",
+    "retry": "Try again",
     "loading": "Loading schools",
     "switching": "Switching…",
     "choose": "Choose a school",
