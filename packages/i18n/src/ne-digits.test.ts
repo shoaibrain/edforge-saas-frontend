@@ -10,7 +10,6 @@ import { NAMESPACES } from './config'
 import { I18N_RESOURCES } from './resources'
 
 const ALLOWED = new Set([
-  'academics:studentProfile.demographics.ethnicityHelper',
   'academics:curriculumModule.form.materialIsbnPlaceholder',
   'academics:classrooms.classwork.titlePlaceholder',
   'academics:classrooms.page.fields.identifierTip',
