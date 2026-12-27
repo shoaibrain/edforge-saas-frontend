@@ -8,7 +8,7 @@ import { useAttendanceFollowUps } from '@edforge/api-client/hooks'
 import { Avatar, ErrorState, OfflineBanner, OverviewSection, Skeleton, useOnlineStatus } from '@edforge/ui'
 import { schoolToday } from '@edforge/date-utils'
 import { useFramePage } from '@edforge/config/dock-place'
-import { useSettings } from '../../../lib/shell-context'
+import { useSchoolZone } from '../../../hooks/useSchoolZone'
 import { useAuthStore } from '../../../stores/auth.store'
 import { PageTitle } from '../PageTitle'
 import { longDay } from '../long-day'
@@ -25,10 +25,10 @@ const FOLLOW_UP_TITLE = 'To follow up'
 const NO_CLASSES = { grades: new Set<string>(), periodAt: () => undefined }
 
 export function StaffLensPage({ lens, schoolId, href }: { lens: 'nurse' | 'counselor'; schoolId: string; href: PlaceHref }) {
-  const settings = useSettings()
-  const today = schoolToday(settings.timezone)
+  const { zone } = useSchoolZone()
+  const today = schoolToday(zone)
   useFramePage()
-  const now = useSchoolClock(settings.timezone)
+  const now = useSchoolClock(zone)
   const term = useTermName(schoolId, today)
   const userId = useAuthStore((s) => s.user?.id)
   const follow = useAttendanceFollowUps(schoolId, { canRead: lens === 'counselor' })

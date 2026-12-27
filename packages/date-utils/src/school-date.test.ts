@@ -51,6 +51,11 @@ describe('the school today', () => {
     expect(schoolToday(undefined, US_EVENING)).toBe('2026-11-24')
   })
 
+  it('uses the device day, not the UTC stand-in, when the settings could not be read', () => {
+    broadcastSchoolChange('s1', 'active', { ...SYSTEM_DEFAULTS, timezone: 'UTC', unread: true })
+    expect(schoolToday(undefined, US_EVENING)).toBe('2026-11-23')
+  })
+
   it('falls back to the device day without a usable zone', () => {
     expect(schoolToday(undefined, US_EVENING)).toBe('2026-11-23')
     expect(isoDateInTimeZone('Not/AZone', US_EVENING)).toBe('2026-11-23')
