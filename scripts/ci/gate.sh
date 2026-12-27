@@ -40,6 +40,8 @@ e2e_env() {
   export VITE_COGNITO_USER_POOL_ID=us-west-2_e2e000 VITE_COGNITO_CLIENT_ID=e2eclient000 VITE_COGNITO_DOMAIN=e2e.auth.local \
     VITE_COGNITO_REGION=us-west-2 VITE_REDIRECT_SIGN_IN=http://localhost:3000/ VITE_REDIRECT_SIGN_OUT=http://localhost:3000/ \
     VITE_API_URL=http://localhost:9999 PLAYWRIGHT_BASE_URL=http://localhost:3000 CI="${CI:-1}"
+  # The mocked app: the specs of a page behind a 'sample' switch sign in as the sample school.
+  eval "$(node scripts/capture-flags.mjs env)"
 }
 
 # scripts/env/pull-dev-env.sh --self-test needs jq (not in the Playwright image) and git's ignore
