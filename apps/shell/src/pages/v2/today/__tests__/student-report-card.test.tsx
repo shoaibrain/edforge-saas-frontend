@@ -40,6 +40,7 @@ vi.mock('../../PageTitle', () => ({ PageTitle: () => null }))
 vi.mock('../useSchoolClock', () => ({ useSchoolClock: () => 600 }))
 vi.mock('../useMyRoom', () => ({ useMyRoom: () => ({}) }))
 vi.mock('../useTermName', () => ({ useTermName: () => undefined, useTerms: () => ({ data: [] }) }))
+vi.mock('../NoSchool', () => ({ NoSchool: () => null }))
 vi.mock('../useStudentToday', () => ({
   useStudentToday: () => ({ day: { state: 'no-school' }, due: { state: 'loading' }, scores: { state: 'ready', rows: state.rows } }),
 }))
