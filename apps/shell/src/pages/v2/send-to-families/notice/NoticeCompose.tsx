@@ -35,6 +35,7 @@ import { schoolProfileKey } from '@edforge/api-client/school-reads'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { draftOwner, isOwnDraft, noticeDraftKey } from '@edforge/config/user-storage'
 import {
+  ErrorState,
   Field,
   Input,
   NoAccess,
@@ -219,12 +220,14 @@ function useSchoolProfile(schoolId: string | null) {
 
 function useSchoolName(): string {
   const schoolId = useAppStore((s) => s.activeSchoolId)
-  return useSchoolProfile(schoolId).data?.name ?? 'This school'
+  const { data, isError } = useSchoolProfile(schoolId)
+  const name = !isError && data?.name
+  return name || 'This school'
 }
 
-function useBrand(schoolId: string | null): Brand | null {
-  const { data } = useSchoolProfile(schoolId)
-  return useMemo(() => {
+function useBrand(schoolId: string | null): { brand: Brand | null; failed: boolean; retry: () => void } {
+  const { data, isError, refetch } = useSchoolProfile(schoolId)
+  const brand = useMemo(() => {
     if (!data) return null
     const brand = brandFromSchool(data, '')
     return {
@@ -235,6 +238,7 @@ function useBrand(schoolId: string | null): Brand | null {
       address: brand.address?.en ?? '',
     }
   }, [data])
+  return { brand, failed: isError && !data, retry: () => void refetch() }
 }
 
 interface Saved {
@@ -252,7 +256,7 @@ function Compose({ schoolId, role, editId }: { schoolId: string | null; role: V2
   const navigate = useNavigate()
   const toast = useHigToast()
   const queryClient = useQueryClient()
-  const brand = useBrand(schoolId)
+  const { brand, failed: schoolFailed, retry: retrySchool } = useBrand(schoolId)
   const { grades } = useSchoolGradeChips(schoolId)
   const tags = usePeopleTags(schoolId)
   const groups = usePeopleGroups(schoolId)
@@ -467,6 +471,14 @@ function Compose({ schoolId, role, editId }: { schoolId: string | null; role: V2
     return () => width.disconnect()
   }, [draft.title, draft.body, conflict, loaded, brand])
 
+  if (schoolFailed) {
+    return (
+      <TaskPage className="px-0 pt-0">
+        <Title editing={!!editId} />
+        <ErrorState title="Couldn’t load the school" onRetry={retrySchool} />
+      </TaskPage>
+    )
+  }
   if (!loaded || !brand) return <Loading editing={!!editId} />
 
   const menuChoices = (which: Exclude<Narrow, 'all'>): MenuChoice[] => {
