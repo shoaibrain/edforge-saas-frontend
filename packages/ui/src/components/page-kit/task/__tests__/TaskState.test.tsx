@@ -19,8 +19,9 @@ describe('a task that could not load, or is not yours', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toHaveClass('touch:hidden')
   })
 
-  it('puts no access on a card on a computer and on the page ground on touch', () => {
+  it('draws no access as the same state card on every device', () => {
     const { container } = render(<TaskNoAccess title="Covers are set by the school's leaders" who="Ask the office." />)
-    expect(container.querySelector('section')).toHaveClass('bg-[rgb(var(--background-secondary))]', 'touch:bg-transparent')
+    expect(container.firstElementChild).toHaveClass('ef-state')
+    expect(screen.getByRole('link', { name: 'Back to Today' })).toHaveAttribute('href', '/home')
   })
 })
