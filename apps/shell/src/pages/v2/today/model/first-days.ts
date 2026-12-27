@@ -1,4 +1,5 @@
 /** The words and counts of a new school's countdown and first morning (design shell/today/new-school). */
+import { formatSchoolDate } from '@edforge/date-utils'
 import { plural } from './words'
 
 export interface Person {
@@ -30,8 +31,8 @@ export function signedIn<T extends Person>(staff: readonly T[], homerooms: reado
 }
 
 export const weekday = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })
-export const shortDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
-const monthDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' })
+export const shortDay = (day: string) => formatSchoolDate(day, 'monthDay')
+const monthDay = (day: string) => formatSchoolDate(day, 'monthDayLong')
 
 export function countdownWords(today: string, firstDay: string, homerooms: readonly { teacherId: string }[], total: number, signed: readonly { staffId: string }[]) {
   const days = Math.round((Date.parse(firstDay) - Date.parse(today)) / 86_400_000)
@@ -57,7 +58,7 @@ export function morningWords(registers: readonly { sectionId: string; studentCou
   }
 }
 
-export const seatsSaid = (all: number, away: number) => (away ? `${all - away} here, ${away} absent` : `All ${all} are here`)
+export const seatsSaid = (all: number, away: number) => (away ? `${all - away} here, ${away} absent` : plural(all, 'student'))
 
 /** A teacher's lessons on the first day, the homeroom's first one starting with attendance. */
 export function teacherDay(today: string, firstDay: string, homeroom: string, periods: readonly { sectionName: string; courseName?: string | null; room?: string | null; startTime?: string | null }[]) {

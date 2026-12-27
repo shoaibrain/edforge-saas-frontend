@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
+import { http, HttpResponse } from 'msw'
 import { server } from '../../../../../../../test-utils/mocks/server'
 import { sampleSchoolHandlers } from '../../../../../../../test-utils/mocks/sample-school'
 import { SAMPLE } from '../../../../../../../test-utils/fixtures/sample-school'
@@ -37,5 +38,21 @@ describe('useAbsentToday', () => {
     const withContact = reads.filter((u) => u.searchParams.get('include') === 'guardianContact')
     expect(withContact.map((u) => u.searchParams.get('status'))).toEqual(['absent,excused'])
     expect([...result.current.byStudent!.values()].filter((a) => a.late).every((a) => a.guardian === null)).toBe(true)
+  })
+
+  it('lists who is out without a school year, whose day can never be read', async () => {
+    const { result } = renderHook(() => useAbsentToday(SAMPLE.school.id, null, { canRead: true, shown: true }), { wrapper: wrapper() })
+    await waitFor(() => expect(result.current.byStudent).not.toBeNull(), { timeout: 8000 })
+    await waitFor(() => expect(result.current.loading).toBe(false), { timeout: 8000 })
+    expect(result.current.byStudent!.size).toBeGreaterThan(0)
+    expect(result.current.taken).toBeNull()
+  })
+
+  it('counts the late arrivals the class sheets have and the daily register does not list', async () => {
+    server.use(http.get('*/academics/attendance/overview', () => HttpResponse.json({ todaySummary: { late: 40 }, sectionCompletion: { sections: [] } })))
+    const { result } = renderHook(() => useAbsentToday(SAMPLE.school.id, SAMPLE.year.id, { canRead: true, shown: true }), { wrapper: wrapper() })
+    await waitFor(() => expect(result.current.lateOnSheets).toBeGreaterThan(0), { timeout: 8000 })
+    const listed = [...result.current.byStudent!.values()].filter((a) => a.late).length
+    expect(result.current.lateOnSheets).toBe(40 - listed)
   })
 })

@@ -44,8 +44,8 @@ export function appliesToGrade(fee: Pick<FeeStructure, 'gradeLevels'>, grade: st
 }
 
 /** Paid by every child of the grades it covers: recurring, not chosen, not only for new admissions. */
-export function everyChildPays(fee: Pick<FeeStructure, 'frequency' | 'feeType' | 'enrollmentTypes'>): boolean {
-  if (fee.frequency === 'one_time' || CHOSEN.has(fee.feeType)) return false
+export function everyChildPays(fee: Pick<FeeStructure, 'frequency' | 'feeType' | 'enrollmentTypes' | 'assignmentMode'>): boolean {
+  if (fee.frequency === 'one_time' || fee.assignmentMode === 'opt_in' || CHOSEN.has(fee.feeType)) return false
   return !fee.enrollmentTypes?.length
 }
 
@@ -83,14 +83,21 @@ const PARTS: Record<SheetPer, number> = { year: 1, term: 3, month: 12 }
 
 /**
  * A price sheet cell: the fee for one child of the grade per year, term or
- * month. Recurring fees split evenly; yearly and one-off fees are never
- * divided (a 600 library fee is "600 a year", not "50 a month").
+ * month. A monthly fee is shown per month or per four months of a term; a
+ * quarterly, yearly or one-off fee is never divided: a family is billed it
+ * whole (a 9,000 quarterly fee is "9,000 a quarter", not 12,000 a term).
  */
-export function sheetCell(fee: FeeStructure, grade: string, per: SheetPer): { amount: number; whole: boolean } | null {
+export interface SheetCell {
+  amount: number
+  whole: boolean
+  quarter?: boolean
+}
+
+export function sheetCell(fee: FeeStructure, grade: string, per: SheetPer): SheetCell | null {
   if (!appliesToGrade(fee, grade)) return null
   const yearly = yearlyOf(fee)
-  const recurring = fee.frequency === 'monthly' || fee.frequency === 'quarterly'
-  if (per === 'year' || !recurring) return { amount: yearly, whole: per !== 'year' }
+  if (per !== 'year' && fee.frequency === 'quarterly') return { amount: perBill(fee), whole: true, quarter: true }
+  if (per === 'year' || fee.frequency !== 'monthly') return { amount: yearly, whole: per !== 'year' }
   return { amount: roundMoney(yearly / PARTS[per]), whole: false }
 }
 
