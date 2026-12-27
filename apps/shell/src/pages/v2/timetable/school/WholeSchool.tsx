@@ -1,7 +1,8 @@
 /**
  * Timetable (design: academics timetable/whole-school): the school's plan for a
  * day of the week, one sentence on what is wrong, and a quick look beside a
- * lesson. A teacher opens on their own week.
+ * lesson. A teacher reads their own week only: the server gives the school's
+ * day to school-wide roles.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
@@ -35,13 +36,11 @@ import { className, daySentence, examSentence, periodLine } from './model'
 import { QuickLook } from './QuickLook'
 import { useDayPlan } from './useDayPlan'
 import { useExamDays } from './useExamDay'
-import { useMyDay } from './useMyDay'
+import { useMyWeek } from './useMyDay'
 import { PeriodSheet } from './PeriodSheet'
 import { Wall, type Picked } from './Wall'
 import { Week } from './Week'
 import { monthDay, schoolDays, weekOf, weekdayName } from './days'
-
-type Lens = 'me' | 'school'
 
 export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; teacher: boolean; leader: boolean }) {
   const settings = useSettings()
@@ -66,26 +65,25 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
     schoolId,
     useMemo(() => [date], [date]),
   )
-  const day = useDayPlan(schoolId, date, sittings)
-  const { plan, refused } = day
-  const [lens, setLens] = useState<Lens>(teacher && ranged ? 'me' : 'school')
+  const mine = teacher
+  const day = useDayPlan(schoolId, date, sittings, !mine)
+  const own = useMyWeek(schoolId, { from: week[0], to: week[6] }, date, ranged, mine)
+  const plan = mine ? own.shape : day.plan
+  const refused = !mine && day.refused
   const [find, setFind] = useState('')
   const [picked, setPicked] = useState<Picked | null>(null)
   const [cls, setCls] = useState<string | null>(null)
   const online = useOnlineStatus()
   const readAt = useRef<string | null>(null)
   const term = useTermName(schoolId, today)
-  const mine = lens === 'me'
-  const own = useMyDay(schoolId, date, mine && phone)
-  const myDay = own.items
-  const failed = day.failed || own.failed
-  const loading = day.loading || own.loading
-  const retry = () => {
-    if (day.failed) day.retry()
-    if (own.failed) own.retry()
-  }
+  const myDay = own.day
+  const failed = mine ? own.failed : day.failed
+  const loading = mine ? own.loading : day.loading
+  const retry = mine ? own.retry : day.retry
+  const empty = mine ? !own.lessons.length && (ranged || !plan.periods.length) : !plan.classes.length
 
   const first_ = myDay[0]
+  const dayName = ranged ? weekday : weekdayName(today)
   const [period, setPeriod] = useState<number | null>(null)
   const open = picked && plan.classes.find((c) => c.name === picked.cls)?.lessons[picked.period]
   const others =
@@ -144,7 +142,7 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
         </div>
       )
     }
-    if (!plan.classes.length) {
+    if (empty) {
       return (
         <EmptyState
           icon={<CalendarDays aria-hidden="true" />}
@@ -173,20 +171,8 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
     }
     return (
       <>
-        <div className="mb-4 flex flex-wrap items-center gap-3 print:hidden">
-          {teacher && ranged && (
-            <Tabs
-              variant="segmented"
-              aria-label="Whose timetable"
-              value={lens}
-              onChange={(v) => setLens(v as Lens)}
-              tabs={[
-                { id: 'me', label: 'Your week' },
-                { id: 'school', label: 'The school' },
-              ]}
-            />
-          )}
-          {!mine && (
+        {!mine && (
+          <div className="mb-4 flex flex-wrap items-center gap-3 print:hidden">
             <Tabs
               variant="segmented"
               aria-label="Day of the week"
@@ -200,22 +186,22 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
                 label: phone ? d.name.slice(0, 3) : d.name,
               }))}
             />
-          )}
-          {!mine && !phone && <span className="flex-1" />}
-          {!mine && !phone && (
-            <SearchPill
-              value={find}
-              onChange={setFind}
-              placeholder="Class, teacher or room"
-              label="Find a class, teacher or room"
-              className="w-60 rounded-lg border-transparent bg-[rgb(var(--background-tertiary))]"
-            />
-          )}
-        </div>
+            {!phone && <span className="flex-1" />}
+            {!phone && (
+              <SearchPill
+                value={find}
+                onChange={setFind}
+                placeholder="Class, teacher or room"
+                label="Find a class, teacher or room"
+                className="w-60 rounded-lg border-transparent bg-[rgb(var(--background-tertiary))]"
+              />
+            )}
+          </div>
+        )}
         {mine ? (
-          phone ? (
+          phone || !ranged ? (
             <>
-              <p className="mx-1 mb-3 mt-0 text-phone-footnote text-text-secondary">{`${weekday}: ${plural(myDay.length, 'class', 'classes')}${first_ ? `, the first with ${className(first_.sectionName)}${first_.startTime ? ` at ${clock(first_.startTime)}` : ''}` : ''}.`}</p>
+              <p className="mx-1 mb-3 mt-0 text-phone-footnote text-text-secondary">{`${dayName}: ${plural(myDay.length, 'class', 'classes')}${first_ ? `, the first with ${className(first_.sectionName)}${first_.startTime ? ` at ${clock(first_.startTime)}` : ''}` : ''}.`}</p>
               <DayList
                 plan={plan}
                 row={(i) => {

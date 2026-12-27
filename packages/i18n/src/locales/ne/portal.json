@@ -145,6 +145,8 @@
     "dueOn": "{{what}} · {{day}} सम्म",
     "fees": "शुल्क",
     "pay": "शुल्क हेर्नुहोस्",
+    "askLeave": "बिदा माग्नुहोस्",
+    "askLeaveFor": "{{name}} का लागि बिदा माग्नुहोस्",
     "comingUp": "आउँदै",
     "forKids": "{{names}}का लागि।",
     "and": " र ",
@@ -161,12 +163,14 @@
     "page": {
       "attendance": "हाजिरी",
       "grades": "नतिजा",
-      "timetable": "समय तालिका"
+      "timetable": "समय तालिका",
+      "leave": "बिदा माग्नुहोस्"
     },
     "pageOf": {
       "attendance": "{{name}}को हाजिरी",
       "grades": "{{name}}को नतिजा",
-      "timetable": "{{name}}को समय तालिका"
+      "timetable": "{{name}}को समय तालिका",
+      "leave": "{{name}}को बिदा माग्नुहोस्"
     },
     "today": "आज",
     "atSchool": "आज विद्यालयमा",
@@ -195,6 +199,7 @@
     "payAmount": "{{amount}} तिर्नुहोस्"
   },
   "familyFees": {
+    "seeBills": "{{name}}का बिलहरू हेर्नुहोस्",
     "method": {
       "card": "कार्ड",
       "bank": "बैंक ट्रान्सफर",

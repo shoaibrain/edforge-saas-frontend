@@ -79,6 +79,7 @@ export async function build(designDir, record, previousMap = { screens: {} }, pr
   const design = resolve(designDir)
   const { AREAS } = await import(pathToFileURL(join(design, 'scripts/lib.mjs')).href)
   const places = JSON.parse(readFileSync(join(design, 'places/places.json'), 'utf8'))
+  const decisions = JSON.parse(readFileSync(join(design, 'places/decisions.json'), 'utf8'))
   const areaDir = Object.fromEntries(AREAS.map((a) => [a.id, a.dir]))
   const hash = (rel) => {
     const p = join(design, rel)
@@ -90,6 +91,7 @@ export async function build(designDir, record, previousMap = { screens: {} }, pr
     'places/places.json',
     'places/nav.json',
     'places/links.json',
+    'places/decisions.json',
     'tokens/tokens.json',
     'tokens/out/tokens.css',
     'sample-school/school.json',
@@ -183,10 +185,10 @@ export async function build(designDir, record, previousMap = { screens: {} }, pr
 
   const lock = {
     $comment:
-      'The approved design the checks compare against (G-1), written by scripts/design-lock/v2.mjs from the foundation\'s lock record. design: the private design repository and the commit CI checks out; approvedProposals: the proposal views the record approves (any other proposal is left out); notApproved: views this version changed that are not approved yet, left out like an unapproved proposal. modules: per lane, the sha256 of each file the gate reads. routes: the sha256 of each approved place\'s route in places.json, for the route check where the design is not checked out. Only these hashes live in this public repository; the files never do.',
+      'The approved design the checks compare against (G-1), written by scripts/design-lock/v2.mjs from the foundation\'s lock record. design: the private design repository and the commit CI checks out; approvedProposals: the proposal views the record approves (any other proposal is left out); notApproved: views this version changed that are not approved yet, left out like an unapproved proposal. modules: per lane, the sha256 of each file the gate reads. routes: the sha256 of each route the design approves or the team decided (places.json, decisions.json), for the route check where the design is not checked out. Only these hashes live in this public repository; the files never do.',
     version: 2,
     design: { repo: record.repository, commit: record.commit, name: record.name, approvedProposals: approvedProposals.sort(), ...(held.length ? { notApproved: held.sort() } : {}) },
-    routes: lockedRoutes(places),
+    routes: lockedRoutes(places, decisions),
     modules: Object.fromEntries(Object.entries(modules).map(([k, m]) => [k, { tag: m.tag, files: Object.fromEntries(Object.entries(m.files).sort()) }])),
   }
   const map = {

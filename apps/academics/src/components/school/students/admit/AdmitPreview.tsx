@@ -8,26 +8,38 @@ import { AlertTriangle, Check, Wallet } from 'lucide-react'
 import { Avatar, IdCard, TaskChecks, type SchoolPaperBrand, type TaskCheck } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../../lib/i18n'
 import { useSectionRoster } from '../../../../hooks/useSections'
-import { classCode } from './classes'
+import { classCode, classTitle } from './classes'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 
 export function idCardFields(t: (k: string) => string, section: SectionResponseDto | undefined, number: string | null, born: string) {
   return [
-    { label: t('school.students.admit.card.class'), value: section ? classCode(section) : t('school.students.admit.card.onAdmit') },
+    { label: t('school.students.admit.card.class'), value: section ? classTitle(section, t) : t('school.students.admit.card.onAdmit') },
     { label: t('school.students.admit.card.studentId'), value: number ?? t('school.students.admit.card.onAdmit') },
     { label: t('school.students.admit.card.born'), value: born },
   ]
 }
 
-function Row({ lead, title, detail }: { lead: ReactNode; title: string; detail?: string }) {
+export function AdmitRow({ lead, title, detail }: { lead: ReactNode; title: string; detail?: string }) {
   return (
     <div className="flex items-center gap-3 border-t border-[rgb(var(--separator))] px-4 py-3 first:border-t-0">
       <span className="flex-none">{lead}</span>
       <span className="min-w-0">
         <b className="block text-sm font-semibold text-[rgb(var(--text-primary))]">{title}</b>
-        {detail && <span className="block text-phone-footnote text-[rgb(var(--text-secondary))]">{detail}</span>}
+        {detail && <span className="block text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{detail}</span>}
       </span>
     </div>
+  )
+}
+
+/** Money's blue tile, as the drawing leads the invoice row. */
+export function InvoiceTile() {
+  return (
+    <span
+      aria-hidden="true"
+      className="grid h-8 w-8 place-items-center rounded-[var(--radius-md)] bg-area-finance-tile text-on-badge"
+    >
+      <Wallet className="h-4 w-4" />
+    </span>
   )
 }
 
@@ -41,9 +53,11 @@ export function AdmitPreview({
   contact,
   section,
   linkedTo,
+  linkedTitle,
   phoneShown,
   checks,
   invoice,
+  validity,
 }: {
   schoolId: string
   brand: SchoolPaperBrand
@@ -54,9 +68,11 @@ export function AdmitPreview({
   contact: string | null
   section: SectionResponseDto | undefined
   linkedTo: string | null
+  linkedTitle: string | null
   phoneShown: string
   checks: TaskCheck[]
   invoice: { title: string; detail?: string }
+  validity?: string
 }) {
   const { t } = useAcademicsI18n()
   const { data: roster } = useSectionRoster({ sectionId: section?.sectionId ?? '', schoolId })
@@ -64,7 +80,7 @@ export function AdmitPreview({
   const more = (roster?.students.length ?? 0) - mates.length
   return (
     <div className="flex flex-col gap-3">
-      <h2 className="m-0 text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">{t('school.students.admit.creates')}</h2>
+      <h2 className="m-0 text-phone-footnote leading-4.5 font-semibold text-[rgb(var(--text-secondary))]">{t('school.students.admit.creates')}</h2>
       <IdCard
         brand={brand}
         kind="student"
@@ -76,10 +92,11 @@ export function AdmitPreview({
           { label: t('school.students.admit.card.parent'), value: contact ?? '' },
           { label: t('school.students.admit.card.mobile'), value: phoneShown },
         ]}
+        validity={validity}
         side="both"
         width={320}
       />
-      <div className="rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-4 text-phone-footnote text-[rgb(var(--text-secondary))]">
+      <div className="rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-4 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">
         {section ? (
           <>
             <b className="text-sm font-semibold text-[rgb(var(--text-primary))]">{t('school.students.admit.seatTitle', { section: classCode(section) })}</b>
@@ -97,12 +114,12 @@ export function AdmitPreview({
         )}
       </div>
       <div className="overflow-hidden rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))]">
-        <Row
+        <AdmitRow
           lead={<Avatar personKind="student" name={linkedTo ?? name} size="md" />}
-          title={linkedTo ? t('school.students.admit.linkedWith', { name: linkedTo }) : t('school.students.admit.noFamily')}
+          title={linkedTitle ?? t('school.students.admit.noFamily')}
           detail={linkedTo ? t('school.students.admit.linkedDetail') : t('school.students.admit.noFamilyDetail')}
         />
-        <Row lead={<Wallet className="h-5 w-5 text-[rgb(var(--tint))]" aria-hidden="true" />} title={invoice.title} detail={invoice.detail} />
+        <AdmitRow lead={<InvoiceTile />} title={invoice.title} detail={invoice.detail} />
       </div>
       {checks.length > 0 && <TaskChecks title={t('school.students.admit.checked')} checks={checks} />}
     </div>
