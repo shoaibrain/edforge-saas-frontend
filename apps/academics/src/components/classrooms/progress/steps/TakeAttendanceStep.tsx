@@ -171,7 +171,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
     ? t('classrooms.progress.roll.saveCorrections', { count: changedIds.length })
     : t('classrooms.progress.roll.save')
   const lockedShown = shown.filter((s) => locked.has(s.studentId))
-  const saveState = offline.refusal ? { text: rollRefusalText(offline.refusal, t), tone: 'danger' as const } : saveStateOf(offline.saveStatus, offline.isOnline, dirty, t)
+  const saveState = offline.refusal ? { text: rollRefusalText(offline.refusal, t), tone: 'danger' as const } : saveStateOf(offline.saveStatus, offline.isOnline, dirty, roll.server.size > 0, t)
   const savedAt = offline.savedAt ? t('attendance.phone.state.savedAt', { time: formatSchoolTime(new Date(offline.savedAt), { language }) }) : t('attendance.phone.state.saved')
 
   return (
@@ -371,12 +371,12 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
 }
 
 /** What the save bar says: offline, saving, failed, not saved yet (kept on this device), or saved. */
-function saveStateOf(status: string, online: boolean, dirty: boolean, t: Translate): { text: string; tone: 'neutral' | 'warning' | 'success' | 'danger' } | null {
+function saveStateOf(status: string, online: boolean, dirty: boolean, taken: boolean, t: Translate): { text: string; tone: 'neutral' | 'warning' | 'success' | 'danger' } | null {
   if (!online || status === 'offline') return { text: t('classrooms.progress.roll.offline'), tone: 'warning' }
   if (status === 'saving') return { text: t('classrooms.progress.roll.state.saving'), tone: 'neutral' }
   if (status === 'unanswered') return { text: t('classrooms.progress.roll.state.unanswered'), tone: 'warning' }
   if (status === 'error') return { text: t('classrooms.progress.roll.state.failed'), tone: 'danger' }
-  if (dirty) return { text: t('p5.roll.state.notSaved'), tone: 'neutral' }
+  if (dirty) return { text: t(taken ? 'p5.roll.state.notSavedChange' : 'p5.roll.state.notSaved'), tone: 'neutral' }
   if (status === 'saved') return { text: t('classrooms.progress.roll.state.saved'), tone: 'success' }
   return null
 }
