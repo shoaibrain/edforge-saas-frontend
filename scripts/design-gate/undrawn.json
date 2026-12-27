@@ -1,0 +1,5 @@
+[
+  { "id": "shell-today-today--no-classes", "reason": "Today with no classes is drawn and not built", "checker": "Verifier D", "verdict": "PR-2454-38fd23d.md", "from": "2026-12-27", "until": "2027-01-02" },
+  { "id": "shell-today-today--none-marked", "reason": "Today with nothing marked is drawn and not built", "checker": "Verifier D", "verdict": "PR-2454-38fd23d.md", "from": "2026-12-27", "until": "2027-01-02" },
+  { "id": "shell-today-today--teaches", "reason": "Today for a leader who also teaches is drawn and not built", "checker": "Verifier D", "verdict": "PR-2454-38fd23d.md", "from": "2026-12-27", "until": "2027-01-02" }
+]

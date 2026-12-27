@@ -30,6 +30,22 @@ function fakeWindow() {
 afterEach(() => vi.restoreAllMocks())
 
 describe('openReportCardPrint', () => {
+  it('heads the card with the school’s letterhead, and escapes it', () => {
+    const win = fakeWindow()
+    vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window)
+
+    openReportCardPrint(card, exam, 'Alder Ridge', {
+      letterhead: { name: 'Alder Ridge School', addressLines: ['14 Ridge Road', '<Millbrook>'], contact: '+1 970 555 0145', logoUrl: 'https://bucket.s3.amazonaws.com/logo.png?a=1&b=2' },
+    })
+
+    const html = win.document.write.mock.calls[0][0] as string
+    expect(html).toContain('<img class="logo" src="https://bucket.s3.amazonaws.com/logo.png?a=1&amp;b=2"')
+    expect(html).toContain('<div class="school">Alder Ridge School</div>')
+    expect(html).toContain('<div class="where">14 Ridge Road</div>')
+    expect(html).toContain('&lt;Millbrook&gt;')
+    expect(html).toContain('+1 970 555 0145')
+  })
+
   it('opens a window it can write to, cuts it loose, writes the card and prints it', () => {
     const win = fakeWindow()
     const open = vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window)
@@ -40,6 +56,18 @@ describe('openReportCardPrint', () => {
     expect(win.opener).toBeNull()
     expect(win.document.write).toHaveBeenCalledWith(expect.stringContaining('Elisha Limbu'))
     expect(win.print).toHaveBeenCalledTimes(1)
+  })
+
+  it('names a subject by its course, not by its subject area', () => {
+    const win = fakeWindow()
+    vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window)
+    const nepali = { ...card.courseScores[0], courseName: 'Nepali', academicSubject: 'World Languages', subjectArea: 'world_languages' }
+
+    openReportCardPrint({ ...card, courseScores: [nepali] } as unknown as ResultCardResponseDto, exam)
+
+    const written = win.document.write.mock.calls[0][0] as string
+    expect(written).toContain('Nepali')
+    expect(written).not.toContain('World Languages')
   })
 
   it('waits for the page to load before printing when it is not ready yet', () => {
