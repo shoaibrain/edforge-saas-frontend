@@ -116,7 +116,8 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit, on
   const absence = useAbsenceReason({
     studentId: student.studentId,
     schoolId: student.schoolId,
-    classroomId: homeClassroom(student.classrooms)?.classroomId,
+    // Where every class has a subject, the register that marked the day is the one whose teacher adds why.
+    classroomId: homeClassroom(student.classrooms)?.classroomId ?? missed?.sectionId,
     enabled: data.persona === 'teacher' && !!missed,
   })
   const asks = absence.homeroom && !!missed && !page

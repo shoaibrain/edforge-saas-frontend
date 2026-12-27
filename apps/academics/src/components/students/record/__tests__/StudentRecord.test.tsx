@@ -14,8 +14,8 @@ vi.mock('@edforge/abac', async () => ({ ABACContext: (await import('react')).cre
 vi.mock('../../../../lib/i18n', () => ({
   useAcademicsI18n: () => ({ t: (key: string) => key, i18n: { t: (key: string) => key, language: 'en' }, formatDate: (d: string) => d, formatNumber: (n: number) => String(n), locale: 'en' }),
 }))
-const absence = vi.hoisted(() => ({ homeroom: false, saving: false, save: vi.fn() }))
-vi.mock('../useAbsenceReason', () => ({ useAbsenceReason: () => absence }))
+const absence = vi.hoisted(() => ({ homeroom: false, saving: false, save: vi.fn(), asked: undefined as string | undefined }))
+vi.mock('../useAbsenceReason', () => ({ useAbsenceReason: ({ classroomId }: { classroomId?: string }) => ((absence.asked = classroomId), absence) }))
 const sendReminder = vi.fn()
 vi.mock('@edforge/finance-services', () => ({
   useFinanceSwitches: (schoolId: string) => ({ data: schoolId ? { finRemindSend: true } : undefined }),
@@ -250,6 +250,19 @@ describe('student record', () => {
     fireEvent.click(screen.getByRole('button', { name: 'studentRecord.saveReason' }))
     expect(absence.save).toHaveBeenCalledWith(expect.objectContaining({ date: '2027-01-20', status: 'absent' }), 'appointment', expect.any(Function))
     absence.homeroom = false
+  })
+
+  it('asks the day’s register when every class has a subject', () => {
+    const missed = term([{ date: '2027-01-20', status: 'absent', sectionId: 'reg-1' }])
+    const classrooms = [
+      { classroomId: 'm', name: 'Math 8', subject: 'Math' },
+      { classroomId: 'e', name: 'English 8', subject: 'English' },
+    ]
+    show('teacher', null, { ...(student as object), classrooms } as never)
+    expect(absence.asked).toBeUndefined()
+    cleanup()
+    render(<StudentRecord student={{ ...(student as object), classrooms } as never} data={{ ...data('teacher'), term: missed }} page={null} actions={[]} canEdit={false} />)
+    expect(absence.asked).toBe('reg-1')
   })
 
   it('asks on the absence row of the attendance page, and offers leaving at the foot of Details', () => {
