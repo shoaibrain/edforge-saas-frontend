@@ -5,7 +5,7 @@
  */
 import { useMemo, useRef } from 'react'
 import { BookOpen, ClipboardCheck, FileText, MessageSquare, Pencil, Presentation } from 'lucide-react'
-import { useAcadFlag } from '@edforge/abac'
+import { useAcadFlag, usePermissionCheck } from '@edforge/abac'
 import { useFeature } from '@edforge/api-client/features'
 import { useSchoolDocuments } from '@edforge/api-client/hooks'
 import { Avatar, buttonVariants, ErrorState, JobChip, OfflineBanner, OverviewBell, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, OverviewTask, Skeleton, SkeletonRow, useOnlineStatus, cn } from '@edforge/ui'
@@ -40,6 +40,9 @@ const EYEBROW_TILE = 'grid h-6 w-6 place-items-center rounded-[7px] bg-area-acad
 
 const JOBS_ROW = 'mb-4.5 flex gap-2 phone:-mx-4 phone:-mt-1 phone:mb-3.5 phone:overflow-x-auto phone:px-4 phone:py-1 phone:[scrollbar-width:none] [&>*]:flex-none flex-wrap phone:flex-nowrap'
 
+/** The classwork list, opened on a new assignment for someone who may post one. */
+const homeworkAt = (stream: string, canPost: boolean) => `${stream}?tab=classwork${canPost ? '&mode=new&type=assignment' : ''}`
+
 export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceHref }) {
   const { date } = useHomeGreeting()
   const { zone, unread } = useSchoolZone()
@@ -50,6 +53,9 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
   const scores = useAcadFlag('acadTodayEnterScores') ? '#' : null
   const messageParents = useAcadFlag('acadTodayMessageParents') ? '#' : null
   const addPaper = useAcadFlag('acadTodayAddPaper') ? '#' : null
+  const check = usePermissionCheck()
+  // The classroom only opens the new-post editor for someone who may schedule; anyone else would get an empty page.
+  const canPost = check({ action: 'create', resource: 'scheduling', schoolId })
   const read = useTeacherToday(schoolId, today, now, zone, unread)
   // The time the page's figures are from: the last moment the day was read while online.
   const online = useOnlineStatus()
@@ -92,13 +98,14 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
     }
     if (read.state === 'no-school') {
       const stream = read.homeroom && href('classroom/stream', { sectionId: read.homeroom.sectionId })
+      const post = stream && homeworkAt(stream, canPost)
       return (
         <>
           <NoSchool schoolId={schoolId} today={today} />
-          {(scores || stream) && (
+          {(scores || post) && (
             <nav aria-label="Your usual jobs" className={JOBS_ROW}>
               {scores && <JobChip href={scores} icon={<Pencil aria-hidden="true" />}>{said('Enter scores')}</JobChip>}
-              {stream && <JobChip href={stream} icon={<BookOpen aria-hidden="true" />}>Give homework</JobChip>}
+              {post && <JobChip href={post} icon={<BookOpen aria-hidden="true" />}>Give homework</JobChip>}
               {messageParents && read.homeroom && <JobChip href={messageParents} icon={<MessageSquare aria-hidden="true" />}>{`Message ${read.homeroom.name} parents`}</JobChip>}
             </nav>
           )}
@@ -144,7 +151,8 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
     }
     const { card, bell, day, unmarked } = read.view
     const roll = card?.takeAttendance ? href('take-attendance/roll#period', { sectionId: card.sectionId }) : null
-    const homework = card && href('classroom/stream', { sectionId: card.sectionId })
+    const room = card && href('classroom/stream', { sectionId: card.sectionId })
+    const homework = room && homeworkAt(room, canPost)
     const seeDay = href('calendar/day')
     return (
       <>
@@ -189,7 +197,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
         )}
       </>
     )
-  }, [read, href, scores, messageParents, asks, said, up.state, schoolId, today])
+  }, [read, href, scores, messageParents, asks, said, up.state, schoolId, today, canPost])
 
   return (
     <>
