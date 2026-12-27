@@ -36,7 +36,7 @@ export const ACTION_IDS = {
   'is leaving the school': 'start-leaving', 'Record leave': 'record-leave', 'Edit contact': 'edit-contact', 'Print statement': 'print-statement',
   'Post to the class': 'post-to-class', 'Print the list': 'print-list', 'Change teacher': 'change-teacher', Edit: 'edit', 'Retire course': 'retire-course',
   'Print hall sheets': 'print-hall-sheets', 'Cancel exam': 'cancel-exam', 'Cancel my request': 'cancel-request', 'Print invoice': 'print-invoice',
-  'Propose a credit note': 'propose-credit-note', 'Ask to void this invoice': 'ask-to-void', 'Print receipt': 'print-receipt', 'Ask to refund': 'ask-to-refund',
+  'Propose a credit note': 'propose-credit-note', 'Credit note': 'propose-credit-note', 'Ask to void this invoice': 'ask-to-void', 'Void this invoice': 'void-invoice', 'Print receipt': 'print-receipt', 'Ask to refund': 'ask-to-refund',
   'Move a student': 'move-student', 'Print room list': 'print-room-list', 'Call family': 'call-family', 'Print note': 'print-note',
   'Tell the family': 'tell-family', Print: 'print', 'Retire bus': 'retire-bus', 'Edit stops': 'edit-stops', 'Print route sheet': 'print-route-sheet',
   'New post': 'post-to-class', Message: 'message-teacher', 'Assign papers': 'assign-papers', 'Print schedule': 'print-schedule', Share: 'share',

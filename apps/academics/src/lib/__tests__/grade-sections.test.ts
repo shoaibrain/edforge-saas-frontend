@@ -184,7 +184,7 @@ describe('who attended, per grade section (#1612 B5)', () => {
   it('is the count of the classroom holding the section’s marks, never a sum over its classrooms', () => {
     const [s] = gradeSections(
       [
-        row({ id: 'sci', title: 'Science 7A', recorded: 34, present: 33 }),
+        row({ id: 'sci', title: 'Science 7A', students: 36, recorded: 34, present: 33 }),
         row({ id: 'math', title: 'Maths 7A', subject: 'Maths', recorded: 20, present: 19 }),
         row({ id: 'art', title: 'Art 7A', subject: 'Art', recorded: 0, present: 0 }),
       ],
@@ -192,6 +192,11 @@ describe('who attended, per grade section (#1612 B5)', () => {
     )
     expect(s.recorded).toBe(34)
     expect(s.present).toBe(33)
+  })
+
+  it('is left out when it is more than the class holds, as after a student is removed that day', () => {
+    expect(gradeSections([row({ id: 'a', students: 12, recorded: 13, present: 13 })], rank)[0].present).toBeUndefined()
+    expect(gradeSections([row({ id: 'a', students: 12, recorded: 13, present: 12 })], rank)[0].present).toBe(12)
   })
 
   it('is left out when the overview does not count who attended, or nothing is marked', () => {
