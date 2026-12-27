@@ -49,6 +49,7 @@ import { downloadCsv } from '../../../lib/school/classrooms'
 import { classGroups, gradeRank, gradeWord, matchesPreset, matchesSearch, type ClassRow, canonicalGrade } from './classes-model'
 import { classesSheet } from './classes-sheet'
 import { gradeChoices } from './add-section/model'
+import { ChooseTeacherDialog } from './ChooseTeacherDialog'
 import { ClassQuickLook } from './ClassQuickLook'
 import { ClassFixDialog, type ClassFix } from './ClassFixDialog'
 import { ClassesEmpty, ClassesError, ClassesLoading, ClassesNoAccess } from './ClassesStates'
@@ -303,6 +304,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
   const openRow = url.query.sel ? rows.find((r) => r.id === url.query.sel) : undefined
   const openMismatch = openRow && mismatchOf(openRow)
   const [fix, setFix] = useState<ClassFix | null>(null)
+  const [choosing, setChoosing] = useState<ClassRow | null>(null)
   const fixOn = useAcadFlag('acadClassFix')
   const editsEnrollment = usePermission('edit', 'enrollment', data.schoolId || undefined)
   const canFix = fixOn && editsEnrollment && !!data.yearId
@@ -419,7 +421,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
               mismatch={mismatchOf(openRow)}
               onFixGrade={canFix && openMismatch ? () => setFix({ kind: 'grade', row: openRow, mismatch: openMismatch }) : undefined}
               onMoveGrade={canFix && openMismatch && moveTargets(openMismatch).length > 0 ? () => setFix({ kind: 'move', row: openRow, mismatch: openMismatch }) : undefined}
-              onChoose={c.adds ? () => void navigate({ to: '/classrooms/$sectionId/edit', params: { sectionId: openRow.id } }) : undefined}
+              onChoose={c.adds ? () => setChoosing(openRow) : undefined}
               onRemind={() => remind([openRow])}
               onOpenClass={() => openClass(openRow)}
               onClose={close}
@@ -452,6 +454,18 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
           sortOnDevice={false}
         />
       </TableBeside>
+      {choosing && (
+        <ChooseTeacherDialog
+          className={choosing.name}
+          classrooms={data.rows.filter((r) => choosing.classroomIds.includes(r.id))}
+          schoolId={data.schoolId}
+          onClose={() => setChoosing(null)}
+          onDone={() => {
+            setChoosing(null)
+            close()
+          }}
+        />
+      )}
       {fix && (
         <ClassFixDialog
           fix={fix}

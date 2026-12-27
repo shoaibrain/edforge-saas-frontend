@@ -6425,6 +6425,18 @@
     }
   },
   "classes": {
+    "choose": {
+      "title": "Choose a homeroom teacher for {{class}}",
+      "body": "The homeroom teacher takes the class’s daily attendance.",
+      "pick": "Choose a teacher",
+      "pickFirst": "Choose a teacher first.",
+      "save": "Save",
+      "done": "{{teacher}} is now the homeroom teacher of {{class}}.",
+      "alsoTeaches": "{{teacher}} will also teach {{subject}} in this class.",
+      "insteadOf": "This replaces {{current}} there.",
+      "noStaff": "Couldn’t load the staff list. Close and try again.",
+      "noOne": "No staff to choose yet. Add staff in People."
+    },
     "title": "Classes",
     "teacherTitle": "Your classes",
     "noun": "classes",
