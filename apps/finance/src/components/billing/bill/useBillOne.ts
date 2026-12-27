@@ -89,7 +89,7 @@ export function useBillOne(args: {
           fallbackName,
         })
       : null
-  const ready = !!student && labels.length > 0 && (feeIds.length > 0 || choices.oneOffs.length > 0) && !!settings.dueDate
+  const ready = !!student && labels.length > 0 && feeIds.length > 0 && !!settings.dueDate
   const dto = ready ? dtoFor(labels[0]!, false) : null
   const key = dto ? JSON.stringify(dto) : ''
   const settled = useDebouncedValue(key, 400)
