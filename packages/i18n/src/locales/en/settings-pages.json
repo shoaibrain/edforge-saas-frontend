@@ -837,15 +837,12 @@
     "title": "Organization",
     "description": "Manage school and district settings",
     "tabs": {
-      "hierarchy": "Hierarchy",
-      "networks": "Networks",
-      "details": "Details"
+      "hierarchy": "Hierarchy"
     },
     "entities": {
       "stateEducationAgency": "State Education Agency",
       "localEducationAgency": "Local Education Agency",
       "educationServiceCenter": "Education Service Center",
-      "district": "District",
       "serviceCenter": "Service Center"
     },
     "typeBadges": {
@@ -858,7 +855,6 @@
       "name": "Name",
       "shortName": "Short Name",
       "website": "Website",
-      "status": "Status",
       "operationalStatus": "Operational Status",
       "edFiId": "ID number",
       "leaCategory": "Category",
@@ -867,9 +863,7 @@
     },
     "actions": {
       "cancel": "Cancel",
-      "delete": "Delete",
       "edit": "Edit",
-      "assignments": "Assignments",
       "addCategory": "Add Category",
       "addAddress": "Add Address",
       "addPhone": "Add Phone",
@@ -1020,12 +1014,6 @@
     },
     "networks": {
       "title": "Organization Networks",
-      "actions": {
-        "create": "Create Network"
-      },
-      "table": {
-        "purpose": "Purpose"
-      },
       "empty": {
         "title": "No networks yet",
         "description": "Create a network to group organizations for reporting or collaboration."
@@ -1134,8 +1122,7 @@
       "archived": {
         "title": "Archived schools",
         "sub": "Out of every list and switcher. Restore one to use it again.",
-        "open": "Open",
-        "none": "No archived schools."
+        "open": "Open"
       },
       "list": "Schools",
       "noun": "school",

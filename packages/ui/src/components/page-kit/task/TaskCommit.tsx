@@ -15,7 +15,7 @@
  *   no foot, the outcome's own buttons carry on.
  */
 import { useEffect, useState, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { CircleAlert, Loader2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn, focusRingInset } from "../../../utils";
 import { useBreakpoint } from "../../../hooks/useBreakpoint";
@@ -26,11 +26,11 @@ export interface TaskCommitAction {
   label: string;
   /** A shorter name for a phone, where the foot has less room ("Draft"). */
   shortLabel?: string;
+  /** Drawn before the filled button's label; not while it saves or has failed. */
+  icon?: ReactNode;
   onPress: () => void;
   /** @default true */
   enabled?: boolean;
-  /** Before the label on the filled button, where the page's drawing has one. */
-  icon?: ReactNode;
 }
 
 export interface TaskCommitProps {
@@ -99,7 +99,18 @@ export function TaskCommit({
   const tablet = !phone && (touch || bp === "tablet");
   const keyboard = useKeyboardOpen();
   const kbInset = useKeyboardInset(keyboard && (phone || tablet));
-  const line = finished ? null : (failed ?? blocked ?? outcome);
+  const line = finished ? null : failed ? (
+    <>
+      <CircleAlert
+        aria-hidden="true"
+        strokeWidth={1.75}
+        className="mt-0.5 h-4.5 w-4.5 flex-none"
+      />
+      <span className="min-w-0">{failed}</span>
+    </>
+  ) : (
+    (blocked ?? outcome)
+  );
   const enabled = commit?.enabled !== false && !blocked && !busy;
   const lineId = failed
     ? "task-commit-failed"
@@ -121,14 +132,15 @@ export function TaskCommit({
       className={cn(
         "ef-press inline-flex items-center justify-center gap-2 font-semibold",
         "bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] disabled:cursor-not-allowed disabled:opacity-45",
+        busy && "disabled:opacity-100",
         focusRingInset,
         phone || tablet
-          ? "h-13.5 min-w-0 flex-1 basis-0 rounded-full px-3.5 text-phone-body leading-5"
+          ? "min-h-13.5 min-w-0 flex-1 basis-0 rounded-full px-3.5 py-1 text-phone-body leading-5"
           : "min-h-11 rounded-[var(--radius-md)] px-4.5 text-phone-subhead",
         tablet && "min-w-70 flex-initial basis-auto",
       )}
     >
-      {!busy && !failed && commit.icon}
+      {busy ? <Loader2 className="h-4 w-4 flex-none motion-safe:animate-spin" aria-hidden="true" /> : !failed && commit.icon}
       {busy ??
         (failed
           ? t("tryAgain", { defaultValue: "Try again" })
@@ -194,8 +206,14 @@ export function TaskCommit({
             id={lineId}
             role={failed ? "alert" : undefined}
             className={cn(
-              "order-first basis-full px-2.5 text-center leading-4.5 [&_b]:text-[rgb(var(--text-primary))]",
+              "order-first basis-full leading-4.5",
               footnote ? "text-phone-footnote" : "text-sm tabular-nums",
+              failed
+                ? cn(
+                    "flex items-start gap-1.5 rounded-[var(--radius-lg)] px-4 py-3 text-start",
+                    phone && "ef-glass",
+                  )
+                : "px-2.5 text-center [&_b]:text-[rgb(var(--text-primary))]",
               lineTone,
             )}
           >
@@ -224,7 +242,10 @@ export function TaskCommit({
         id={lineId}
         role={failed ? "alert" : undefined}
         className={cn(
-          "min-w-0 flex-1 text-sm leading-4.5 tabular-nums [&_b]:text-[rgb(var(--text-primary))]",
+          "min-w-0 flex-1 text-sm leading-4.5 tabular-nums",
+          failed
+            ? "flex items-start gap-1.5"
+            : "[&_b]:text-[rgb(var(--text-primary))]",
           lineTone,
         )}
       >

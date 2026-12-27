@@ -10,7 +10,7 @@ import { useDownloadReceiptPdf, useDownloadStatementPdf } from '@edforge/finance
 import { Avatar, Button, ErrorState, OfflineBanner, Row as PaperRow, Skeleton, SkeletonRow, StatusWord, cn, useIsPhone, type Face } from '@edforge/ui'
 import { useFramePage } from '@edforge/config/dock-place'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
-import { formatSchoolDate, localDigits, schoolToday } from '@edforge/date-utils'
+import { formatSchoolDate, localDigits, schoolToday, schoolDayOf } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { formatGradeLabel } from '@edforge/types'
 import { familyMoney } from '../../../hooks/familyMoney'
@@ -55,8 +55,7 @@ function useWords() {
     day,
     n: (value: number) => localDigits(String(value), language),
     /** The school's date of a moment. */
-    dayOf: (moment: string) =>
-      day(new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).format(new Date(moment))),
+    dayOf: (moment: string) => day(schoolDayOf(moment, timeZone) ?? ''),
     time: (moment: number) =>
       localDigits(new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone }).format(new Date(moment)), language),
     names: (names: readonly string[]) =>

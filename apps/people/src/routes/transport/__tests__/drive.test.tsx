@@ -20,14 +20,16 @@ const SCHOOL = 'school-hill'
 const api = vi.hoisted(() => ({ apiGet: vi.fn() }))
 const drive = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
 vi.mock('@edforge/api-client', async (orig) => ({ ...(await orig<Record<string, unknown>>()), apiGet: api.apiGet }))
+const crew = vi.hoisted(() => ({ value: { state: 'ready', data: { items: [] as object[] } } }))
+vi.mock('@edforge/api-client/hooks', () => ({ useMyTrips: () => crew.value }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
 vi.mock('../../../lib/care-transport/useDrive', () => ({ useDrive: () => drive.value }))
 
 vi.mock('@tanstack/react-router', async (orig) => ({ ...(await orig<Record<string, unknown>>()) }))
 vi.mock('../../../components/care-transport/GoHome', () => ({ GoHome: () => <p>went to /home</p> }))
-const gate = vi.hoisted(() => ({ on: true, status: 'ready' }))
+const gate = vi.hoisted(() => ({ on: true, status: 'ready', planChanges: false }))
 vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useAcadFlag: () => gate.on }))
-vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useFeatureSwitches: () => ({ status: gate.status }) }))
+vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useFeatureSwitches: () => ({ status: gate.status, isOn: () => gate.planChanges }) }))
 
 import DrivePage from '../drive'
 
@@ -57,6 +59,8 @@ function state(over: Record<string, unknown> = {}) {
 beforeEach(() => {
   gate.on = true
   gate.status = 'ready'
+  gate.planChanges = false
+  crew.value = { state: 'ready', data: { items: [] } }
 })
 
 function renderPage() {
@@ -99,6 +103,37 @@ describe('Drive mode', () => {
     expect(screen.getByRole('button', { name: 'Start trip' })).toBeInTheDocument()
     expect(screen.getByText('Your location is sent only during the trip.')).toBeInTheDocument()
     expect(screen.getAllByText('Maple Avenue').length).toBeGreaterThan(0)
+  })
+
+  it('a refused start for a missing bus helper says why and not to leave', () => {
+    drive.value = state({ notice: 'aide-needed' })
+    renderPage()
+    expect(screen.getByText(/needs a bus helper on this bus, and none is assigned\. Don’t leave\./)).toBeInTheDocument()
+  })
+
+  it('where the school requires a helper, Start waits for the driver to say one is on board', async () => {
+    drive.value = state()
+    crew.value = { state: 'ready', data: { items: [{ routeId: 'r1', rules: { busAideRequired: true }, aideFirstName: 'Walter' }] } }
+    renderPage()
+    expect(screen.getByRole('button', { name: 'Start trip' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Walter is on board' }))
+    expect(screen.getByRole('button', { name: 'Start trip' })).toBeEnabled()
+  })
+
+  it('with the helper required and none assigned, the bus cannot start and the desk is one tap away', async () => {
+    drive.value = state()
+    crew.value = { state: 'ready', data: { items: [{ routeId: 'r1', rules: { busAideRequired: true }, aideMissing: true }] } }
+    renderPage()
+    expect(screen.getByText('No helper yet')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Start trip' })).toBeDisabled()
+    expect(await screen.findByRole('link', { name: 'Call the transport desk' })).toHaveAttribute('href', 'tel:5550102000')
+  })
+
+  it('a trips read that answers without a list does not break the page', () => {
+    drive.value = state()
+    crew.value = { state: 'ready', data: {} as { items: object[] } }
+    renderPage()
+    expect(screen.getByRole('button', { name: 'Start trip' })).toBeEnabled()
   })
 
   it('Start trip asks for the location agreement the first time, then starts', async () => {
@@ -252,5 +287,47 @@ describe('the empty-bus check', () => {
     drive.value = state({ run: RUN, moving: false, check: 'on-board' })
     renderPage()
     expect(screen.getByText(/still marked on the bus/)).toBeInTheDocument()
+  })
+})
+
+describe('Drive mode, children not riding', () => {
+  const family = { name: 'Sam Carter' }
+  const today = () => new Date().toISOString().slice(0, 10)
+  const riders = (date: string, direction: string) => ({
+    state: 'ready',
+    data: { items: [{ routeId: 'r1', riders: [
+      { studentId: 'a', name: 'Ethan Carter', pickupStopId: 's2', dropStopId: 's2', notRiding: [{ date, direction, by: family }] },
+      { studentId: 'b', name: 'Anna Carter', pickupStopId: 's2', dropStopId: 's2' },
+    ] }] },
+  })
+  const run = (direction: string) => ({ ...RUN, direction, startedAt: `${today()}T07:45:00` })
+
+  it('says who not to wait for at their stop, before the trip and while it runs', () => {
+    for (const trip of [null, run('to_school')]) {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2027-02-10T07:30:00Z'))
+      crew.value = riders('2027-02-10', 'to_school')
+      drive.value = state({ run: trip })
+      const view = renderPage()
+      expect(screen.getByText('Ethan Carter isn’t riding. Don’t wait at Maple Avenue.')).toBeInTheDocument()
+      expect(screen.queryByText(/Anna Carter/)).not.toBeInTheDocument()
+      view.unmount()
+      vi.useRealTimers()
+    }
+  })
+
+  it('leaves out a notice for the other trip or another day', () => {
+    crew.value = riders('2020-01-01', 'to_school')
+    drive.value = state({ run: run('to_school') })
+    renderPage()
+    expect(screen.queryByText(/isn’t riding/)).not.toBeInTheDocument()
+  })
+
+  it('says when the list could not be read', () => {
+    gate.planChanges = true
+    crew.value = { state: 'failed', data: undefined as never }
+    drive.value = state()
+    renderPage()
+    expect(screen.getByText(/couldn’t be checked/)).toBeInTheDocument()
   })
 })

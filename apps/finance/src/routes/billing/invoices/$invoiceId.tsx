@@ -12,9 +12,9 @@ import { useRef, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import { showErrorToast } from '../../../lib/requestIdToast'
-import { MobilePageFrame, Skeleton, useOnlineStatus } from '@edforge/ui'
+import { ErrorState, MobilePageFrame, Skeleton, useOnlineStatus } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
-import { AlertTriangle, ArrowLeft, FileText } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, WifiOff, FileText } from 'lucide-react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import type { Payment } from '@edforge/types'
@@ -192,8 +192,8 @@ export default function InvoiceDetailPage() {
     if (approver) jobs.push({ label: t('invoiceDetail.actions.adjustCharge'), disabled: offline, onClick: () => setAdjustOpen(true) })
     if (canManage) jobs.push({ label: t('invoiceDetail.actions.applyCreditNote'), disabled: offline, onClick: () => setApplyOpen(true) })
   }
-  if (payable && can('void-invoice'))
-    jobs.push({ label: voidRequest.asks ? t('invoicePage.askVoid') : t('invoices.cancelInvoice'), danger: true, voids: true, disabled: offline, onClick: () => setShowCancelDialog(true) })
+  if (payable && (can('void-invoice') || voidRequest.principals) && !voidRequest.checking)
+    jobs.push({ label: voidRequest.asks ? t('invoicePage.askVoid') : t('invoices.cancelInvoice'), danger: true, voids: true, disabled: offline || voidRequest.unchecked, onClick: () => setShowCancelDialog(true) })
 
   if (recorded) {
     jobs.push(
@@ -227,6 +227,7 @@ export default function InvoiceDetailPage() {
             onRemind={can('remind-from-accounts') ? remind : undefined}
             jobs={jobs}
           >
+            {voidRequest.unchecked && <ErrorState size="inline" title={t('loadFailed.voidRequests')} onRetry={voidRequest.recheck} />}
             <InvoiceBroughtForwardCard invoice={invoice} settings={settings} format={format} />
             {shown.provenance && <InvoiceProvenanceCard schoolId={schoolId ?? ''} invoice={invoice} format={format} />}
             {shown.audit && schoolId && (
@@ -251,11 +252,21 @@ export default function InvoiceDetailPage() {
 
         <InvoiceStateBanner invoice={invoice} settings={settings} />
 
+        {offline && (
+          <p role="status" className="flex items-start gap-2 text-sm text-text-secondary">
+            <WifiOff aria-hidden="true" className="mt-0.5 h-4 w-4 flex-none" />
+            <span>
+              <b>{t('invoicePage.offline')}</b> {t('invoicePage.offlineDetail')}
+            </span>
+          </p>
+        )}
+
         <InvoiceDetailHeader
           invoice={invoice}
           schoolId={schoolId ?? ''}
           onIssue={can('bill-students') ? () => handleIssue() : undefined}
           issuePending={issueMutation.isPending}
+          offline={offline}
           onCancel={can(invoice.status === 'draft' ? 'bill-students' : 'void-invoice') ? () => setShowCancelDialog(true) : undefined}
           onAdjustCharge={
             adjustmentsOn && approver && (invoice.amountDue ?? 0) > 0 ? () => setAdjustOpen(true) : undefined
@@ -279,13 +290,18 @@ export default function InvoiceDetailPage() {
             <InvoiceLineItemsCard invoice={invoice} format={format} />
             <InvoiceBroughtForwardCard invoice={invoice} settings={settings} format={format} />
             <InvoiceProvenanceCard schoolId={schoolId ?? ''} invoice={invoice} format={format} />
-            <InvoicePaymentsCard
-              invoice={invoice}
-              payments={paymentsList}
-              onRecordPayment={takePayment}
-              settings={settings}
-              format={format}
-            />
+            {paymentsFailed && payments === undefined ? (
+              <ErrorState size="inline" title={t('loadFailed.payments')} onRetry={() => void refetchPayments()} />
+            ) : (
+              <InvoicePaymentsCard
+                invoice={invoice}
+                payments={paymentsList}
+                onRecordPayment={offline ? undefined : takePayment}
+                settings={settings}
+                format={format}
+              />
+            )}
+            {voidRequest.unchecked && <ErrorState size="inline" title={t('loadFailed.voidRequests')} onRetry={voidRequest.recheck} />}
             {invoice.notes && (
               <section className="flex items-start gap-2.5 rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-4 py-3 text-sm leading-relaxed text-[rgb(var(--text-secondary))]">
                 <FileText className="mt-0.5 h-4 w-4 flex-none text-[rgb(var(--text-tertiary))]" />

@@ -295,10 +295,15 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
   const sheets = s.sheets
   const stage = sheets ? STAGES.indexOf(sheets.stage) : 0
   const day = (at: string | undefined) => (at ? formatSchoolDate(at, 'monthDay', { timeZone }) : '')
+  const bring = () => void navigate({ to: '/classrooms/$sectionId/marks', params: { sectionId }, search: { ...(s.exam ? { exam: s.exam.examId } : {}), view: 'bring' as const } })
   const strip = (
     <>
       {sheets && dev !== 'phone' ? <PaperStages label={k('stage')} current={stage} steps={STAGES.map((x) => k(`stages.${x}`))} /> : null}
-      <LedgerStrip facts={parts.map((p) => k('facts', { part: p.label, full: p.full, pass: p.pass })).join(' · ')} fresh={freshLine()} />
+      <LedgerStrip
+        facts={parts.map((p) => k('facts', { part: p.label, full: p.full, pass: p.pass })).join(' · ')}
+        fresh={freshLine()}
+        bring={canEdit ? { label: k('bring'), onPress: bring, menu: false } : undefined}
+      />
       {sheets?.returned ? (
         <LedgerBanner icon={<Undo2 aria-hidden="true" />}>{k('returned', { note: sheets.returned.returnNote })}</LedgerBanner>
       ) : null}
@@ -451,7 +456,14 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
             }}
           />
         ) : null}
-        <AnswerBook name={nameOf(book)} line={line(book)} say={say(book)} result={result(book)} next={{ label: k('next'), onPress: next }}>
+        <AnswerBook
+          name={nameOf(book)}
+          line={line(book)}
+          say={say(book)}
+          result={result(book)}
+          reason={canEdit && !edits[book]?.notTaking ? { label: k('menu.open'), onPress: openMenu(book) } : undefined}
+          next={{ label: k('next'), onPress: next }}
+        >
           {edits[book]?.notTaking ? (
             <div className="my-3.5">
               <ReasonChip label={k('exempt')} ariaLabel={k('exemptChip', { name: nameOf(book) })} onPress={canEdit ? openMenu(book) : () => undefined} />
@@ -508,7 +520,8 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
     )
 
   const frame = (body: ReactNode, foot?: ReactNode) => (
-    <TaskPage className={dev === 'ipad' ? 'pt-2' : undefined}>
+    // The frame already sets the phone's and the desktop's side margins.
+    <TaskPage className={dev === 'ipad' ? 'pt-2' : 'px-0'}>
       <div className={dev === 'ipad' ? 'mx-auto max-w-225' : undefined}>
         {head}
         {body}
@@ -576,7 +589,8 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
 
   const cancel = { label: k('cancel'), onPress: () => void navigate({ to: '/classrooms/$sectionId', params: { sectionId } }) }
   const nothing = s.saved.size === 0 && order.every((id) => !edits[id]?.notTaking && parts.every((p) => !typedOf(edits[id], p.code)))
-  const outcome = canEdit ? (left ? k('left', { count: left }) : k('booksIn', { n: counts.in, all: counts.all })) : k('reading', { n: counts.in, all: counts.all })
+  const booksLine = dev === 'phone' && view === 'books'
+  const outcome = canEdit ? (left && !booksLine ? k('left', { count: left }) : k('booksIn', { n: counts.in, all: counts.all })) : k('reading', { n: counts.in, all: counts.all })
   const foot =
     dev === 'desktop' ? (
       sendCommit ? <TaskCommit wayOut={cancel} outcome={outcome} {...sendProps} /> : null

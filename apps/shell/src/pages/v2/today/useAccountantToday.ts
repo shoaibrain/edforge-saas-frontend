@@ -6,8 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { getStudentAccounts, useDashboardSummary, useLateBills, usePayment, usePaymentsSummary, useRefundRequests, useSendPapers } from '@edforge/finance-services'
 import type { ReadState } from '@edforge/api-client/hooks'
 import { needsOf, type NeedCheck } from './model/accountant-today'
-import { paymentsTaken } from './model/leader-page'
-import { PAYMENTS_PAGE, useReceiptsToday } from './useReceiptsToday'
+import { useReceiptsToday } from './useReceiptsToday'
 
 /** Off and refused are answers: there is nothing of that kind for this person. */
 const answered = (state: ReadState): NeedCheck => (state === 'loading' ? 'waiting' : state === 'failed' || state === 'missing' ? 'failed' : 'done')
@@ -61,8 +60,6 @@ export function useAccountantToday(schoolId: string, today: string, dayOf: (iso:
     daysLate: oldest.data?.items?.[0]?.daysLate,
     payments,
     taken,
-    /** Every payment of the day is in the page read. */
-    complete: !!payments.data && !!till.data && paymentsTaken(till.data) <= PAYMENTS_PAGE,
     unsent,
     send,
     waiting,

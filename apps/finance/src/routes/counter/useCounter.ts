@@ -227,6 +227,12 @@ export function useCounter(schoolId: string, search: CounterSearch) {
       // The same request again goes under the same key, so it can't be recorded twice.
       const earlier = heldPayments(schoolId).find((h) => JSON.stringify(h.dto) === signature)?.key
       const key = earlier ?? crypto.randomUUID()
+      // The connection went between two requests: the rest is not sent, so it is not in doubt.
+      if (!navigator.onLine) {
+        setRefusal(t('heldPayment.offline'))
+        reread()
+        break
+      }
       sent.current.add(key)
       // Held before it goes out: the page may be left while it is in flight.
       holdPayment(schoolId, { dto, key, from: 'counter', students: people })

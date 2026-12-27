@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { PromotionRules } from '../PromotionRules'
 
 const SCHOOL = '11111111-1111-1111-1111-111111111111'
-const perms = { view: true, create: true, edit: true, delete: true }
+const perms = { view: true, manage: true }
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => perms }))
@@ -51,7 +51,7 @@ const wrap = () => render(<QueryClientProvider client={new QueryClient({ default
 
 beforeEach(() => {
   ;[apiGet, apiPost, apiPatch, apiDelete].forEach((f) => f.mockReset())
-  Object.assign(perms, { view: true, create: true, edit: true, delete: true })
+  Object.assign(perms, { view: true, manage: true })
 })
 
 describe('PromotionRules', () => {
@@ -127,7 +127,7 @@ describe('PromotionRules', () => {
   })
 
   it('hides edits a role cannot make', async () => {
-    Object.assign(perms, { create: false, edit: false, delete: false })
+    Object.assign(perms, { manage: false })
     apiGet.mockResolvedValue([rule()])
     wrap()
     await screen.findByRole('listitem', { name: 'Grade 6' })

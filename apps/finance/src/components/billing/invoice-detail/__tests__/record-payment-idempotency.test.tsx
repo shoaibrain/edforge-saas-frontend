@@ -72,6 +72,7 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 // Values are kept in the rendered text, so the figures a message carries can be asserted.
 vi.mock('@edforge/i18n', () => ({
+  i18n: { language: 'en' },
   useTranslation: () => ({
     t: (key: string, o?: Record<string, unknown>) => (o ? `${key}${JSON.stringify(o)}` : key),
     i18n: { language: 'en' },
@@ -260,7 +261,7 @@ describe('RecordPaymentDrawer paid date (FIN-3.2)', () => {
     expect(trigger.tagName).toBe('BUTTON')
     expect(trigger.getAttribute('aria-haspopup')).toBe('dialog')
     expect(screen.getByLabelText('recordPayment.drawer.dateLabel')).toBe(trigger)
-    expect(screen.getByTestId('record-payment-date-tenant').textContent).toMatch(/· BS /)
+    expect(screen.getByTestId('record-payment-date-tenant').textContent).toMatch(/^\d{1,2} \w+ 208\d · \d{2}\/\d{2}\/2026$/)
     await act(async () => {})
   })
 
@@ -519,5 +520,22 @@ describe('RecordPaymentDrawer and a payment held at the counter', () => {
     renderDrawer()
     expect(screen.getByRole('alert').textContent).toBe('heldPayment.atCounter')
     expect(recordButton()?.disabled).toBe(true)
+  })
+})
+
+describe('RecordPaymentDrawer with no connection', () => {
+  beforeEach(resetAll)
+  afterEach(() => vi.restoreAllMocks())
+
+  it('says a connection is needed, and sends and keeps nothing', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    renderDrawer()
+
+    expect(screen.getByText('heldPayment.offline')).toBeInTheDocument()
+    expect(recordButton()?.disabled).toBe(true)
+    await submit()
+
+    expect(mutateAsync).not.toHaveBeenCalled()
+    expect(sessionStorage.getItem('ef.held-payments:school-1')).toBeNull()
   })
 })

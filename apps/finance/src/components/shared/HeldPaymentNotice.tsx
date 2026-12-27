@@ -4,7 +4,7 @@
  */
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { Button } from '@edforge/ui'
+import { Button, useOnlineStatus } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { useRecordManualPayment } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -45,6 +45,7 @@ function Held({ schoolId, held, open, onShow, onSettled }: { schoolId: string; h
   const { format } = useCurrency(settings, { platformLanguage: i18n.language })
   const record = useRecordManualPayment(schoolId)
   const [busy, setBusy] = useState(false)
+  const online = useOnlineStatus()
   const [dropping, setDropping] = useState(false)
   const { dto, key } = held
 
@@ -75,6 +76,7 @@ function Held({ schoolId, held, open, onShow, onSettled }: { schoolId: string; h
       <p className="font-semibold">{k('title')}</p>
       <p>{k('line', { amount: format(dto.amount), method: methodName(dto.gateway, t), date: dto.paidDate ? formatDate(dto.paidDate, settings) : '' })}</p>
       <p>{k(dropping ? 'dropWarning' : 'sendHelp')}</p>
+      {!online && <p>{k('offline')}</p>}
       <div className="flex flex-wrap gap-2">
         {dropping ? (
           <>
@@ -83,7 +85,7 @@ function Held({ schoolId, held, open, onShow, onSettled }: { schoolId: string; h
           </>
         ) : (
           <>
-            <Button className="min-h-11" variant="secondary" disabled={busy} onClick={() => void send()}>{k(busy ? 'sending' : 'send')}</Button>
+            <Button className="min-h-11" variant="secondary" disabled={busy || !online} onClick={() => void send()}>{k(busy ? 'sending' : 'send')}</Button>
             <Button className="min-h-11" variant="ghost" disabled={busy} onClick={() => setDropping(true)}>{k('drop')}</Button>
             {!open && onShow && held.students[0] && (
               <Button className="min-h-11" variant="ghost" onClick={() => onShow(held.students[0]!)}>{k('show')}</Button>

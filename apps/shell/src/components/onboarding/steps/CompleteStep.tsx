@@ -110,7 +110,7 @@ export function CompleteStep({ data, clearSession }: CompleteStepProps) {
           {summaryItems.map((item, i) => (
             <div
               key={i}
-              className="flex items-center justify-between py-2 border-b border-[rgb(var(--border-primary))] last:border-0"
+              className="flex flex-wrap items-center justify-between gap-x-fixed-12 py-2 border-b border-[rgb(var(--border-primary))] last:border-0"
             >
               <span className="text-xs text-[rgb(var(--text-tertiary))]">{item.label}</span>
               <span className="text-sm font-medium text-[rgb(var(--text-primary))]">{item.value}</span>
@@ -120,7 +120,7 @@ export function CompleteStep({ data, clearSession }: CompleteStepProps) {
       )}
 
       {/* Action cards */}
-      <div className="grid grid-cols-3 gap-3 mb-8">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(5rem,100%),1fr))] gap-fixed-12 mb-8">
         {actionCards.map((card) => (
           <button
             key={card.path}
@@ -140,7 +140,7 @@ export function CompleteStep({ data, clearSession }: CompleteStepProps) {
       <button
         onClick={() => navigate({ to: '/home', replace: true })}
         disabled={!completed}
-        className="px-8 py-3 rounded-full bg-[rgb(var(--tint))] hover:bg-[rgb(var(--tint-hover))]  dark: text-[rgb(var(--on-tint))] font-semibold text-base transition-all hover:shadow-lg active:scale-[0.98] disabled:opacity-50"
+        className="px-fixed-32 py-3 rounded-full bg-[rgb(var(--tint))] hover:bg-[rgb(var(--tint-hover))]  dark: text-[rgb(var(--on-tint))] font-semibold text-base transition-all hover:shadow-lg active:scale-[0.98] disabled:opacity-50"
       >
         Go to Dashboard
       </button>

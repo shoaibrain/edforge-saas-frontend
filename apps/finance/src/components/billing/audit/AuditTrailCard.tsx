@@ -6,7 +6,7 @@
  */
 
 import { ShieldCheck } from 'lucide-react'
-import { Button } from '@edforge/ui'
+import { Button, Skeleton } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { useTranslation } from '@edforge/i18n'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
@@ -20,7 +20,7 @@ import {
 } from '@edforge/finance-services'
 import { extractApiErrorCode } from '../../../lib/api-validation-errors'
 import { formatDateTime } from '../../../utils/format-date'
-import { bsSubOf } from '../invoice-detail/invoice-detail-utils'
+import { adSubOf } from '../invoice-detail/invoice-detail-utils'
 import { auditActionKey, auditStatusChange } from './audit-labels'
 
 export interface AuditTrailCardProps {
@@ -34,12 +34,7 @@ export interface AuditTrailCardProps {
 }
 
 function NameSkeleton() {
-  return (
-    <span
-      aria-hidden="true"
-      className="inline-block h-3 w-20 animate-pulse rounded bg-[rgb(var(--background-tertiary))] align-middle"
-    />
-  )
+  return <Skeleton aria-hidden="true" className="inline-block h-3 w-20 align-middle" />
 }
 
 export function AuditTrailCard({ schoolId, entityType, entityId, settings, format, knownStudents }: AuditTrailCardProps) {
@@ -98,7 +93,7 @@ export function AuditTrailCard({ schoolId, entityType, entityId, settings, forma
           {audit.items.map((e) => {
             const shares = auditShares(e)
             const change = auditStatusChange(e)
-            const bs = bsSubOf(e.occurredAt, settings)
+            const ad = adSubOf(e.occurredAt, settings)
             return (
               <li key={e.id} className="px-4 py-2.5" data-testid="audit-row">
                 <div className="flex items-start justify-between gap-3">
@@ -110,7 +105,7 @@ export function AuditTrailCard({ schoolId, entityType, entityId, settings, forma
                   </p>
                   <span className="whitespace-nowrap text-right text-xs text-[rgb(var(--text-tertiary))]">
                     {formatDateTime(e.occurredAt, settings)}
-                    {bs && <span className="block text-2xs text-[rgb(var(--text-tertiary))]">BS {bs}</span>}
+                    {ad && <span className="block text-2xs text-[rgb(var(--text-tertiary))]">{ad}</span>}
                   </span>
                 </div>
                 {entityType === 'PAYMENT' && e.studentId && (

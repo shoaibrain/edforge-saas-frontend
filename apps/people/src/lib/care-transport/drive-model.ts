@@ -1,4 +1,4 @@
-import type { TransportRouteResponseDto, TransportVehicleResponseDto } from '@aibrains/shared-types'
+import type { MyTripDto, TransportRouteResponseDto, TransportVehicleResponseDto } from '@aibrains/shared-types'
 import { readApiError, isTransientError } from '@edforge/api-client/errors'
 
 export interface AssignedRoute {
@@ -38,6 +38,26 @@ export function assignedRoutes(
         },
       ]
     })
+}
+
+/** A crew member's own read, as the routes they drive and the trips running on them. An aide's bus is not theirs to drive. */
+export function crewRoutes(trips: readonly MyTripDto[] | undefined) {
+  const own = (trips ?? []).filter((t) => t.crewRole === 'driver')
+  return {
+    routes: own.map((t): AssignedRoute => {
+      const leaves = t.stops.find((stop) => stop.pickupTime)?.pickupTime
+      return {
+        routeId: t.routeId,
+        name: t.routeName,
+        stops: t.stops.length,
+        riders: t.riders.length,
+        leaves,
+        stopList: t.stops,
+        ...(t.vehicle ? { vehicle: { label: t.vehicle.label, registrationNumber: t.vehicle.plate ?? '' } } : {}),
+      }
+    }),
+    running: own.flatMap((t) => (t.trip ? [t.trip] : [])),
+  }
 }
 
 export interface DriveRun {
@@ -94,7 +114,7 @@ export function takeBatch(queue: DriveFix[]): { batch: DriveFix[]; rest: (sent: 
   return { batch, rest: (sent) => queue.filter((f) => !sent.includes(f)) }
 }
 
-export type DriveFailure = 'ended' | 'not-driver' | 'consent' | 'running' | 'check-needed' | 'on-board' | 'off' | 'offline' | 'other'
+export type DriveFailure = 'ended' | 'not-driver' | 'consent' | 'running' | 'check-needed' | 'on-board' | 'aide-needed' | 'off' | 'offline' | 'other'
 
 export function classifyFailure(error: unknown): DriveFailure {
   const { code } = readApiError(error)
@@ -104,6 +124,7 @@ export function classifyFailure(error: unknown): DriveFailure {
   if (code === 'TRANSPORT_TRIP_RUNNING') return 'running'
   if (code === 'TRANSPORT_EMPTY_CHECK_NEEDED') return 'check-needed'
   if (code === 'TRANSPORT_RIDERS_UNACCOUNTED') return 'on-board'
+  if (code === 'TRANSPORT_AIDE_REQUIRED') return 'aide-needed'
   if (code?.endsWith('_DISABLED')) return 'off'
   if (isTransientError(error)) return 'offline'
   return 'other'

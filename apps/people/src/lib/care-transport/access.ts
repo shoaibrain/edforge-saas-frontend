@@ -1,8 +1,8 @@
 /**
  * Who may open each Residence and Transport view, and whether they act or
  * only read. Taken from the approved design (places.json at the 2.0.1 lock,
- * with the screens' corrections: the health room is the nurse's by day and
- * the warden's by night, the admin only reads it).
+ * with the server's correction: the health room gives a warden nothing, and
+ * an organization admin writes there).
  *
  * These pages say where children are, so a persona not listed gets nothing:
  * the page shows NoAccess, never an empty frame.
@@ -13,9 +13,9 @@ import type { Persona } from '@edforge/abac'
 export type Access = 'act' | 'read' | 'none'
 
 /**
- * Views whose access is the same all day and for every record. The health
- * room depends on the time of day ({@link healthRoomAccess}) and a route on
- * whose route it is ({@link routeAccess}), so they are not answered here.
+ * Views whose access is the same for every record. The health room has its
+ * own rule ({@link healthRoomAccess}) and a route depends on whose route it is
+ * ({@link routeAccess}), so they are not answered here.
  */
 export type RtView =
   | 'care/overview'
@@ -74,16 +74,13 @@ export function rtAccess(view: RtView, personas: readonly Persona[]): Access {
 }
 
 /**
- * The health room has two halves of the day. By day the nurse runs it; by
- * night the warden does. Which half it is comes from the page (the school's
- * evening line), never from this rule.
+ * The health room, as the server has it: the nurse and an organization admin
+ * write, the principal and vice principal see who is there, and no one else
+ * gets anything, a residence head included.
  */
-export type CareShift = 'day' | 'night'
-
-export function healthRoomAccess(personas: readonly Persona[], shift: CareShift): Access {
-  if (personas.includes('nurse') && shift === 'day') return 'act'
-  if (personas.includes('warden') && shift === 'night') return 'act'
-  if (personas.some((p) => p === 'nurse' || p === 'warden' || p === 'admin')) return 'read'
+export function healthRoomAccess(personas: readonly Persona[]): Access {
+  if (personas.some((p) => p === 'nurse' || p === 'admin')) return 'act'
+  if (personas.some((p) => (LEADERS as readonly Persona[]).includes(p))) return 'read'
   return 'none'
 }
 

@@ -9,6 +9,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button, GroupedList, GroupedListSkeleton, ListRow, OverviewPanel } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
+import { useChildReach } from '@edforge/finance-services'
 import { schoolToday } from '@edforge/date-utils'
 import { FOLLOW_UPS_PAGE, getFollowUps } from '../../services/home.service'
 import { dialable, followUps, type FollowUp } from '../../lib/follow-ups'
@@ -17,14 +18,16 @@ import { useNum } from '../home/phone/hooks'
 
 const followUpsKey = (schoolId: string, date: string) => ['home', 'follow-ups', schoolId, date] as const
 
-function Contact({ row }: { row: FollowUp }) {
+function Contact({ row, schoolId }: { row: FollowUp; schoolId: string }) {
   const { t } = useTranslation('dashboard')
   const k = (key: string, o?: Record<string, unknown>) => t(`todayPage.followUp.${key}`, o)
+  const reach = useChildReach(schoolId, row.studentId)
   const c = row.contact
   if (c === undefined) return null
   if (c === null) return <span className="text-phone-footnote text-[rgb(var(--text-secondary))]">{k('noGuardian')}</span>
   const name = c.name ?? k('guardian')
-  const tel = dialable(c.phone)
+  const may = reach(c)
+  const tel = may === 'allowed' ? dialable(c.phone) : null
   return (
     <span className="flex flex-col items-end text-right">
       <span className="text-phone-footnote text-[rgb(var(--text-secondary))]">{c.relationship ? k('named', { name, relationship: c.relationship }) : name}</span>
@@ -36,9 +39,11 @@ function Contact({ row }: { row: FollowUp }) {
         >
           {c.phone}
         </a>
-      ) : (
+      ) : may === 'restricted' || may === 'unchecked' ? (
+        <span className="text-phone-footnote text-[rgb(var(--text-secondary))]">{k(may === 'restricted' ? 'restricted' : 'askOffice')}</span>
+      ) : may === 'allowed' ? (
         <span className="text-phone-footnote text-[rgb(var(--text-tertiary))]">{k('noPhone')}</span>
-      )}
+      ) : null}
     </span>
   )
 }
@@ -87,7 +92,7 @@ export function FollowUpSection({ schoolId, absent, phone }: { schoolId: string;
               key={r.studentId}
               title={r.name}
               subtitle={[r.classrooms.join(', '), k(r.status === 'absent' ? 'statusAbsent' : 'statusLate')].filter(Boolean).join(' · ')}
-              value={<Contact row={r} />}
+              value={<Contact row={r} schoolId={schoolId} />}
             />
           ))}
         </GroupedList>

@@ -13,7 +13,7 @@ import { expectNoTable, expectTapTargets } from '../../fixtures/hig'
 test.describe('Settings on phones — organization admin', () => {
   test.use({ role: 'TenantAdmin' })
 
-  test('the root is a grouped list of nine rows, each at least 44px, no link twice @phone', async ({ page }) => {
+  test('the root is a grouped list of ten rows, each at least 44px, no link twice @phone', async ({ page }) => {
     await page.goto('/settings')
     await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeAttached()
     for (const group of ['YOU', 'THIS SCHOOL', 'ORGANIZATION']) {
@@ -26,6 +26,7 @@ test.describe('Settings on phones — organization admin', () => {
       '/settings/preferences',
       '/settings/security',
       '/settings/school',
+      '/settings?view=student-photos',
       '/academics/setup',
       '/settings/workspace',
       '/settings/organization',
@@ -41,6 +42,17 @@ test.describe('Settings on phones — organization admin', () => {
     await expect(page.getByText(/Asia\/Kathmandu/)).toHaveCount(0)
     await expect(page.getByRole('complementary', { name: 'Navigation', exact: true })).toHaveCount(0)
     await expectNoHorizontalOverflow(page)
+  })
+
+  test('at 320 wide with 200% text a row value moves under its title @phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.goto('/settings')
+    const row = page.getByRole('link', { name: /^Preferences/ })
+    await expect(row).toBeVisible()
+    await page.addStyleTag({ content: 'html{font-size:200% !important}' })
+    const title = await row.getByText('Preferences', { exact: true }).boundingBox()
+    const value = await row.getByText('English', { exact: true }).boundingBox()
+    expect(value!.y).toBeGreaterThanOrEqual(title!.y + title!.height - 1)
   })
 
   test('a row pushes its page; ‹ Settings comes back @phone', async ({ page }) => {

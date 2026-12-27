@@ -11,11 +11,9 @@
  */
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { useNavigate, useParams } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { AlertCircle, Check, Printer, Share, Undo2, WifiOff, type LucideProps } from 'lucide-react'
 import { usePersonas, useFinanceFlag } from '@edforge/abac'
-import { apiGet } from '@edforge/api-client'
 import { useDockPlace, useFramePage, type DockJobAction } from '@edforge/config/dock-place'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { useTranslation } from '@edforge/i18n'
@@ -43,8 +41,10 @@ import { useCurrency } from '@edforge/types/use-currency'
 import type { CreateRefundDto, Payment, Receipt } from '@edforge/types'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { useSchoolToday } from '../../../hooks/useSchoolToday'
-import { calendarKind, dayLabel } from '../../../lib/finance'
+import { usePrincipalName } from '../../../hooks/usePrincipalName'
+import { useSchoolTimeZone, useSchoolToday } from '../../../hooks/useSchoolToday'
+import { calendarKind, dayLabel, refundReason } from '../../../lib/finance'
+import { billedFor } from '../../../lib/billed-for'
 import { moneyRight, decides, type MoneyAction, isFinancePersona, reversalRight } from '../../../lib/money/rights'
 import { useShareReceipt } from '../../../lib/share-receipt'
 import { amountInWords, dollarsInWords } from '../../../utils/amount-in-words'
@@ -53,21 +53,18 @@ import { showErrorToast } from '../../../lib/requestIdToast'
 import { formatPaymentGateway } from '../../../components/billing/invoice-detail/gateway-label'
 import { RefundPaymentDialog } from '../../../components/billing/payments/RefundPaymentDialog'
 import { VoidReceiptAlert } from '../../../components/billing/payments/VoidReceiptAlert'
-import { canRefund } from '../../../components/billing/payments-month/usePaymentActions'
+import { canRefund } from '../../../components/billing/payments/usePaymentReversals'
 import { ReceiptPaper } from '../../../components/billing/receipt/ReceiptPaper'
 import { DeclineSheet, RefundWaiting } from '../../../components/billing/receipt/RefundWaiting'
+import { WhatHappened } from '../../../components/billing/receipt/WhatHappened'
 import { DangerRow, Fact, Row, Section } from '../../../components/billing/receipt/sections'
-import { refundWord } from '../../../lib/finance-words'
 import { paymentShareRows } from '../../../components/billing/receipt/receipt-shares'
+import { ReadFailed, asRead } from '../../../components/shared/ReadFailed'
 
 // The drawn receipt dock carries the full 20px glyphs; the frame's group rule would shrink them on an iPad.
 const DOCK_GLYPH = { width: 20, height: 20 }
 const PrintGlyph = (props: LucideProps) => <Printer {...props} style={DOCK_GLYPH} />
 const ShareGlyph = (props: LucideProps) => <Share {...props} style={DOCK_GLYPH} />
-
-
-/** The server puts the request's id in front of an approved refund's reason; a person reads only the reason. */
-const refundReason = (reason?: string) => reason?.replace(/^Refund request [0-9a-f]{8}-[0-9a-f-]{27}:\s*/i, '')
 
 export default function FinanceReceiptPage() {
   const { paymentId } = useParams({ strict: false }) as { paymentId: string }
@@ -87,17 +84,6 @@ function usePushedPhoneScreen() {
   const { t } = useTranslation('payments')
   const title = t('receiptPage.theReceipt')
   useLayoutEffect(() => publishPhoneChrome({ chrome: 'pushed', title, hideTabBar: false }).release, [title])
-}
-
-/** The lines of one bill in a sentence, the words they share said once: "January tuition and residence fee". */
-function billedFor(lines: readonly string[], lang: string): string {
-  const list = (words: readonly string[]) => new Intl.ListFormat(lang).format(words)
-  if (lines.length < 2) return lines.join('')
-  for (const gap of [', ', ' ']) {
-    const head = lines[0].slice(0, lines[0].indexOf(gap))
-    if (head && lines.every((l) => l.startsWith(head + gap))) return head + gap + list(lines.map((l) => l.slice(head.length + gap.length)))
-  }
-  return list(lines)
 }
 
 function Loading() {
@@ -131,6 +117,7 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
   const isPhone = useIsPhone()
   const online = useOnlineStatus()
   const settings = useFinanceSettings()
+  const zone = useSchoolTimeZone()
   const calendar = calendarKind(settings.calendarSystem)
   const { format, formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
   const money = (n: number) => (Number.isInteger(n) ? formatWhole(n) : format(n))
@@ -144,13 +131,9 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
 
   const singleInvoice = paymentShareRows(payment)
   const invoiceId = singleInvoice.length === 1 ? singleInvoice[0].invoiceId : undefined
-  const invoice = useInvoice(schoolId, invoiceId ?? '').data
-  const principal = useQuery({
-    queryKey: ['school-principal', schoolId],
-    queryFn: () => apiGet<{ principalName?: string }>(`/schools/${encodeURIComponent(schoolId)}`),
-    enabled: !!schoolId,
-    staleTime: 5 * 60 * 1000,
-  }).data?.principalName
+  const invoiceRead = useInvoice(schoolId, invoiceId ?? '')
+  const invoice = invoiceRead.data
+  const principal = usePrincipalName(schoolId)
   const approver = principal || k('thePrincipal')
 
   const delivery = usePaperDelivery(schoolId, 'receipt', [payment.id])
@@ -164,6 +147,8 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
   const approvals = useMoneyApprovals(waiting ? schoolId : undefined)
   const canWithdraw = !!approvals.data?.items.find((a) => a.id === waiting?.id)?.canWithdraw
 
+  // A request that may already wait could not be checked, so no second refund or void is offered.
+  const unchecked = flag && (moneyRequests.state === 'failed' || requests.state === 'failed')
   const approve = useApproveRefund(schoolId)
   const decline = useDeclineRefund(schoolId)
   const withdraw = useWithdrawRefund(schoolId)
@@ -208,16 +193,18 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
   const declineWaiting = whenOnline(() => setDeclining(true))
   const withdrawWaiting = whenOnline(() => void withdraw.mutateAsync({ refundId: waiting!.id }).then(() => toast.success(k('withdrawn')), (err) => fail(err, k('withdrawFailed'))))
   const shortDate = (iso: string) =>
-    calendar === 'bs' ? dayLabel(schoolDayOf(iso, settings.timezone) ?? iso, calendar, lang) : new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(schoolDayOf(iso, settings.timezone) ?? iso))
+    calendar === 'bs' ? dayLabel(schoolDayOf(iso, zone) ?? iso, calendar, lang) : new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(schoolDayOf(iso, zone) ?? iso))
   const mine = !!waiting && canWithdraw
   const deciding = !!waiting && decides(right('refund')) && !mine
 
-  const askedWhen = waiting
-    ? k('askedWhen', {
-        date: shortDate(waiting.createdAt),
-        time: new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { timeZone: settings.timezone, hour: 'numeric', minute: '2-digit' }).format(new Date(waiting.createdAt)),
-      })
-    : ''
+  const askedWhen = !waiting
+    ? ''
+    : zone
+      ? k('askedWhen', {
+          date: shortDate(waiting.createdAt),
+          time: new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { timeZone: zone, hour: 'numeric', minute: '2-digit' }).format(new Date(waiting.createdAt)),
+        })
+      : k('askedOn', { date: shortDate(waiting.createdAt) })
 
   // The paper is a PDF the server makes, so printing and sharing need a connection too.
   const printJob: DockJobAction = { onPress: print, icon: PrintGlyph, style: 'quiet', enabled: online }
@@ -239,11 +226,11 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
   const statusWord = uncleared ? t('words.payment.chequeNotCleared') : k(`status.${status}`, { defaultValue: status })
   const number = receipt.receiptNumber
   const paidAt = payment.paidAt?.includes('T') ? new Date(payment.paidAt) : null
-  // Browsers carry no Nepali date data, so the clock and weekday come from the school-date helpers.
-  const time = paidAt ? formatSchoolTime(paidAt, { timeZone: settings.timezone, language: lang }) : null
-  const weekday = paidAt ? weekdayName(new Date(`${schoolDayOf(paidAt, settings.timezone)}T00:00:00Z`).getUTCDay(), lang) : null
+  /* No clock time while the school's zone is unknown. Browsers carry no Nepali date data, so the school-date helpers write both. */
+  const time = paidAt && zone ? formatSchoolTime(paidAt, { timeZone: zone, language: lang }) : null
+  const weekday = paidAt && zone ? weekdayName(new Date(`${schoolDayOf(paidAt, zone)}T00:00:00Z`).getUTCDay(), lang) : null
   // A date entered by hand stays; a recorded moment is the school's day.
-  const paidOn = schoolDayOf(receipt.paidDate, settings.timezone) ?? receipt.paidDate
+  const paidOn = schoolDayOf(receipt.paidDate, zone) ?? receipt.paidDate.slice(0, 10)
   const shortDay = shortDate(paidOn)
   const longDay = calendar === 'bs' ? shortDay : `${shortDay}, ${paidOn.slice(0, 4)}`
   const word = formatPaymentGateway(receipt.gateway, t)
@@ -272,9 +259,9 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
   // Same day: the person who takes money may void it. After the day closes the principal does, and the office asks.
   const sameDay = paidOn === today
   const voidRight = reversalRight(personas, sameDay ? 'void-payment-same-day' : 'void-payment-after-close', flag)
-  const voidMode = status !== 'completed' || waiting ? null : voidRight === 'do' || decides(voidRight) ? 'do' : voidRight === 'ask' && askLive ? 'ask' : null
+  const voidMode = status !== 'completed' || waiting || unchecked ? null : voidRight === 'do' || decides(voidRight) ? 'do' : voidRight === 'ask' && askLive ? 'ask' : null
   const refundRight = reversalRight(personas, 'refund', flag)
-  const refundMode = !canRefund(payment) || waiting ? null : refundRight === 'do' || decides(refundRight) ? 'do' : refundRight === 'ask' && askLive ? 'ask' : null
+  const refundMode = !canRefund(payment) || waiting || unchecked ? null : refundRight === 'do' || decides(refundRight) ? 'do' : refundRight === 'ask' && askLive ? 'ask' : null
 
   const paper = (
     <ReceiptPaper
@@ -286,7 +273,7 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
       number={number}
       dateLabel={k('date')}
       date={longDay}
-      time={paidAt ? `${weekday} · ${time}` : undefined}
+      time={time ? `${weekday} · ${time}` : undefined}
       fromLabel={k(payer ? 'receivedFrom' : 'paperFor')}
       from={
         <>
@@ -349,6 +336,9 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
           </span>
         </div>
       )}
+      <ReadFailed reads={[asRead(moneyRequests), asRead(requests), asRead(approvals)]} title={t('loadFailed.requests')} />
+      <ReadFailed reads={invoiceId ? [invoiceRead] : []} title={t('loadFailed.bill')} />
+      <ReadFailed reads={[asRead(delivery)]} title={t('loadFailed.delivery')} />
       {status === 'partially_refunded' && (
         <div className="rcp-note" role="status">
           <Undo2 aria-hidden="true" size={20} strokeWidth={1.75} />
@@ -412,25 +402,28 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
         })}
       </Section>
 
-      {(status === 'partially_refunded' || refunds.length > 1) && (
-        <Section heading={k('refunds')}>
-          {refunds.map((r) => (
-            <Fact
-              key={r.id}
-              title={shortDate(r.refundedAt ?? r.createdAt)}
-              sub={[refundReason(r.reason), r.status === 'completed' ? null : refundWord(r.status, t).label].filter(Boolean).join(' · ')}
-              value={plain(-r.amount)}
-            />
-          ))}
-        </Section>
-      )}
-
       {!!receipt.discounts?.length && (
         <Section heading={k('discounts')}>
           {receipt.discounts.map((d) => (
             <Fact key={`${d.invoiceId}-${d.lineItemId}`} title={d.description} sub={[d.reason, k(status === 'cancelled' ? 'discountReversed' : 'notReceived')].filter(Boolean).join(' · ')} value={plain(-d.reduction)} />
           ))}
         </Section>
+      )}
+
+      {personas.some((p) => p !== 'parent') && (
+        <WhatHappened
+          schoolId={schoolId}
+          payment={payment}
+          method={method}
+          voidReason={receipt.voidReason ?? undefined}
+          paidOn={paidOn}
+          waiting={waiting}
+          approver={approver}
+          asks={askLive}
+          money={money}
+          day={shortDate}
+          timeZone={settings.timezone}
+        />
       )}
 
       {(refundMode || voidMode) && (

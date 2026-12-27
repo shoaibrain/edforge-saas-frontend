@@ -11,6 +11,7 @@ import type {
   ConversationAttachmentThumbnailDto,
   ConversationAttachmentUploadDto,
   ConversationMessageDto,
+  MessageConsentListDto,
   ConversationMessagesDto,
   ConversationRecipientDto,
   ConversationSummaryDto,
@@ -26,11 +27,14 @@ import type {
   SystemInboxItemDto,
   UpdateAbsenceTemplateDto,
   WhatsappQueueDto,
+  MessageInboxDto,
+  MessageInboxItemDto,
 } from '@aibrains/shared-types'
+import { useQueries } from '@tanstack/react-query'
 import type { RoleContext } from '../../index'
 import { apiGet, apiPost, apiPut } from '../../index'
+import { asStaff, FRESH_MS, given, metaFor, seg, SLOW_MS, useKindPages, useKindRead, useKindWrite, withSchool, type Access, type Id, type ListPage } from './read'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { asStaff, given, metaFor, seg, SLOW_MS, useKindPages, useKindRead, useKindWrite, withSchool, type Access, type Id, type ListPage } from './read'
 import { store } from './store'
 import type { AbsenceAutoNotice } from './unpublished'
 
@@ -53,6 +57,8 @@ export const messageKeys = {
   file: (schoolId: Id, conversationId: Id, attachmentId: Id, part: 'file' | 'thumbnail', role?: RoleContext) => ['conversations', 'file', schoolId, conversationId ?? null, attachmentId, part, role ?? null] as const,
   fromSchool: (schoolId: Id, role?: RoleContext) => ['school-messages', schoolId, role ?? null] as const,
   textQueue: (schoolId: Id) => ['whatsapp-queue', schoolId] as const,
+  textConsents: (schoolId: Id, studentId: Id) => ['text-consents', schoolId, studentId] as const,
+  staffInbox: (schoolId: Id) => ['message-inbox', schoolId] as const,
   prefs: (schoolId: Id, role?: RoleContext) => ['message-preferences', schoolId, role ?? null] as const,
   pushKey: () => ['message-push-key'] as const,
   absenceTemplate: (schoolId: Id) => ['absence-notes', schoolId, 'template'] as const,
@@ -149,6 +155,21 @@ export function useSchoolMessages(schoolId: Id, { canRead, role }: Access = {}) 
       return { items: page.items, hasMore: !!page.cursor, lastEvaluatedKey: page.cursor }
     },
     ready: !!schoolId, feature: 'acadSystemMessages', canRead,
+  })
+}
+
+/**
+ * What was written to this staff member: staff messages, reminders and alerts.
+ * Another store than the system inbox above, with no read mark.
+ */
+export function useStaffInbox(schoolId: Id, { canRead }: Access = {}) {
+  return useKindPages<MessageInboxItemDto>({
+    queryKey: messageKeys.staffInbox(schoolId),
+    fetch: async (cursor) => {
+      const page = await apiGet<MessageInboxDto>('/messages/inbox', given({ schoolId, cursor }), metaFor('Staff'))
+      return { items: page.items, hasMore: !!page.lastEvaluatedKey, lastEvaluatedKey: page.lastEvaluatedKey }
+    },
+    ready: !!schoolId, canRead,
   })
 }
 
@@ -295,6 +316,27 @@ type AbsentStudents = Pick<SendAbsenceTextDto, 'date' | 'studentIds'>
  */
 export function useCheckAbsenceNotes(schoolId: Id) {
   return useKindWrite((students: AbsentStudents) => apiPost<AbsenceTextSendDto>(ABSENCE, { ...students, schoolId, dryRun: true, whatsapp: true }, asStaff), [])
+}
+
+/**
+ * Each student's recorded consents to texts, by channel. The dry run above only
+ * knows SMS consent; the text queue goes by the `whatsapp` rows. A student is
+ * missing from the map until their read answers.
+ */
+export function useTextConsents(schoolId: Id, studentIds: readonly string[]) {
+  return useQueries({
+    queries: studentIds.map((studentId) => ({
+      queryKey: messageKeys.textConsents(schoolId, studentId),
+      queryFn: () => apiGet<MessageConsentListDto>('/messages/consents', { schoolId, studentId }, asStaff),
+      enabled: !!schoolId,
+      staleTime: FRESH_MS,
+    })),
+    combine: (results) => ({
+      byStudent: new Map(results.flatMap((r, i) => (r.data ? [[studentIds[i]!, r.data.items] as const] : []))),
+      failed: results.some((r) => r.isError && !r.data),
+      refetch: () => results.forEach((r) => r.isError && void r.refetch()),
+    }),
+  })
 }
 
 /** Puts the families of absent students on the queue. Sending the same `requestId` again queues nobody twice. */

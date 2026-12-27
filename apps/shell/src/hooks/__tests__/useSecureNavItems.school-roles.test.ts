@@ -11,7 +11,7 @@ import { ClipboardList, History } from 'lucide-react'
 const session = vi.hoisted(() => ({ user: null as Record<string, unknown> | null }))
 vi.mock('../../stores/auth.store', () => ({ useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: session.user }) }))
 vi.mock('../../stores/app.store', () => ({ useAppStore: (selector: (s: unknown) => unknown) => selector({ activeSchoolId: 'school-hill' }) }))
-vi.mock('@edforge/abac', () => ({ usePermissionCheck: () => () => true }))
+vi.mock('@edforge/abac', () => ({ usePermissionCheck: () => () => true, useAcadFlag: () => false }))
 
 import { useSecureNavItems } from '../useSecureNavItems'
 

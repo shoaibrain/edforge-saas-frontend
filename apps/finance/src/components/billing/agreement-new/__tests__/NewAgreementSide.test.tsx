@@ -32,6 +32,7 @@ function makeModel(overrides: Partial<NewAgreement> = {}): NewAgreement {
     dateErrors: {},
     taxedFees: [],
     conflicts: new Map(),
+    unchecked: new Set(),
     conflictsLoading: false,
     errors: [],
     tried: false,
@@ -44,6 +45,16 @@ function makeModel(overrides: Partial<NewAgreement> = {}): NewAgreement {
 }
 
 describe('NewAgreementSide (#1133)', () => {
+  it('does not say there is no clash while a student could not be checked', async () => {
+    await initI18n().changeLanguage('en')
+    const clash = () => screen.getByText(/other agreement/i).closest('li') as HTMLElement
+    const { unmount } = render(<NewAgreementSide m={makeModel()} money={(n) => `$${n}`} lang="en" />)
+    const checked = clash().innerHTML
+    unmount()
+    render(<NewAgreementSide m={makeModel({ unchecked: new Set(['st1']) })} money={(n) => `$${n}`} lang="en" />)
+    expect(clash().innerHTML).not.toBe(checked)
+  })
+
   it('renders Save as draft before Approve and start, and requires confirmation before approving', async () => {
     await initI18n().changeLanguage('en')
     const user = userEvent.setup()

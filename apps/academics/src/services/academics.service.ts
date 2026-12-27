@@ -544,7 +544,7 @@ export async function getStudentProfile(studentId: string, schoolId?: string): P
  */
 export async function updateStudent(
   studentId: string,
-  data: UpdateStudentDto,
+  data: UpdateStudentDto & { expectedVersion?: number },
   schoolId?: string,
 ): Promise<StudentResponseDto> {
   const url = schoolId
@@ -582,8 +582,10 @@ export async function updateStudentDescriptors(
   studentId: string,
   data: StudentDescriptorPatchInput,
   schoolId: string,
+  expectedVersion?: number,
 ): Promise<StudentResponseDto> {
-  return apiPatch<StudentResponseDto>(`/academics/students/${studentId}/descriptors?schoolId=${encodeURIComponent(schoolId)}`, data)
+  const version = expectedVersion === undefined ? '' : `&expectedVersion=${expectedVersion}`
+  return apiPatch<StudentResponseDto>(`/academics/students/${studentId}/descriptors?schoolId=${encodeURIComponent(schoolId)}${version}`, data)
 }
 
 /**
@@ -2664,6 +2666,11 @@ function cardQuery(enrollmentId: string, schoolId: string): string {
   return `?enrollmentId=${encodeURIComponent(enrollmentId)}&schoolId=${encodeURIComponent(schoolId)}`
 }
 
+/** The version a save was typed over, so a server that checks it can refuse an older one. */
+function versionRead(version: number | undefined): string {
+  return version ? `&expectedVersion=${version}` : ''
+}
+
 /** One result card. GET /academics/result-cards/{cardId}?enrollmentId=&schoolId= (re-read before publishing, R31). */
 export async function getResultCard(cardId: string, enrollmentId: string, schoolId: string): Promise<ResultCardResponseDto> {
   return apiGet<ResultCardResponseDto>(`/academics/result-cards/${cardId}`, { enrollmentId, schoolId })
@@ -2678,9 +2685,10 @@ export async function updateResultCardConduct(
   enrollmentId: string,
   schoolId: string,
   conduct: string,
+  expectedVersion?: number,
 ): Promise<ResultCardResponseDto> {
   return apiPatch<ResultCardResponseDto>(
-    `/academics/result-cards/${cardId}/conduct${cardQuery(enrollmentId, schoolId)}`,
+    `/academics/result-cards/${cardId}/conduct${cardQuery(enrollmentId, schoolId)}${versionRead(expectedVersion)}`,
     { conduct },
   )
 }
@@ -2693,9 +2701,10 @@ export async function updateResultCardRemark(
   enrollmentId: string,
   schoolId: string,
   classTeacherRemark: string,
+  expectedVersion?: number,
 ): Promise<ResultCardResponseDto> {
   return apiPatch<ResultCardResponseDto>(
-    `/academics/result-cards/${cardId}/remark${cardQuery(enrollmentId, schoolId)}`,
+    `/academics/result-cards/${cardId}/remark${cardQuery(enrollmentId, schoolId)}${versionRead(expectedVersion)}`,
     { classTeacherRemark },
   )
 }
@@ -2723,7 +2732,7 @@ export interface PublishResultCardsResult {
   failed: Array<{ cardId: string; errorCode: string }>
 }
 
-/** Publish every draft card of an exam. POST /academics/result-cards?action=publish (edforge#1770, behind acadExamReads). */
+/** Publish every draft card of an exam. POST /academics/result-cards?action=publish (edforge#1770, behind acadExamBulkPublish). */
 export async function publishExamResultCards(schoolId: string, examId: string, notes?: string): Promise<PublishResultCardsResult> {
   return apiPost<PublishResultCardsResult>('/academics/result-cards?action=publish', { schoolId, examId, ...(notes ? { notes } : {}) })
 }
