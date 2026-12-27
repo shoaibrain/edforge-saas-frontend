@@ -111,6 +111,8 @@ describe('DayView', () => {
   it('says when a day has nothing, and names a closure', () => {
     const { rerender } = render(<DayView day="2026-12-06" events={EVENTS} />)
     expect(screen.getByText('Nothing on this day')).toBeInTheDocument()
+    rerender(<DayView day="2026-12-06" events={EVENTS} emptyLine={false} />)
+    expect(screen.queryByText('Nothing on this day')).not.toBeInTheDocument()
     rerender(<DayView day="2026-12-13" events={EVENTS} status="Closed: Bibah Panchami" onSelectEvent={vi.fn()} />)
     expect(screen.getByText('Closed: Bibah Panchami')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Bibah Panchami · closed/ })).toBeInTheDocument()

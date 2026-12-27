@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { TeacherPage } from '../TeacherPage'
 
-vi.mock('@edforge/abac', () => ({ useAcadFlag: () => false }))
+const can = vi.hoisted(() => ({ post: false }))
+vi.mock('@edforge/abac', () => ({ useAcadFlag: () => false, usePermissionCheck: () => () => can.post }))
 vi.mock('@edforge/config/dock-place', () => ({ useFramePage: vi.fn() }))
 const inbox = vi.hoisted(() => ({ items: [] as unknown[] }))
 vi.mock('@edforge/api-client/hooks', () => ({ useSchoolDocuments: () => ({ data: { items: [] } }), useApprovalsInbox: () => ({ data: { items: inbox.items } }), useStudentRecord: () => ({}) }))
@@ -48,6 +49,17 @@ describe('a teacher on a closed day', () => {
     render(<TeacherPage schoolId="school" href={() => null} />)
     expect(screen.getByText('No school today')).toBeInTheDocument()
     today.value = null
+  })
+})
+
+describe('Give homework', () => {
+  it.each([true, false])('is offered only to someone who may post (%s)', (post) => {
+    can.post = post
+    today.value = { ...HOMEROOM, view: { ...HOMEROOM.view, card: { eyebrow: 'Next', title: '8 B', line: '11:00 AM', sectionId: '8b', takeAttendance: false } } }
+    render(<TeacherPage schoolId="school" href={(to) => `/${to}`} />)
+    expect(screen.queryByRole('link', { name: 'Give homework' }) !== null).toBe(post)
+    today.value = null
+    can.post = false
   })
 })
 
