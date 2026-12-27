@@ -40,6 +40,14 @@ describe('useAbsentToday', () => {
     expect([...result.current.byStudent!.values()].filter((a) => a.late).every((a) => a.guardian === null)).toBe(true)
   })
 
+  it('lists who is out without a school year, whose day can never be read', async () => {
+    const { result } = renderHook(() => useAbsentToday(SAMPLE.school.id, null, { canRead: true, shown: true }), { wrapper: wrapper() })
+    await waitFor(() => expect(result.current.byStudent).not.toBeNull(), { timeout: 8000 })
+    await waitFor(() => expect(result.current.loading).toBe(false), { timeout: 8000 })
+    expect(result.current.byStudent!.size).toBeGreaterThan(0)
+    expect(result.current.taken).toBeNull()
+  })
+
   it('counts the late arrivals the class sheets have and the daily register does not list', async () => {
     server.use(http.get('*/academics/attendance/overview', () => HttpResponse.json({ todaySummary: { late: 40 }, sectionCompletion: { sections: [] } })))
     const { result } = renderHook(() => useAbsentToday(SAMPLE.school.id, SAMPLE.year.id, { canRead: true, shown: true }), { wrapper: wrapper() })

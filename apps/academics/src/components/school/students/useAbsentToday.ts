@@ -40,5 +40,5 @@ export function useAbsentToday(schoolId: string, academicYearId: string | null, 
   // The listed records are the daily register, where a late mark on a class sheet counts as
   // present: the day's overview says how many came late, so the rest are never "nobody".
   const lateOnSheets = byStudent && completion && !completion.unavailable ? Math.max(0, (day.data?.todaySummary?.late ?? 0) - [...byStudent.values()].filter((a) => a.late).length) : 0
-  return { byStudent, taken, lateOnSheets, readAt: read.data?.readAt, loading: read.state === 'loading' || day.state === 'loading' || arrivals.state === 'loading' || leave.loading, failed: read.state === 'failed' || read.state === 'missing', retry: () => { void read.refetch(); void arrivals.refetch() } }
+  return { byStudent, taken, lateOnSheets, readAt: read.data?.readAt, loading: read.state === 'loading' || (!!academicYearId && day.state === 'loading') || arrivals.state === 'loading' || leave.loading, failed: read.state === 'failed' || read.state === 'missing', retry: () => { void read.refetch(); void arrivals.refetch() } }
 }
