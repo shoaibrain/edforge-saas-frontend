@@ -7,7 +7,7 @@ export function useSchoolTimeZone(): string | undefined {
   const settings = useFinanceSettings()
   const ready = useFinanceSettingsReady()
   const { failed } = useFinanceSettingsStatus()
-  return ready && !failed ? settings.timezone : undefined
+  return ready && !failed && !settings.unread ? settings.timezone : undefined
 }
 
 /**

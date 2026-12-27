@@ -26,6 +26,8 @@ export function useInvoiceEvents(invoice: Invoice, payments: Payment[], format: 
         return t('invoiceDetail.timeline.overdue')
       case 'payment':
         return t('invoiceDetail.timeline.payment', { amount: format(e.amount ?? 0) })
+      case 'voided':
+        return t('invoiceDetail.timeline.voided', { amount: format(e.amount ?? 0) })
       case 'paid':
         return t('invoiceDetail.timeline.paid')
       case 'cancelled':
@@ -60,6 +62,7 @@ export function useInvoiceEvents(invoice: Invoice, payments: Payment[], format: 
         return [e.reason, byLine(e.by)]
           .filter(Boolean)
           .join(' · ') || null
+      case 'voided':
       case 'written_off':
       case 'adjusted':
         return [e.reason, byLine(e.by)]
@@ -74,6 +77,6 @@ export function useInvoiceEvents(invoice: Invoice, payments: Payment[], format: 
     at: e.at,
     title: titleOf(e),
     sub: subOf(e),
-    strong: e.kind === 'issued' || e.kind === 'payment' || e.kind === 'paid' || e.kind === 'cancelled',
+    strong: e.kind === 'issued' || e.kind === 'payment' || e.kind === 'voided' || e.kind === 'paid' || e.kind === 'cancelled',
   }))
 }

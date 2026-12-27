@@ -20,7 +20,7 @@ import { useTranslation } from '@edforge/i18n'
 import type { Invoice, Payment } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { formatDate } from '../../../utils/format-date'
-import { bsSubOf } from './invoice-detail-utils'
+import { adSubOf } from './invoice-detail-utils'
 import type { InvoiceTimelineEventKind } from './build-invoice-timeline'
 import { useInvoiceEvents } from './useInvoiceEvents'
 
@@ -38,6 +38,7 @@ const KIND_TONE: Record<InvoiceTimelineEventKind, Tone> = {
   issued: 'info',
   overdue: 'danger',
   payment: 'success',
+  voided: 'danger',
   paid: 'success',
   cancelled: 'danger',
   written_off: 'danger',
@@ -49,6 +50,7 @@ const KIND_ICON: Record<InvoiceTimelineEventKind, ReactNode> = {
   issued: <Send className="h-3.5 w-3.5" />,
   overdue: <AlertTriangle className="h-3.5 w-3.5" />,
   payment: <Wallet className="h-3.5 w-3.5" />,
+  voided: <XCircle className="h-3.5 w-3.5" />,
   paid: <CheckCircle2 className="h-3.5 w-3.5" />,
   cancelled: <XCircle className="h-3.5 w-3.5" />,
   written_off: <XCircle className="h-3.5 w-3.5" />,
@@ -87,7 +89,7 @@ export function InvoiceActivityTimeline({
       <ol className="px-4 pb-3.5 pt-1.5">
         {events.map((e, i) => {
           const tone = KIND_TONE[e.kind]
-          const bs = bsSubOf(e.at, settings)
+          const ad = adSubOf(e.at, settings)
           return (
             <li key={e.key} className="relative flex gap-3 py-2.5">
               {i < events.length - 1 && (
@@ -110,9 +112,9 @@ export function InvoiceActivityTimeline({
               </div>
               <div className="whitespace-nowrap pt-1 text-right text-xs text-[rgb(var(--text-tertiary))]">
                 {formatDate(e.at, settings)}
-                {bs && (
+                {ad && (
                   <span className="block text-2xs text-[rgb(var(--text-tertiary))]">
-                    BS {bs}
+                    {ad}
                   </span>
                 )}
               </div>

@@ -65,7 +65,7 @@ describe('read-only roles see why, not a form', () => {
     await initI18n().changeLanguage('en')
     render(<ImportStudentsPage />)
     expect(screen.getByRole('heading', { level: 1, name: 'Import students' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 2, name: 'Only the office imports students' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Only the principal or school admin imports students' })).toBeInTheDocument()
     expect(screen.getAllByRole('link')).toHaveLength(1)
     expect(screen.queryByRole('button', { name: /choose/i })).not.toBeInTheDocument()
   })

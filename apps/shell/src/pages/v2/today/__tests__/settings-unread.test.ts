@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { initI18n } from '@edforge/i18n'
 import { counterWords, latestAtCounter } from '../model/leader-page'
 import { studentToday, type StudentPeriod } from '../model/student-today'
 import { teacherToday } from '../model/teacher-today'
@@ -12,9 +13,13 @@ const periods = [1, 2, 3, 4, 5, 6].map((n) => period(n, `${String(7 + n).padStar
 const bell = periods.map((p) => ({ periodId: p.classPeriodId, name: p.periodName, startTime: p.startTime, endTime: p.endTime, pause: false }))
 const TIME = /\d{1,2}:\d{2}|\b(AM|PM)\b/
 
+const i18n = initI18n()
+const words = { t: (key: string, values?: Record<string, unknown>) => String(i18n.t(`portal:${key}`, values as never)), time: (v: string) => v, n: (v: number) => String(v) }
+beforeAll(async () => { await i18n.changeLanguage('en') })
+
 describe('a day when the school settings cannot be read', () => {
   it('lists every one of a student’s classes by name, with no time and no "now"', () => {
-    const view = studentToday({ periods: periods as StudentPeriod[], bell, teachers: new Map(), now: '10:10', timeless: true })
+    const view = studentToday({ periods: periods as StudentPeriod[], bell, teachers: new Map(), now: '10:10', timeless: true, words })
     expect(view.card).toBeNull()
     expect(view.bell).toBeNull()
     expect(view.day?.rows.map((r) => r.title)).toEqual(periods.map((p) => p.courseName))

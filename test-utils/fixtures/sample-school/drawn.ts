@@ -73,6 +73,12 @@ export const ENROLLED_IN_ANOTHER_GRADE = { student: 'Abigail Snyder', classKey: 
 
 /** Take attendance: Grade 8 B as its teacher saved it at 9:41 AM. Zoe Morris has no mark: her mother asked for sick leave. */
 export const HOMEROOM_ROLL = { classKey: '8B', late: { 'Owen Wright': '09:36' }, absent: ['Simon Myers'], noMark: ['Zoe Morris'], savedAt: '09:41' } as const
+/** Grade 8 B's register on the three school days before today, as the classroom stream draws them. */
+export const EARLIER_ROLLS = [
+  { date: '2027-02-05', absent: ['Simon Myers', 'Damian Russell'], savedAt: '09:35' },
+  { date: '2027-02-08', absent: [] as string[], savedAt: '09:41' },
+  { date: '2027-02-09', absent: ['Simon Myers'], savedAt: '09:36' },
+]
 /**
  * Claire Greene's two periods marked by 10:48 AM. Grade 8 B's is Today's "2 are absent and 1 came in late";
  * Grade 10 A's is Today's "17 of 18 in", saved at a time no screen draws.
@@ -355,6 +361,20 @@ export const WEEK_EVENTS: readonly DrawnEvent[] = [
   { day: '2027-02-12', from: '13:00', to: '15:30', what: 'Exams, Grades 6 to 8', where: 'Their own classrooms', type: 'exam_window', grades: ['6', '7', '8'], expected: 119 },
   { day: '2027-02-12', from: '15:30', to: '16:15', what: 'Clubs: art, chess and coding', where: 'Rooms 3, 5 and the lab', type: 'school_program', expected: 96 },
 ]
+
+/**
+ * Cover a class (academics-timetable-cover): Grade 6 A Art in Period 2 waits for Paige Lawson, who
+ * hasn't signed in; attendance was taken in Period 1. The teachers free that period, in the order the
+ * sheet draws them: who knows the class first.
+ */
+export const COVER_WAITING = { classKey: '6A', subject: 'Art', period: 2, teacher: 'Paige Lawson', attendanceTakenIn: 'Period 1' } as const
+export const COVER_FREE = [
+  { name: 'Elena Cooper', knows: 'section', teaches: 'Grade 6 A Science', subject: 'Science', freeUntil: '11:00' },
+  { name: 'Kyle Lindgren', knows: 'grade', teaches: 'Grade 6 Music', subject: 'Music', freeUntil: '11:00' },
+  { name: 'Gary Park', knows: null, teaches: null, subject: 'History', freeUntil: '12:15' },
+] as const
+/** asked and covered: the leader asked, or Elena Cooper took it, at 10:48 AM. */
+export const COVER_AT = '10:48'
 
 /** The receipts a parent's Fees lists (finance/parent/fees), the latest first: the Carters' three paid bills. */
 export const FAMILY_PAID: ReadonlyArray<{ student: string; month: 'Nov' | 'Dec' | 'Jan'; amount: number; by: 'card' | 'bank'; paidOn: string; receipt: string }> = [

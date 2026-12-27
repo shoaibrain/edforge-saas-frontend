@@ -13,6 +13,7 @@ import { FollowUpActions, FollowUpCell } from '../follow-up/FollowUpCell'
 import { ageBuckets, daysPastDue, dayLabel, type CalendarKind } from '../../../lib/finance'
 import type { AccountRow } from './accounts-view'
 import { PayerPhone } from './PayerPhone'
+import { ReadFailed } from '../../shared/ReadFailed'
 
 export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, gradeLabel, onClose, returnFocus, onPay, onOpen, onRemind, onPromise }: {
   row: AccountRow
@@ -33,7 +34,8 @@ export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, 
 }) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`accountsList.${key}`, o)
-  const family = useStudentFamily(schoolId, row.account.studentId).data
+  const familyRead = useStudentFamily(schoolId, row.account.studentId)
+  const family = familyRead.data
   const payables = useStudentPayables(schoolId, row.account.studentId)
   const open = payables.data?.openInvoices ?? []
   const a = ageBuckets(open, today, row.previous)
@@ -73,6 +75,8 @@ export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, 
         </div>
       }
     >
+      <ReadFailed reads={[payables]} title={t('loadFailed.bills')} />
+      <ReadFailed reads={[familyRead]} title={t('loadFailed.family')} />
       {row.contact && (
         <p className="text-sm text-[rgb(var(--text-primary))]" data-clarity-mask="true">
           {row.contact.name}

@@ -39,10 +39,10 @@ describe('accountsLens', () => {
     expect(accountsLens(['principal']).billedTwice).toBe(true)
   })
 
-  it('Plan waits for you is the principal’s, and only once approvals are live (edforge #2357)', () => {
+  it('Plan waits for you is the principal’s and the admin’s, and only once approvals are live (edforge #2357)', () => {
     expect(accountsLens(['principal']).presets).toEqual(['all', 'late-60', 'credit'])
     expect(accountsLens(['principal'], true).presets).toEqual(['all', 'late-60', 'plan-waits', 'credit'])
-    expect(accountsLens(['admin'], true).presets).toEqual(['all', 'late-60', 'credit'])
+    expect(accountsLens(['admin'], true).presets).toEqual(['all', 'late-60', 'plan-waits', 'credit'])
     expect(accountsLens(['vice-principal'], true).presets).toEqual(['all', 'late-60', 'credit'])
   })
 })

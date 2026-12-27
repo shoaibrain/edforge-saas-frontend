@@ -245,8 +245,8 @@ export function AppShell({ children }: AppShellProps) {
             : `flex flex-col h-dvh ${rail ? 'ml-[var(--shell-sidebar-w-collapsed)]' : 'ml-[var(--shell-sidebar-w)]'}`
         }
       >
-        {/* One offline notice for every tablet and desktop page (S13-09, audit X9): the page's own line when it draws one, else this one. Phone screens keep theirs. */}
-        {!isPhone && !ownOfflineLine && <OfflineBanner message={t('hig.offlineWide')} className="mx-[var(--shell-cp-gap)] my-2 rounded-xl" />}
+        {/* One offline notice for every tablet and desktop page (S13-09, audit X9): the page's own line when it draws one, else this one. Phone screens keep theirs, and so does a task, whose frame words what waits for the connection. */}
+        {!isPhone && !v2Task && !ownOfflineLine && <OfflineBanner message={t('hig.offlineWide')} className="mx-[var(--shell-cp-gap)] my-2 rounded-xl" />}
         <div className={!wide ? 'h-full' : 'flex-1 min-h-0'}>{main}</div>
       </div>
       {showDock && <Dock device={dockDevice} onFinding={setFinding} />}

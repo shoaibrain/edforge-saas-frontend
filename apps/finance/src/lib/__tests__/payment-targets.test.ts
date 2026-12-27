@@ -71,11 +71,11 @@ describe('payment target labels', () => {
     expect(paymentSoleInvoice({ ...p, invoiceId: 'id-INV-1' })).toEqual({ id: 'id-INV-1', number: 'INV-1' })
   })
 
-  it('previous balance only, with its as-of day in AD and BS', () => {
+  it('previous balance only, with its as-of day in the school calendar', () => {
     const p = { ...base, studentName: 'Sunita Rai', targets: [prev('s2', 'Sunita Rai', '2026-04-14')] }
     expect(paymentStudents(p, t).label).toBe('Sunita Rai')
     expect(paymentStudents(p, t).studentId).toBe('s2')
-    expect(paymentTargetLabel(p, t, settings)).toBe('Previous dues · as of 2026-04-14 (BS: 2083/01/01)')
+    expect(paymentTargetLabel(p, t, settings)).toBe('Previous dues · as of 1 Baishakh 2083')
     expect(paymentTargetLabel(p, t, gregorian)).toBe('Previous dues · as of 2026-04-14')
     expect(paymentTargetLabel({ ...p, targets: [prev('s2', 'Sunita Rai')] }, t, settings)).toBe('Previous dues')
     expect(paymentSoleInvoice({ ...p, invoiceId: null })).toBeNull()

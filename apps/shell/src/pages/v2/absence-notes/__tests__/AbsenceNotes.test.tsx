@@ -1,0 +1,116 @@
+import { cleanup, render, screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type * as Hooks from '@edforge/api-client/hooks'
+import { NotesView } from '../NotesView'
+import { QueueView } from '../QueueView'
+import { consentHold } from '../model'
+
+const state = vi.hoisted(() => ({ items: [] as unknown[], stale: false, absences: 'ready', queue: [] as unknown[], readOnly: false, consents: new Map<string, unknown[]>(), consentsFailed: false }))
+const mutate = vi.hoisted(() => vi.fn())
+
+vi.mock('@edforge/api-client/hooks', async (orig) => ({
+  ...(await orig<typeof Hooks>()),
+  useSchoolAbsences: () => ({ state: state.absences, stale: state.stale, data: state.absences === 'ready' ? { items: state.items, readAt: 0 } : undefined, refetch: vi.fn() }),
+  useSectionsSummary: () => ({ state: 'ready', data: { items: [] }, refetch: vi.fn() }),
+  useSchoolDay: () => ({ state: 'ready', data: { sectionCompletion: { sections: [] } }, refetch: vi.fn() }),
+  useAbsenceNoteTemplate: () => ({ state: 'ready', data: { body: '{studentFirstName} {date}', language: 'en', approvedAt: '2027-01-22T00:00:00Z' }, refetch: vi.fn() }),
+  useRecipients: () => ({ rows: [], state: 'ready', refetch: vi.fn() }),
+  useSaveAbsenceNoteTemplate: () => ({ mutate, isPending: false, isError: false }),
+  useCheckAbsenceNotes: () => ({ mutate, isError: false }),
+  useTextConsents: () => ({ byStudent: state.consents, failed: state.consentsFailed, refetch: vi.fn() }),
+  useQueueAbsenceNotes: () => ({ mutate, isPending: false, isError: false }),
+  useAbsenceNoteQueue: () => ({ state: 'ready', stale: state.stale, data: { items: state.queue, readOnly: state.readOnly }, refetch: vi.fn() }),
+  useMarkAbsenceNote: () => ({ mutate, isPending: false }),
+}))
+vi.mock('../../../../hooks/useHomeData', () => ({ useHomeAcademicYear: () => ({ data: { yearId: 'y' }, isLoading: false }) }))
+
+const notes = (sends: boolean) => render(<NotesView schoolId="sc" date="2027-02-10" sends={sends} mine={false} onOpenQueue={() => {}} />)
+
+beforeEach(() => {
+  cleanup()
+  mutate.mockClear()
+  Object.assign(state, { items: [], stale: false, absences: 'ready', queue: [], readOnly: false, consents: new Map(), consentsFailed: false })
+})
+
+describe('today’s absence notes', () => {
+  it('says everyone is in only on a fresh read', () => {
+    notes(true)
+    expect(screen.getByText('Everyone is in school today')).toBeTruthy()
+    cleanup()
+    state.stale = true
+    notes(true)
+    expect(screen.queryByText('Everyone is in school today')).toBeNull()
+  })
+
+  it('does not say everyone is in when children are only excused', () => {
+    state.items = [{ studentId: 'a', studentName: 'Zoe Lee', status: 'excused', classroomName: 'Grade 1' }]
+    notes(true)
+    expect(screen.queryByText('Everyone is in school today')).toBeNull()
+    expect(screen.getByText('No absent children need a note')).toBeTruthy()
+    expect(screen.getByText(/1 child is excused, so no note goes to that family/)).toBeTruthy()
+  })
+
+  it('tells a teacher of an excused child, not that none is marked absent', () => {
+    state.items = [{ studentId: 'a', studentName: 'Zoe Lee', status: 'excused', classroomName: 'Grade 1' }]
+    render(<NotesView schoolId="sc" date="2027-02-10" sends={false} mine onOpenQueue={() => {}} />)
+    expect(screen.queryByText('No children in your classes are marked absent')).toBeNull()
+    expect(screen.getByText('No children in your classes need a note')).toBeTruthy()
+  })
+
+  it('does not say everyone is in when the absences could not be read', () => {
+    state.absences = 'failed'
+    notes(true)
+    expect(screen.getByText("Couldn't load today’s absences")).toBeTruthy()
+  })
+
+  it('gives a leader no send button and runs no dry run', () => {
+    state.items = [{ studentId: 'a', studentName: 'Zoe Lee', status: 'absent', classroomName: 'Grade 1' }]
+    notes(false)
+    expect(screen.getAllByText('Zoe Lee').length).toBeGreaterThan(0)
+    expect(screen.queryByText(/on the text queue/)).toBeNull()
+    expect(mutate).not.toHaveBeenCalled()
+  })
+})
+
+describe('the text queue', () => {
+  const item = (party: string, extra: object) => ({ sendId: 's', party, queuedAt: '2027-02-10T16:00:00Z', title: 'Absent today', guardianName: `Parent ${party}`, studentName: `Child ${party}`, ...extra })
+
+  it('offers no chat and no call for a parent the school must not contact', () => {
+    state.queue = [item('1', { blockedReason: 'contact_restricted' })]
+    render(<QueueView schoolId="sc" sends onSendNotes={() => {}} />)
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(screen.queryByText(/call/i)).toBeNull()
+  })
+
+  it('opens nothing on its own', () => {
+    state.queue = [item('2', { link: 'https://wa.me/19705550101' })]
+    render(<QueueView schoolId="sc" sends onSendNotes={() => {}} />)
+    expect(screen.getByRole('link').getAttribute('href')).toBe('https://wa.me/19705550101')
+    expect(mutate).not.toHaveBeenCalled()
+  })
+
+  it('is closed to everyone who does not send', () => {
+    render(<QueueView schoolId="sc" sends={false} onSendNotes={() => {}} />)
+    expect(screen.getByText('You can’t open the text queue')).toBeTruthy()
+  })
+})
+
+describe('consent to the text queue', () => {
+  const row = (over: object) => ({ guardianId: 'g1', channel: 'whatsapp', status: 'granted', coversCurrentPhone: true, ...over }) as never
+
+  it('goes by the queue’s own channel, not texts by SMS', () => {
+    expect(consentHold([row({})], 'g1')).toBeNull()
+    expect(consentHold([row({ channel: 'sms' })], 'g1')).toBe('no_consent')
+    expect(consentHold([row({ status: 'withdrawn' })], 'g1')).toBe('no_consent')
+    expect(consentHold([row({ coversCurrentPhone: false })], 'g1')).toBe('phone_changed')
+    expect(consentHold([row({ guardianId: 'g2' })], 'g1')).toBe('no_consent')
+  })
+
+  it('says when it could not check who agreed', () => {
+    state.items = [{ studentId: 'a', studentName: 'Zoe Lee', status: 'absent', classroomName: 'Grade 1' }]
+    state.consentsFailed = true
+    notes(true)
+    expect(screen.getByText(/Couldn’t check which families have agreed to texts/)).toBeTruthy()
+  })
+})

@@ -17,6 +17,7 @@ import { useSecureNavGroups } from '@/hooks/useSecureNavItems'
 import { useCurrentUserAvatar } from '@/hooks/useCurrentUserAvatar'
 import { useSettingsPreviews, type SettingsPreview } from '@/hooks/useSettingsPreviews'
 import { useBack, SchoolMonogram } from './shared'
+import { navTarget } from '@/lib/nav-target'
 
 /** On a phone the lone Activity log row sits in the group above it. */
 function phoneGroups(groups: NavItemGroup[]): NavItemGroup[] {
@@ -61,7 +62,7 @@ function Row({ item, preview }: { item: NavItem; preview?: SettingsPreview }) {
   const avatarSrc = useCurrentUserAvatar()
   const { activeSchool } = useShell()
   const href = item.href ?? '/settings'
-  const go = () => void navigate({ to: href as never })
+  const go = () => void navigate(navTarget(href) as never)
 
   if (item.id === 'my-account') {
     if (!user) return null
