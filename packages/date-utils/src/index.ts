@@ -85,6 +85,7 @@ export {
   bsMonthName,
   weekdayName,
   bsMonthMatrix,
+  schoolMonths,
   bsRange,
   rangeKey,
   weekDays,
@@ -99,6 +100,8 @@ export {
 export type {
   NameForm,
   CalendarCell,
+  SchoolMonths,
+  SchoolCalendarSystem,
   IsoRange,
   AllDayItem,
   AllDaySegment,

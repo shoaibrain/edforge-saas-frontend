@@ -26,7 +26,7 @@ import type {
   TimetablePeriodDto,
 } from '@aibrains/shared-types'
 import { SAMPLE, classByKey, name, relatedId, sampleFamily, sampleStaff, sampleStudent, sectionDto, staffDto, staffNamed, studentNamed, studentsOf, userIdOf, type SampleClass, type SampleStaff } from '.'
-import { COVERS, ENROLLED_IN_ANOTHER_GRADE, HOMEROOM_ROLL, LEAVE_KIND, LEFT_ON, PROFILES, STAFF_LEAVE_AHEAD, STUDENT_LEAVE_APPROVED, STUDENT_LEAVE_ASKED, STUDENT_LEAVE_KIND, STUDENT_LEAVE_REASON, TEACHER_LEAVE_CLASSES, LESSONS, OWN_LEAVE, NOT_IN_YET, PERIOD_MARKS, PLANNED_TODAY, PRESENT_TODAY, STAFF_LATE, STAFF_LIST, WEEK_EVENTS, seatsIn } from './drawn'
+import { COVERS, EARLIER_ROLLS, ENROLLED_IN_ANOTHER_GRADE, HOMEROOM_ROLL, LEAVE_KIND, LEFT_ON, PROFILES, STAFF_LEAVE_AHEAD, STUDENT_LEAVE_APPROVED, STUDENT_LEAVE_ASKED, STUDENT_LEAVE_KIND, STUDENT_LEAVE_REASON, TEACHER_LEAVE_CLASSES, LESSONS, OWN_LEAVE, NOT_IN_YET, PERIOD_MARKS, PLANNED_TODAY, PRESENT_TODAY, STAFF_LATE, STAFF_LIST, WEEK_EVENTS, seatsIn } from './drawn'
 
 const SCHOOL = SAMPLE.school.id
 const TENANT = SAMPLE.tenant.id
@@ -350,6 +350,18 @@ export function sectionAttendance(s: SampleSection, day: string): SectionAttenda
     }))
 }
 
+/** A classroom's days from `from` to `to`, as the range read answers: only the homeroom's earlier days are drawn. */
+export function sectionAttendanceDays(s: SampleSection, from: string, to: string) {
+  if (s.lesson || s.class.key !== HOMEROOM_ROLL.classKey) return []
+  return EARLIER_ROLLS.filter((r) => r.date >= from && r.date <= to).map((r) => ({
+    date: r.date,
+    items: studentsOf(s.class).map((x): SectionAttendanceResponseDto => ({
+      sectionAttendanceId: relatedId(x.id, `ab${r.date.slice(8)}0000`), studentId: x.id, studentName: name(x), schoolId: SCHOOL, sectionId: s.dto.sectionId, academicYearId: SAMPLE.year.id, date: r.date,
+      status: r.absent.includes(name(x)) ? 'absent' : 'present', parentNotified: false, createdAt: at(r.date, r.savedAt), updatedAt: at(r.date, r.savedAt), version: 1,
+    })),
+  }))
+}
+
 // ── Staff ───────────────────────────────────────────────────────────────────
 
 const listed = STAFF_LIST.map((d) => staffNamed(d.name))
@@ -465,6 +477,7 @@ export function staffSummary(): StaffSummaryDto {
     awayToday: SAMPLE.staffAway.length,
     // As the server counts it: everyone without a present or late mark, the ones away included.
     notSignedInToday: SAMPLE.staffNotIn.length + SAMPLE.staffAway.length,
+    leaveWaiting: SAMPLE.staffLeaveWaiting.length,
   }
 }
 

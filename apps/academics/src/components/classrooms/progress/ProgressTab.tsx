@@ -12,7 +12,8 @@ import { useCallback, useMemo, useState } from 'react'
 import { Navigate, useNavigate, useSearch } from '@tanstack/react-router'
 import { BookAlert, ClipboardCheck, ClipboardList, PenLine, Search, TrendingDown } from 'lucide-react'
 import { useAcadFlag, useResourcePermissions, usePermission } from '@edforge/abac'
-import { Button, Input, SegmentedControl, cn, useIsPhone } from '@edforge/ui'
+import { Button, Input, SegmentedControl, Skeleton, cn, useIsPhone } from '@edforge/ui'
+import { useStudentLeaveToday } from '@edforge/api-client/hooks'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAttendancePolicy } from '../../../hooks/useAttendance'
@@ -72,6 +73,9 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
   const { people, marks, term, termId } = data
   const lens = search.lens === 'register' || !data.hasYear ? 'register' : 'marks'
   const focus = search.focus && (FOCUS as string[]).includes(search.focus) ? (search.focus as ProgressFocus) : null
+  // Leave shows beside the mark on the attendance step and never changes it (pending/today/needs-you).
+  const stepDay = search.date && search.date <= data.today ? search.date : data.today
+  const { by: onLeave } = useStudentLeaveToday(schoolId, stepDay, { canRead: search.mode === 'attendance' })
   const [query, setQuery] = useState('')
   const [unfinalizing, setUnfinalizing] = useState(false)
 
@@ -146,7 +150,7 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
     return <Navigate to="/classrooms/$sectionId/attendance" params={{ sectionId: section.sectionId }} search={(search.date ? { day: search.date } : {}) as never} replace />
   }
   if (search.mode === 'attendance') {
-    const day = search.date && search.date <= data.today ? search.date : data.today
+    const day = stepDay
     return (
       <TakeAttendanceStep
         key={day}
@@ -157,6 +161,10 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
         calendar={data.calendarSystem}
         canTake={canTakeAttendance}
         closed={closed}
+        leaveOf={(studentId) => {
+          const word = onLeave.get(studentId)
+          return word && t(`classrooms.progress.roll.leaveWord.${word.state}`)
+        }}
         onBack={closeStep}
         onDay={(d) => setSearch({ date: d === data.today ? undefined : d })}
         t={t}
@@ -166,7 +174,7 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
   if ((search.mode === 'marks' || search.mode === 'finalize') && (data.gradesLoading || people.isLoading)) {
     return (
       <div className="flex flex-col gap-3" aria-busy="true">
-        {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-12 rounded-lg bg-[rgb(var(--background-tertiary))]" />)}
+        {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-12 rounded-lg" />)}
       </div>
     )
   }
@@ -379,7 +387,7 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
 
           {people.isLoading || (lens === 'marks' && data.gradesLoading) ? (
             <div className="flex flex-col gap-2" aria-busy="true">
-              {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-12 rounded-lg bg-[rgb(var(--background-tertiary))]" />)}
+              {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-12 rounded-lg" />)}
             </div>
           ) : total === 0 ? (
             <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.progress.noStudents')}</p>
