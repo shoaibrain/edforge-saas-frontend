@@ -15,10 +15,11 @@ import { useSchoolSettings } from '@edforge/date-utils'
 import { useAcadFlag, usePersonas } from '@edforge/abac'
 import { apiGet } from '@edforge/api-client'
 import { useFeatureSwitches } from '@edforge/api-client/features'
-import { useBuses, useLiveTrips, useRouteRiders, useRoutes, useStaffList, useStudentList } from '@edforge/api-client/hooks'
+import { useBuses, useLiveTrips, useRouteRiders, useRoutes, useStudentList } from '@edforge/api-client/hooks'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { EmptyState, ErrorState, LiveNotice, LiveSkeleton, NoAccess, Seats, useIsPhone } from '@edforge/ui'
 import type { TransportRouteResponseDto, TripViewDto } from '@aibrains/shared-types'
+import { useAllStaff } from '../../hooks/useAllStaff'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { rtAccess } from '../../lib/care-transport/access'
 import { schoolDay } from '../../lib/care-transport/helper-model'
@@ -177,7 +178,7 @@ function GatePage() {
   const live = useLiveTrips(schoolId, { canRead: allowed })
   const names = useNames(schoolId, allowed)
   const buses = useBuses(schoolId, { canRead: allowed })
-  const staff = useStaffList(schoolId, { limit: 200 }, { canRead: allowed })
+  const staff = useAllStaff(schoolId, { canRead: allowed })
   // Sends what any bus has saved, also once its trip is over.
   const saved = useScanQueue(schoolId, undefined, undefined)
   const timeZone = useSchoolSettings()?.timezone || undefined

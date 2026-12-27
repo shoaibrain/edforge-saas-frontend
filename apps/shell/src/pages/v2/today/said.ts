@@ -21,7 +21,7 @@ const KEYS: Record<string, string> = {
 }
 
 export function useSaid() {
-  const { t, i18n } = useTranslation(['dashboard', 'nav', 'academics'])
+  const { t } = useTranslation(['dashboard', 'nav', 'academics'])
   const said = useCallback((text: string) => (KEYS[text] ? t(KEYS[text], { defaultValue: text }) : text), [t])
-  return { said, language: i18n.language }
+  return { said }
 }
