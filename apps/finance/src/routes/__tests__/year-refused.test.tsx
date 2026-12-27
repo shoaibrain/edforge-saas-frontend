@@ -42,7 +42,7 @@ vi.mock('@edforge/i18n', () => {
 })
 
 import Overview from '../overview'
-import InvoicesPage from '../billing/invoices'
+import InvoicesPage from '../billing/accounts/bills'
 import RepeatsPage from '../billing/invoices/repeats'
 
 const refused = Object.assign(new Error('Request failed with status code 403'), {

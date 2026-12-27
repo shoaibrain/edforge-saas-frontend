@@ -9,7 +9,7 @@
 
 import { academicYearLabel, bsOf, bsRange } from '@edforge/date-utils'
 
-export type PeriodKey = 'thisMonth' | 'lastMonth' | 'academicYear' | 'all' | 'custom'
+export type PeriodKey = 'last3Months' | 'thisMonth' | 'lastMonth' | 'academicYear' | 'all' | 'custom'
 
 export interface StatementPeriod {
   key: PeriodKey
@@ -67,6 +67,9 @@ export function statementPeriods(options: {
 }): StatementPeriod[] {
   const { today, calendarSystem, academicYear } = options
   const thisMonth = monthStart(today, calendarSystem)
+  // The statement opens on the last three months: the three whole months before this one, and this one so far.
+  let threeBack = thisMonth.from
+  for (let i = 0; i < 3; i++) threeBack = previousMonth(threeBack, calendarSystem).from
   const periods: StatementPeriod[] = [
     { key: 'thisMonth', from: thisMonth.from, to: today, name: thisMonth.name },
     { key: 'lastMonth', ...previousMonth(today, calendarSystem) },
@@ -81,6 +84,6 @@ export function statementPeriods(options: {
       name: { kind: 'year', name: academicYearLabel(academicYear, calendarSystem) },
     })
   }
-  periods.push({ key: 'all', from: ALL_FROM, to: today })
+  periods.push({ key: 'last3Months', from: threeBack, to: today }, { key: 'all', from: ALL_FROM, to: today })
   return periods
 }

@@ -198,7 +198,7 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
       {search}
       {pills}
       {presets && (
-        <div role="group" aria-label={labels.show} className={cn('flex min-w-0 flex-1 items-center gap-1 overflow-x-auto @max-5xl/tb:order-last @max-5xl/tb:basis-full', fade)}>
+        <div role="group" aria-label={labels.show} className={cn('flex min-w-0 flex-1 items-center gap-1', p?.wrap ? 'order-last basis-full flex-wrap' : cn('overflow-x-auto @max-5xl/tb:order-last @max-5xl/tb:basis-full', fade))}>
           {presets}
         </div>
       )}

@@ -28,7 +28,7 @@ import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { Lock, PenLine, RefreshCw, UserCheck, Users, WifiOff, X } from 'lucide-react'
 import { readApiError } from '@edforge/api-client/errors'
 import { schoolDayOf, periodClockLabel, useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
-import { Button, EmptyState, LoadingState, Modal, NoAccess, ErrorState, PageHero, cn, useIsPhone, useMediaQuery, useShellTaskBarShown, useTaskFrame, PageSchoolLine, type AttendanceMarkChange } from '@edforge/ui'
+import { Button, EmptyState, LoadingState, Modal, NoAccess, ErrorState, PageHero, cn, useIsPhone, useMediaQuery, useShellTaskBarShown, useTaskFrame, PageSchoolLine, type AttendanceMarkChange, InlineAlert } from '@edforge/ui'
 import { RollCall } from '@edforge/ui/components/attendance/RollCall'
 import { useSection } from '../../../hooks/useSections'
 import { useStaffNames } from '../../../hooks/useStaff'
@@ -56,6 +56,7 @@ import { clearedOnServer } from '../../../lib/progress-steps'
 import type { SectionWave1 } from '../../../types/wave1'
 import { useSectionAttendanceRecords } from '../../../hooks/useSectionAttendance'
 import { useRollCall } from '../../../components/classrooms/progress/steps/attendance/useRollCall'
+import { ConflictNotice } from '../../../components/classrooms/progress/steps/attendance/ConflictNotice'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 
 export function TakeAttendancePage() {
@@ -435,8 +436,10 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
     setFailed(false)
     setSaved(true)
   }, [held, kept, status, roll.dirty, setSaved])
-  const save = useCallback(() => {
+  const save = useCallback((keepMine = false) => {
     if (!roll.complete || !roll.rulesReady || roll.readOnly) return
+    // Over someone else's mark only when the teacher says so, with theirs in front of them.
+    if (roll.conflicts.length > 0 && !keepMine) return
     if (roll.changedIds.length === 0) {
       setSaved(true)
       return
@@ -580,6 +583,11 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
         </Notice>
       )}
       {!roll.offline.isOnline && !saved && !kept && <Notice live icon={<WifiOff />} className="offline-line">{t('takeAttendance.offline')}</Notice>}
+      {roll.conflicts.length > 0 && (
+        <InlineAlert variant="warning">
+          <ConflictNotice roll={roll} onSaveMine={() => save(true)} t={t} />
+        </InlineAlert>
+      )}
       <RollCall
         kind="everyday"
         roll={entries}
@@ -589,7 +597,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
         changeNote={changeNote}
         notes={notes.length ? notes : undefined}
         hint={blank ? t('takeAttendance.hintBlank') : changing && canEdit ? t(desktop ? 'takeAttendance.hintClearDesktop' : 'takeAttendance.hintClearTouch') : undefined}
-        saveBlocked={blank && roll.changedIds.length === 0}
+        saveBlocked={(blank && roll.changedIds.length === 0) || roll.conflicts.length > 0}
         // A first tap here records Here, so the tray does not ask for the missing.
         trayHint={!blank}
         showNotMarked
@@ -599,7 +607,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
         cameInAction={!past}
         still={readOnly || (saved && past)}
         savedTitle={readOnly ? t('takeAttendance.notHere') : undefined}
-        onSave={save}
+        onSave={() => save()}
         saving={saving}
         pending={!!roll.offline.pending?.length && !roll.offline.isOnline}
         saved={saved}

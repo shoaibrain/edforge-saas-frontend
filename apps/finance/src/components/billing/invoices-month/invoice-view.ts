@@ -1,32 +1,16 @@
-/**
- * Pure view logic for the Invoices page: which rows show for the URL state,
- * in what order, and the numbers the band and chips print. Everything is
- * computed from the year's invoices through `lib/finance`, so the band, the
- * chips and the list can never disagree.
- */
+/** What the bill lists work out from invoices and totals: repeats, draft ages, the months. */
 import type { InvoiceTotals, InvoiceTotalsFigure } from '@edforge/finance-services'
 import type { FeeStructure, Invoice } from '@edforge/types'
 import { bsRange, isoDateInTimeZone } from '@edforge/date-utils'
 import {
-  chipCounts,
   collectedPercent,
   daysPastDue,
-  emptyMonthFigures,
-  figuresByMonth,
-  invoiceMonthKey,
-  isLate,
-  isListed,
-  lateSummary,
   looksLikeTest,
   monthKey,
   parseMonthKey,
   repeatedFees,
-  statusChip,
   type CalendarKind,
   type CalendarMonth,
-  type InvoicesSearch,
-  type MonthFigures,
-  type MonthView,
 } from '../../../lib/finance'
 import { collapseFees } from '../generate-invoice/catalog'
 
@@ -76,82 +60,6 @@ export function invoiceSignals(invoices: readonly Invoice[], onceFees: ReadonlyS
   return { repeats: new Map([...others].map(([id, set]) => [id, [...set]])), extraCopies, test }
 }
 
-export interface MonthBand {
-  key: string
-  month: CalendarMonth
-  figures: MonthFigures
-  percent: number
-}
-
-export interface InvoicesView {
-  months: MonthBand[]
-  year: MonthFigures & { percent: number }
-  /** The picked month, or null for the whole year. */
-  picked: MonthBand | null
-  /** A query is typed: the rows are matches across the whole year, whatever the month. */
-  searching: boolean
-  late: ReturnType<typeof lateSummary>
-  chips: ReturnType<typeof chipCounts>
-  lateCount: number
-  drafts: number
-  rows: Invoice[]
-}
-
-export function buildInvoicesView(args: {
-  invoices: readonly Invoice[]
-  months: readonly CalendarMonth[]
-  search: InvoicesSearch
-  view: MonthView
-  calendar: CalendarKind
-  schoolToday: string
-  signals: InvoiceSignals
-}): InvoicesView {
-  const { invoices, search, view, calendar, schoolToday, signals } = args
-  const listed = invoices.filter(isListed)
-  const { months: byMonth, all } = figuresByMonth(listed, view, calendar)
-  const months = args.months.map((m) => {
-    const key = monthKey(m)
-    const figures = byMonth.get(key) ?? emptyMonthFigures()
-    return { key, month: m, figures, percent: collectedPercent(figures) }
-  })
-  const monthPick = search.month && search.month !== 'all' ? search.month : null
-  const picked = monthPick ? (months.find((m) => m.key === monthPick) ?? null) : null
-
-  const q = search.q?.trim().toLowerCase()
-  // A search looks for one invoice, so it must not depend on the month on screen.
-  const inMonth = picked && !q ? listed.filter((i) => invoiceMonthKey(i, view, calendar) === picked.key) : listed
-  const scoped = inMonth.filter((i) => {
-    if (search.grade && gradeOf(i) !== search.grade) return false
-    if (search.term && !(i.billingPeriod ?? '').toLowerCase().includes(search.term.toLowerCase())) return false
-    if (q && !`${i.invoiceNumber} ${i.studentName} ${i.billingPeriod ?? ''}`.toLowerCase().includes(q)) return false
-    if (search.flag === 'drafts' && i.status !== 'draft') return false
-    if (search.flag === 'same_fee' && !signals.extraCopies.has(i.id)) return false
-    if (search.flag === 'test' && !signals.test.has(i.id)) return false
-    return true
-  })
-  const chips = chipCounts(scoped)
-  const lateCount = scoped.filter((i) => isLate(i, schoolToday)).length
-  const legacy = search.status
-  const rows = scoped.filter((i) => {
-    if (search.late && !isLate(i, schoolToday)) return false
-    if (search.chip && statusChip(i.status) !== search.chip) return false
-    if (legacy && i.status !== legacy) return false
-    return true
-  })
-
-  return {
-    months,
-    year: { ...all, percent: collectedPercent(all) },
-    picked,
-    searching: !!q,
-    late: lateSummary(listed, schoolToday),
-    chips,
-    lateCount,
-    drafts: listed.filter((i) => i.status === 'draft').length,
-    rows: sortInvoices(rows, search.sort ?? 'late', schoolToday),
-  }
-}
-
 /** The ages Cancel old drafts offers, in days. */
 export const DRAFT_AGE_CHOICES = [7, 30, 90] as const
 export type DraftAgeChoice = (typeof DRAFT_AGE_CHOICES)[number]
@@ -175,38 +83,6 @@ export function draftAges(invoices: readonly Pick<Invoice, 'status' | 'createdAt
   }
 }
 
-export function sortInvoices(rows: readonly Invoice[], sort: NonNullable<InvoicesSearch['sort']>, schoolToday: string): Invoice[] {
-  const copy = [...rows]
-  const byNumber = (a: Invoice, b: Invoice) => a.invoiceNumber.localeCompare(b.invoiceNumber)
-  if (sort === 'number') return copy.sort(byNumber)
-  if (sort === 'owed') return copy.sort((a, b) => b.amountDue - a.amountDue || byNumber(a, b))
-  if (sort === 'due') return copy.sort((a, b) => (a.dueDate === b.dueDate ? byNumber(a, b) : a.dueDate < b.dueDate ? -1 : 1))
-  const lateness = (i: Invoice) => (isLate(i, schoolToday) ? daysPastDue(i.dueDate, schoolToday) : -Infinity)
-  return copy.sort((a, b) => lateness(b) - lateness(a) || (a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : byNumber(a, b)))
-}
-
-export interface StudentGroup {
-  studentId: string
-  studentName: string
-  grade?: string
-  owed: number
-  invoices: Invoice[]
-}
-
-/** Rows grouped by student for "By student", keeping the sort inside each group; groups by most owed. */
-export function groupByStudent(rows: readonly Invoice[]): StudentGroup[] {
-  const map = new Map<string, StudentGroup>()
-  for (const inv of rows) {
-    const g = map.get(inv.studentId) ?? { studentId: inv.studentId, studentName: inv.studentName, grade: gradeOf(inv), owed: 0, invoices: [] }
-    g.invoices.push(inv)
-    // A draft is not owed until it is issued.
-    if (inv.status !== 'draft') g.owed += inv.amountDue
-    map.set(inv.studentId, g)
-  }
-  return [...map.values()].sort((a, b) => b.owed - a.owed || a.studentName.localeCompare(b.studentName))
-}
-
-/** The year's months with the server's figures; null when there are no whole totals. */
 export interface BandMonths {
   months: ReadonlyArray<{ key: string; month: CalendarMonth; figures: InvoiceTotalsFigure }>
   year: InvoiceTotalsFigure
