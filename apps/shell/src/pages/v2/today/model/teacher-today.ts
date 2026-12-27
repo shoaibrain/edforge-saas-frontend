@@ -61,7 +61,8 @@ export function endedOpen(periods: readonly DayClassPeriod[], attendance: Readon
 
 const COVER_UNAVAILABLE = 'Cover unavailable'
 const t = (s: string | null) => (s ? minutesOf(s) : Number.NaN)
-const titleOf = (p: DayClassPeriod) => (p.courseName ? `${p.sectionName}, ${p.courseName}` : p.sectionName)
+const says = (name: string, course: string) => ` ${name.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')} `.includes(` ${course.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()} `)
+const titleOf = (p: DayClassPeriod) => (p.courseName && !says(p.sectionName, p.courseName) ? `${p.sectionName}, ${p.courseName}` : p.sectionName)
 
 function inWords(mins: number): string {
   if (mins < 60) return `in ${plural(mins, 'minute')}`
