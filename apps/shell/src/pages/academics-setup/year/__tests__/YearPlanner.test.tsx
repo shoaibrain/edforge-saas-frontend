@@ -243,6 +243,16 @@ describe('desktop year page (DeskYear)', () => {
     await waitFor(() => expect(svc.updateSchoolConfiguration).toHaveBeenCalledWith(SCHOOL, { schoolDays: [0, 1, 2, 3, 4] }))
   })
 
+  it('offers no week change while the saved week could not be read', async () => {
+    serve({ years: [{ ...YEARS[0], status: 'planning' }] })
+    svc.getSchoolConfiguration.mockRejectedValue(new Error('down'))
+    auth.admin = true
+    renderPage()
+    const week = await screen.findByRole('region', { name: 'School week' })
+    expect(within(week).queryByRole('button', { name: 'Change' })).not.toBeInTheDocument()
+    expect(svc.updateSchoolConfiguration).not.toHaveBeenCalled()
+  })
+
   it('says when the ledger is down and still shows the terms', async () => {
     serve({ ledgerFails: true })
     renderPage()

@@ -63,8 +63,8 @@ function ProblemCard({ row, text, onLeave }: { row: AttentionRow; text: Text; on
     <li className="flex gap-3 px-4 py-3.5 phone:px-3.5" data-testid={`attention-${row.kind}`}>
       <IconChip icon={ICON[row.kind]} tone={blocker ? 'red' : 'gold'} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex items-start gap-2">
-          <h3 className="m-0 min-w-0 flex-1 text-base font-semibold leading-snug text-[rgb(var(--text-primary))] phone:text-phone-subhead">{row.title}</h3>
+        <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
+          <h3 className="m-0 min-w-0 grow basis-40 text-base font-semibold leading-snug text-[rgb(var(--text-primary))] phone:text-phone-subhead">{row.title}</h3>
           {!blocker && (
             <StatusWord tone="warning" label={t('setup.attention.schoolDecides')} />
           )}
@@ -145,7 +145,7 @@ export function NeedsAttention({ schoolId, attention, text }: { schoolId: string
   return (
     <section className="flex flex-col gap-3" id="needs-attention" aria-labelledby={headingId}>
       <div className="flex flex-col gap-1.5 px-1">
-        <h2 id={headingId} className="m-0 text-sm font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
+        <h2 id={headingId} className="m-0 text-base font-semibold text-[rgb(var(--text-primary))]">
           {t('setup.attention.header', { count: open.length, n: n(open.length) })}
         </h2>
         {total > 0 && (
