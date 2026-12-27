@@ -13,4 +13,4 @@ What changed for schools:
 
 No server change.
 
-Known gaps: the new Take attendance page does not show "Also in another class".
+Known gaps: the new Take attendance page does not show "Also in another class". On the timetable, a lesson shared by several classes with no room set still shows as a clash.
