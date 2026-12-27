@@ -22,7 +22,6 @@ import { useMyRoom } from './useMyRoom'
 import { NoSchool } from './NoSchool'
 import { useStudentToday } from './useStudentToday'
 import { useTermName, useTerms } from './useTermName'
-import { dayHref } from './day-href'
 import { roomLabel } from '../../../lib/room-label'
 
 const EYEBROW_TILE = 'grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-tile text-on-badge [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2'
