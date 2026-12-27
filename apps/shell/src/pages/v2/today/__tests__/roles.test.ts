@@ -16,13 +16,13 @@ function served(env: Record<string, string>): V2Role[] {
 }
 
 describe('who gets the new Today', () => {
-  it('the admin, the two principals, the teacher, the student, the parent and the accountant on uat, and no other role', () => {
+  it('the admin, the two principals, the teacher, the student, the parent, the accountant, the nurse and the counselor, and no other role', () => {
     expect(EVERY_ROLE.length).toBeGreaterThan(10)
-    expect(served({ VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'uat' }).sort()).toEqual(['accountant', 'admin', 'parent', 'principal', 'student', 'teacher', 'vice-principal'])
+    expect(served({ VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'uat' }).sort()).toEqual(['accountant', 'admin', 'counselor', 'nurse', 'parent', 'principal', 'student', 'teacher', 'vice-principal'])
   })
 
-  it('nobody in production, even built from the same code', () => {
-    expect(served({ VERCEL_ENV: 'production', VERCEL_GIT_COMMIT_REF: 'main' })).toEqual([])
-    expect(served({ VERCEL_ENV: 'production', VERCEL_GIT_COMMIT_REF: 'uat' })).toEqual([])
+  it('the same roles in production', () => {
+    const uat = served({ VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'uat' })
+    expect(served({ VERCEL_ENV: 'production', VERCEL_GIT_COMMIT_REF: 'main' })).toEqual(uat)
   })
 })

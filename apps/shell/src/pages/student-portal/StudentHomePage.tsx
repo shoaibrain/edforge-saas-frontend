@@ -9,8 +9,9 @@
  */
 
 import { PortalLoadFailed } from '../portal-shared/PortalLoadFailed'
-import { schoolDayOf, useSchoolToday } from '@edforge/date-utils'
+import { formatSchoolDate, schoolDayOf, useSchoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
+import { useNavigate } from '@tanstack/react-router'
 import { OverviewSection, WidgetErrorBoundaryV2, type OverviewRow } from '@edforge/ui'
 import { useAppStore } from '../../stores/app.store'
 import { v2FrameOn } from '../../config/nav-v2'
@@ -23,6 +24,7 @@ import { useStudentSections } from '../../hooks/useStudentSections'
 import { usePortalShiftDay } from '../../hooks/usePortalShiftDay'
 import { usePortalGradingPeriods } from '../../hooks/usePortalCurrentAcademicYear'
 import { useStudentClasswork } from '../../hooks/useStudentClasswork'
+import { usePublishedCards } from '../../hooks/usePortalScores'
 import { nextReportCard } from '../../lib/shift-day'
 import { HeroGreeting } from '../portal-shared/HeroGreeting'
 import { TodayTimeline } from '../portal-shared/TodayTimeline'
@@ -127,12 +129,17 @@ function RecordSection({
     usePortalStudentGrades(studentId, schoolId, { academicYearId })
   const { data: attendance, isLoading: attendanceLoading, isError: attendanceError, refetch: refetchAttendance } =
     usePortalAttendanceSummary(studentId, schoolId, { academicYearId })
-  const { data: sections, isLoading: sectionsLoading } =
+  const { data: sections, isLoading: sectionsLoading, isError: sectionsError, refetch: refetchSections } =
     useStudentSections(studentId, schoolId, { academicYearId })
   const sectionIds = sections?.map((s) => s.sectionId) ?? []
-  const { data: classwork, isLoading: classworkLoading } =
+  const { data: classwork, isLoading: classworkLoading, queries: classworkReads } =
     useStudentClasswork(sectionIds, schoolId)
+  const sectionsFailed = sectionsError && !sections
+  const classworkFailed = sectionsFailed || classworkReads.some((q) => q.isError && !q.data)
 
+  const cards = usePublishedCards(studentId, schoolId)
+  const card = cards.data?.items[0]
+  const navigate = useNavigate()
   const today = useSchoolToday()
   const openAssignments = classwork?.filter((item) => {
     const dueDay = schoolDayOf(item.dueDate)
@@ -148,9 +155,23 @@ function RecordSection({
   const rows = [
     row('gpa', t('stats.gpa'), grades?.gpa?.cumulativeGpa != null ? `${grades.gpa.cumulativeGpa.toFixed(2)} / 4.00` : '—', gradesLoading, gradesError, () => void refetchGrades()),
     row('attendance', t('stats.attendanceRate'), attendance?.attendanceRate != null ? `${Math.round(attendance.attendanceRate)}%` : '—', attendanceLoading, attendanceError, () => void refetchAttendance()),
-    row('courses', t('stats.activeCourses'), sections ? String(sections.length) : '—', sectionsLoading, false),
-    row('assignments', t('stats.openAssignments'), String(openAssignments), classworkLoading || sectionsLoading, false),
+    row('courses', t('stats.activeCourses'), sections ? String(sections.length) : '—', sectionsLoading, sectionsFailed, () => void refetchSections()),
+    row('assignments', t('stats.openAssignments'), String(openAssignments), classworkLoading || sectionsLoading, classworkFailed, () => {
+      void refetchSections()
+      classworkReads.forEach((q) => q.isError && void q.refetch())
+    }),
   ]
+  // The published report card has no other way in from here. No row until there is one.
+  if (cards.isError && !cards.data) {
+    rows.push(row('report', t('myScores.card'), '', false, true, () => void cards.refetch()))
+  } else if (card) {
+    rows.push({
+      key: 'report',
+      title: t('myScores.card'),
+      value: card.publishedAt ? formatSchoolDate(card.publishedAt, 'monthDay') : '',
+      onSelect: () => void navigate({ to: '/academics/exams/$examId', params: { examId: 'mine' } }),
+    })
+  }
 
   return (
     <div className="animate-fade-in stagger-2">

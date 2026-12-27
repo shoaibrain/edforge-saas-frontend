@@ -51,10 +51,12 @@ export function ApprovalsPanel({ open, onClose, schoolId, asOf, today, money, hr
   const failedRead = !inbox.data && inbox.state !== 'loading'
   const unreachable = !inbox.data && !online
   const loading = !inbox.data && !failedRead && online
-  const nothing = !!inbox.data && all.length === 0 && unread.length === 0
+  // An old empty answer, kept because reading again failed or the connection is gone, is not "nothing waits".
+  const nothing = !!inbox.data && !inbox.stale && online && all.length === 0 && unread.length === 0
+  const unsure = !!inbox.data && all.length === 0 && unread.length === 0 && !nothing
 
   // Never a zero while a group is unread.
-  const title = !inbox.data ? 'Decisions' : waiting > 0 ? `${waiting} ${waiting === 1 ? 'decision waits' : 'decisions wait'} for you` : unread.length ? 'Decisions' : 'Nothing waits for you'
+  const title = !inbox.data ? 'Decisions' : waiting > 0 ? `${waiting} ${waiting === 1 ? 'decision waits' : 'decisions wait'} for you` : unread.length || unsure ? 'Decisions' : 'Nothing waits for you'
   const description = unreachable ? 'No internet' : !inbox.data ? undefined
     : nothing ? `Checked at ${asOf}`
     : unread.length ? uncounted(unread.map((g) => g.unread))
@@ -84,7 +86,9 @@ export function ApprovalsPanel({ open, onClose, schoolId, asOf, today, money, hr
           <p role="status" className="sr-only">Loading what waits for you…</p>
           {[0, 1, 2, 3].map((i) => <div key={i} className="flex gap-3"><Skeleton className="h-10 w-10 rounded-full" /><div className="flex-1 space-y-2"><Skeleton className="h-3.5 w-3/5" /><Skeleton className="h-3 w-4/5" /></div></div>)}
         </div>
-      ) : failedRead ? (
+      ) : unsure && !online ? (
+        <p role="status" className={`${line} text-text-secondary`}><CircleAlert className="h-4 w-4 flex-none" aria-hidden="true" />No internet. What waits for you shows when you’re back online.</p>
+      ) : failedRead || unsure ? (
         <Unread what="what waits for you" retry={() => void inbox.refetch()} />
       ) : nothing ? (
         <p className={`${line} text-text-secondary`}><CircleCheck className="h-4 w-4 flex-none" aria-hidden="true" />Nothing waits for you. Leave, money and results show up here when someone asks.</p>
@@ -139,7 +143,7 @@ interface ItemProps {
   formatMoney: (amount: number) => string
 }
 
-function Item({ row, schoolId, decision, save, online, href, formatMoney }: ItemProps) {
+export function Item({ row, schoolId, decision, save, online, href, formatMoney }: ItemProps) {
   const [declining, setDeclining] = useState(false)
   const [note, setNote] = useState('')
   const noteId = useId()
@@ -176,10 +180,10 @@ function Item({ row, schoolId, decision, save, online, href, formatMoney }: Item
   const to = row.link ? href(row.link.to, row.link.params) : null
   return (
     <div>
-      <div className="flex items-start gap-3">
+      <div className="flex flex-wrap items-start gap-3">
         {row.person ? <Avatar name={row.person.name} personKind={row.person.kind} />
           : <span className={`${tile} ${row.group === 'results' ? 'bg-area-academics-soft text-area-academics-ink' : 'bg-area-finance-soft text-area-finance-ink'}`} aria-hidden="true">{row.group === 'results' ? <FileText className="h-5 w-5" /> : <Wallet className="h-5 w-5" />}</span>}
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-40 wrap-break-word">
           <p className="text-sm font-semibold">{title}</p>
           {row.sub && <p className="text-sm text-text-secondary">{row.sub}</p>}
         </div>
@@ -205,7 +209,7 @@ function Item({ row, schoolId, decision, save, online, href, formatMoney }: Item
           </div>
         </form>
       ) : (
-        <div className="mt-2 flex gap-2">
+        <div className="mt-2 flex flex-wrap gap-2">
           {row.approve && named && (
             <Button variant="gray" onClick={() => row.approve && decide(schoolId, row, 'approve', row.approve.send, row.approve.done)}><Check aria-hidden="true" />{row.approve.label}</Button>
           )}

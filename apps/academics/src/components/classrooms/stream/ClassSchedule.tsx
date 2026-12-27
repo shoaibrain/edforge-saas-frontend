@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react'
 import { periodClockLabel, weekdayName } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
-import { SchedulePattern, WeekSheet, type ClassPeriod } from '@edforge/ui'
+import { ErrorState, SchedulePattern, WeekSheet, type ClassPeriod } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { clockMinutes } from '../../../lib/teacher-classes'
 import { dayWords } from './dayWords'
@@ -29,9 +29,10 @@ export const clock = (minutes: number, language: string) => periodClockLabel(`${
 
 export function ClassSchedule({ section, schoolId }: { section: SectionResponseDto; schoolId: string }) {
   const { t, i18n } = useTranslation('portal')
-  const { name, today, weekday, timeZone, periods, courses, week } = useClassTimetable(section, schoolId)
+  const { name, today, weekday, timeZone, periods, courses, week, failed, retry } = useClassTimetable(section, schoolId)
   const now = useNowMinutes(timeZone)
   const [open, setOpen] = useState(false)
+  if (failed) return <ErrorState size="inline" onRetry={retry} />
   if (periods.length === 0) return null
 
   const { current, next } = nowAndNext(periods, now)

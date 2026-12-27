@@ -19,10 +19,11 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetViewport, setDesktop, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
 import { cleanup, act, fireEvent, render, screen, within } from '@testing-library/react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Check, ClipboardCheck, Coins, GraduationCap } from 'lucide-react'
 import { i18n, initI18n } from '@edforge/i18n'
 import { getPhoneChrome } from '@edforge/config/phone-chrome'
+import { setDockOwnsBack } from '@edforge/config/dock-place'
 import {
   AvatarStack,
   FilterSheet,
@@ -177,6 +178,29 @@ describe('MobilePageFrame, upright (#756 §5)', () => {
     expect(compact.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('while the dock holds Back, a pushed screen’s title takes the bar’s place with its line under it (DK-16)', () => {
+    setDockOwnsBack(true)
+    const pushedPage = (trailing?: ReactNode) => (
+      <MobilePageFrame title="Fee setup" subtitle="2026–27 · billed monthly" back={{ label: 'Settings', href: '/settings' }} trailing={trailing}>
+        <p>rows</p>
+      </MobilePageFrame>
+    )
+    const { container, rerender } = render(pushedPage())
+    const compact = bar(container)
+    expect(compact).toHaveClass('-mb-[calc(var(--safe-top)+52px)]')
+    expect(within(compact).queryByRole('link')).not.toBeInTheDocument()
+    const title = screen.getByRole('heading', { level: 1, name: 'Fee setup' })
+    expect(title).toHaveClass('ef-ltitle')
+    const line = screen.getByText('2026–27 · billed monthly')
+    expect(title.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    // A bar with a button keeps its place, and the title stays under it.
+    rerender(pushedPage(<button type="button">More</button>))
+    expect(bar(container)).not.toHaveClass('-mb-[calc(var(--safe-top)+52px)]')
+    expect(screen.getByRole('heading', { level: 1, name: 'Fee setup' })).toHaveClass('text-phone-title2')
+    act(() => setDockOwnsBack(false))
+  })
+
   it('a pushed screen shows the frame and title at once with skeleton rows while loading (SH-5)', () => {
     render(
       <MobilePageFrame title="Class 7 B" back={{ label: 'Classes', href: '/c' }} state="loading">
@@ -279,7 +303,7 @@ describe('ListToolbar (#756 §6.5)', () => {
     expect(onOpenFilters).toHaveBeenCalledTimes(1)
   })
 
-  it('desktop (S8-13): the 40-high search pill at up to 320 px, its own accessible name and length cap, then controls and end', () => {
+  it('desktop (S8-13): the drawn 40-high search box at up to 320 px, its own accessible name and length cap, then controls and end', () => {
     render(
       <ListToolbar
         layout="desktop"
@@ -298,8 +322,8 @@ describe('ListToolbar (#756 §6.5)', () => {
     const search = screen.getByRole('searchbox', { name: 'Search classes' })
     expect(search).toHaveAttribute('placeholder', 'Class or room')
     expect(search).toHaveAttribute('maxLength', '100')
-    expect(search).toHaveClass('h-10', 'text-sm')
-    expect(search.parentElement).toHaveClass('h-10', 'rounded-full', 'border')
+    expect(search).toHaveClass('text-phone-subhead')
+    expect(search.parentElement).toHaveClass('h-10', 'touch:h-11', 'rounded-xl', 'bg-background-tertiary')
     expect(search.closest('[role="search"]')).toHaveClass('max-w-80')
     expect(screen.getByRole('button', { name: 'Teacher' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Export' })).toBeInTheDocument()

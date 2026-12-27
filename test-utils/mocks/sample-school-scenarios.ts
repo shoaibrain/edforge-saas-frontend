@@ -14,7 +14,9 @@ import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sec
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
-import { childBus, tripAt } from '../fixtures/sample-school/transport'
+import { TRANSPORT_RULES, childBus, tripAt } from '../fixtures/sample-school/transport'
+import { PHOTO_FORM, TRIP_FORM, sentResponse } from '../fixtures/sample-school/forms'
+import { SAMPLE_OCCUPANCY, passesAt, sheetFor } from '../fixtures/sample-school/residence'
 import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
 import { timetableHandlers, winterPaperHandlers } from './sample-school-timetable'
 import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked, switchesOn, configuration } from './sample-school'
@@ -349,6 +351,19 @@ function staffAllIn(): HttpHandler[] {
 }
 const staffList = (answer: Parameters<typeof http.get>[1]) => http.get('/api/staff', answer)
 
+const FORM = 'pending-forms-answer'
+const FORMS = '/api/academics/forms'
+/** The school sends forms here; its other screens are drawn with them off. */
+const formsOn = http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { ...SWITCHES_ON, acadGuardianForms: true } }))
+const unsent = http.get(`${FORMS}/:formId/responses/:studentId`, () => HttpResponse.json({ code: 'NOT_FOUND', message: 'No response yet' }, { status: 404 }))
+const sent = http.get(`${FORMS}/:formId/responses/:studentId`, ({ params }) => HttpResponse.json(sentResponse(String(params.formId), String(params.studentId))))
+/** One form as the family gets it; `answered` names the children already sent for. */
+const formRead = (form: typeof TRIP_FORM, { closed = false, answered = [] as string[] } = {}) =>
+  http.get(`${FORMS}/:formId`, () => HttpResponse.json({ ...form, status: closed ? 'closed' : form.status, children: form.children?.map((c) => ({ ...c, ...(answered.includes(c.studentId) && { submittedAt: sentResponse(form.formId, c.studentId).submittedAt }) })) }))
+const ethanId = studentNamed('Ethan Carter').id
+const fresh = [formsOn, formRead(TRIP_FORM), unsent]
+const answered = [formsOn, formRead(TRIP_FORM, { answered: [ethanId] }), sent]
+
 /** Add a section's drawing copies 7 B's eight subjects and finds every room in use; the school's own data names neither. */
 const SEVEN_B = ['English', 'Spanish', 'Math', 'Science', 'History', 'Computing', 'Health', 'Art'].map((subject, i) => ({
   ...lessonSectionDto({ classKey: '7B', subject, area: 'other', teacher: 'Stuart Bennett', meets: [] }),
@@ -509,6 +524,27 @@ const homeEmpty = [
   http.get('/api/finance/schools/:schoolId/payments', () => HttpResponse.json({ items: [], hasMore: false })),
 ]
 
+const ADMIT = 'academics-students-admit'
+const admissions = (answer: Parameters<typeof http.post>[1]) => http.post(`${A}/schools/:schoolId/years/:yearId/admissions`, answer)
+const seated = http.post(`${A}/sections/:sectionId/students`, () => HttpResponse.json({}))
+const admittedId = () => studentNamed('Ethan Carter').id.replace(/.$/, '9')
+/** The new child read back to share the sibling's guardians: none of their own yet, so nothing is written. */
+const admittedRecord = http.get(`${A}/students/:studentId`, ({ params }) => (params.studentId === admittedId() ? HttpResponse.json({ studentId: admittedId(), guardians: [] }) : undefined))
+
+/** Weekend passes after 6 PM: the one due back at 5 is late. Two places are worded as the screen draws them. */
+const DRAWN_PLACES: Readonly<Record<string, string>> = { 'Ridgeton Center': 'Dentist in Ridgeton Center', Ridgeton: 'Ridgeton, with her aunt' }
+const passesAfterSix = http.get('/api/academics/schools/:schoolId/residential-leaves', () =>
+  HttpResponse.json(passesAt(at(TODAY, '18:05')).map((p) => ({ ...p, destination: (p.destination && DRAWN_PLACES[p.destination]) || p.destination }))),
+)
+
+/** The Care page at 8:10 PM: the girls' residence counted at 8:05 with everyone not on a pass in, the boys' not started. */
+const careEvening = http.get('/api/academics/schools/:schoolId/residences/:residenceId/roll-calls/:date/:session', ({ params }) => {
+  const girls = String(params.residenceId) === SAMPLE_OCCUPANCY[0]!.residence.residenceId
+  const sheet = sheetFor(String(params.residenceId), String(params.date), 'night', girls ? Infinity : 0)!
+  return HttpResponse.json(girls ? { ...sheet, takenAt: at(TODAY, '20:05') } : sheet)
+})
+
+
 /** The History classes Add a course draws beside each grade's teacher. */
 const historyIn = (classKey: '9A' | '10A', teacher: string) => ({ classKey, subject: 'History', area: 'social_studies' as const, teacher, meets: [] })
 const HISTORY_LESSONS = [historyIn('9A', 'Mark Bishop'), historyIn('10A', 'Nicole Doyle')]
@@ -580,15 +616,7 @@ const absentMorning: HttpHandler[] = [
 ]
 const RULES = 'people-transport-transport-rules'
 const rulesPath = '/api/academics/transport/rules'
-/** The rules the frame draws (TR-1..TR-8). */
-const rules = (over: Record<string, unknown> = {}) => ({
-  schoolId: configuration().schoolId,
-  rules: {
-    busAideRequired: true, womanAideWhereGirlsRide: true, emptyBusCheckRequired: true, stopWaitMinutes: 2, walkHomeFromGrade: '6',
-    noCollectPlace: 'the homework club', missingToPrincipalMinutes: 10, afternoonChangeCutoff: '11:30',
-    requiredPapers: ['vehicle_registration', 'vehicle_insurance', 'vehicle_inspection', 'vehicle_other'], paperReminderDays: 14, nonStaffCrewTripLogin: false, ...over,
-  },
-})
+const rules = (over: Record<string, unknown> = {}) => ({ schoolId: configuration().schoolId, rules: { ...TRANSPORT_RULES, ...over } })
 const rulesRead = http.get(rulesPath, () => HttpResponse.json(rules()))
 const RULES_SCENARIOS: Record<string, readonly HttpHandler[]> = {
   [`${RULES}:default`]: [rulesRead],
@@ -673,6 +701,17 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${MESSAGES}:loading`]: inbox(held),
   [`${MESSAGES}:error`]: inbox(() => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 })),
   [`${MESSAGES}:offline`]: [],
+  [`${FORM}:default`]: fresh,
+  [`${FORM}:offline`]: fresh,
+  [`${FORM}:save-error`]: [...fresh, http.put(`${FORMS}/:formId/responses/:studentId`, noNetwork)],
+  [`${FORM}:done`]: answered,
+  [`${FORM}:edit`]: answered,
+  [`${FORM}:closed`]: [formsOn, formRead(TRIP_FORM, { closed: true, answered: [ethanId] }), sent],
+  [`${FORM}:two-children`]: [formsOn, formRead(PHOTO_FORM, { answered: [ethanId] }), http.get(`${FORMS}/:formId/responses/:studentId`, ({ params }) => (params.studentId === ethanId ? HttpResponse.json(sentResponse(PHOTO_FORM.formId, ethanId)) : HttpResponse.json({ code: 'NOT_FOUND', message: 'No response yet' }, { status: 404 })))],
+  [`${FORM}:empty`]: [formsOn, http.get(FORMS, () => HttpResponse.json({ items: [] }))],
+  [`${FORM}:loading`]: [formsOn, http.get(`${FORMS}/:formId`, held)],
+  [`${FORM}:error`]: [formsOn, http.get(`${FORMS}/:formId`, () => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 }))],
+  [`${FORM}:off`]: [],
   [`${MESSAGES}:big`]: [],
   [`${MESSAGES}:second`]: [],
   'final-notices-board:default': [],
@@ -685,6 +724,12 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${ABSENCE}:error`]: [http.get(`${A}/attendance`, ({ request }) => (new URL(request.url).searchParams.get('status')?.includes('absent') ? failed('Attendance')() : undefined)), ...absentMorning],
   [`${TEXT_QUEUE}:empty`]: [http.get('/api/messages/whatsapp/queue', () => HttpResponse.json({ items: [], pending: 0 }))],
   [`${TEXT_QUEUE}:error`]: [http.get('/api/messages/whatsapp/queue', failed('The text queue'))],
+  ...Object.fromEntries(['default', 'start', 'family', 'invalid', 'no-access', 'health', 'health-filled', 'health-error'].map((st) => [`${ADMIT}:${st}`, []])),
+  [`${ADMIT}:error`]: [http.get(`${A}/sections`, failed('The sections'))],
+  [`${ADMIT}:loading`]: [http.get(`${A}/schools/:schoolId/families`, held)],
+  [`${ADMIT}:saving`]: [admissions(held)],
+  [`${ADMIT}:save-error`]: [admissions(failed('The admission'))],
+  [`${ADMIT}:done`]: [admissions(() => HttpResponse.json({ studentId: admittedId(), studentNumber: '2026-0439', familyId: studentNamed('Ethan Carter').familyId })), seated, admittedRecord],
   // A student leaves: the record still reading, and the one write the page makes.
   [`${LEAVE_SCHOOL}:off`]: [],
   [`${LEAVE_SCHOOL}:offline`]: [],
@@ -709,6 +754,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   ...Object.fromEntries(PREFS_STATES.flatMap((state) => Object.keys(NOTES).map((persona) => [`${PREFS}:${state}@${persona}`, prefsScenario(state, persona)]))),
   ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),
   [`${STAFF}:all-in`]: staffAllIn(),
+  'people-residence-residence-overview:default': [careEvening],
+  'people-residence-out-passes:default': [passesAfterSix],
   [`${STAFF}:empty`]: [staffList(() => HttpResponse.json({ items: [], hasMore: false, total: 0 }))],
   [`${STAFF}:loading`]: [staffList(held)],
   [`${STAFF}:error`]: [staffList(failed('The staff list'))],
@@ -719,6 +766,13 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
     http.get('/api/finance/schools/:schoolId/payments/summary', ({ request }) => (new URL(request.url).searchParams.has('to') ? undefined : held())),
   ],
   [`${TODAY_PAGE}:empty`]: QUIET_MORNING,
+  // A student's own scores read the school as it is.
+  'academics-exams-my-scores:default': [],
+  ['shell-today-counselor:default']: [],
+  ['shell-today-counselor:offline']: [],
+  ['shell-today-counselor:empty']: [http.get(`${A}/attendance/follow-ups`, () => HttpResponse.json({ schoolId: 's', date: '2027-02-10', schoolDays: [], items: [], total: 0, hasMore: false, sources: { absences: 'available', referrals: 'not_recorded', selfRequests: 'not_recorded' } }))],
+  ['shell-today-counselor:loading']: [http.get(`${A}/attendance/follow-ups`, held)],
+  ['shell-today-counselor:error']: [http.get(`${A}/attendance/follow-ups`, failed('Follow-ups'))],
   // Bring scores in is opened from Enter scores by its button; it reads the school as it is.
   'academics-classes-marks-bring:default': [],
   [`${STUDENT_TODAY}:default`]: [],
@@ -805,7 +859,13 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${COLLECT}:sent`]: [onlyEthan],
   [`${COLLECT}:save-error`]: [onlyEthan],
   [`${COLLECT}:offline`]: [onlyEthan],
-  [`${COLLECT}:empty`]: [onlyEthan, collectors(({ params }) => HttpResponse.json({ studentId: params.studentId, items: [] }))],
+  [`${COLLECT}:empty`]: [onlyEthan, collectors(({ params }) => HttpResponse.json({
+    studentId: params.studentId,
+    items: ['Sarah Carter:Mother', 'Robert Carter:Father'].map((p) => {
+      const [name, relationship] = p.split(':')
+      return { collectorId: `col-${name}`, name, relationship, kind: 'standing', source: 'guardian', status: 'active' }
+    }),
+  }))],
   [`${COLLECT}:error`]: [onlyEthan, collectors(failed('The list'))],
   [`${COLLECT}:loading`]: [onlyEthan, collectors(held)],
 

@@ -8,7 +8,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { studentsBooked, useClassPosts, useExamList, useExamPapers, useMeetingDays, useMeetingTimes, useRangeEvents } from '@edforge/api-client/hooks'
 import { addIsoDays, formatSchoolDate, periodClockLabel, weekdayName } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
-import { ComingUp } from '@edforge/ui'
+import { ComingUp, ErrorState } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useSectionRoster } from '../../../hooks/useSections'
 import { AHEAD_DAYS, classComingUp, type Dated } from './classComingUp'
@@ -99,21 +99,24 @@ export function ClassComingUp({ section, schoolId }: { section: SectionResponseD
   const oneMonth = shown.every((d) => month(d.date) === month(shown[0].date))
 
   return (
-    <ComingUp
-      title={oneMonth ? t('classroom.coming.titleIn', { month: month(shown[0].date) }) : t('classroom.coming.title')}
-      items={shown.map((d) => {
-        const open = d.open ? openers[d.kind] : undefined
-        return {
-          id: d.id,
-          day: Number(d.date.slice(8, 10)),
-          weekday: weekdayName(dow(d.date), i18n.language, 'short'),
-          kind: d.kind,
-          title: title(d),
-          detail: detail(d),
-          ...(open && { onSelect: () => open(d.open!) }),
-        }
-      })}
-      footnote={later ? t(later.title ? 'classroom.coming.alsoNoSchool' : 'classroom.coming.alsoNoSchoolBare', { date: dayWords(later.date, i18n.language), name: later.title }) : undefined}
-    />
+    <>
+    {meeting && roster.isError && <ErrorState size="inline" onRetry={() => void roster.refetch()} />}
+      <ComingUp
+        title={oneMonth ? t('classroom.coming.titleIn', { month: month(shown[0].date) }) : t('classroom.coming.title')}
+        items={shown.map((d) => {
+          const open = d.open ? openers[d.kind] : undefined
+          return {
+            id: d.id,
+            day: Number(d.date.slice(8, 10)),
+            weekday: weekdayName(dow(d.date), i18n.language, 'short'),
+            kind: d.kind,
+            title: title(d),
+            detail: detail(d),
+            ...(open && { onSelect: () => open(d.open!) }),
+          }
+        })}
+        footnote={later ? t(later.title ? 'classroom.coming.alsoNoSchool' : 'classroom.coming.alsoNoSchoolBare', { date: dayWords(later.date, i18n.language), name: later.title }) : undefined}
+      />
+    </>
   )
 }

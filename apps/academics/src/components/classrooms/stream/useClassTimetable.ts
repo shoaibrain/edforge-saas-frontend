@@ -60,6 +60,8 @@ export function useClassTimetable(section: SectionResponseDto, schoolId: string)
   }
 
   return {
+    failed: bell.isError,
+    retry: () => void bell.refetch(),
     name: group.name,
     today,
     weekday,

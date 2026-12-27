@@ -33,6 +33,8 @@ import {
   type FamilyListParams,
 } from '../services/academics.service'
 import type { FamilyListResponseDto } from '@aibrains/shared-types'
+import { keepRowsWhileSearching } from '@edforge/api-client/keep-while-searching'
+import { useSettledTerm } from '@edforge/api-client/settled-term'
 
 // ============================================================================
 // QUERY KEYS
@@ -95,12 +97,18 @@ export function useFamilies(
   options: { enabled?: boolean; staleTime?: number } = {},
 ) {
   const allowed = useCanListFamilies(schoolId)
-  return useQuery<FamilyListResponseDto, Error>({
-    queryKey: familyKeys.list(schoolId, params),
-    queryFn: ({ signal }) => listFamilies(schoolId, params, signal),
-    enabled: (options.enabled ?? true) && !!schoolId && allowed,
+  const { term, pending } = useSettledTerm(params?.namePrefix)
+  const asked = params && 'namePrefix' in params ? { ...params, namePrefix: term || undefined } : params
+  const queryKey = familyKeys.list(schoolId, asked)
+  const hold = pending && !term
+  const query = useQuery<FamilyListResponseDto, Error>({
+    queryKey,
+    queryFn: ({ signal }) => listFamilies(schoolId, asked, signal),
+    enabled: (options.enabled ?? true) && !!schoolId && allowed && !hold,
     staleTime: options.staleTime ?? 60 * 1000,
+    placeholderData: keepRowsWhileSearching(queryKey),
   })
+  return { ...query, isFetching: query.isFetching || pending }
 }
 
 /**
@@ -138,7 +146,9 @@ export function useEveryFamily(schoolId: string, options: { enabled?: boolean; s
     () => (first.data ? [...first.data.items, ...((rest.data ?? []) as FamilyListResponseDto['items'])] : undefined),
     [first.data, rest.data],
   )
-  return { items, isLoading: first.isLoading || rest.isLoading, isError: first.isError || rest.isError, data: first.data }
+  // Every page asked for is in hand. A read paused offline is neither loading nor failed.
+  const complete = !!first.data && (!options.all || !cursor || !!rest.data)
+  return { items, complete, isLoading: first.isLoading || rest.isLoading, isError: first.isError || rest.isError, data: first.data }
 }
 
 // ============================================================================

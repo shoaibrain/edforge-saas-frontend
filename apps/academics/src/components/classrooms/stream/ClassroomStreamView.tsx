@@ -48,7 +48,7 @@ export function ClassroomStreamView({ section, schoolId, closed }: { section: Se
         receipts={kinds.length > 0}
         comingUp={<ClassComingUp section={section} schoolId={schoolId} />}
         now={day.periods.length > 0 ? clock(minutes, i18n.language) : undefined}
-        teacher={{ teacherName: section.primaryTeacherName, courseName: section.courseName ?? '' }}
+        teacher={{ courseName: section.courseName ?? '' }}
         composer={
           // A phone posts from the dock, so the stream starts at what is coming.
           !isPhone && !closed && kinds.length > 0 ? (

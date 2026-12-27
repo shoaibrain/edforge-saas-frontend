@@ -23,6 +23,7 @@ const DESTRUCTIVE = new Set([
   'retire-course',
   'cancel-exam',
   'ask-to-void',
+  'void-invoice',
   'ask-to-refund',
   'retire-bus',
   'remove',

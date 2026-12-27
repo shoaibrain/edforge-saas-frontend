@@ -12,6 +12,7 @@ import { formatSchoolDate, formatSchoolTime, schoolDayOf, schoolToday } from '@e
 import { PlainInput } from '@edforge/ui/forms'
 import {
   Button,
+  ErrorState,
   StreamAttachment,
   StreamBody,
   StreamCard,
@@ -34,8 +35,6 @@ import { dayWords, weekday } from './dayWords'
 import { NoticeReceipts } from './NoticeReceipts'
 
 export interface ClassTeacher {
-  /** The classroom's teacher, named on homework and diary notes. */
-  teacherName?: string
   courseName: string
 }
 
@@ -146,6 +145,7 @@ function Comments({ post, schoolId, sectionId, role }: { post: StreamPostDto; sc
           {c.text}
         </StreamComment>
       ))}
+      {comments.state === 'failed' && <ErrorState size="inline" onRetry={comments.refetch} />}
       {comments.hasMore && (
         <Button variant="ghost" size="sm" className="self-start" onClick={comments.loadMore}>
           {t('classroom.moreComments')}

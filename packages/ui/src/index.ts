@@ -39,7 +39,7 @@ export {
   type AvatarProps,
   type AvatarGroupProps,
 } from './components/Avatar'
-export { Monogram, initialsOf, type MonogramProps } from './components/Monogram'
+export { Monogram, initialsOf, personInitialsOf, type MonogramProps } from './components/Monogram'
 export {
   IdentityCell,
   type IdentityCellProps,
@@ -142,6 +142,9 @@ export {
   EmptyLine,
   EmptyListShape,
   ErrorState,
+  ReadState,
+  type Read,
+  type ReadStateProps,
   RouteError,
   NoAccess,
   InlineAlert,
@@ -241,6 +244,7 @@ export {
   type DrawerFooterProps,
   type DrawerPresentation,
 } from './components/Drawer'
+export { SaveConflictSheet, type ConflictRow, type SaveConflictText } from './components/SaveConflictSheet'
 export {
   Sheet,
   useInSheet,
@@ -324,6 +328,8 @@ export {
   type EventChipProps,
   type CalendarEvent,
   type CalendarRole,
+  CalendarSystemProvider,
+  useSchoolMonths,
   type CalendarView,
   type WeekViewProps,
   type DayViewProps,

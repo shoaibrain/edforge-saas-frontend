@@ -12,6 +12,12 @@
   "unreachable": "Couldn’t reach EdForge. Check your connection and try again.",
   "needsConnection": "No internet. This needs a connection.",
   "apiBusy": "EdForge is busy — try again in a moment",
+  "hostingCheck": {
+    "reloadMessage": "This page didn't load everything, so numbers may be missing. Reload to run a quick connection check.",
+    "keepMessage": "This page didn't load everything, so numbers may be missing. Run the connection check in a new tab, then come back and try again.",
+    "saveMessage": "That didn't reach EdForge. Run the connection check in a new tab, then come back and try again.",
+    "open": "Run check"
+  },
   "update": {
     "available": "New version available",
     "reload": "Reload"
@@ -233,7 +239,7 @@
     "pending": "Saved on this phone · sends when online",
     "offlineBanner": "You're offline. Attendance saves on this phone and sends when you're back.",
     "confirmMissingTitle": "Save with {{n}} missing?",
-    "confirmMissingBody": "Missing: {{names}}. The school is told once you save.",
+    "confirmMissingBody": "Missing: {{names}}. EdForge doesn't call anyone, so call the principal now.",
     "cancel": "Cancel",
     "addReasonTitle": "Add a reason (optional)",
     "addReason": "Add reason",
@@ -502,7 +508,8 @@
     "load": {
       "title": "Couldn't load this page",
       "body": "Check your connection and try again. Nothing you saved is lost."
-    }
+    },
+    "refused": "Your role can't see this."
   },
   "settingsKit": {
     "setByOrganization": "Set by your organization · the same at all {{schools}} schools",
@@ -581,5 +588,18 @@
     "findByName": "Find by name",
     "noOneByThatName": "No one by that name here."
   },
-  "unanswered": "No answer came back, so this may have been saved. Check before trying again."
+  "unanswered": "No answer came back, so this may have been saved. Check before trying again.",
+  "saveConflict": {
+    "title": "These settings have changed",
+    "savedAt": "Saved at {{time}}",
+    "body": "Your changes aren’t saved yet. Choose which to keep.",
+    "latest": "Latest",
+    "yours": "Yours",
+    "foot": "Saving yours leaves their other changes in place. Using the latest drops your changes.",
+    "saveMine": "Save mine",
+    "useLatest": "Use the latest",
+    "empty": "Nothing",
+    "adds": "adds {{items}}",
+    "removes": "removes {{items}}"
+  }
 }

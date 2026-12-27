@@ -7,7 +7,7 @@
 import { ChevronRight } from 'lucide-react'
 import { schoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, cn } from '@edforge/ui'
+import { Avatar, ErrorState, cn } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useFeature } from '@edforge/api-client/features'
 import { useSectionRoster } from '../../../hooks/useSections'
@@ -32,13 +32,18 @@ export function useClassDay(section: SectionResponseDto, schoolId: string) {
     // Counted from marks: a student nobody has marked is neither here nor away.
     here: records.length - away.size,
     // Nothing is said while the marks are unread or unreadable.
+    failed: roster.isError || (register && marks.isError),
+    retry: () => {
+      void roster.refetch()
+      if (register) void marks.refetch()
+    },
     state: !register || !marks.isSuccess ? null : records.length === 0 ? ('notTaken' as const) : ('taken' as const),
   }
 }
 
 export function ClassStudents({ section, schoolId, onOpen, compact = false }: { section: SectionResponseDto; schoolId: string; onOpen: () => void; compact?: boolean }) {
   const { t, i18n } = useTranslation('portal')
-  const { students, away, here, state } = useClassDay(section, schoolId)
+  const { students, away, here, state, failed, retry } = useClassDay(section, schoolId)
   const count = section.currentEnrollment
   const names = new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(students.filter((s) => away.has(s.studentId)).map((s) => s.studentName ?? ''))
   const said =
@@ -48,28 +53,32 @@ export function ClassStudents({ section, schoolId, onOpen, compact = false }: { 
 
   if (compact) {
     return (
-      <button
-        type="button"
-        onClick={onOpen}
-        className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border-0 bg-[rgb(var(--background-secondary))] px-3.5 py-3 text-start md:hidden"
-      >
-        <span className="flex shrink-0 gap-1" aria-hidden="true">
-          {students.slice(0, PHONE_FACES).map((s) => (
-            <Avatar key={s.studentId} size="xs" name={s.studentName} decorative />
-          ))}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-phone-footnote font-semibold text-[rgb(var(--text-primary))]">{taken ? `${title} · ${t('classroom.day.hereShort', { here })}` : title}</span>
-          {said && <span className="block text-xs leading-4 text-[rgb(var(--text-secondary))]">{taken && away.size > 0 ? t('classroom.day.awayShort', { names }) : said}</span>}
-        </span>
-        <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
-      </button>
+      <>
+        {failed && <ErrorState size="inline" className="md:hidden" onRetry={retry} />}
+        <button
+          type="button"
+          onClick={onOpen}
+          className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border-0 bg-[rgb(var(--background-secondary))] px-3.5 py-3 text-start md:hidden"
+        >
+          <span className="flex shrink-0 gap-1" aria-hidden="true">
+            {students.slice(0, PHONE_FACES).map((s) => (
+              <Avatar key={s.studentId} size="xs" name={s.studentName} decorative />
+            ))}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-phone-footnote font-semibold text-[rgb(var(--text-primary))]">{taken ? `${title} · ${t('classroom.day.hereShort', { here })}` : title}</span>
+            {said && <span className="block text-xs leading-4 text-[rgb(var(--text-secondary))]">{taken && away.size > 0 ? t('classroom.day.awayShort', { names }) : said}</span>}
+          </span>
+          <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+        </button>
+      </>
     )
   }
 
   return (
     <section aria-label={title} className="hidden md:block">
       <h2 className={railHeading}>{title}</h2>
+      {failed && <ErrorState size="inline" onRetry={retry} />}
       {said && <p className="m-0 -mt-2 mb-3 text-phone-footnote text-[rgb(var(--text-secondary))]">{said}</p>}
       <ul className="m-0 grid list-none grid-cols-6 justify-items-center gap-x-1.5 gap-y-2 p-0">
         {students.map((s) => (
