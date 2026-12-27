@@ -73,7 +73,7 @@ export function BringScores({ sectionId, exam: askedExam }: { sectionId: string;
   const examId = s.exam?.examId
   const scored = s.exam?.examName ?? ''
   const examsLabel = String(t('enterScores.exams'))
-  const here = k('title')
+  const here = k('crumb')
   useEffect(() => {
     if (!examId || !title) return
     return publishTrail(`/classrooms/${sectionId}/marks`, [
@@ -178,13 +178,13 @@ export function BringScores({ sectionId, exam: askedExam }: { sectionId: string;
       <div className="overflow-hidden rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))]">
         <div className="flex items-center gap-2 px-3 py-2.5">
           <FileSpreadsheet aria-hidden="true" className={`h-4 w-4 shrink-0 ${secondary}`} />
-          <ImportFileFacts fileName={read.fileName} rowCount={read.rows.length} />
+          <ImportFileFacts fileName={read.fileName} />
         </div>
         <div className={phone ? 'max-h-60 overflow-auto' : 'overflow-x-auto'} tabIndex={0} role="group" aria-label={read.fileName}>
           <table className="w-full border-collapse text-phone-footnote leading-4.5 tabular-nums">
             <thead>
               <tr>
-                <th scope="col" className={headClass}><span className="sr-only">{k('colRow')}</span></th>
+                <td className={headClass}><span className="sr-only">{k('colRow')}</span></td>
                 <th scope="col" className={headClass}>{read.heads.name ?? k('colName')}</th>
                 {read.heads.number && <th scope="col" className={headClass}>{read.heads.number}</th>}
                 {parts.map((p) => (
@@ -196,7 +196,7 @@ export function BringScores({ sectionId, exam: askedExam }: { sectionId: string;
               {read.rows.map((r) => (
                 <tr key={r.line}>
                   <td className={`${cellClass} w-7 bg-[rgb(var(--background-tertiary))] text-end ${secondary}`}>{r.line}</td>
-                  <th scope="row" data-hit={marked.has(`${r.line}:name`) || undefined} className={`${cellClass} ${hit} text-start font-normal`}>{r.name || r.number}</th>
+                  <td role="rowheader" data-hit={marked.has(`${r.line}:name`) || undefined} className={`${cellClass} ${hit} text-start`}>{r.name || r.number}</td>
                   {read.heads.number && <td data-hit={marked.has(`${r.line}:number`) || undefined} className={`${cellClass} ${hit}`}>{r.number}</td>}
                   {parts.map((p) => (
                     <td key={p.code} data-hit={marked.has(`${r.line}:${p.code}`) || undefined} className={`${cellClass} ${hit}`}>{typedOf({ components: r.values, text: r.values[p.code] }, p.code)}</td>

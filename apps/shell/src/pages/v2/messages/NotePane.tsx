@@ -10,6 +10,7 @@ import { NIGHT_PAGE } from './staff-inbox'
 
 /** The server paths this page can open: a conversation or a notice. Others have no screen yet. */
 const CONVERSATION = /^\/messages\/(?:conversations\/)?([0-9a-f-]{36})\/?$/i
+const FORM = /^\/(?:academics\/)?forms\/([0-9a-f-]{36})\/?$/i
 const NOTICE = /^\/(?:academics\/)?notices\/([0-9a-f-]{36})\/?$/i
 
 /** A note's job and today's page for it, until the job's new page lands. A job with no page draws no button. */
@@ -41,8 +42,9 @@ export function NotePane({ schoolId, note, role, at, school, onBack, onWriteOffi
 
   const conversation = note.link ? CONVERSATION.exec(note.link.trim())?.[1] : undefined
   const notice = note.link ? NOTICE.exec(note.link.trim())?.[1] : undefined
+  const form = note.link ? FORM.exec(note.link.trim())?.[1] : undefined
   const night = note.link?.startsWith(NIGHT_PAGE) ? note.link : undefined
-  const job = !conversation && !notice && !night ? jobOf(note, role) : undefined
+  const job = !conversation && !notice && !form && !night ? jobOf(note, role) : undefined
   return (
     <section aria-label={note.title} data-clarity-mask="true" className={cn('flex flex-col', !phone && 'min-h-0 overflow-y-auto rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-5 shadow-raised')}>
       {phone && (
@@ -62,6 +64,11 @@ export function NotePane({ schoolId, note, role, at, school, onBack, onWriteOffi
       {notice && (
         <Link to="/messages" search={{ view: 'notice', c: notice, about: undefined }} className={cn(buttonVariants({ variant: 'filled' }), 'mt-5 self-start no-underline [&_svg]:!size-5')}>
           {t('notice.open')}
+        </Link>
+      )}
+      {form && role === 'Parent' && (
+        <Link to="/messages" search={{ view: 'form', c: form, about: note.studentId }} className={cn(buttonVariants({ variant: 'filled' }), 'mt-5 self-start no-underline')}>
+          {t('form.answer')}
         </Link>
       )}
       {night && (
