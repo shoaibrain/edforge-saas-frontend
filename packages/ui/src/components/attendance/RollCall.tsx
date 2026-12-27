@@ -317,11 +317,24 @@ export function RollCall({
     else seatEls.current.delete(personId)
   }, [])
 
+  // The tray above the seats grows as faces enter it. The page scrolls by as much, so the seat
+  // just tapped stays under the finger and the next tap lands on the student it was aimed at.
+  const anchor = useRef<{ el: HTMLElement; top: number } | null>(null)
+  useLayoutEffect(() => {
+    const held = anchor.current
+    anchor.current = null
+    if (!held?.el.isConnected) return
+    const moved = held.el.getBoundingClientRect().top - held.top
+    if (Math.abs(moved) >= 1) scrollerOf(held.el).scrollBy?.({ top: moved, behavior: 'instant' })
+  }, [roll])
+
   const mark = useCallback(
     (personId: string, next: AttendanceEventCategoryDescriptor | null) => {
       const entry = rollRef.current.find((e) => e.personId === personId)
       if (!entry || entry.away || readOnly) return
-      const face = next !== null && next !== 'In Attendance' ? seatEls.current.get(personId)?.querySelector('[data-seat-face]') : null
+      const seat = seatEls.current.get(personId)
+      if (seat) anchor.current = { el: seat, top: seat.getBoundingClientRect().top }
+      const face = next !== null && next !== 'In Attendance' ? seat?.querySelector('[data-seat-face]') : null
       if (face) flyFrom.current.set(personId, face)
       const change: AttendanceMarkChange = {
         personId,
@@ -860,6 +873,14 @@ interface SeatHandlers {
   onMove: (personId: string, by: number) => void
   onFocusSeat: (personId: string) => void
   onMenu: (personId: string, x: number, y: number) => void
+}
+
+/** The nearest box that scrolls around an element, else the page. */
+function scrollerOf(el: HTMLElement): Element | Window {
+  for (let box = el.parentElement; box; box = box.parentElement) {
+    if (box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY)) return box
+  }
+  return window
 }
 
 function useSeatEvents(personId: string, disabled: boolean, h: SeatHandlers) {
