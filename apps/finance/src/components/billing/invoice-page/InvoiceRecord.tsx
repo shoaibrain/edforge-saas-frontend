@@ -390,7 +390,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
         <div className="rcp-cols">
           {main}
           <div className="sticky top-18">
-            <div className="rcp-label">{k('asReceived')}</div>
+            <div className="rcp-label">{sends.some((m) => m.state !== 'failed') ? k('asReceived') : k('theInvoice')}</div>
             {paper}
           </div>
         </div>

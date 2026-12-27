@@ -45,6 +45,11 @@
     "noInvoices": "No invoices found",
     "issue": "Issue",
     "issueSuccess": "Invoice issued successfully",
+    "issueConfirm": {
+      "title": "Issue {{number}}?",
+      "body": "{{amount}} becomes owed and the family can see the invoice. This can’t be undone. After this you can only cancel it.",
+      "confirm": "Issue invoice"
+    },
     "issueFailed": "Failed to issue invoice",
     "cancelSuccess": "Invoice cancelled",
     "cancelFailed": "Failed to cancel invoice",
