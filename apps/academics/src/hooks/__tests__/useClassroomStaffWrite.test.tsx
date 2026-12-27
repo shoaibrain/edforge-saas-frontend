@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 /**
- * The classroom-staff marks grant (acadSectionStaffWrite): while the flag is
+ * The classroom-staff marks grant (acadSectionStaffWrite): while the switch is
  * off nobody is on staff and the signed-in person's staff link is not read;
  * on, it is read once from GET /users/:id and matched to the classroom's
  * teacher of record and co-teachers. Mocked at the API boundary.
@@ -15,9 +15,9 @@ import { getOwnStaffId } from '../../services/staff.service'
 import { useClassroomStaffWrite } from '../useClassroomStaffWrite'
 
 let staffWriteOn = false
-vi.mock('@edforge/abac', async () => ({
-  ...(await vi.importActual<object>('@edforge/abac')),
-  useAcadFlag: (flag: string) => flag === 'acadSectionStaffWrite' && staffWriteOn,
+vi.mock('@edforge/api-client/features', async () => ({
+  ...(await vi.importActual<object>('@edforge/api-client/features')),
+  useFeature: (key: string) => key === 'acadSectionStaffWrite' && staffWriteOn,
 }))
 vi.mock('../../lib/api', () => ({ api: {}, apiGet: vi.fn(), apiPost: vi.fn(), apiPut: vi.fn(), apiPatch: vi.fn(), apiDelete: vi.fn() }))
 
@@ -58,13 +58,13 @@ describe('getOwnStaffId', () => {
 })
 
 describe('useClassroomStaffWrite', () => {
-  it('grants nothing and reads nothing while the flag is off', () => {
+  it('grants nothing and reads nothing while the switch is off', () => {
     const { result } = renderHook(() => useClassroomStaffWrite(), { wrapper })
     expect(result.current(own)).toBe(false)
     expect(get).not.toHaveBeenCalled()
   })
 
-  it('grants the classrooms the signed-in person teaches or co-teaches once the flag is on', async () => {
+  it('grants the classrooms the signed-in person teaches or co-teaches once the switch is on, whatever the school', async () => {
     staffWriteOn = true
     get.mockResolvedValue({ userId: 'user-7', staffId: 'staff-7' })
     const { result } = renderHook(() => useClassroomStaffWrite(), { wrapper })

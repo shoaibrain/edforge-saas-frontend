@@ -22,7 +22,6 @@ export const ACAD_UI_FLAGS = {
   acadPrePrimaryUnjudged: 'internal',
   acadCourseArchive: 'off',
   acadSectionClosedLock: 'internal',
-  acadSectionStaffWrite: 'internal',
   acadRederiveLetters: 'off',
   acadRollNumbers: 'internal',
   acadTestRecords: 'off',
