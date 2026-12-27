@@ -60,6 +60,7 @@ import {
   NEXT_TITLE,
   NOT_FREE,
   OFFLINE,
+  OFFLINE_ASSIGN,
   clock,
   coverLead,
   coverSub,
@@ -268,7 +269,7 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
   ) : undefined
   const offline = !online ? (
     <InlineAlert variant="neutral" icon={<WifiOff aria-hidden="true" className="h-4.5 w-4.5" />} className="mb-5">
-      {OFFLINE}
+      {canAsk ? OFFLINE : OFFLINE_ASSIGN}
     </InlineAlert>
   ) : null
 
