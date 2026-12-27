@@ -32,7 +32,7 @@ import {
 import { useFeeStructures } from '@edforge/finance-services'
 import { useAcadFlag, usePermission, usePersonas } from '@edforge/abac'
 import { useDockPlace } from '@edforge/config/dock-place'
-import { getSchoolContext } from '@edforge/config/school-context-channel'
+import { getSchoolContext, navigateApp } from '@edforge/config/school-context-channel'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useSchoolEnabledGradeOptions } from '@edforge/api-client/school-reads'
@@ -353,8 +353,8 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
           actions={[
             { label: t('school.students.admit.done.open', { name: admitted.firstName }), filled: true, onPress: record },
             { label: t('school.students.admit.done.another'), icon: UserPlus, gray: true, onPress: another },
-            ...(assignsBus ? [{ label: t('school.students.admit.done.bus'), onPress: () => navigate({ to: '/people/transport' as never }) }] : []),
-            ...(seesFees ? [{ label: t('school.students.admit.done.fees'), onPress: () => navigate({ to: '/finance/accounts/$studentId' as never, params: { studentId: admitted.studentId } as never }) }] : []),
+            ...(assignsBus ? [{ label: t('school.students.admit.done.bus'), onPress: () => navigateApp('/people/transport') }] : []),
+            ...(seesFees ? [{ label: t('school.students.admit.done.fees'), onPress: () => navigateApp(`/finance/accounts/${admitted.studentId}`) }] : []),
           ]}
           wideSide
           side={
