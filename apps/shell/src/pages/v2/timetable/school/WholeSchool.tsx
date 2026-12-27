@@ -70,7 +70,7 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
   const mine = teacher
   const { classes, rooms: classrooms, courses } = useClasses(schoolId)
   // A failed read leaves each classroom as its own row, under its own name.
-  const grouping = [classrooms, courses].some((l) => l.state === 'loading' || l.hasMore)
+  const grouping = [classrooms, courses].some((l) => l.state === 'loading' || (l.hasMore && !l.moreFailed))
   const day = useDayPlan(schoolId, date, sittings, !mine, classes)
   const own = useMyWeek(schoolId, { from: week[0], to: week[6] }, date, ranged, mine)
   const plan = mine ? own.shape : day.plan

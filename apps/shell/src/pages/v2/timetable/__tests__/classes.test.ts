@@ -22,6 +22,15 @@ describe('which class a classroom belongs to', () => {
     expect(names([room('1', '10', 'ENG', 'English'), room('2', '10', 'MAT', 'Math'), room('3', '10', 'SCI', 'Science')])).toEqual(['10', '10', '10'])
   })
 
+  it('keeps subject codes as one class when a classroom is recorded twice', () => {
+    const rooms = [room('1', '10', 'ENG', 'English'), room('2', '10', 'ENG', 'English'), room('3', '10', 'MAT', 'Math'), room('4', '10', 'SCI', 'Science')]
+    expect(new Set(names(rooms))).toEqual(new Set(['10']))
+  })
+
+  it('keeps single-letter sections a teacher sees one course of', () => {
+    expect(names([room('1', '8', '8A', 'English'), room('2', '8', '8B', 'Science'), room('3', '8', '8C', 'Social')])).toEqual(['8 A', '8 B', '8 C'])
+  })
+
   it('takes the grade from the course where the classroom has none', () => {
     const rooms = [{ sectionId: '1', courseId: 'c', sectionNumber: '6' }]
     expect(classesOf(rooms, new Map([['c', ['6']]])).get('1')).toEqual({ grade: '6', name: '6' })

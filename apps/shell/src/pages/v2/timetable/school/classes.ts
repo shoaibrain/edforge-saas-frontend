@@ -31,8 +31,11 @@ export function classesOf(rooms: readonly Classroom[], courseGrades: ReadonlyMap
   }
   const out = new Map<string, ClassOf>()
   for (const [grade, list] of grades) {
-    // Sections repeat a course; a different "letter" on every course is a subject code, not a section.
-    const codes = list.length > 2 && new Set(list.map((r) => r.letter)).size === list.length && new Set(list.map((r) => r.courseId)).size === list.length
+    // A section is shared by courses, or repeats one. Three or more longer codes, one to a course each, are subject
+    // codes. A single letter is always a section: a teacher reads only their own classrooms, one of each.
+    const pairs = new Set(list.map((r) => `${r.letter}\n${r.courseId}`)).size
+    const letters = new Set(list.map((r) => r.letter))
+    const codes = letters.size > 2 && letters.size === pairs && new Set(list.map((r) => r.courseId)).size === pairs && [...letters].every((l) => l.length > 1)
     for (const r of list) out.set(r.sectionId, { grade, name: codes || !r.letter ? grade : `${grade} ${r.letter}` })
   }
   return out
