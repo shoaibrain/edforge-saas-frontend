@@ -507,6 +507,56 @@ describe('Admit a student', () => {
     expect(classesJoined()).toEqual(['s4a', 'eng4a'])
   })
 
+  // A school may never set which section keeps the register, and number its sections by subject.
+  it('puts the child in the grade’s one class where no section keeps the register', async () => {
+    subjectClasses = [
+      { sectionId: 'eng2', courseId: 'c-eng', courseName: 'English', gradeLevel: '2', sectionNumber: '2 ENGLISH' },
+      { sectionId: 'sci2', courseId: 'c-sci', courseName: 'Science', gradeLevel: '2', sectionNumber: '2-SCI' },
+      { sectionId: 'art2', courseId: 'c-art', courseName: 'Art', gradeLevel: '2', sectionNumber: '2 ART' },
+    ]
+    const user = userEvent.setup()
+    show()
+    await newFamily(user)
+    await child(user)
+    await open(user, 'Class and section')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Grade' }), '2')
+    await waitFor(() => expect(admit()).toBeEnabled())
+    await user.click(admit())
+    await waitFor(() => expect(classesJoined()).toEqual(['eng2', 'sci2']))
+  })
+
+  it('asks which class where no section keeps the register and the grade has two', async () => {
+    subjectClasses = [
+      { sectionId: 'eng2a', courseId: 'c-eng', courseName: 'English', gradeLevel: '2', sectionNumber: 'A' },
+      { sectionId: 'eng2b', courseId: 'c-eng', courseName: 'English', gradeLevel: '2', sectionNumber: 'B' },
+      { sectionId: 'sci2b', courseId: 'c-sci', courseName: 'Science', gradeLevel: '2', sectionNumber: 'B' },
+    ]
+    const user = userEvent.setup()
+    show()
+    await newFamily(user)
+    await child(user)
+    await open(user, 'Class and section')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Grade' }), '2')
+    expect(admit()).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: /2 B/ }))
+    await waitFor(() => expect(admit()).toBeEnabled())
+    await user.click(admit())
+    await waitFor(() => expect(classesJoined()).toEqual(['eng2b', 'sci2b']))
+  })
+
+  it('does not admit past a grade whose classes wait on courses that could not be read', async () => {
+    courseList = { courses: [], isError: true }
+    subjectClasses = [{ sectionId: 'eng2a', courseId: 'c-eng', courseName: 'English', gradeLevel: '2', sectionNumber: 'A' }]
+    const user = userEvent.setup()
+    show()
+    await newFamily(user)
+    await child(user)
+    await open(user, 'Class and section')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Grade' }), '2')
+    expect(admit()).toBeDisabled()
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+  })
+
   it('leads from the finished page to the bus routes and the fee account', async () => {
     flags = { acadBusPages: true }
     personas = ['admin']
