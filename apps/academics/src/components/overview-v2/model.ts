@@ -2,6 +2,8 @@
  * What the leader's Academics overview says (design academics/overview): the
  * headline, the line from today to the exams, what needs someone and what waits.
  */
+import { english, type Words } from './words'
+
 export interface ExamWindow {
   name: string
   start: string
@@ -19,11 +21,6 @@ const EXAM_SOON_DAYS = 14
 const utc = (date: string) => new Date(`${date}T00:00:00Z`)
 const DAY = 86_400_000
 const daysBetween = (from: string, to: string) => Math.round((utc(to).getTime() - utc(from).getTime()) / DAY)
-const format = (date: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' }).format(utc(date))
-export const weekdayOf = (date: string) => format(date, { weekday: 'long' })
-export const shortDate = (date: string) => format(date, { month: 'short', day: 'numeric' })
-export const longDate = (date: string) => format(date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
-
 export function nextExam(exams: readonly { examName: string; startDate?: string; endDate?: string; isActive?: boolean }[], today: string): ExamWindow | null {
   const ahead = exams
     .filter((e) => e.isActive !== false && e.startDate && e.startDate.slice(0, 10) > today && daysBetween(today, e.startDate.slice(0, 10)) <= EXAM_SOON_DAYS)
@@ -32,12 +29,14 @@ export function nextExam(exams: readonly { examName: string; startDate?: string;
 }
 
 /** `checked` is false when attendance wasn't read, so nothing may be claimed clear. */
-export function headline(things: number, exam: ExamWindow | null, today: string, checked = true): string {
-  const needs = things === 1 ? '1 thing needs you' : `${things} things need you`
-  if (!exam) return things ? `${needs} today.` : checked ? 'Nothing needs you today.' : 'Today in Academics'
-  const starts = daysBetween(today, exam.start) === 1 ? 'tomorrow' : daysBetween(today, exam.start) < 7 ? weekdayOf(exam.start) : shortDate(exam.start)
-  if (things) return `Exams start ${starts}. ${needs} first.`
-  return checked ? `Exams start ${starts}. Nothing needs you first.` : `Exams start ${starts}.`
+export function headline(things: number, exam: ExamWindow | null, today: string, checked = true, w: Words = english): string {
+  const needs = things === 1 ? w.t('head.needOne', '{{n}} thing needs you', { n: w.num(1) }) : w.t('head.needMany', '{{n}} things need you', { n: w.num(things) })
+  if (!exam) return things ? w.t('head.today', '{{needs}} today.', { needs }) : checked ? w.t('head.nothing', 'Nothing needs you today.') : w.t('head.unchecked', 'Today in Academics')
+  const away = daysBetween(today, exam.start)
+  const starts = away === 1 ? w.t('head.tomorrow', 'tomorrow') : away < 7 ? w.weekday(exam.start) : w.short(exam.start)
+  const lead = w.t('head.examsStart', 'Exams start {{when}}.', { when: starts })
+  if (things) return `${lead} ${w.t('head.first', '{{needs}} first.', { needs })}`
+  return checked ? `${lead} ${w.t('head.nothingFirst', 'Nothing needs you first.')}` : lead
 }
 
 export interface Track {
@@ -50,12 +49,17 @@ export interface Track {
   brief: string
 }
 
-export function track(exam: ExamWindow, today: string): Track {
+export function track(exam: ExamWindow, today: string, w: Words = english): Track {
   const from = daysBetween(today, exam.start) + 1
   const to = daysBetween(today, exam.end) + 2
-  const dated = (date: string) => `${weekdayOf(date)} ${shortDate(date)}`
-  const until = exam.end.slice(0, 7) === exam.start.slice(0, 7) ? String(Number(exam.end.slice(8, 10))) : shortDate(exam.end)
-  return { days: to + 1, exam: [from, to], brief: `Exams, ${shortDate(exam.start)} to ${until}`, says: `${/exams?$/i.test(exam.name) ? exam.name : `${exam.name} exams`}, ${dated(exam.start)} to ${dated(exam.end)}` }
+  const dated = (date: string) => (w.isEnglish ? `${w.weekday(date)} ${w.short(date)}` : `${w.weekday(date)}, ${w.short(date)}`)
+  const name = /exams?$/i.test(exam.name) ? exam.name : w.t('track.named', '{{name}} exams', { name: exam.name })
+  return {
+    days: to + 1,
+    exam: [from, to],
+    brief: w.t('track.brief', 'Exams, {{from}} to {{to}}', { from: w.short(exam.start), to: w.until(exam.start, exam.end) }),
+    says: w.t('track.says', '{{name}}, {{from}} to {{to}}', { name, from: dated(exam.start), to: dated(exam.end) }),
+  }
 }
 
 /** The classes due to take attendance today that haven't. */
@@ -64,22 +68,24 @@ export function missingClasses(sections: readonly { sectionId: string; courseNam
 }
 
 /** "7 A, Bella Rivera, and 9 B, Richard Brennan." */
-export function classList(classes: readonly MissingClass[]): string {
+export function classList(classes: readonly MissingClass[], w: Words = english): string {
   const names = classes.map((c) => c.name.replace(/^Grade (?=\d)/, ''))
   if (!names.length) return ''
-  if (names.length === 1) return `${names[0]}.`
+  const end = w.isEnglish ? '.' : '।'
+  if (names.length === 1) return `${names[0]}${end}`
   const shown = names.slice(0, 6)
   const more = names.length - shown.length
+  if (more) return w.t('list.more', '{{names}}, and {{n}} more.', { names: shown.join(', '), n: w.num(more) })
+  if (!w.isEnglish) return `${w.list(shown)}${end}`
   const join = shown.some((n) => n.includes(',')) ? ', and ' : ' and '
-  return more ? `${shown.join(', ')}, and ${more} more.` : `${shown.slice(0, -1).join(', ')}${join}${shown.at(-1)}.`
+  return `${shown.slice(0, -1).join(', ')}${join}${shown.at(-1)}.`
 }
 
 /** "First period ended at 10:15 AM.", once it has. */
-export function firstPeriodEnded(periods: readonly { endTime: string; sortOrder?: number; isAcademic?: boolean }[], now: string): string | null {
+export function firstPeriodEnded(periods: readonly { endTime: string; sortOrder?: number; isAcademic?: boolean }[], now: string, w: Words = english): string | null {
   const first = periods.filter((p) => p.isAcademic !== false).sort((a, b) => a.endTime.localeCompare(b.endTime))[0]
   if (!first || first.endTime.slice(0, 5) > now) return null
-  const [hour = 0, minute = 0] = first.endTime.split(':').map(Number)
-  return `First period ended at ${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}.`
+  return w.t('periodEnded', 'First period ended at {{time}}.', { time: w.clock(first.endTime) })
 }
 
 /** Applications still to be decided: every stage but the two an inquiry ends in. */
@@ -88,24 +94,20 @@ export function openInquiries(byStage: Readonly<Record<string, number>>): number
 }
 
 /** "17 students · 2 absent today, Simon Myers and Zoe Morris, and 1 came in late." */
-export function homeroomLine(students: number, marks: readonly { studentId: string; status: string; studentName?: string }[] | null): string {
-  const count = students === 1 ? '1 student' : `${students} students`
-  if (!marks) return `${count}.`
-  if (!marks.length) return `${count} · attendance isn’t taken yet.`
+export function homeroomLine(students: number, marks: readonly { studentId: string; status: string; studentName?: string }[] | null, w: Words = english): string {
+  const count = w.t(students === 1 ? 'home.students_one' : 'home.students_other', students === 1 ? '{{n}} student' : '{{n}} students', { n: w.num(students) })
+  const end = w.isEnglish ? '.' : '।'
+  if (!marks) return `${count}${end}`
+  if (!marks.length) return `${count} · ${w.t('home.notTaken', 'attendance isn’t taken yet.')}`
   const absent = marks.filter((m) => m.status === 'absent' || m.status === 'excused')
   const late = marks.filter((m) => m.status === 'late' || m.status === 'tardy').length
   // A few names are read at a glance; more than that is a number.
-  const names = absent.length <= 3 && absent.every((m) => m.studentName) ? new Intl.ListFormat('en-US', { type: 'conjunction' }).format(absent.map((m) => m.studentName!)) : ''
-  const away = absent.length ? `${absent.length} absent today${names ? `, ${names}` : ''}` : ''
-  const came = late ? `${late} came in late` : ''
-  if (away && came) return `${count} · ${away}${names ? ',' : ''} and ${came}.`
-  if (away || came) return `${count} · ${away || came}.`
+  const names = absent.length <= 3 && absent.every((m) => m.studentName) ? w.list(absent.map((m) => m.studentName!)) : ''
+  const absentWords = w.t('home.absent', '{{n}} absent today', { n: w.num(absent.length) })
+  const away = absent.length ? `${absentWords}${names ? `, ${names}` : ''}` : ''
+  const came = late ? w.t('home.late', '{{n}} came in late', { n: w.num(late) }) : ''
+  if (away && came) return `${count} · ${w.isEnglish ? `${away}${names ? ',' : ''} and ${came}` : `${away}, ${came}`}${end}`
+  if (away || came) return `${count} · ${away || came}${end}`
   // One mark says nothing about the others.
-  return new Set(marks.map((m) => m.studentId)).size >= students ? `${count} · all here today.` : `${count}.`
-}
-
-/** "10:15 AM" from "10:15". */
-export function clockWords(hhmm: string): string {
-  const [h = 0, m = 0] = hhmm.split(':').map(Number)
-  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`
+  return new Set(marks.map((m) => m.studentId)).size >= students ? `${count} · ${w.t('home.allHere', 'all here today.')}` : `${count}${end}`
 }

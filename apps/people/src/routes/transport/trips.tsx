@@ -15,9 +15,10 @@ import { useSchoolDate, useSchoolSettings, useSchoolToday } from '@edforge/date-
 import { useAcadFlag, usePersonas } from '@edforge/abac'
 import { apiGet } from '@edforge/api-client'
 import { useFeatureSwitches } from '@edforge/api-client/features'
-import { useBuses, useLiveTrips, useRouteRiders, useRoutes, useStaffList, useStudentRecord } from '@edforge/api-client/hooks'
+import { useBuses, useLiveTrips, useRouteRiders, useRoutes, useStudentRecord } from '@edforge/api-client/hooks'
 import { useDockOwnsSearch, useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { EmptyState, ErrorState, LiveSection, LiveSkeleton, LiveTrack, NoAccess, useIsPhone } from '@edforge/ui'
+import { useAllStaff } from '../../hooks/useAllStaff'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { rtAccess } from '../../lib/care-transport/access'
 import { schoolDay } from '../../lib/care-transport/helper-model'
@@ -111,7 +112,7 @@ function TripsPage() {
   useDockPlace({ shape: 'list', kind: 'Route', jobs: offer ? { 'Add a route': { onPress: addRoute, label: t('addRoute.title'), icon: Plus } } : {} })
   const buses = useBuses(schoolId, { canRead: allowed })
   const live = useLiveTrips(schoolId, { canRead: allowed })
-  const staff = useStaffList(schoolId, { limit: 200 }, { canRead: allowed })
+  const staff = useAllStaff(schoolId, { canRead: allowed })
   const words = usePaperWords()
   const date = useSchoolDate()
   const day = useSchoolToday()

@@ -163,6 +163,12 @@ describe('when the school leave cannot be read', () => {
     expect(screen.queryByText('Leave to decide')).not.toBeInTheDocument()
   })
 
+  it('counts nobody as working when no attendance is kept', async () => {
+    renderUi(<Overview />)
+    const band = await screen.findByRole('region', { name: 'The staff room today' })
+    await waitFor(() => expect(within(band).getByText('Not known')).toBeInTheDocument())
+    expect(band).not.toHaveTextContent(/Working today\s*\d/)
+  })
 })
 
 describe('Leave to decide', () => {
@@ -173,5 +179,18 @@ describe('Leave to decide', () => {
     await within(band).findByText('Working today')
     expect(within(band).queryByText('Leave to decide')).not.toBeInTheDocument()
     expect(within(band).queryByRole('link', { name: /Decide/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('the working figure when the school leave cannot be read', () => {
+  it('counts nobody as working when no attendance is kept', async () => {
+    const base = api.apiGet.getMockImplementation()!
+    api.apiGet.mockImplementation(async (url: string, ...rest: unknown[]) => {
+      if (url === `/schools/${SCHOOL}/leave`) throw Object.assign(new Error('Forbidden'), { status: 403 })
+      return base(url, ...rest)
+    })
+    renderUi(<Overview />)
+    await waitFor(() => expect(screen.getByText('Not known')).toBeInTheDocument())
+    expect(document.body).not.toHaveTextContent(/Working today\s*\d/)
   })
 })

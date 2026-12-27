@@ -54,11 +54,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { scanLocale, scanSource } from '../guardrails/scan.mjs'
-import { LIST as REVIEWED, SWITCHED_ON, intoUat, readReviewed, readSwitchedOn, reviewedPages, switchedOn } from './reviewed.mjs'
+import { LIST as REVIEWED, SWITCHED_ON, intoUat, readReviewed, readSwitchedOn, readUndrawn, reviewedPages, switchedOn, undrawn, UNDRAWN } from './reviewed.mjs'
 import { allowedKeys as drawsAllowed, readList as readDrawsList, tripProblems as drawsTrips } from './design-draws.mjs'
 import { countCssDisplayInRows, countCssMicroLabels } from '../guardrails/matchers.mjs'
 import { goldenKey } from '../design-lock/map-check.mjs'
-import { offUnits, onUnits, roleProblems, waitingCaptures, waitProblem } from './reach.mjs'
+import { capturesWithAs, offUnits, onUnits, roleProblems, waitingCaptures, waitProblem } from './reach.mjs'
 import { sharedAndPage } from './shared-parts.mjs'
 import { FIGURE_GAPS } from '../design-parity/structure.mjs'
 import { BUILD_ENV, mappedBefore, mayWaive, notCaptured, sameCapture, sameResult, splitLines, stripIds } from './inherited.mjs'
@@ -337,7 +337,13 @@ if (RUN_DESIGN) {
   const entries = readSwitchedOn(join(ROOT, SWITCHED_ON))
   waived = intoUat(process.env, BASE) ? switchedOn(entries, new Date().toISOString().slice(0, 10)) : new Map()
   const noted = []
-  const lines = roleProblems(JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8')), undefined, undefined, new Set(waived.keys()), noted)
+  // A release may name drawn states nobody has built (undrawn.json). Nothing else reads that list.
+  const named = PART === 'release' ? readUndrawn(join(ROOT, UNDRAWN)) : []
+  const map = JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8'))
+  const gaps = undrawn(named, new Map(capturesWithAs(map)), new Date().toISOString().slice(0, 10))
+  const lines = [...roleProblems(map, undefined, undefined, new Set(waived.keys()), noted, gaps.ids), ...gaps.problems]
+  if (PART !== 'release' && touched.includes(UNDRAWN) && touched.some((f) => /^(apps|packages)\//.test(f))) lines.push(`${UNDRAWN}: change it in a pull request that touches no app or package file`)
+  if (named.length) section('2g. Released without these drawn states (named by hand, each ends on its date)', named.map((e) => `- ${e.id}: ${e.reason}. ${e.checker}, ${e.verdict}, until ${e.until}`))
   // An exception never arrives with the code it might excuse.
   if (PART !== 'release' && touched.includes(SWITCHED_ON) && touched.some((f) => /^(apps|packages)\//.test(f))) lines.push(`${SWITCHED_ON}: change it in a pull request that touches no app or package file`)
   // A unit switched off for a role the v2 page is shown to: open it as its capture says and prove the page doesn't draw it.

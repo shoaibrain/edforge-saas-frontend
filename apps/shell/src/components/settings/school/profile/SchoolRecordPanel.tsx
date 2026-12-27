@@ -10,12 +10,12 @@
  *   offers no editor then.
  * - Only changed fields are sent, per endpoint.
  */
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { showErrorToast } from '@/components/RequestIdRef'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
-import { Button, Field, Input, Modal, ModalFooter, Select } from '@edforge/ui'
+import { Button, Field, Input, Modal, ModalFooter, NativeSelect } from '@edforge/ui'
 import { tenantService, type SchoolRecord } from '@/services/tenant.service'
 import { useIsPabson } from '@/lib/settings/archetype'
 import { schoolTypesFor } from '@/lib/settings/archetype-options'
@@ -30,6 +30,10 @@ import {
   type DayForm,
   type ProfileForm,
 } from '@/lib/settings/school-profile'
+import { weekdayName } from '@edforge/date-utils'
+import { SaveConflictSheet } from '@/components/settings/SaveConflictSheet'
+import { listChange } from '@/lib/settings/list-change'
+import { sameValue, saveOverLatest } from '@/lib/settings/save-over-latest'
 import { schoolConfigurationKey } from '@edforge/api-client/school-reads'
 
 const SCHOOL_TYPES = ['elementary', 'middle', 'high', 'k12', 'charter', 'private', 'vocational', 'special_education'] as const
@@ -65,32 +69,75 @@ interface SchoolRecordPanelProps {
   onClose: () => void
 }
 
+type Values = Partial<Record<keyof ProfileForm | keyof DayForm, unknown>>
+
+const changedFrom = <T extends object>(from: T, to: T) =>
+  Object.fromEntries((Object.keys(to) as (keyof T)[]).filter((key) => !sameValue(from[key], to[key])).map((key) => [key, to[key]])) as Partial<T>
+
 export function SchoolRecordPanel({ part, schoolId, school, day: loadedDay, onClose }: SchoolRecordPanelProps) {
-  const { t } = useTranslation('settings')
+  const { t, i18n } = useTranslation('settings')
   const queryClient = useQueryClient()
   const isPabson = useIsPabson()
-  const loadedProfile = useMemo(() => profileOf(school), [school])
-  const [profile, setProfile] = useState(loadedProfile)
-  const [day, setDay] = useState(loadedDay)
+  // As it was when the panel opened; `school` and `day` follow later reads.
+  const [base, setBase] = useState(() => ({ profile: profileOf(school), day: loadedDay }))
+  const [profile, setProfile] = useState(base.profile)
+  const [day, setDay] = useState(base.day)
+  const [conflict, setConflict] = useState<{ saved: typeof base; changed: string[]; savedAt?: string } | null>(null)
   // Errors show once a save was tried, then follow the typing.
   const [showErrors, setShowErrors] = useState(false)
 
   const rawAddress = school.rawAddress ?? null
   const fallbackCountry = isPabson ? 'NPL' : 'USA'
   const country = (typeof rawAddress?.country === 'string' && rawAddress.country) || fallbackCountry
-  const schoolPatch = part === 'day' ? {} : schoolProfilePatch(loadedProfile, profile, rawAddress, fallbackCountry)
-  const dayPatch = part === 'day' ? schoolDayPatch(loadedDay, day) : {}
-  const profileErrors = part === 'day' ? {} : validateProfile(loadedProfile, profile, country)
+  const schoolPatch = part === 'day' ? {} : schoolProfilePatch(base.profile, profile, rawAddress, fallbackCountry)
+  const dayPatch = part === 'day' ? schoolDayPatch(base.day, day) : {}
+  const profileErrors = part === 'day' ? {} : validateProfile(base.profile, profile, country)
   const dayErrors = part === 'day' ? validateDay(day) : {}
   const hasErrors = Object.keys(profileErrors).length + Object.keys(dayErrors).length > 0
   const errorOf = (key?: string) => (showErrors && key ? t(key) : undefined)
 
   const save = useMutation({
-    mutationFn: async () => {
-      if (Object.keys(schoolPatch).length) await tenantService.updateSchool(schoolId, schoolPatch)
-      if (Object.keys(dayPatch).length) await tenantService.updateSchoolConfiguration(schoolId, dayPatch as never)
+    mutationFn: async ({ from, to }: { from: typeof base; to: { profile: ProfileForm; day: DayForm } }) => {
+      if (part === 'day') {
+        const mine = schoolDayPatch(from.day, to.day)
+        const read = async () => {
+          const config = await tenantService.getSchoolConfiguration(schoolId)
+          return { ...from.day, ...config, version: (config as { version?: number }).version }
+        }
+        const outcome = await saveOverLatest({
+          base: from.day as Values,
+          mine: mine as Values,
+          read,
+          pick: (config): Values => ({ schoolDays: config.schoolDays, startTime: config.startTime, endTime: config.endTime, periodDuration: config.periodDuration }),
+          write: (version) => tenantService.updateSchoolConfiguration(schoolId, { ...mine, expectedVersion: version } as never),
+        })
+        if (outcome.saved) return null
+        const { schoolDays, startTime, endTime, periodDuration } = outcome.latest
+        return { saved: { ...from, day: { schoolDays, startTime, endTime, periodDuration } as DayForm }, changed: outcome.changed as string[] }
+      }
+      const mine = changedFrom(from.profile, to.profile)
+      let rawAddress = school.rawAddress ?? null
+      const outcome = await saveOverLatest({
+        base: from.profile as Values,
+        mine: mine as Values,
+        read: () => tenantService.getSchool(schoolId),
+        pick: (record): Values => profileOf(record),
+        write: async (version) => {
+          // Built on the record just read, so fields left alone keep what is saved now.
+          const latest = await tenantService.getSchool(schoolId)
+          rawAddress = latest.rawAddress ?? null
+          const saved = profileOf(latest)
+          const patch = schoolProfilePatch(saved, { ...saved, ...mine }, rawAddress, fallbackCountry)
+          if (Object.keys(patch).length) await tenantService.updateSchool(schoolId, { ...patch, expectedVersion: version } as never)
+        },
+      })
+      return outcome.saved ? null : { saved: { ...from, profile: profileOf(outcome.latest) }, changed: outcome.changed as string[] }
     },
-    onSuccess: () => {
+    onSuccess: (found) => {
+      if (found) {
+        setConflict(found)
+        return
+      }
       toast.success(t('schoolProfile.saved'))
       onClose()
     },
@@ -109,7 +156,50 @@ export function SchoolRecordPanel({ part, schoolId, school, day: loadedDay, onCl
       return
     }
     if (Object.keys(schoolPatch).length + Object.keys(dayPatch).length === 0) return onClose()
-    save.mutate()
+    if (!conflict) save.mutate({ from: base, to: { profile, day } })
+  }
+
+  const resolve = (keepMine: boolean) => {
+    if (!conflict) return
+    const keep = <T extends object>(from: T, typed: T, saved: T) => {
+      const mine = changedFrom(from, typed)
+      if (!keepMine) for (const key of conflict.changed) delete mine[key as keyof T]
+      return { ...saved, ...mine }
+    }
+    const to = { profile: keep(base.profile, profile, conflict.saved.profile), day: keep(base.day, day, conflict.saved.day) }
+    setBase(conflict.saved)
+    setProfile(to.profile)
+    setDay(to.day)
+    setConflict(null)
+    if (keepMine) save.mutate({ from: conflict.saved, to })
+  }
+
+  const conflictLabels: Record<string, string> = {
+    name: t('schoolPages.profile.rows.name'),
+    shortName: t('schoolProfile.fields.shortName'),
+    schoolType: t('schoolProfile.fields.type'),
+    website: t('schoolProfile.fields.website'),
+    phone: t('schoolProfile.fields.phone'),
+    email: t('schoolProfile.fields.email'),
+    street1: isPabson ? t('account.page.streetOrTole') : t('account.street'),
+    city: t('account.city'),
+    state: t('account.page.stateOrRegion'),
+    zipCode: t('account.postalCode'),
+    wardNumber: t('account.page.ward'),
+    municipality: t('account.page.municipality'),
+    district: t('account.page.district'),
+    province: t('account.page.province'),
+    startTime: t('schoolProfile.fields.start'),
+    endTime: t('schoolProfile.fields.end'),
+    periodDuration: t('schoolProfile.fields.periodMinutes'),
+    schoolDays: t('saveConflict.schoolDays'),
+  }
+  const dayNames = (days: DayForm['schoolDays']) => days.map((d) => weekdayName(d, i18n.language))
+  const daysChange = (days: DayForm['schoolDays']) => listChange(dayNames(base.day.schoolDays), dayNames(days), (key, options) => t(key, options), i18n.language)
+  const conflictValue = (key: string, values: { profile: ProfileForm; day: DayForm }) => {
+    if (key === 'schoolDays') return dayNames(values.day.schoolDays).join(', ')
+    if (key === 'schoolType') return t(`schoolProfile.types.${values.profile.schoolType}`, { defaultValue: values.profile.schoolType })
+    return String({ ...values.profile, ...values.day }[key as keyof ProfileForm] ?? '')
   }
 
   const text = (key: keyof ProfileForm, label: string, opts: { type?: string; required?: boolean; helperText?: string } = {}) => (
@@ -131,7 +221,7 @@ export function SchoolRecordPanel({ part, schoolId, school, day: loadedDay, onCl
             {text('name', t('schoolPages.profile.rows.name'), { required: true, helperText: t('schoolPages.phone.nameSheet.fullFoot') })}
             {text('shortName', t('schoolProfile.fields.shortName'), { helperText: t('schoolPages.phone.nameSheet.shortFoot') })}
             <Field label={t('schoolProfile.fields.type')} optionalText={null}>
-              <Select
+              <NativeSelect
                 value={profile.schoolType || null}
                 onChange={(v) => v && setProfile((p) => ({ ...p, schoolType: v }))}
                 options={schoolTypesFor(SCHOOL_TYPES, isPabson ? 'PABSON' : null, profile.schoolType).map((v) => ({ value: v, label: t(`schoolProfile.types.${v}`) }))}
@@ -182,11 +272,26 @@ export function SchoolRecordPanel({ part, schoolId, school, day: loadedDay, onCl
           </>
         )}
       </form>
+      {conflict && (
+        <SaveConflictSheet
+          rows={conflict.changed.map((key) => ({
+            label: conflictLabels[key] ?? key,
+            latest: conflictValue(key, conflict.saved),
+            mine: conflictValue(key, { profile, day }),
+            ...(key === 'schoolDays' && { latestNote: daysChange(conflict.saved.day.schoolDays), mineNote: daysChange(day.schoolDays) }),
+          }))}
+          savedAt={conflict.savedAt}
+          busy={save.isPending}
+          onClose={() => setConflict(null)}
+          onSaveMine={() => resolve(true)}
+          onUseLatest={() => resolve(false)}
+        />
+      )}
       <ModalFooter>
         <Button variant="outline" onClick={onClose} disabled={save.isPending}>
           {t('common.cancel')}
         </Button>
-        <Button type="submit" form="school-record-edit" isLoading={save.isPending}>
+        <Button type="submit" form="school-record-edit" isLoading={save.isPending} disabled={!!conflict}>
           {t('common.save')}
         </Button>
       </ModalFooter>

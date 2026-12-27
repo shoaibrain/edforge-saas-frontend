@@ -9,6 +9,7 @@ vi.mock('@edforge/api-client/hooks', () => ({
   useSchoolDay: () => reads.register,
   useStaffAttendance: () => reads.marks,
   useLeaveForToday: () => ({ away: reads.away, waiting: reads.waiting }),
+  useApprovalsInbox: () => reads.inbox ?? { state: 'off' },
   useRangeEvents: () => reads.events?.data ? { ...reads.events, byDate: new Map([['2027-02-10', reads.events.data.items]]) } : reads.events ?? { state: 'off', byDate: new Map() },
   useStaffList: () => ({ state: 'ready', rows: [], hasMore: false, moreFailed: false }),
   useBusAideGaps: () => (switches.has('acadBusAideGaps') ? [{ routeId: 'r3', busLabel: 'Bus 3', provider: 'Pine Valley Coaches', coveredThisMorningBy: 'Nathan Lawson' }] : []),
@@ -38,9 +39,30 @@ beforeEach(() => {
   reads.marks = { state: 'ready', data: { enabled: true, days: [] } }
   reads.away = { state: 'ready', data: { items: [] } }
   reads.waiting = { state: 'ready', data: { items: [] } }
+  reads.inbox = undefined
+  switches.clear()
 })
 
 describe('useLeaderDay', () => {
+  const ask = (approve: boolean) => ({ studentLeave: { studentId: 'x' }, ...(approve ? { approve: { method: 'PATCH', path: '/x' } } : {}) })
+  const end = (decidesLeave = true) => renderHook(() => useLeaderDay('s', '2027-02-10', '10:48', { decidesLeave })).result.current.rows.at(-1)
+
+  it('puts the student leave this person may decide at dismissal, and opens the panel', () => {
+    switches.add('acadStudentLeave')
+    reads.inbox = { state: 'ready', data: { items: [ask(true), ask(true), ask(false)] } }
+    // A vice principal decides no staff leave and may still decide a student's.
+    const row = end(false)
+    expect(row?.items.map((i) => [i.title, i.action?.to, i.asks])).toEqual([['2 student leave requests', 'approvals', true]])
+  })
+
+  it('never calls dismissal quiet while the student requests are unread', () => {
+    switches.add('acadStudentLeave')
+    reads.inbox = { state: 'ready', data: { items: [], unavailable: ['student_leave'] } as never }
+    expect(end()?.quiet).toBeUndefined()
+    reads.inbox = { state: 'ready', data: { items: [] } }
+    expect(end()?.quiet).toBe('Nothing is waiting for you before dismissal.')
+  })
+
   it('hangs the not-marked classes on Period 1 and counts the classes in session', () => {
     const { result } = renderHook(() => useLeaderDay('s', '2027-02-10', '10:48'))
     expect(result.current.state).toBe('ready')
@@ -67,7 +89,7 @@ describe('useLeaderDay', () => {
   })
 
   it('says what each quiet row found, only from the reads behind it (2.0.2 Today, empty)', () => {
-    reads.classes = { state: 'ready', data: { items: (reads.classes.data as { items: object[] }).items.map((c) => ({ ...c, attendance: { state: 'recorded' } })) } }
+    reads.classes = { state: 'ready', data: { items: (reads.classes.data as { items: object[] }).items.map((c) => ({ ...c, attendance: { state: 'complete' } })) } }
     const quiet = () => renderHook(() => useLeaderDay('s', '2027-02-10', '10:48')).result.current.rows.map((r) => [r.name, r.quiet])
     expect(quiet()).toEqual([['Period 1', 'Every class took attendance by 10:15 AM.'], ['Period 2', undefined], ['Dismissal', 'Nothing is waiting for you before dismissal.']])
     reads.waiting = { state: 'failed' }
@@ -131,5 +153,69 @@ describe('a bus with no aide (edforge #2403)', () => {
     expect(lines()).toContain('Bus 3 has no bus aide this afternoon')
     expect(lines()).toContain('Its aide from Pine Valley Coaches is off today · Nathan Lawson rode it this morning')
     switches.delete('acadBusAideGaps')
+  })
+})
+
+describe('what the day says about teachers and unread parts', () => {
+  const teacher = [{ staffId: 't1', role: 'primary', name: 'June Park' }]
+  const P3 = { classPeriodId: 'p3', periodName: 'Period 3', startTime: '11:30', endTime: '12:15' }
+  const P4 = { classPeriodId: 'p4', periodName: 'Period 4', startTime: '12:30', endTime: '13:15' }
+  const P5 = { classPeriodId: 'p5', periodName: 'Period 5', startTime: '13:30', endTime: '14:15' }
+  const all = [P1, P2, P3, P4, P5]
+  beforeEach(() => {
+    reads.timetable = { state: 'ready', data: { isSchoolDay: true, periods: all.flatMap((p) => ['9b', '7a'].map((id) => ({ ...meet(p, id, id), staff: teacher }))) } }
+    reads.bell = { isLoading: false, data: { items: all.map((p) => ({ periodId: p.classPeriodId, classPeriodName: p.periodName, startTime: p.startTime, endTime: p.endTime, periodType: 'instructional' })) } } as never
+  })
+  const mark = (status: string, staffId = 't1') => { reads.marks = { state: 'ready', data: { enabled: true, days: [{ date: '2027-02-10', entries: [{ staffId, status }] }] } } }
+  const day = () => renderHook(() => useLeaderDay('s', '2027-02-10', '10:48')).result.current
+  const lines = () => day().rows.map((r) => r.quiet).join(' | ')
+  const warnings = () => day().rows.flatMap((r) => r.items).filter((i) => i.key.startsWith('no-teacher')).map((i) => i.sub)
+
+  it('says every class has its teacher only where each one is marked in', () => {
+    mark('present')
+    expect(lines()).toContain('All 2 classes have their teacher.')
+    expect(lines()).toContain('every class has its teacher')
+    mark('present', 'someone-else')
+    expect(lines()).not.toContain('their teacher')
+    expect(lines()).not.toContain('its teacher')
+  })
+
+  it('says a teacher marked absent with no substitute, once, and claims nothing', () => {
+    mark('absent')
+    expect(warnings()).toEqual(['June Park is marked absent · Room 101 · 18 children waiting'])
+    expect(lines()).not.toContain('teacher')
+  })
+
+  it('says a teacher on approved leave is away even with a morning mark missing', () => {
+    mark('present', 'someone-else')
+    reads.away = { state: 'ready', data: { items: [{ staffId: 't1', status: 'approved' }] } }
+    expect(warnings()[0]).toBe('June Park is on leave · Room 101 · 18 children waiting')
+    expect(lines()).not.toContain('teacher')
+  })
+
+  it('claims nothing and names the part when the staff leave can’t be read', () => {
+    mark('present')
+    reads.away = { state: 'failed' }
+    expect(day().unread).toEqual(['staff leave'])
+    expect(lines()).not.toContain('teacher')
+  })
+
+  it('names a refused read, not one this person never asked for', () => {
+    reads.marks = { state: 'refused' }
+    expect(day().unread).toEqual([])
+    reads.marks = { state: 'refused', error: new Error('403') } as never
+    expect(day().unread).toEqual(['staff attendance'])
+  })
+
+  it('never says every class took attendance while one with no teacher hasn’t', () => {
+    const items = (reads.classes.data as { items: object[] }).items
+    reads.classes = { state: 'ready', data: { items: [{ ...items[0], attendance: { state: 'complete' } }, { ...items[1], primaryTeacherName: undefined }] } }
+    expect(lines()).not.toContain('took attendance')
+  })
+
+  it('warns of an absent teacher’s class that has no room', () => {
+    reads.timetable = { state: 'ready', data: { isSchoolDay: true, periods: [{ ...meet(P2, '9b', '9b'), room: null, staff: teacher }] } }
+    mark('absent')
+    expect(warnings()).toEqual(['June Park is marked absent · 18 children waiting'])
   })
 })

@@ -35,7 +35,12 @@ describe('absent today', () => {
         { sectionId: '3', isComplete: false, expected: false },
         { sectionId: '4', isComplete: false, keepsDailyRegister: false },
       ]),
-    ).toEqual({ due: 2, waiting: ['2'] })
+    ).toEqual({ due: 2, waiting: ['2'], started: false })
+  })
+
+  it('knows a day has started from a save in any class, due or not, complete or not', () => {
+    const saved = { sectionId: '9', isComplete: false, expected: false, recordedCount: 13 }
+    expect(attendanceTaken([{ sectionId: '1', isComplete: false, recordedCount: 0 }, saved]).started).toBe(true)
   })
 })
 
@@ -50,4 +55,16 @@ it('a family that asked for leave has sent word; unread requests leave only "no 
 it('keeps the leave request’s reason and day for the row', () => {
   const by = new Map([['a', { state: 'approved' as const, reason: 'College visit', at: '2027-02-03' }]])
   expect(absencesByStudent([{ studentId: 'a', status: 'absent' }], { certain: true, by }).get('a')!.leave).toEqual({ state: 'approved', reason: 'College visit', at: '2027-02-03' })
+})
+
+it('lists who came in late once, at their first time, and never as a call to make', () => {
+  const by = absencesByStudent([
+    { studentId: 'l', status: 'late', checkInTime: '10:05' },
+    { studentId: 'l', status: 'tardy', checkInTime: '09:36' },
+    { studentId: 'o', status: 'late', checkInTime: '09:50' },
+    { studentId: 'o', status: 'absent' },
+  ])
+  expect(by.get('l')!.late).toEqual({ at: '09:36' })
+  expect(noWord(by.get('l')!)).toBe(false)
+  expect(by.get('o')!.late).toBeUndefined()
 })

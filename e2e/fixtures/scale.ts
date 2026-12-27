@@ -56,6 +56,22 @@ function paged<T>(route: Route, rows: readonly T[], fallbackLimit = 20, extra: R
  * for any rest. Playwright's glob `?` matches any character, so a glob like
  * `sections?**` would also catch `/sections/grade-mismatches`; this does not.
  */
+/** What the server answers for `late=true`: the accounts with a past-due bill, most days late first. */
+function lateAccounts(accounts: typeof PARITY_ACCOUNTS, today: string) {
+  return accounts
+    .map((account) => {
+      const due = PARITY_INVOICES.filter((i) => i.studentId === account.studentId && i.amountDue > 0 && i.dueDate < today)
+      const oldest = due.map((i) => i.dueDate).sort()[0]
+      return {
+        ...account,
+        overdueAmount: due.reduce((sum, i) => sum + i.amountDue, 0),
+        daysLate: oldest ? Math.round((Date.parse(today) - Date.parse(oldest)) / 86_400_000) : 0,
+      }
+    })
+    .filter((account) => account.daysLate > 0)
+    .sort((a, b) => b.daysLate - a.daysLate)
+}
+
 function api(pattern: string): (url: URL) => boolean {
   const rest = pattern.endsWith('/**')
   const body = (rest ? pattern.slice(0, -3) : pattern).replace(/\*/g, '[^/]+')
@@ -576,14 +592,11 @@ export async function mockSchoolAtScale(
     if (studentId) rows = rows.filter((p) => p.studentId === studentId)
     return paged(r, rows, PARITY.financePageLimit)
   }))
-  await page.route(api('/finance/schools/*/payments/summary'), get((r) => {
-    const params = new URL(r.request().url()).searchParams
-    const from = params.get('from') ?? '0000-00-00'
-    const to = params.get('to') ?? '9999-99-99'
+  const paymentsBetween = (from: string, to: string) => {
     const rows = PARITY_PAYMENTS.filter((p) => p.paidAt.slice(0, 10) >= from && p.paidAt.slice(0, 10) <= to)
     const amount = rows.reduce((a, p) => a + p.amount, 0)
     const none = { count: 0, amount: 0 }
-    return r.fulfill(json({
+    return {
       schoolId: SCHOOL_ID,
       completed: { count: rows.length, amount },
       partiallyRefunded: { ...none, refundedAmount: 0, netAmount: 0 },
@@ -596,14 +609,21 @@ export async function mockSchoolAtScale(
       totalCount: rows.length,
       generatedAt: NOW,
       truncated: false,
-    }))
+    }
+  }
+  await page.route(api('/finance/schools/*/payments/summary'), get((r) => {
+    const params = new URL(r.request().url()).searchParams
+    return r.fulfill(json(paymentsBetween(params.get('from') ?? '0000-00-00', params.get('to') ?? '9999-99-99')))
   }))
+  await page.route(api('/finance/flags/my'), get((r) => r.fulfill(json({ switches: { finRemindSend: false, finDeliveryStatus: false } }))))
   await page.route(api('/finance/schools/*/payment-gateways/counter-methods'), get((r) =>
     r.fulfill(json({ switchOn: false, methods: { cash: true, cheque: true, bank_transfer: true }, version: 0 })),
   ))
   await page.route(api('/finance/schools/*/student-accounts'), get((r) => {
-    const search = (new URL(r.request().url()).searchParams.get('search') ?? '').toLowerCase()
-    return paged(r, search ? PARITY_ACCOUNTS.filter((a) => a.studentName.toLowerCase().includes(search)) : PARITY_ACCOUNTS, PARITY.financePageLimit)
+    const params = new URL(r.request().url()).searchParams
+    const search = (params.get('search') ?? '').toLowerCase()
+    const accounts = search ? PARITY_ACCOUNTS.filter((a) => a.studentName.toLowerCase().includes(search)) : PARITY_ACCOUNTS
+    return paged(r, params.get('late') === 'true' ? lateAccounts(accounts, today()) : accounts, PARITY.financePageLimit)
   }))
   // totalOutstanding is every account's balance — this year's invoices, previous dues and earlier years'
   // open invoices — as the live server sends it, so a surface that shows it as "owed" fails figure parity.
@@ -659,9 +679,17 @@ export async function mockSchoolAtScale(
       truncated: false,
     }))
   }))
+  // The Finance overview's lists ride on this read where the school has that switch (include=overview).
+  const overviewLists = () => ({
+    late: PARITY_ACCOUNTS,
+    today: paymentsBetween(today(), today()),
+    latest: PARITY_PAYMENTS.filter((p) => p.paidAt.slice(0, 10) === today()).slice(0, 5),
+    unread: [],
+  })
   await page.route(api('/finance/schools/*/dashboard/summary'), get((r) =>
     r.fulfill(json({
       ...paritySummary(),
+      ...(new URL(r.request().url()).searchParams.get('include') === 'overview' ? { overview: overviewLists() } : {}),
       collectionRate: Math.round((PARITY.collectedYear / PARITY.billed) * 100),
       pastDuePartiallyPaid: { count: 0, amount: 0 },
       draftTotals: { count: 0, amount: 0 },
@@ -711,6 +739,7 @@ export async function mockSchoolAtScale(
       byEmploymentStatus: { active: PARITY.staffIn, suspended: 0, on_leave: PARITY.staffAway, terminated: 0, retired: 0, resigned: 0 },
       byEmploymentType: { full_time: PARITY.staff, part_time: 0, contract: 0, substitute: 0, volunteer: 0, intern: 0 },
       withoutLogin: PARITY.cantSignIn,
+      leaveWaiting: PARITY.staffLeaveWaiting,
       // Staff on staff by their role here (Today's "N staff", #921).
       byRole: SCALE_STAFF.reduce<Record<string, { active: number; inactive: number }>>((acc, s) => {
         const role = (acc[s.role] ??= { active: 0, inactive: 0 })

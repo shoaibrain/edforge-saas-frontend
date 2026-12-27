@@ -489,7 +489,9 @@
       "Counselor": "Counselor",
       "Nurse": "Nurse",
       "Student": "Student",
-      "Parent": "Parent"
+      "Parent": "Parent",
+      "Librarian": "Librarian",
+      "Support": "Support staff"
     },
     "chip": {
       "role": "{{school}} · {{role}}",
@@ -875,6 +877,9 @@
       "item": "Tuition fee",
       "paid": "Paid"
     }
+  },
+  "saveConflict": {
+    "schoolDays": "School days"
   },
   "serverErrors": {
     "lastAdmin": "This is the last organization admin who can sign in. Make someone else an organization admin first.",
