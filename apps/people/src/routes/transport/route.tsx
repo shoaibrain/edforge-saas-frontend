@@ -4,8 +4,8 @@
  *
  * Differences from the drawing, until the server has the data: the times are the
  * ones typed on the route, not learned from trips; a trip that has ended has no
- * line about how it went; there are no stand-ins and no map; and there is no
- * screen to edit a route yet.
+ * line about how it went; there are no stand-ins and no map; and the only part of
+ * a route that can be changed here is who rides.
  */
 import { useEffect, useState } from 'react'
 import { useParams } from '@tanstack/react-router'
@@ -13,7 +13,8 @@ import { BusFront, Clock, MapPin, Phone } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useAcadFlag, usePersonas } from '@edforge/abac'
 import { useFeatureSwitches } from '@edforge/api-client/features'
-import { useBuses, useLiveTrips, useRoute, useRouteRiders, useStudentList } from '@edforge/api-client/hooks'
+import { isCode } from '@edforge/api-client/errors'
+import { useBuses, useLiveTrips, useRoute, useRouteRiders, useStudentList, usePutOnRoute, useTakeOffRoute } from '@edforge/api-client/hooks'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { Avatar, EmptyState, ErrorState, LiveSkeleton, NoAccess, Segmented, useIsPhone } from '@edforge/ui'
 import { useStaffDetail } from '../../hooks/useStaff'
@@ -22,6 +23,7 @@ import { rtAccess } from '../../lib/care-transport/access'
 import { routeStops, ridersThisWay, type Direction } from '../../lib/care-transport/route'
 import { clock, Plate } from './parts'
 import { GoHome } from '../../components/care-transport/GoHome'
+import { WhoRides } from '../../components/care-transport/WhoRides'
 import { PhoneRoot } from '../../components/care-transport/PhoneRoot'
 
 const group = 'm-0 list-none rounded-xl bg-background-secondary px-4'
@@ -75,6 +77,9 @@ function RoutePage() {
   const buses = useBuses(schoolId, { canRead: allowed })
   const live = useLiveTrips(schoolId, { canRead: allowed })
   const names = useNames(schoolId, allowed)
+  const put = usePutOnRoute(schoolId)
+  const takeOff = useTakeOffRoute(schoolId)
+  const [editing, setEditing] = useState(false)
 
   // The shell's trail names the route rather than "Details".
   const routeName = route.data?.name
@@ -166,6 +171,39 @@ function RoutePage() {
     </section>
   )
 
+  // Putting children on a route is the office's, like adding one.
+  const who = rtAccess('add-route/add', personas) === 'act' && known && r.stops.length > 0 && (
+    <section className="mb-5">
+      {editing ? (
+        <>
+          <h2 className={heading}>{t('addRoute.stepRiders')}</h2>
+          <div className="rounded-xl bg-background-secondary p-4">
+            <WhoRides
+              schoolId={schoolId}
+              routeId={r.routeId}
+              stops={r.stops}
+              riders={all.map((x) => ({ studentId: x.studentId, name: names.get(x.studentId)?.full ?? t('trips.aChild'), stopId: x.pickupStopId }))}
+              onAdd={(x) => put.mutate({ studentId: x.studentId, routeId: r.routeId, pickupStopId: x.stopId })}
+              onRemove={(x) => {
+                put.reset()
+                takeOff.mutate(x.studentId)
+              }}
+              busy={put.isPending || takeOff.isPending}
+              failed={put.isError || takeOff.isError ? t(isCode(put.error, 'TRANSPORT_ROUTE_FULL') ? 'whoRides.full' : 'buses.saveFailed') : undefined}
+            />
+          </div>
+          <button type="button" className="ef-btn plain touch mt-2" onClick={() => setEditing(false)}>
+            {t('whoRides.done')}
+          </button>
+        </>
+      ) : (
+        <button type="button" className="ef-btn plain touch" onClick={() => setEditing(true)}>
+          {t('addRoute.stepRiders')}
+        </button>
+      )}
+    </section>
+  )
+
   const stops = !r.stops.length ? (
     <EmptyState size="card" icon={<MapPin aria-hidden="true" />} title={t('route.empty')} description={t('route.emptyLine')} />
   ) : (
@@ -221,7 +259,10 @@ function RoutePage() {
       </header>
       {/* Phone: today, the stops, then who drives. Wider: the stops beside today and the crew. */}
       <div className="grid items-start gap-x-6 [grid-template-columns:3fr_2fr] phone:flex phone:flex-col phone:items-stretch">
-        <div className="min-w-0 phone:order-2">{stops}</div>
+        <div className="min-w-0 phone:order-2">
+          {stops}
+          {who}
+        </div>
         <div className="min-w-0 phone:contents">
           <div className="phone:order-1">{today}</div>
           <div className="phone:order-3">{crew}</div>

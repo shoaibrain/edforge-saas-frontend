@@ -82,6 +82,8 @@ describe('useStudentsData', () => {
     expect(d.classrooms?.get('a')).toBe(1)
     expect(d.familyOf.get('a')).toEqual({ familyId: 'f1', name: 'Gurung family' })
     expect(d.families).toEqual([{ familyId: 'f1', name: 'Gurung family', contact: { name: 'Hari Gurung', phone: '9841000002' }, studentIds: ['a'] }])
+    // Every household, not the server's first 200: the Families tab has no other way to the rest.
+    expect(familiesArgs).toHaveBeenCalledWith('school-1', expect.objectContaining({ all: true }))
     expect(rosterArgs).toHaveBeenCalledWith({
       schoolId: 'school-1',
       limit: 500,
@@ -163,7 +165,7 @@ describe('useStudentsData', () => {
       { id: 'f2', name: 'Ansel family', primaryContact: { name: 'Aliman Ansel' }, memberStudentIds: [] },
     ]
     const { result } = renderHook(() => useStudentsData('school-1'))
-    expect(familiesArgs).toHaveBeenCalledWith('school-1', { enabled: true, staleTime: 5 * 60 * 1000 })
+    expect(familiesArgs).toHaveBeenCalledWith('school-1', { enabled: true, staleTime: 5 * 60 * 1000, all: true })
     expect(result.current.families.map((f) => f.studentIds)).toEqual([['a', 'c'], []])
     expect(result.current.familyOf.get('c')).toEqual({ familyId: 'f1', name: 'Gurung family' })
     familyItems = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' }, memberStudentIds: ['a'], children: [{ studentId: 'a' }], guardians: [] }]

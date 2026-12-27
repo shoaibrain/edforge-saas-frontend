@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { classifyFailure, defaultDirection, fixFromPosition, pushFix, QUEUE_LIMIT, readStoredRun, takeBatch, type DriveFix } from '../drive-model'
+import { crewRoutes, classifyFailure, defaultDirection, fixFromPosition, pushFix, QUEUE_LIMIT, readStoredRun, takeBatch, type DriveFix } from '../drive-model'
 
 const err = (status: number, code?: string) => ({ response: { status, data: { code, message: 'x' } } })
 
@@ -47,4 +47,22 @@ describe('drive model', () => {
 
 it('knows the refusal for a missing bus helper', () => {
   expect(classifyFailure({ response: { status: 409, data: { code: 'TRANSPORT_AIDE_REQUIRED' } } })).toBe('aide-needed')
+})
+
+describe('crewRoutes', () => {
+  const trip = { tripId: 't1', routeId: 'r1', direction: 'to_school' as const, startedAt: '2027-02-10T07:45:00Z', stale: false }
+  const own = (crewRole: 'driver' | 'aide', routeId: string) => ({
+    routeId, routeName: 'Mill Creek', crewRole, vehicle: { vehicleId: 'v', label: 'Bus 2', plate: 'SBX 4417' },
+    stops: [{ stopId: 's1', name: 'Oak', pickupTime: '07:45' }], riders: [], trip: crewRole === 'driver' ? trip : null,
+  })
+
+  it('gives a crew driver their own buses and running trips, and never the bus they only help on', () => {
+    const read = crewRoutes([own('driver', 'r1'), own('aide', 'r2')] as never)
+    expect(read.routes).toEqual([expect.objectContaining({ routeId: 'r1', name: 'Mill Creek', leaves: '07:45', vehicle: { label: 'Bus 2', registrationNumber: 'SBX 4417' } })])
+    expect(read.running).toEqual([trip])
+  })
+
+  it('is empty before the read lands', () => {
+    expect(crewRoutes(undefined)).toEqual({ routes: [], running: [] })
+  })
 })
