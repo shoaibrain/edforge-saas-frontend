@@ -26,7 +26,12 @@ let flags: Record<string, boolean> = {}
 let canCreateStudent = true
 let classesFailed = false
 
-vi.mock('@edforge/finance-services', () => ({ useFeeStructures: () => ({ data: [] }) }))
+let feeCatalog: object[] = []
+let billed: object[] = []
+vi.mock('@edforge/finance-services', () => ({
+  useFeeStructures: () => ({ data: feeCatalog }),
+  useInvoices: (_school: string, filters?: { studentId?: string }) => ({ data: { items: filters?.studentId ? billed : [] }, refetch: vi.fn() }),
+}))
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
   useSearch: () => search,
@@ -407,6 +412,21 @@ describe('Admit a student', () => {
       expect(await within(docs).findByText('Student documents are not turned on for this school yet.')).toBeInTheDocument()
       expect(FakeXhr.sent).toHaveLength(0)
     })
+  })
+
+  it('quotes no amount before admission, then states the total of the bill the server made', async () => {
+    feeCatalog = [{ id: 'tuition', name: 'Tuition', amount: 3600, isActive: true, autoApplyOnEnrollment: true, gradeLevels: [] }]
+    billed = [{ billingPeriod: 'Enrollment', status: 'issued', grandTotal: 3942, lineItems: [{ description: 'Tuition' }] }]
+    const user = userEvent.setup()
+    show()
+    await ready(user)
+    expect(screen.getByText('Bill made on admission, with tax and discounts')).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/3,600|3,942/)
+    await user.click(admit())
+    expect(await screen.findByText(/First charges .*3,942/)).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/3,600/)
+    feeCatalog = []
+    billed = []
   })
 
   it('says what the admission set up, prints the card, and claims a link only when the sibling joined', async () => {

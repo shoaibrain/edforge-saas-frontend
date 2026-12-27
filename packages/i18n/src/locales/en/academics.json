@@ -5850,6 +5850,8 @@
         "noFamilyDetail": "Starts from the parent's mobile.",
         "invoice": "First charges {{amount}}",
         "invoiceLater": "First invoice after Services and money",
+        "invoiceOnAdmit": "Bill made on admission, with tax and discounts",
+        "invoiceOnRecord": "The first bill is on the record",
         "checked": "Checked as you go",
         "check": {
           "familyFound": "Family found by mobile",
