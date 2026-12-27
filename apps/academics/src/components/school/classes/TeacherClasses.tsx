@@ -139,7 +139,7 @@ export function TeacherClasses({ c, schoolDays }: { c: Classes; schoolDays: read
     <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4 max-sm:grid-cols-1">
       {timed.map(({ card: { row, homeroom, subjects, mine }, next }) => {
         const words = next ? nextWords(next, t, i18n.language, num) : null
-        const teachesToday = mine.some((m) => m.meetsToday) || homeroom
+        const teachesToday = mine.some((m) => m.meetsToday || m.due) || homeroom
         const due = canTake && row.today === 'notTaken' && teachesToday
         // The roll is taken in the classroom the teacher is in next today, else their first one here.
         const rollId = (next && (next.when.kind === 'now' || next.when.kind === 'soon' || next.when.kind === 'today') ? next.classroom.id : mine[0]?.id) ?? row.id
