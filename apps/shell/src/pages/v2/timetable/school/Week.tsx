@@ -52,6 +52,8 @@ export function Week({
   if (range.isPending || hasNextPage) return <Skeleton className="h-96 rounded-2xl" />
 
   const lessons = byDay.flat()
+  // A split period, or one lesson recorded twice, is one lesson.
+  const count = new Set(lessons.map((p) => `${p.date}:${p.classPeriodId}`)).size
   const taught = [...new Set(lessons.map(labelOf))].join(', ')
   const rooms = [...new Set(lessons.map((p) => p.room).filter(Boolean))]
   const summary = cls
@@ -60,8 +62,8 @@ export function Week({
         homeroom?.primaryTeacherName ? `homeroom teacher ${homeroom.primaryTeacherName}` : '',
       ]
         .filter(Boolean)
-        .join(' · ') + ` · ${plural(lessons.length, 'lesson')} a week${lessons.every((p) => p.staff.length) ? ', all with a teacher' : ''}.`
-    : `${plural(lessons.length, 'lesson')} this week${taught ? ` across ${taught}` : ''}.`
+        .join(' · ') + ` · ${plural(count, 'lesson')} a week${lessons.every((p) => p.staff.length) ? ', all with a teacher' : ''}.`
+    : `${plural(count, 'lesson')} this week${taught ? ` across ${taught}` : ''}.`
   return (
     <>
       <p className="mx-1 mb-4 mt-0 text-phone-footnote leading-4.5 text-text-secondary">{summary}</p>

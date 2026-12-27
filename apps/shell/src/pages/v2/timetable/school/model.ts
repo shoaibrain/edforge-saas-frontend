@@ -299,7 +299,9 @@ export function periodLine(plan: DayPlan, index: number): { text: string; warn: 
   const lessons = plan.classes.flatMap((c) => c.lessons[index] ?? [])
   const count = (kind: ExceptionKind) => lessons.filter((l) => l.exception?.kind === kind).length
   const none = count('no')
-  const two = plan.clashes.filter((c) => c.period === index).length
+  // A clash in lessons that all give way to a paper is no clash that day.
+  const sat = (name: string) => plan.classes.some((c) => c.name === name && c.lessons[index]?.exception?.kind === 'exam')
+  const two = plan.clashes.filter((c) => c.period === index && !c.places.every((p) => p.classes.every(sat))).length
   const moved = count('room')
   const sitting = count('exam')
   const bits = [
