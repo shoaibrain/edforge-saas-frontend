@@ -29,7 +29,7 @@ import {
   useTaskFrame,
   type TaskCheck,
 } from '@edforge/ui'
-import { useFeeStructures } from '@edforge/finance-services'
+import { useFeeStructures, useInvoices } from '@edforge/finance-services'
 import { useAcadFlag, usePermission, usePersonas } from '@edforge/abac'
 import { useDockPlace } from '@edforge/config/dock-place'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
@@ -164,9 +164,19 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
           (f.gradeLevels.length === 0 || f.gradeLevels.includes(draft.gradeLevel)) &&
           (!f.enrollmentTypes?.length || f.enrollmentTypes.includes(joinType)),
       )
-      .map((f) => ({ id: f.id, name: f.name, amount: f.amount }))
+      .map((f) => ({ id: f.id, name: f.name }))
   }, [feeStructures, draft.gradeLevel, draft.joinedAs, year])
-  const feeTotal = fees.reduce((n, f) => n + f.amount, 0)
+  // No amount before admission: only the server's bill knows the tax and discounts.
+  const billRead = useInvoices(admitted ? schoolId : '', { studentId: admitted?.studentId })
+  const bill = admitted ? billRead.data?.items.find((i) => i.billingPeriod === 'Enrollment' && i.status !== 'cancelled') : undefined
+  // The bill is made just after the admission, so look again for a moment.
+  const [billTries, setBillTries] = useState(0)
+  const { refetch: rereadBill } = billRead
+  useEffect(() => {
+    if (!admitted || bill || !fees.length || billTries >= 5) return
+    const timer = setTimeout(() => { void rereadBill(); setBillTries((n) => n + 1) }, 2000)
+    return () => clearTimeout(timer)
+  }, [admitted, bill, fees.length, billTries, rereadBill])
 
   const [opened, setOpened] = useState<number | null>(null)
   const [reEnrolling, setReEnrolling] = useState<{ studentId: string; name: string } | null>(null)
@@ -286,7 +296,8 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
   const validity = year?.endDate
     ? t('school.students.admit.card.validUntil', { date: formatDate(new Date(`${year.endDate.slice(0, 10)}T12:00:00Z`), { month: 'short', year: 'numeric', timeZone: 'UTC' }) })
     : undefined
-  const invoice = { title: fees.length ? t('school.students.admit.invoice', { amount: formatWhole(feeTotal) }) : t('school.students.admit.invoiceLater'), detail: fees.length ? fees.map((f) => f.name).join(', ') : undefined }
+  const feeNames = fees.map((f) => f.name).join(', ')
+  const invoice = { title: t(fees.length ? 'school.students.admit.invoiceOnAdmit' : 'school.students.admit.invoiceLater'), detail: feeNames || undefined }
   const back = { label: t('school.students.title'), onPress: () => navigate({ to: '/students', search: {} as never }) }
   const head = !phoneLayout && !touch ? <PageHead title={title} sub={admitted ? undefined : sub || undefined} /> : null
 
@@ -323,7 +334,9 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
       admitted.linkedTo
         ? { id: 'family', lead: <Avatar personKind="student" name={admitted.linkedTo} size="md" />, title: siblingClass ? t('school.students.admit.linkedWithClass', { name: admitted.linkedTo, section: classCode(siblingClass) }) : t('school.students.admit.linkedWith', { name: admitted.linkedTo }), detail: t('school.students.admit.linkedDetail') }
         : null,
-      fees.length ? { id: 'invoice', lead: <InvoiceTile />, title: invoice.title, detail: invoice.detail } : null,
+      bill
+        ? { id: 'invoice', lead: <InvoiceTile />, title: t('school.students.admit.invoice', { amount: formatWhole(bill.grandTotal) }), detail: bill.lineItems.map((l) => l.description).join(', ') }
+        : fees.length ? { id: 'invoice', lead: <InvoiceTile />, title: t('school.students.admit.invoiceOnRecord'), detail: feeNames } : null,
       recordsOwed
         ? { id: 'records', lead: <AlertTriangle className="h-5 w-5 text-[rgb(var(--state-warning-fg))]" aria-hidden="true" />, title: t('school.students.admit.done.recordsOwed'), detail: t('school.students.admit.done.recordsOwedDetail') }
         : null,
@@ -483,7 +496,7 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
           </>,
         )}
         {step(3, 'class', classLine, <ClassStep form={form} grades={grades} sections={sections} seatsFailed={allSections.isError} onRetrySeats={allSections.retry} />)}
-        {step(4, 'services', [t(draft.stay === 'day' ? 'school.students.admit.day' : 'school.students.admit.boarder'), ...fees.map((f) => f.name), fees.length ? formatWhole(feeTotal) : null].filter(Boolean).join(' · '), <ServicesStep form={form} lines={fees} money={formatWhole} />)}
+        {step(4, 'services', [t(draft.stay === 'day' ? 'school.students.admit.day' : 'school.students.admit.boarder'), ...fees.map((f) => f.name)].filter(Boolean).join(' · '), <ServicesStep form={form} lines={fees} />)}
         {docsOn && step(5, 'papers', docs.filter((d) => d.tag !== 'photo').map((d) => t(`school.students.admit.paper.${d.tag}`)).join(', ') || t('school.students.admit.noPapers'), <PapersStep docs={docs} transfer={draft.joinedAs === 'transfer_in'} onPick={pickDoc} />)}
         {step(docsOn ? 6 : 5, 'health', [draft.allergies, draft.conditions, draft.medicines, draft.bloodType].map((v) => v.trim()).filter(Boolean).join(' · ') || t('school.students.admit.noHealth'), <HealthStep form={form} />)}
 
