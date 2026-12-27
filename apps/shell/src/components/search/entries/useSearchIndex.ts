@@ -85,7 +85,7 @@ export function useSearchIndex(): SearchIndex {
       const e = gate.entries.get(key)!
       byKey.set(key, {
         ...named(key, e, t),
-        detail: e.kind === 'action' ? t(`search.module.${e.module}`) : e.under ? t('search.settingUnder', { page: t(e.under) }) : t('search.module.settings'),
+        detail: e.kind !== 'setting' ? t(`search.module.${e.module}`) : e.under ? t('search.settingUnder', { page: t(e.under) }) : t('search.module.settings'),
         say: e.say && t(e.say),
         next: e.next ? { label: t(e.next), href: e.href } : undefined,
       })

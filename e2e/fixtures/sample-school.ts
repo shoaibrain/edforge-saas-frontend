@@ -32,6 +32,8 @@ import { fixDate } from './fix-date'
 const json = (body: unknown) => ({ contentType: 'application/json', body: JSON.stringify(body) })
 const gets = (page: Page, glob: string, body: () => unknown) => page.route(glob, (route) => (route.request().method() === 'GET' ? route.fulfill(json(body())) : route.fallback()))
 
+import { PHOTO_FORM, TRIP_FORM } from '../../test-utils/fixtures/sample-school/forms'
+
 /** The persona ids mockSampleSchool takes: every persona of the fixture, and the signed-out visitor. */
 export const SAMPLE_PERSONA_IDS = [...SAMPLE.personas.map((p) => p.id), 'visitor'] as const
 
@@ -40,6 +42,8 @@ const lessonId = (classKey: string, subject: string) => lessonSectionDto(lessons
 /** The record each approved screen is drawn on, by screen id or its start; the rest open on the first of each kind below. */
 import { BUS_2_ROUTE } from '../../test-utils/fixtures/sample-school/transport'
 const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<string, string>]> = [
+  ['pending-forms-answer--two-children', () => ({ formId: PHOTO_FORM.formId, studentId: studentNamed('Anna Carter').id })],
+  ['pending-forms-answer', () => ({ formId: TRIP_FORM.formId })],
   // The drawn route and bus are Mill Creek's, Bus 2.
   ['people-transport-route-detail', () => ({ routeId: BUS_2_ROUTE.routeId })],
   ['people-transport-bus', () => ({ vehicleId: BUS_2_ROUTE.vehicleId! })],
