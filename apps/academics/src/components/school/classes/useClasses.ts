@@ -90,6 +90,7 @@ export function useClasses(): Classes {
           teacherId: s.classTeacherId,
           teacherName: s.classTeacher,
           students: s.students,
+          register: !!open?.register,
           capacity: open?.capacity ?? null,
           room: open?.room ?? null,
           today: s.today,

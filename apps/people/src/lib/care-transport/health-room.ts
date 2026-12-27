@@ -1,5 +1,5 @@
 /** What the health room page says, worked out from the server's reads. */
-import type { HealthAction, HealthNext, HealthReason, HealthVisitDetail, HealthVisitSummary, MedicineDueItem } from '@edforge/api-client/hooks'
+import type { HealthAction, HealthNext, HealthPlace, HealthReason, HealthRoomSetup, HealthVisitDetail, HealthVisitSummary, MedicineDueItem } from '@edforge/api-client/hooks'
 
 type Say = (key: string, params?: Record<string, unknown>) => string
 
@@ -39,4 +39,25 @@ export const schoolClock = (now: number, timeZone?: string): string =>
 /** "16:30" as the reader writes a time. */
 export function dueLabel(dueTime: string, language: string): string {
   return new Intl.DateTimeFormat(language, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(new Date(`2000-01-01T${dueTime}:00Z`))
+}
+
+export const placeKey = (place: HealthPlace): string => `${place.kind}:${place.number}`
+
+/** The room's places in the order they are drawn: beds, then chairs. */
+export const placesOf = (room: HealthRoomSetup): HealthPlace[] => [
+  ...Array.from({ length: room.beds }, (_, i): HealthPlace => ({ kind: 'bed', number: i + 1 })),
+  ...Array.from({ length: room.chairs }, (_, i): HealthPlace => ({ kind: 'chair', number: i + 1 })),
+]
+
+/** The server keeps Celsius; a US school reads and writes Fahrenheit. */
+export const usesFahrenheit = (locale?: string): boolean => locale === 'en-US'
+
+export const shownDegrees = (celsius: number, fahrenheit: boolean): string => `${(fahrenheit ? (celsius * 9) / 5 + 32 : celsius).toFixed(1)}°`
+
+/** What was typed, in Celsius; `undefined` when it is not a body temperature the server takes (30 to 45 °C). */
+export function typedCelsius(typed: string, fahrenheit: boolean): number | undefined {
+  const n = Number(typed.trim().replace(',', '.'))
+  if (!typed.trim() || !Number.isFinite(n)) return undefined
+  const celsius = Math.round((fahrenheit ? ((n - 32) * 5) / 9 : n) * 100) / 100
+  return celsius >= 30 && celsius <= 45 ? celsius : undefined
 }

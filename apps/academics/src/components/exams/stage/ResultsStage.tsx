@@ -23,6 +23,7 @@ import { termOf } from '../../../lib/exams/list-view'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { ResultCardQuickLook } from '../detail/ResultCardsTab'
 import { openReportCardPrint, reportCardPrintOptions } from '../ReportCardPrint'
+import { useReportCardLetterhead } from '../../../hooks/useReportCardLetterhead'
 import { ExamDock, Stages, Title, useExamTrail } from './ExamHead'
 import { PublishResults } from './PublishResults'
 
@@ -46,6 +47,7 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
   const classes = useCardClasses(ctx.schoolId, exam?.academicYearId, ready && ctx.perms.viewCards)
   const profile = useSchoolProfile(ctx.schoolId, ready && ctx.perms.viewCards)
   const school = profile.data?.name ?? ''
+  const letterhead = useReportCardLetterhead(ctx.schoolId, ready && ctx.perms.viewCards)
   const [chosen, setChosen] = useState<string | null>(null)
   const [shown, setShown] = useState<string | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
@@ -86,7 +88,7 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
   useExamTrail(examId, exam?.examName, k('results'))
   const toList = () => void navigate({ to: '/exams' })
   const print = (set: ResultCardResponseDto[]) =>
-    exam && openReportCardPrint(set, exam, school || undefined, reportCardPrintOptions(t, exam, { printedOn: formatSchoolDate(ctx.today, 'monthDay', { calendar: ctx.calendar, language: ctx.lang }), lang: ctx.lang }))
+    exam && openReportCardPrint(set, exam, school || undefined, reportCardPrintOptions(t, exam, { printedOn: formatSchoolDate(ctx.today, 'monthDay', { calendar: ctx.calendar, language: ctx.lang }), lang: ctx.lang, letterhead }))
   const publish = exam && whole && all.length && ctx.perms.publishCards && online ? <PublishResults exam={exam} count={all.length} /> : null
   const head = docked ? (
     <>

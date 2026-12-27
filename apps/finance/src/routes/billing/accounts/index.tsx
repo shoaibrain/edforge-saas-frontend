@@ -35,6 +35,7 @@ import { AccountFamiliesList } from '../../../components/billing/accounts-list/A
 import { AccountQuickLook } from '../../../components/billing/accounts-list/AccountQuickLook'
 import { accountsSheet, lastContact } from '../../../components/billing/accounts-list/accounts-sheet'
 import { accountListParams, cutAtFirstPage, accountsViewOf, loadedAccountsView, type AccountRow } from '../../../components/billing/accounts-list/accounts-view'
+import { useAccountsList } from '../../../components/billing/accounts-list/useAccountsList'
 import { PromiseDialog } from '../../../components/billing/follow-up/PromiseDialog'
 import { RemindDialog } from '../../../components/billing/follow-up/RemindDialog'
 
@@ -98,7 +99,7 @@ function Accounts({ schoolId }: { schoolId: string }) {
   const late = useStudentAccountsInfinite(schoolId, lateParams)
   const lateCut = cutAtFirstPage(lateParams, late.items.length, late.hasMore)
   // Every account a page at a time, or the search over every account. Not read while only the late list shows.
-  const all = useStudentAccountsInfinite(
+  const all = useAccountsList(
     searching || view.chip === 'all' ? schoolId : '',
     accountListParams({ status: view.status, grade: view.grade, show: view.show }, view.show === 'owes' ? 'owes' : 'all', searching ? query : null, contract),
   )
@@ -114,7 +115,7 @@ function Accounts({ schoolId }: { schoolId: string }) {
 
   const lateRows = useMemo(() => loadedAccountsView(late.items, view.grade, compareGrades, { ranked: true }).rows, [late.items, view.grade])
   const inPreset = (r: AccountRow, chip: 'late' | 'promised') => (chip === 'late' ? (r.daysLate ?? 0) >= lateFrom : r.account.promise?.state === 'pending')
-  const loaded = useMemo(() => loadedAccountsView(all.items, view.grade, compareGrades, { ranked: searching }), [all.items, view.grade, searching])
+  const loaded = useMemo(() => loadedAccountsView(all.items, view.grade, compareGrades, { ranked: true }), [all.items, view.grade])
   const rows = onLate ? lateRows.filter((r) => inPreset(r, view.chip as 'late' | 'promised')) : loaded.rows
   const grades = useMemo(() => [...new Set([...all.items, ...late.items].flatMap((a) => (a.gradeLevel ? [a.gradeLevel] : [])))].sort(compareGrades), [all.items, late.items])
   // A page can hold nobody late enough for the preset while later pages do. Only the contract list comes in pages; the ranked read is whole.
@@ -264,7 +265,19 @@ function Accounts({ schoolId }: { schoolId: string }) {
         view={tableView}
         onView={keepView}
         state={state}
-        stateView={state === 'error' ? <ErrorState title={l('empty.error')} onRetry={() => void list.refetch()} /> : undefined}
+        stateView={
+          state === 'error' ? (
+            <ErrorState title={l('empty.error')} onRetry={() => void list.refetch()} />
+          ) : // While pages are left, an empty view is "none found yet", never "none".
+          state && state !== 'loading' && list.hasMore ? (
+            <div className="flex flex-col items-center gap-3 px-6 py-12 text-center text-sm text-[rgb(var(--text-secondary))]">
+              <p role="status">{l('empty.soFar')}</p>
+              <Button variant="secondary" size="sm" disabled={list.isFetchingNextPage} onClick={() => void list.loadMore()}>
+                {l('empty.loadMore')}
+              </Button>
+            </div>
+          ) : undefined
+        }
         note={note}
         more={phone ? undefined : more}
         foot={onLate ? k(view.chip === 'promised' ? 'footPromised' : contract && view.order !== 'amount' ? 'footFollowUp' : 'foot') : undefined}

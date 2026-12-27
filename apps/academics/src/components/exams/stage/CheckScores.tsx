@@ -136,7 +136,7 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
         return (
           <li key={name} className="flex min-h-16 items-center gap-3 border-b-[0.5px] border-[rgb(var(--separator))] py-2 last:border-0">
             <button type="button" aria-haspopup="dialog" onClick={() => setClassOpen(name)} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left">
-              <span className="w-13 flex-none text-phone-headline font-bold">{name}</span>
+              <span className="w-16 flex-none break-words text-phone-headline font-bold">{name}</span>
               <span className="min-w-0 flex-1">
                 <span className="block text-phone-subhead font-semibold">{k('checkedOf', { n: formatNumber(mine.filter((p) => p.stage === 'checked' || p.stage === 'locked').length), all: formatNumber(mine.length) })}</span>
                 <span className={waiting && !ready.length ? 'block text-phone-footnote text-state-warning-fg' : 'block text-phone-footnote text-text-secondary'}>
@@ -158,7 +158,7 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
       <table className="w-full min-w-2xl table-fixed border-collapse text-left text-phone-footnote">
         <thead>
           <tr>
-            <th scope="col" className="w-16 px-3 py-2.5 font-semibold text-text-secondary">{k('class')}</th>
+            <th scope="col" className="w-28 px-3 py-2.5 font-semibold text-text-secondary">{k('class')}</th>
             {subjects.map((s) => (
               <th key={s} scope="col" className="px-3 py-2.5 font-semibold text-text-secondary">{s}</th>
             ))}
@@ -167,7 +167,7 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
         <tbody>
           {classes.map((name) => (
             <tr key={name} className="border-t-[0.5px] border-[rgb(var(--separator))]">
-              <th scope="row" className="h-14 whitespace-nowrap px-3 text-phone-subhead font-semibold">{name}</th>
+              <th scope="row" className="h-14 break-words px-3 py-2 text-phone-subhead font-semibold">{name}</th>
               {subjects.map((s) => (
                 <td key={s} className="px-3">{cell(at(name, s))}</td>
               ))}
