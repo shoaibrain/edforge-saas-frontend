@@ -76,7 +76,7 @@ function Reach({ line, contact, contactLabel }: Pick<RecordPageHeadProps, 'line'
         <div
           role="group"
           aria-label={contactLabel}
-          className={cn('mb-0 flex gap-2 phone:mb-6 phone:justify-center', !line && 'mt-4')}
+          className={cn('mb-0 flex flex-wrap gap-2 phone:mb-6 phone:justify-center', !line && 'mt-4')}
         >
           {contact.map((c) => (
             <ContactTile key={c.label} contact={c} />
