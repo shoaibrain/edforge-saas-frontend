@@ -1,4 +1,6 @@
-/** "Wednesday, February 10, 2027" from "2027-02-10". */
+import { formatSchoolDate } from '@edforge/date-utils'
+
+/** The day under a page's title, in the school's calendar: "Wednesday, February 10, 2027", or the Bikram Sambat date with the Gregorian one beside it where the school shows both. */
 export function longDay(day: string, language = 'en'): string {
-  return new Date(`${day}T12:00:00Z`).toLocaleDateString(language.startsWith('ne') ? 'ne-NP' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+  return formatSchoolDate(day, 'weekday', { language, secondary: true })
 }

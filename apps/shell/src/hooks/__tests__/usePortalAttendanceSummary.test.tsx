@@ -27,8 +27,8 @@ describe('usePortalAttendanceSummary', () => {
     await waitFor(() => expect(result.current.data).toMatchObject({ presentDays: 17, absentDays: 1, lateDays: 2, excusedDays: 0 }))
   })
 
-  it('fails the read when a count does not arrive', async () => {
-    apiGet.mockResolvedValue({ ...sent, late: undefined })
+  it.each(['totalDays', 'present', 'absent', 'late', 'excused'])('fails the read when %s does not arrive', async (count) => {
+    apiGet.mockResolvedValue({ ...sent, [count]: undefined })
     const { result } = read()
     await waitFor(() => expect(result.current.isError).toBe(true))
     expect(result.current.data).toBeUndefined()
