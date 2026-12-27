@@ -25,6 +25,7 @@ import { COMING_UP_TITLE } from './model/coming-up'
 import { useComingUp } from './useComingUp'
 import { clock } from './model/words'
 import { dayHref } from './day-href'
+import { useSaid } from './said'
 
 const DAY_TITLE = 'Your day'
 
@@ -51,6 +52,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
   const term = useTermName(schoolId, today)
   const userId = useAuthStore((s) => s.user?.id)
   // Their staff id is on the person's own record, which the app frame reads: Today asks for it once.
+  const { said, language } = useSaid()
   const staffId = useCurrentUserProfile().data?.staffId
   const ownPapers = useSchoolDocuments(schoolId, { staffId })
   // The server lets only the school add a paper, so a teacher gets no "Add your new license" (TD-1).
@@ -96,7 +98,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
     if (read.state === 'failed') {
       return (
         <OverviewPair>
-          <OverviewSection title={DAY_TITLE} rows={[]} error={<ErrorState size="inline" title="Couldn't load your timetable. The rest of Today is up to date." onRetry={read.retry} />} />
+          <OverviewSection title={said(DAY_TITLE)} rows={[]} error={<ErrorState size="inline" title="Couldn't load your timetable. The rest of Today is up to date." onRetry={read.retry} />} />
           {yourClass}
         </OverviewPair>
       )
@@ -114,13 +116,13 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
             figure
             line={card.line}
             extra={bell && <OverviewBell mine {...bell} />}
-            action={roll && <a className={cn(buttonVariants({ variant: 'filled' }), 'touch:text-base phone:text-base')} href={roll}>Take attendance</a>}
+            action={roll && <a className={cn(buttonVariants({ variant: 'filled' }), 'touch:text-base phone:text-base')} href={roll}>{said('Take attendance')}</a>}
           />
         )}
         {homework && (
           <nav aria-label="Your usual jobs" className="mb-4.5 flex gap-2 phone:-mx-4 phone:overflow-x-auto phone:px-4 phone:[scrollbar-width:none] [&>*]:flex-none flex-wrap phone:flex-nowrap">
             <JobChip href={homework} icon={<BookOpen aria-hidden="true" />}>Give homework</JobChip>
-            {scores && <JobChip href={scores} icon={<Pencil aria-hidden="true" />}>Enter scores</JobChip>}
+            {scores && <JobChip href={scores} icon={<Pencil aria-hidden="true" />}>{said('Enter scores')}</JobChip>}
             {messageParents && home && <JobChip href={messageParents} icon={<MessageSquare aria-hidden="true" />}>{`Message ${home.view.title.replace('Your class, ', '')} parents`}</JobChip>}
           </nav>
         )}
@@ -128,7 +130,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
           <OverviewPair>
             {day && (
               <OverviewSection
-                title={DAY_TITLE}
+                title={said(DAY_TITLE)}
                 summary={day.summary}
                 rows={day.rows.map((r) => ({
                   key: r.key, date: r.time ? { day: r.time, date: r.per, now: r.now } : undefined, title: r.title, sub: r.sub,
@@ -142,11 +144,11 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
         )}
       </>
     )
-  }, [read, href, scores, messageParents])
+  }, [read, href, scores, messageParents, said])
 
   return (
     <>
-      <PageTitle today title="Today" line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
+      <PageTitle today title={said('Today')} line={term ? <>{longDay(today, language)} <span className="text-text-tertiary">· {term}</span></> : longDay(today, language)} />
       {/* The page draws its own offline line, so the shell draws none (AppShell `data-page-offline`). */}
       <div data-page-offline="" className="contents">
         <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} limits className="mb-5" />
@@ -160,11 +162,11 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
         }))} />
       )}
       {up.state === 'failed' && (
-        <OverviewSection title={COMING_UP_TITLE} rows={[]} error={<ErrorState size="inline" title="Couldn't load what's coming up. The rest of Today is up to date." onRetry={up.retry} />} />
+        <OverviewSection title={said(COMING_UP_TITLE)} rows={[]} error={<ErrorState size="inline" title="Couldn't load what's coming up. The rest of Today is up to date." onRetry={up.retry} />} />
       )}
       {up.state === 'ready' && up.view && (
         <OverviewSection
-          title={COMING_UP_TITLE}
+          title={said(COMING_UP_TITLE)}
           summary={up.view.summary}
           rows={up.view.rows.map((r) => ({ key: r.key, date: { day: r.time, date: r.per }, title: r.title, sub: r.sub, href: dayHref(href('calendar/day'), r.on) }))}
           foot={seeWeek ? { text: `${up.view.count} events in the next 7 days`, label: 'See the calendar', href: seeWeek } : undefined}
