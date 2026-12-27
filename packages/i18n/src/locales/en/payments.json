@@ -2133,10 +2133,10 @@
       "who": "Pick who to bill",
       "period": "Pick a month, term or the year",
       "fees": "Tick a fee",
-      "oneOffOnly": "Tick a fee too. A one-off charge is added to a fee bill.",
       "loading": "Loading…",
       "checking": "Checking the bill…",
       "nothingNew": "Everyone picked is already billed for {{label}}",
+      "nothingNewUntick": "Everyone picked is already billed for these fees for {{label}}. Untick them to bill only the one-off charge.",
       "checkFailed": "The bills couldn’t be checked. Try again."
     },
     "confirm": {

@@ -200,8 +200,8 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
       ? t('bill.blocked.who')
       : labels.length === 0
         ? t('bill.blocked.period')
-        : ticked.size === 0
-          ? t(oneOffs.length ? 'bill.blocked.oneOffOnly' : 'bill.blocked.fees')
+        : ticked.size === 0 && oneOffs.length === 0
+          ? t('bill.blocked.fees')
           : who.loading || side.loading
             ? t('bill.blocked.loading')
             : side.checking
@@ -209,7 +209,7 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
               : !one && manySide.failed
                 ? t('bill.blocked.checkFailed')
                 : !one && manySide.grades.length > 0 && manySide.grades.every((g) => g.invoices === 0)
-                  ? t('bill.blocked.nothingNew', { label: labels.join(', ') })
+                  ? t(oneOffs.length && ticked.size ? 'bill.blocked.nothingNewUntick' : 'bill.blocked.nothingNew', { label: labels.join(', ') })
                   : side.blocked
 
   return {
