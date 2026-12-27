@@ -98,23 +98,27 @@ export function notMarkedItems(periods: readonly DayClassPeriod[], classes: read
 }
 
 /**
- * A class meeting now or next whose teacher the office hasn't marked in, with
- * nobody covering. Only once the office has marked anyone today: before that,
- * nobody is known to be missing.
+ * A class with nobody to teach it. A teacher marked away, or on approved leave,
+ * is said at their running or next uncovered class. A teacher with no mark is
+ * said only for a class running now, and only once the office has marked anyone
+ * today: before that, nobody is known to be missing.
  */
-export function noTeacherItems(periods: readonly DayClassPeriod[], marks: readonly StaffMark[], classes: readonly ClassToday[], now: string): LeaderItem[] {
-  if (marks.length === 0) return []
+export function noTeacherItems(periods: readonly DayClassPeriod[], marks: readonly StaffMark[], classes: readonly ClassToday[], now: string, onLeave: ReadonlySet<string> = new Set()): LeaderItem[] {
   const at = minutesOf(now)
   const status = new Map(marks.map((m) => [m.staffId, m.status]))
   const size = new Map(classes.map((c) => [c.sectionId, c.studentCount]))
-  const live = periods.filter((p) => time(p.endTime) > at && time(p.startTime) <= at && !p.cover)
+  const open = periods.filter((p) => time(p.endTime) > at && !p.cover).sort((a, b) => time(a.startTime) - time(b.startTime))
+  const said = new Set<string>()
   const out: LeaderItem[] = []
-  for (const p of live) {
+  for (const p of open) {
     const teacher = p.staff.find((s) => s.role === 'primary')
-    if (!teacher?.name || !p.courseName || !p.room) continue
-    // Marked in, or marked away (the timetable's cover-needed answers that): only an unmarked teacher "isn't in yet".
-    if (status.has(teacher.staffId)) continue
-    const w = noTeacherWords({ className: p.sectionName, subject: p.courseName, teacher: teacher.name, room: p.room, waiting: size.get(p.sectionId) })
+    if (!teacher?.name || !p.courseName) continue
+    const mark = status.get(teacher.staffId)
+    const away = mark === 'absent' || mark === 'on_leave' ? mark : !mark && onLeave.has(teacher.staffId) ? 'on_leave' : undefined
+    const live = time(p.startTime) <= at
+    if (away ? said.has(teacher.staffId) : !!mark || !live || marks.length === 0) continue
+    if (away) said.add(teacher.staffId)
+    const w = noTeacherWords({ className: p.sectionName, subject: p.courseName, teacher: teacher.name, room: p.room ?? undefined, waiting: live ? size.get(p.sectionId) : undefined, away })
     out.push({ key: `no-teacher-${p.sectionId}-${p.classPeriodId}`, periodId: p.classPeriodId, tone: 'warning', title: w.title, sub: w.sub, action: { label: w.action, look: 'filled', to: LEADER_LINKS.findCover } })
   }
   return out
