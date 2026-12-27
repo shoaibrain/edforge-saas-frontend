@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { classComingUp, type ComingSources } from '../classComingUp'
+import { classComingUp, type ComingSources } from '../comingUpItems'
 import { classPeriods, nowAndNext, periodsUsed, taughtOn, weekCourses, wholeWeek } from '../classTimetable'
 
 const BELL = [

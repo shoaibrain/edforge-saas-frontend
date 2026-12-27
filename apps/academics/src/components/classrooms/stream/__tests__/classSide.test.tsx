@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { classTeachers } from '../classTeachers'
+import { classTeachers } from '../teacherRows'
 import { ClassStudents } from '../ClassStudents'
 
 const marks = { data: [] as { studentId: string; status: string }[], isSuccess: true }

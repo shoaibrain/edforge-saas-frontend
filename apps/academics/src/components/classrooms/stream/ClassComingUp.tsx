@@ -11,7 +11,7 @@ import { useTranslation } from '@edforge/i18n'
 import { ComingUp, ErrorState } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useSectionRoster } from '../../../hooks/useSections'
-import { AHEAD_DAYS, classComingUp, type Dated } from './classComingUp'
+import { AHEAD_DAYS, classComingUp, type Dated } from './comingUpItems'
 import { dayWords } from './dayWords'
 import { useClassGroup } from './useClassGroup'
 

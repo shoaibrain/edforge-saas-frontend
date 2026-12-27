@@ -5,7 +5,7 @@ import { useTranslation } from '@edforge/i18n'
 import { Avatar } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { usePhoneClasses } from '../../school/classrooms/usePhoneClasses'
-import { classTeachers } from './classTeachers'
+import { classTeachers } from './teacherRows'
 import { railHeading, railMore } from './rail'
 
 export function ClassTeachers({ section, onClasswork }: { section: SectionResponseDto; onClasswork: () => void }) {
