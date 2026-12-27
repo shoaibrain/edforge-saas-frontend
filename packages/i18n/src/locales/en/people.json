@@ -1545,6 +1545,10 @@
       "past": "Earlier this year",
       "goesTo": "goes to {{name}}",
       "approvedOn": "approved {{date}}",
+      "takeBack": "You can take back a request until it is decided.",
+      "takeItBack": "Take it back",
+      "takeBackTitle": "Take back this leave?",
+      "keep": "Keep it",
       "emptyTitle": "No leave yet this year",
       "empty": "When you ask for leave, it shows here with where it stands."
     },
