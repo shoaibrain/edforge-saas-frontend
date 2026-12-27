@@ -75,7 +75,8 @@ export function notMarkedItems(periods: readonly DayClassPeriod[], classes: read
   const first = firstPeriods(periods)
   const byPeriod = new Map<string, { period: DayClassPeriod; classes: { className: string; teacher: string }[] }>()
   for (const c of classes) {
-    if (c.attendance.state !== 'not_started' && c.attendance.state !== 'in_progress') continue
+    // Part marked is taken: no teacher who has saved is named.
+    if (c.attendance.state !== 'not_started') continue
     const p = first.get(c.sectionId)
     if (!p || !p.periodName || !p.endTime || !(time(p.endTime) <= at) || !c.primaryTeacherName) continue
     const group = byPeriod.get(p.classPeriodId) ?? { period: p, classes: [] }

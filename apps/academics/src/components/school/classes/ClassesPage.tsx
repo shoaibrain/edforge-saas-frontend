@@ -410,7 +410,6 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
               schoolId={data.schoolId}
               today={data.today}
               weekday={data.weekday}
-              timeZone={data.timeZone}
               num={num}
               digits={digits}
               asOf={asOf}

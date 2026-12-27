@@ -9,7 +9,7 @@ import { toast } from 'sonner'
 import { usePermission } from '@edforge/abac'
 import { useFeature } from '@edforge/api-client/features'
 import { figureValue, useApprovalsInbox, useInquirySummary, useRemindAttendance, useSectionsSummary, useStudentsEnrolled } from '@edforge/api-client/hooks'
-import { useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
+import { useSchoolToday } from '@edforge/date-utils'
 import { readApiError } from '@edforge/api-client'
 import { ErrorState, MobilePageFrame, NoAccess, OfflineBanner, PageSchoolLine, Skeleton, SkeletonRow, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { NoCurrentAcademicYearEmptyState } from '../common'
@@ -18,11 +18,10 @@ import { useAttendanceOverview } from '../../hooks/useAttendance'
 import { useCurrentAcademicYear, useGradingPeriods } from '../../hooks/useSchool'
 import { useYearExams } from '../../hooks/useExams'
 import { useExamPermissions } from '../../hooks/useExamsContext'
-import { useSchoolClassPeriods } from '../../hooks/useScheduleResources'
 import { FirstSteps } from './FirstSteps'
 import { useWords, type Words } from './words'
 import { NeedList, type Need } from './NeedList'
-import { classList, firstPeriodEnded, headline, missingClasses, nextExam, openInquiries, track, type Track } from './model'
+import { classList, headline, missingClasses, nextExam, openInquiries, track, type Track } from './model'
 
 function ExamLine({ line, from, brief, w }: { line: Track; from: string; brief: boolean; w: Words }) {
   const columns = { gridTemplateColumns: `repeat(${line.days}, minmax(0, 1fr))` }
@@ -90,10 +89,6 @@ export function LeaderOverview() {
   /** As the school calls it: "7 A" on a phone, "7 A, Bella Rivera" where there is room. */
   const named = missing.map((c) => ({ ...c, name: rowFor(c.key)?.sectionName || c.name }))
   const described = named.map((c) => ({ ...c, name: [c.name, rowFor(c.key)?.primaryTeacherName].filter(Boolean).join(', ') }))
-  const periods = useSchoolClassPeriods(schoolId, missing.length > 0)
-  const timeZone = useSchoolSettings()?.timezone
-  const now = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(new Date())
-  const ended = firstPeriodEnded(periods.data?.items ?? [], now, w)
   const remindAll = () =>
     remind.mutate(
       { date: today, sectionIds: missing.slice(0, 50).map((c) => c.key) },
@@ -115,7 +110,7 @@ export function LeaderOverview() {
         key: 'attendance',
         when: { time: w.t('now', 'Now'), day: w.t('today', 'Today'), now: true },
         title: missing.length === 1 ? w.t('missing_one', '{{n}} class hasn’t taken attendance', { n: w.num(1) }) : w.t('missing_other', '{{n}} classes haven’t taken attendance', { n: w.num(missing.length) }),
-        sub: phone ? classList(named, w).replace(/[.।]$/, '') : [classList(described, w), ended].filter(Boolean).join(' '),
+        sub: phone ? classList(named, w).replace(/[.।]$/, '') : classList(described, w),
         action: canRemind
           ? { label: reminded ? w.t('reminded', 'Reminded') : missing.length === 1 ? w.t('remind', 'Remind') : missing.length === 2 ? w.t('remindBoth', 'Remind both') : w.t('remindAll', 'Remind all {{n}}', { n: w.num(missing.length) }), onPress: remindAll, busy: remind.isPending, done: reminded }
           : { label: w.t('seeWhich', 'See which'), onPress: open('/classrooms') },

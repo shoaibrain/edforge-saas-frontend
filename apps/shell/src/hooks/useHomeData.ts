@@ -8,6 +8,7 @@
  * console logging for query strategies, fallback states, and data consistency.
  */
 
+import { registerTaken } from '@edforge/api-client/register-taken'
 import { SCHOOL_READ_STALE_MS } from '@edforge/api-client/school-reads'
 import { useEffect, useMemo } from 'react'
 import { queryOptions, useQuery } from '@tanstack/react-query'
@@ -538,7 +539,7 @@ export function readTodayAttendance(
   if (data.isInstructionalDay === false) return { status: 'no_school', ...empty }
   return {
     status: 'ready',
-    taken: sections.filter((s) => s.isComplete).length,
+    taken: sections.filter(registerTaken).length,
     total: sections.length,
     rate: data.todaySummary ? markedRate(data.todaySummary) : null,
   }
@@ -552,7 +553,7 @@ export interface TodayAttendanceSummary extends TodayAttendance {
 export interface TodayAttendanceDetail {
   status: TodayAttendance['status']
   /** The classrooms expected to take attendance today, by name; empty until ready. */
-  sections: Array<{ sectionId: string; name: string; isComplete: boolean; keepsDailyRegister?: boolean }>
+  sections: Array<{ sectionId: string; name: string; isComplete: boolean; recordedCount?: number; keepsDailyRegister?: boolean }>
   /** Students marked today of those enrolled, and the share present: the server's count per student per day. */
   students: { marked: number; enrolled: number; rate: number | null; absent?: number } | null
   /** The year's open classrooms; null until read, or when the read failed. */
@@ -586,6 +587,7 @@ export function useTodayAttendanceDetail(
         sectionId: s.sectionId,
         name: classroomName({ courseCode: null, ...s, sectionName: room?.sectionName }),
         isComplete: s.isComplete,
+        recordedCount: s.recordedCount,
         keepsDailyRegister: s.keepsDailyRegister ?? room?.keepsDailyRegister,
       }
     })
@@ -685,7 +687,7 @@ export function useClassesNotMarkedCount(schoolId: string | null, whose: 'school
     const register = sections.filter((s) => s.keepsDailyRegister === true)
     const counted = mode === 'daily_presence' && register.length > 0 ? register : sections
     const own = new Set(mine.items.map((s) => s.sectionId))
-    return counted.filter((s) => !s.isComplete && own.has(s.sectionId)).length
+    return counted.filter((s) => !registerTaken(s) && own.has(s.sectionId)).length
   }, [schoolId, whose, inferred, overview.data, overview.error, overview.isError, classrooms.data, classrooms.isError, mine])
 }
 
