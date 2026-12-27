@@ -7197,6 +7197,7 @@
     "find": "Find a student"
   },
   "bringScores": {
+    "crumb": "स्प्रेडसिट",
     "title": "Bring scores from a spreadsheet",
     "back": "Back to Enter scores",
     "cancel": "Cancel",
