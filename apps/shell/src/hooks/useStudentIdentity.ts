@@ -6,6 +6,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query'
+import type { StudentListResponseDto } from '@aibrains/shared-types'
 import { apiGet } from '../lib/api'
 import { retryUnlessRoleRefused, roleRequest } from '../lib/portal-role'
 import { useAuthStore } from '../stores/auth.store'
@@ -22,10 +23,6 @@ interface StudentProfile {
   [key: string]: unknown
 }
 
-interface StudentsResponse {
-  items: StudentProfile[]
-}
-
 export function useStudentIdentity() {
   const user = useAuthStore((s) => s.user)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
@@ -34,12 +31,14 @@ export function useStudentIdentity() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['student-identity', activeSchoolId],
     queryFn: async () => {
-      const response = await apiGet<StudentsResponse>(
+      const response = await apiGet<StudentListResponseDto>(
         '/academics/students',
         { schoolId: activeSchoolId, limit: 1 },
         roleRequest('Student'),
       )
-      return response.items?.[0] ?? null
+      const own = response.items?.[0]
+      // The list sends the grade as `currentGradeLevel`, and no email; nothing here reads one.
+      return own ? ({ email: '', ...own, gradeLevel: own.currentGradeLevel } satisfies StudentProfile) : null
     },
     enabled: !!activeSchoolId && isStudent,
     staleTime: 10 * 60 * 1000,

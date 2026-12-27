@@ -6,6 +6,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query'
+import type { StudentListResponseDto } from '@aibrains/shared-types'
 import { apiGet } from '../lib/api'
 import { retryUnlessRoleRefused, roleRequest } from '../lib/portal-role'
 import { useAuthStore } from '../stores/auth.store'
@@ -33,12 +34,13 @@ export function useParentChildren() {
   const { data, isLoading, isPaused, error, refetch } = useQuery({
     queryKey: ['parent-children', activeSchoolId],
     queryFn: async () => {
-      const response = await apiGet<{ items: ChildProfile[] }>(
+      const response = await apiGet<StudentListResponseDto>(
         '/academics/students',
         { schoolId: activeSchoolId, limit: 50 },
         roleRequest('Parent'),
       )
-      return response.items ?? []
+      // The list sends the grade as `currentGradeLevel`, and no email; nothing here reads one.
+      return (response.items ?? []).map((child): ChildProfile => ({ email: '', ...child, gradeLevel: child.currentGradeLevel }))
     },
     enabled: !!activeSchoolId && isParent,
     staleTime: 10 * 60 * 1000,

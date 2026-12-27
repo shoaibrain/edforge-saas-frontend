@@ -13,7 +13,8 @@ import { useRemoveStudentDocument, useStudentDocuments } from '../../../hooks/us
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { contentRefusal } from '../../../lib/content-refusals'
 import { formatFileSize } from '../../../lib/presigned-upload'
-import type { StudentDocument, StudentDocumentType } from '../../../types/wave1'
+import type { StudentDocumentResponseDto } from '@aibrains/shared-types'
+import type { StudentDocument } from '../../../types/wave1'
 import { AddDocumentDialog } from './AddDocumentDialog'
 
 export interface DocumentsTabProps {
@@ -24,8 +25,16 @@ export interface DocumentsTabProps {
   family?: boolean
 }
 
-const ICON: Record<StudentDocumentType, typeof FileText> = { photo: Camera, birth_certificate: FileText, transfer_certificate: ShieldCheck, other: FolderOpen }
-const TONE: Record<StudentDocumentType, string> = {
+/** The server has more kinds and states than the local type names. */
+type ServerDocument = Omit<StudentDocument, 'documentType' | 'status'> & Pick<StudentDocumentResponseDto, 'documentType' | 'status'>
+
+const ICON: Record<ServerDocument['documentType'], typeof FileText> = { photo: Camera, birth_certificate: FileText, transfer_certificate: ShieldCheck, guardian_id: FileText, admission_form: FileText, medical: FileText, counselor_note: FileText, other: FolderOpen }
+const PLAIN = 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]'
+const TONE: Record<ServerDocument['documentType'], string> = {
+  guardian_id: PLAIN,
+  admission_form: PLAIN,
+  medical: PLAIN,
+  counselor_note: PLAIN,
   photo: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
   birth_certificate: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
   transfer_certificate: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
@@ -109,7 +118,7 @@ export function DocumentsTab({ studentId, schoolId = '', canEdit, family }: Docu
   )
 }
 
-function DocumentRow({ doc, t, onRemove }: { doc: StudentDocument; t: (key: string, values?: Record<string, unknown>) => string; onRemove?: () => void }) {
+function DocumentRow({ doc, t, onRemove }: { doc: ServerDocument; t: (key: string, values?: Record<string, unknown>) => string; onRemove?: () => void }) {
   const { format } = useSchoolDate()
   const Icon = ICON[doc.documentType]
   const kind = doc.documentType === 'other' && doc.documentTitle ? doc.documentTitle : t(`school.students.documents.type.${doc.documentType}`)
@@ -124,6 +133,11 @@ function DocumentRow({ doc, t, onRemove }: { doc: StudentDocument; t: (key: stri
         <span className="truncate text-xs text-[rgb(var(--text-secondary))]">
           {doc.fileName} · {formatFileSize(doc.fileSize)} · {t('school.students.documents.uploadedOn', { date: format(doc.uploadedAt, 'medium', { secondary: true }) })}
         </span>
+        {(doc.status === 'scanning' || doc.status === 'quarantined') && (
+          <span className={cn('text-xs font-semibold', doc.status === 'quarantined' ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--text-secondary))]')}>
+            {t(`school.students.documents.status.${doc.status}`)}
+          </span>
+        )}
       </span>
       {doc.downloadUrl && (
         <a
