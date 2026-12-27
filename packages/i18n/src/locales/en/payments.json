@@ -2030,8 +2030,8 @@
       "noRiders": "riders per route are not recorded yet",
       "group": {
         "due": "Due for {{period}}",
-        "inside": "Shorter cycles inside {{period}}, not billed yet",
-        "once": "Once a year or once ever, not billed yet",
+        "inside": "Shorter cycles inside {{period}}",
+        "once": "Once a year or once ever",
         "other_cycle": "Billed on another cycle",
         "billed": "Already billed",
         "not_applicable": "Doesn't apply to {{who}}"
@@ -2080,6 +2080,7 @@
       "one": "What the guardian will see",
       "many": "What goes out",
       "empty": "Pick who to bill.",
+      "failed": "Couldn’t check the bills",
       "invoice": "Invoice",
       "draft": "draft until issued",
       "newNumber": "New invoice",
@@ -2138,7 +2139,8 @@
       "oneOffOnly": "Tick a fee too. A one-off charge is added to a fee bill.",
       "loading": "Loading…",
       "checking": "Checking the bill…",
-      "nothingNew": "Everyone picked is already billed for {{label}}"
+      "nothingNew": "Everyone picked is already billed for {{label}}",
+      "checkFailed": "The bills couldn’t be checked. Try again."
     },
     "confirm": {
       "title_one": "Issue {{count}} invoice?",
