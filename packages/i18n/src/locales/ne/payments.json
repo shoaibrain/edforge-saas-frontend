@@ -1200,6 +1200,7 @@
         "void": "भुक्तानी रद्द",
         "writeOff": "मिनाहा",
         "cancelled": "बिल रद्द",
+        "lowered": "शुल्क घटाइयो",
         "previous": "अघिल्लो बक्यौता",
         "previousChanged": "अघिल्लो बक्यौता परिवर्तन",
         "adjustment": "समायोजन"
