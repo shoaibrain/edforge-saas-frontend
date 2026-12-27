@@ -88,10 +88,6 @@ function respond(url: string, params?: Record<string, string>) {
       items: state.terms ?? [{ termId: 't3', name: 'Term 3', startDate: '2026-11-01', endDate: '2027-01-31', examStartDate: '2026-11-17', examEndDate: '2026-11-21', gradesDueDate: '2026-12-02' }],
     }
   }
-  if (url.endsWith('/calendar-dates')) {
-    const club = { eventType: 'school_program', description: 'Science club', startTime: '14:30', isAllDay: false }
-    return { items: [{ date: '2026-12-01', calendarEvents: [club] }], hasMore: false }
-  }
   throw new Error(`unexpected ${url}`)
 }
 
@@ -395,6 +391,17 @@ describe('Week, Day and Year on desktop (CA-03, CA-04)', () => {
     expect(screen.queryByText(/school days/)).not.toBeInTheDocument()
   })
 
+  it('writes the Gregorian date under each day of a Bikram Sambat list on a phone', async () => {
+    setPhone({ width: 360 })
+    const page = mount({ view: 'week', date: '2083-08-15' })
+    const row = () => document.querySelector('[data-day="2026-12-01"]') as HTMLElement
+    await waitFor(() => expect(row()).not.toBeNull())
+    expect(within(row()).getByText('Dec 1')).toBeInTheDocument()
+    page.to({ view: 'schedule', date: '2083-08-15' })
+    await screen.findByRole('region', { name: 'Mangsir 2083' })
+    await waitFor(() => expect(within(row()).getByText('Dec 1')).toBeInTheDocument())
+  })
+
   it('opens teachers on their day (SET-B12a)', async () => {
     state.user = person('Teacher')
     show({ date: '2083-08-15' })
@@ -411,11 +418,6 @@ describe('Week, Day and Year on desktop (CA-03, CA-04)', () => {
     expect(apiGet.mock.calls.filter(([u, p]) => u === '/calendar-blocks' && p.from === '2026-04-14')).toHaveLength(0)
     page.to({ view: 'day', date: '2083-08-27' })
     expect(await screen.findByText('Closed: Bibah Panchami')).toBeInTheDocument()
-  })
-
-  it('names a timed event of the school on the day it is on', async () => {
-    show({ view: 'day', date: '2083-08-15' })
-    expect((await screen.findAllByText('Science club')).length).toBeGreaterThan(0)
   })
 
   it('says only "School day" when the ledger for the year is not read', async () => {

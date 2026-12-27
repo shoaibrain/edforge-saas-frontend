@@ -177,14 +177,27 @@ export default function CalendarPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the months' numbers are their identity
     [view, month.year, month.month, weekKey, cal],
   )
-  // Only a step by a month reaches the months either side: Day, Week and a phone's Term view read a month when they get there.
-  const calendar = useCalendarMonths(source, schoolId, months, shown, text.words, { prefetchNeighbours: view === 'month' || (view === 'schedule' && !isPhone), rangeOf: cal.range })
+  // Only a step by a month reaches the months either side: Day and Week read a new month when they get there, and a
+  // phone's Term view has no previous/next control.
+  const prefetchNeighbours = view === 'month' || (view === 'schedule' && !isPhone)
+  const calendar = useCalendarMonths(source, schoolId, months, shown, text.words, { prefetchNeighbours, rangeOf: cal.range })
   const currentYear = useQuery<CurrentYear>({ queryKey: currentAcademicYearKey(schoolId ?? ''), enabled: false }).data
   const yearRead = useCalendarYear(source, schoolId, view === 'year' ? date.year : null, shown, text.words, cal.range)
   const yearLedger = useYearLedger(source, schoolId, date.year, view === 'day' && shown.includes('closures'), cal.range)
-  const leader = roles.some((role) => /principal|admin/i.test(role))
-  const dayEvents = useDayEvents(portalOnly ? null : schoolId, view === 'week' ? { start: week[0], end: week[6] } : view === 'day' ? { start: selectedAd, end: selectedAd } : view === 'month' ? (calendar.data[0]?.range ?? null) : null, { leader })
-  // The hours' events join the first range read, which every one of those views reads.
+  const listStart = calendar.data[0]?.range.start
+  const listEnd = calendar.data.at(-1)?.range.end
+  const eventRange =
+    view === 'week'
+      ? { start: week[0], end: week[6] }
+      : view === 'day'
+        ? { start: selectedAd, end: selectedAd }
+        : view === 'month'
+          ? (calendar.data[0]?.range ?? null)
+          : view === 'schedule' && listStart && listEnd
+            ? { start: listStart, end: listEnd }
+            : null
+  const dayEvents = useDayEvents(schoolId, eventRange)
+  // One list for every view: the hours' events join the first range read, which each view reads.
   const ranges = useMemo(() => {
     const own = dayEvents.events.filter((e) => shown.includes(e.layer))
     return own.length === 0 ? calendar.data : calendar.data.map((d, i) => (i === 0 ? { ...d, events: [...d.events, ...own] } : d))
@@ -437,7 +450,7 @@ export default function CalendarPage() {
         />
       ) : (
         <SchedulePane
-          months={calendar.data}
+          months={ranges}
           today={today}
           query={query}
           onQuery={setQuery}

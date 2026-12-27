@@ -139,7 +139,7 @@ export default function StaffPage() {
   const dayOff = leader && shut && !attendance.data?.days.some((d) => d.date === today)
   const attendanceOn = takesAttendance && !dayOff
   // With no attendance to go by, only the leave read says who is in; a read that failed says nothing.
-  const dayUnknown = leader && (attendanceOn ? attendance.isError && !attendance.data : leaveMissing)
+  const dayUnknown = leader && !dayOff && (attendanceOn ? attendance.isError && !attendance.data : leaveMissing)
   const [giveLoginFor, setGiveLoginFor] = useState<PersonRow | null>(null)
   /** Mark in taps not yet read back from the server: the row moves at once (counts move in the same moment). */
   const [marked, setMarked] = useState<ReadonlyMap<string, StaffAttendanceEntryDto>>(new Map())
@@ -348,7 +348,7 @@ export default function StaffPage() {
         t,
         leader,
         admin,
-        attendanceOn: attendanceOn && !dayUnknown,
+        attendanceOn,
         dayOff,
         dayUnknown,
         departments,
@@ -505,7 +505,7 @@ export default function StaffPage() {
   // sit at the top, above the dock's search panel and the keyboard.
   const searching = !!typed
   const card =
-    leader && ready && !error && !empty && !preset && !searching && !dayUnknown ? (
+    leader && !dayUnknown && ready && !error && !empty && !preset && !searching ? (
       dayOff ? (
         <section aria-label={t('staffDir.card.label')} data-today-card="day-off" className="rounded-2xl md:-mt-2 bg-[rgb(var(--background-secondary))] px-4.5 py-3">
           <p className="m-0 text-phone-subhead font-medium leading-5 text-[rgb(var(--text-secondary))]">{t('staffDir.card.noSchool')}</p>

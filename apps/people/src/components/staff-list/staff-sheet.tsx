@@ -195,7 +195,7 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
             ...(o.dayOff || o.dayUnknown ? [] : [{ value: 'in', label: t('staffDir.preset.in') }]),
             // Away stays on a day off: it is where a leader reads the leave and the cover.
             ...(o.dayUnknown ? [] : [{ value: 'leave', label: t('staffDir.preset.away') }]),
-            ...(o.attendanceOn ? [{ value: 'unmarked', label: t('staffDir.preset.unmarked') }] : []),
+            ...(o.attendanceOn && !o.dayUnknown ? [{ value: 'unmarked', label: t('staffDir.preset.unmarked') }] : []),
           ],
           alert: o.admin ? { value: CANT_SIGN_IN_PRESET, label: t('staffDir.preset.cantSignIn'), dot: true } : undefined,
         }

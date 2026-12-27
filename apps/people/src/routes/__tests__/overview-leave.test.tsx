@@ -163,6 +163,12 @@ describe('when the school leave cannot be read', () => {
     expect(screen.queryByText('Leave to decide')).not.toBeInTheDocument()
   })
 
+  it('counts nobody as working when no attendance is kept', async () => {
+    renderUi(<Overview />)
+    const band = await screen.findByRole('region', { name: 'The staff room today' })
+    await waitFor(() => expect(within(band).getByText('Not known')).toBeInTheDocument())
+    expect(band).not.toHaveTextContent(/Working today\s*\d/)
+  })
 })
 
 describe('Leave to decide', () => {

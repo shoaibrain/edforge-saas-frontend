@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
 import type { SectionResponseDto } from '@aibrains/shared-types'
@@ -107,6 +107,24 @@ describe('Take attendance on a phone', () => {
     expect(screen.getByText('Not saved yet')).toBeInTheDocument()
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  it('goes to the day chosen without stepping back over it', async () => {
+    const user = userEvent.setup()
+    const onDay = vi.fn()
+    const back = vi.spyOn(window.history, 'back')
+    function Days() {
+      const { t } = useAcademicsI18n()
+      return <TakeAttendanceStep section={section} schoolId={SCHOOL} day="2026-11-18" today="2026-11-18" calendar="gregorian" canTake onBack={vi.fn()} onDay={onDay} t={t} />
+    }
+    render(<Days />)
+    await user.click(screen.getByRole('button', { name: /change the day/i }))
+    await waitFor(() => expect(window.history.state?.efSheet).toBeTruthy())
+    await user.click(screen.getByRole('button', { name: /Yesterday/ }))
+    expect(onDay).toHaveBeenCalledWith('2026-11-17')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(back).not.toHaveBeenCalled()
+    back.mockRestore()
   })
 
   it('offers absence reasons once at save, then sends one bulk save', async () => {

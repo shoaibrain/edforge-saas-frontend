@@ -368,8 +368,10 @@ describe('People › Staff directory', () => {
     })
     renderPage()
     await screen.findByText('Leave could not be read, so who is on leave is not known.')
+    expect(screen.queryByText(/are in today/)).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Who is here today' })).toBeNull()
     expect(screen.queryByRole('button', { name: /^In today/ })).toBeNull()
-    expect(screen.queryByRole('button', { name: /^On leave/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Away/ })).toBeNull()
     expect(heads()).not.toContain('Today')
   })
 
