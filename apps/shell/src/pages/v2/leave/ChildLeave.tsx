@@ -12,6 +12,7 @@ import { useAskStudentLeave, useDecideStudentLeave, useStudentLeave } from '@edf
 import type { StudentLeaveResponseDto } from '@aibrains/shared-types'
 import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
 import { formatGradeLabel } from '@edforge/types'
+import { readDomainCode } from '@edforge/api-client/errors'
 import { loadNamespaces } from '@edforge/i18n'
 import { useAppStore } from '../../../stores/app.store'
 import { useActiveSchool, useSettings } from '../../../lib/shell-context'
@@ -32,6 +33,16 @@ const STATUS: Record<StudentLeaveResponseDto['status'], { tone: StatusWordTone; 
   rejected: { tone: 'neutral', icon: X },
   cancelled: { tone: 'neutral', icon: X },
 }
+
+/** Refusals that sending again cannot change, each said in its own words. */
+const FINAL: Record<string, string> = {
+  LEAVE_REQUEST_NOT_ALLOWED: 'leave.cannotAsk',
+  LEAVE_CANCEL_NOT_ALLOWED: 'leave.cannotCancel',
+  LEAVE_OVERLAPS: 'leave.overlaps',
+  LEAVE_DATES_OUT_OF_RANGE: 'leave.outOfRange',
+  LEAVE_ALREADY_TAKEN: 'leave.alreadyOver',
+}
+const whyNot = (error: unknown) => FINAL[readDomainCode(error) ?? '']
 
 const span = (from: string, to: string) => (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000 + 1
 
@@ -163,6 +174,7 @@ function Opened({ schoolId, kid, leave }: { schoolId: string; kid: ChildProfile;
   const days = useDays()
   const decide = useDecideStudentLeave(schoolId, 'Parent')
   const { confirm, sheet } = useConfirm()
+  const refused = decide.isError ? whyNot(decide.error) : undefined
   const cancel = async () => {
     const ok = await confirm({ tier: 2, title: t('leave.cancelTitle'), body: t('leave.cancelBody', { days: days.range(leave.fromDate, leave.toDate) }), confirmLabel: t('leave.cancel'), cancelLabel: t('leave.keep') })
     if (ok) decide.mutate({ studentId: kid.studentId, leaveId: leave.leaveId, action: 'cancel', version: leave.version })
@@ -188,8 +200,8 @@ function Opened({ schoolId, kid, leave }: { schoolId: string; kid: ChildProfile;
           <p className={cn('m-0 text-base', quiet)}>{leave.reason}</p>
         </>
       )}
-      {decide.isError && <p role="alert" className="m-0 text-sm text-[rgb(var(--state-danger-fg))]">{t('leave.cancelFailed')}</p>}
-      {open(leave, days.today) && (
+      {decide.isError && <p role="alert" className="m-0 text-sm text-[rgb(var(--state-danger-fg))]">{t(refused ?? 'leave.cancelFailed')}</p>}
+      {open(leave, days.today) && !refused && (
         <Button variant="danger-text" onClick={() => void cancel()}>
           {t('leave.cancel')}
         </Button>
@@ -211,9 +223,13 @@ function Ask({ schoolId, kid, onDone }: { schoolId: string; kid: ChildProfile; o
 
   const long = span(from, to) > MAX_DAYS
   const count = useSchoolDays(schoolId, from, to).count
+  const refused = send.isError ? whyNot(send.error) : undefined
+  /** Other days can cure these two, so choosing them clears the answer. */
+  const otherDays = refused === 'leave.overlaps' || refused === 'leave.outOfRange'
   /** One tap chooses the first day; a second, later one ends the run. */
   const [ending, setEnding] = useState(false)
   const pick = (day: string) => {
+    if (otherDays) send.reset()
     if (ending && day > from) setTo(day)
     else {
       setFrom(day)
@@ -264,9 +280,9 @@ function Ask({ schoolId, kid, onDone }: { schoolId: string; kid: ChildProfile; o
           <p className={cn('m-0 text-sm', quiet)}>{t('leave.ifApproved', { name: kid.firstName })}</p>
           {tried && !reason.trim() && <p role="alert" className="m-0 text-sm text-[rgb(var(--state-danger-fg))]">{t('leave.needReason')}</p>}
           {send.isPaused && <p role="status" className={cn('m-0 text-sm', quiet)}>{t('notice.waiting')}</p>}
-          {send.isError && <p role="alert" className="m-0 text-sm text-[rgb(var(--state-danger-fg))]">{t('leave.notSent')}</p>}
-          <Button variant="filled" size="lg" className="w-full" isLoading={send.isPending && !send.isPaused} disabled={send.isPaused || long} onClick={submit}>
-            {send.isError ? t('tryAgain') : count ? t('leave.askDays', { count }) : t('leave.send')}
+          {send.isError && <p role="alert" className="m-0 text-sm text-[rgb(var(--state-danger-fg))]">{refused ? t(refused, { name: kid.firstName }) : t('leave.notSent')}</p>}
+          <Button variant="filled" size="lg" className="w-full" isLoading={send.isPending && !send.isPaused} disabled={send.isPaused || long || !!refused} onClick={submit}>
+            {send.isError && !refused ? t('tryAgain') : count ? t('leave.askDays', { count }) : t('leave.send')}
           </Button>
         </div>
       </DrawerFooter>

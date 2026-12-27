@@ -4,14 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as Hooks from '@edforge/api-client/hooks'
 
-const state = vi.hoisted(() => ({ roles: [] as string[], asked: vi.fn(), items: [] as unknown[], family: {} as Record<string, unknown> }))
+const state = vi.hoisted(() => ({ roles: [] as string[], asked: vi.fn(), items: [] as unknown[], family: {} as Record<string, unknown>, sendError: null as unknown }))
 
 vi.mock('@edforge/api-client/hooks', async (orig) => {
   const real = await orig<typeof Hooks>()
   return {
     ...real,
     useStudentLeave: (_s: string, _c: string, o: { role: string }) => (state.roles.push(o.role), { state: 'ready', data: { items: state.items }, refetch: vi.fn() }),
-    useAskStudentLeave: (_s: string, _c: string, role: string) => (state.roles.push(role), { mutate: state.asked, isPending: false, isPaused: false, isError: false }),
+    useAskStudentLeave: (_s: string, _c: string, role: string) => (state.roles.push(role), { mutate: state.asked, reset: vi.fn(), error: state.sendError, isPending: false, isPaused: false, isError: !!state.sendError }),
     useDecideStudentLeave: (_s: string, role: string) => (state.roles.push(role), { mutate: vi.fn(), isError: false }),
   }
 })
@@ -32,6 +32,7 @@ describe('ChildLeave', () => {
     state.roles = []
     state.items = []
     state.family = {}
+    state.sendError = null
     state.asked.mockReset()
   })
   afterEach(cleanup)
@@ -70,5 +71,17 @@ describe('ChildLeave', () => {
     render(<ChildLeave childId="s1" onChild={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: /Family/i }))
     expect(screen.getByRole('button', { name: /cancel leave|leave\.cancel/i })).toBeTruthy()
+  })
+
+  it.each([
+    ['LEAVE_REQUEST_NOT_ALLOWED', /can’t ask for leave|leave\.cannotAsk/i],
+    ['LEAVE_OVERLAPS', /already asked or approved|leave\.overlaps/i],
+  ])('says why when the answer is %s, and offers no second send', (code, words) => {
+    state.sendError = { response: { status: 403, data: { code } } }
+    render(<ChildLeave childId="s1" onChild={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: /ask for leave|leave\.ask/i }))
+    expect(screen.getByRole('alert').textContent).toMatch(words)
+    expect(screen.queryByRole('button', { name: /try again|tryAgain/i })).toBeNull()
+    expect((screen.getByRole('button', { name: /send to the school|leave\.send/i }) as HTMLButtonElement).disabled).toBe(true)
   })
 })
