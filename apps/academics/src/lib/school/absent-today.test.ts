@@ -35,7 +35,12 @@ describe('absent today', () => {
         { sectionId: '3', isComplete: false, expected: false },
         { sectionId: '4', isComplete: false, keepsDailyRegister: false },
       ]),
-    ).toEqual({ due: 2, waiting: ['2'] })
+    ).toEqual({ due: 2, waiting: ['2'], started: false })
+  })
+
+  it('knows a day has started from a save in any class, due or not, complete or not', () => {
+    const saved = { sectionId: '9', isComplete: false, expected: false, recordedCount: 13 }
+    expect(attendanceTaken([{ sectionId: '1', isComplete: false, recordedCount: 0 }, saved]).started).toBe(true)
   })
 })
 

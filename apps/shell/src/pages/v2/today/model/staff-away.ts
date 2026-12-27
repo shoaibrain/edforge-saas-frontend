@@ -4,6 +4,7 @@
  * in. A reason the design doesn't word (anything but training) stays private:
  * sick and personal leave show only their kind.
  */
+import { formatSchoolDate } from '@edforge/date-utils'
 import { clock } from './words'
 
 export interface AwayLeave {
@@ -45,7 +46,6 @@ export interface StaffAwayView {
 export const STAFF_AWAY_TITLE = 'Staff away'
 const MAX_ROWS = 5
 const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const utc = (d: string) => new Date(`${d}T00:00:00Z`)
 const nextDay = (d: string) => new Date(utc(d).getTime() + 86_400_000).toISOString().slice(0, 10)
 
@@ -65,7 +65,7 @@ function backOn(endDate: string, today: string, schoolDays: ReadonlySet<string> 
   if (!schoolDays.has(d)) return null
   if (d === nextDay(today)) return 'back tomorrow'
   const day = utc(d)
-  return `back ${WEEKDAY[day.getUTCDay()]}, ${MONTH[day.getUTCMonth()]} ${day.getUTCDate()}`
+  return `back ${WEEKDAY[day.getUTCDay()]}, ${formatSchoolDate(d, 'monthDay')}`
 }
 
 const subjectOf = (title?: string) => title?.split(' · ')[1]?.trim() || undefined

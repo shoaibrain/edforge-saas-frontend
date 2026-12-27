@@ -1,6 +1,6 @@
 import { schoolToday } from '@edforge/date-utils'
 import type { HeatmapDay, HeatmapStatus } from '@edforge/ui'
-import { weekendDays } from './insights'
+import { WEEKEND_DAYS } from './insights'
 
 export interface HeatmapCalendarDate {
   date: string
@@ -11,7 +11,25 @@ export interface HeatmapCalendarDate {
 export interface BuildHeatmapDaysOptions {
   today?: string
   timeZone?: string | null
-  calendarSystem?: string | null
+}
+
+function weekdayOf(date: string): number {
+  return new Date(`${date.slice(0, 10)}T00:00:00Z`).getUTCDay()
+}
+
+/**
+ * The weekdays to shade as the weekly holiday: the usual weekend, less any day
+ * the child's calendar or attendance shows the school meeting.
+ */
+export function weeklyDaysOff(
+  calendarDates?: ReadonlyArray<HeatmapCalendarDate>,
+  records?: ReadonlyArray<{ date: string }>
+): number[] {
+  const met = new Set([
+    ...(calendarDates ?? []).filter((d) => d.isInstructionalDay).map((d) => weekdayOf(d.date)),
+    ...(records ?? []).map((r) => weekdayOf(r.date)),
+  ])
+  return WEEKEND_DAYS.filter((d) => !met.has(d))
 }
 
 export function buildHeatmapDays(
@@ -23,7 +41,6 @@ export function buildHeatmapDays(
   const [y, m] = yearMonth.split('-').map(Number)
   const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate()
   const today = options?.today ?? schoolToday(options?.timeZone)
-  const offDays = weekendDays(options?.calendarSystem)
 
   const recordMap = new Map<string, string>()
   if (records) {
@@ -40,12 +57,12 @@ export function buildHeatmapDays(
   const days: HeatmapDay[] = []
   for (let d = 1; d <= daysInMonth; d++) {
     const dateStr = `${yearMonth}-${String(d).padStart(2, '0')}`
-    const dow = new Date(`${dateStr}T00:00:00Z`).getUTCDay()
+    const dow = weekdayOf(dateStr)
     const calRow = calendarMap.get(dateStr)
     const isHoliday = calRow?.isHoliday === true
     const isWeekend = calRow?.isInstructionalDay != null
       ? !calRow.isInstructionalDay && !isHoliday
-      : offDays.includes(dow)
+      : WEEKEND_DAYS.includes(dow) && !recordMap.has(dateStr)
     const isFuture = dateStr > today
 
     let status: HeatmapStatus = 'none'

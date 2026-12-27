@@ -137,6 +137,12 @@ export const quietWords = {
   dismissal: 'Nothing is waiting for you before dismissal.',
 }
 
+/** A school day with no mark at all, rather than an empty lead. */
+export function noneMarkedSentence(a: { in: Figure }, enrolled: Figure): string | null {
+  const n = figureValue(enrolled)
+  return a.in.state === 'not-taken' && n !== undefined && n > 0 ? 'No class has taken attendance yet' : null
+}
+
 /** "All 438 students are marked": once every enrolled student has a mark, in or absent. */
 export function allMarkedSentence(a: { in: Figure; absent: Figure; notMarked: Figure }, enrolled: Figure): string | null {
   const n = figureValue(enrolled), marked = (figureValue(a.in) ?? Number.NaN) + (figureValue(a.absent) ?? Number.NaN)

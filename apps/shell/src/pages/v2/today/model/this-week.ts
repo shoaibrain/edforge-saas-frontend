@@ -7,13 +7,13 @@
  * when an exam period starts in the window: the day it begins, and the day
  * teachers hand the papers in.
  */
+import { formatSchoolDate } from '@edforge/date-utils'
 import { clock } from './words'
 
 export const WEEK_TITLE = 'This week'
 const DAYS = 7
 const MAX_ROWS = 3
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 export interface WeekExam {
   examId: string
@@ -59,10 +59,7 @@ const dayNumber = (iso: string) => {
 }
 const isoOf = (n: number) => new Date(n * 86_400_000).toISOString().slice(0, 10)
 const weekday = (iso: string) => WEEKDAYS[new Date(dayNumber(iso) * 86_400_000).getUTCDay()]
-const shortDate = (iso: string) => {
-  const [, m, d] = iso.split('-').map(Number)
-  return `${MONTHS[m - 1]} ${d}`
-}
+const shortDate = (iso: string) => formatSchoolDate(iso, 'monthDay')
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
 
 /** "4 PM", "4:30 PM": the hour alone when it is on the hour, as the design's summary writes it. */
