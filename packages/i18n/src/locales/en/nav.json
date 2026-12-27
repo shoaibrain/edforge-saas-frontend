@@ -207,7 +207,8 @@
       "rooms": "Rooms",
       "attendance": "Attendance policy"
     },
-    "classes": "Grades and classes"
+    "classes": "Grades and classes",
+    "admitStudent": "Admit a student"
   },
   "userMenu": {
     "label": "Your account, {{name}}",
@@ -227,13 +228,13 @@
     "find": "Find a school",
     "allSchools": "All schools",
     "schools": "Schools",
+    "sideBySide_one": "{{n}} school, side by side",
+    "sideBySide_other": "{{n}} schools, side by side",
     "schoolCount_one": "{{n}} school",
     "schoolCount_other": "{{n}} schools",
     "yourSchools": "Your schools",
     "noneFound": "No schools match",
     "settingUp": "Setting up",
-    "newSchool": "New school",
-    "manageSchools": "Manage schools",
     "createSchool": "Create a school",
     "noSchool": "No school assigned",
     "loadFailed": "Schools didn't load",
@@ -422,6 +423,9 @@
       "andMore_one": "{{count}} more",
       "andMore_other": "{{count}} more",
       "thisMorning": "{{amount}}, this morning"
+    },
+    "page": {
+      "gradebook": "Gradebook"
     },
     "action": {
       "staffGate": "Staff gate times",

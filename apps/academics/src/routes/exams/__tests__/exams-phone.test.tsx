@@ -72,7 +72,7 @@ describe('One exam on a phone (E2, E3)', () => {
     renderAs(<ExamDetailModule />)
     expect(await screen.findByRole('heading', { level: 1, name: 'Mid-term Exam' })).toBeInTheDocument()
     expect(screen.getByRole('list', { name: /Exam steps, now In progress/ })).toBeInTheDocument()
-    expect(await screen.findByText('Marks close today')).toBeInTheDocument()
+    expect(await screen.findByText('Ends today')).toBeInTheDocument()
     const grades = await screen.findByRole('region', { name: 'Marks by grade' })
     expect(within(grades).getAllByText('0 of 2 papers').length).toBeGreaterThan(0)
     const enter = screen.getByRole('button', { name: /^Enter .+ marks$/ })

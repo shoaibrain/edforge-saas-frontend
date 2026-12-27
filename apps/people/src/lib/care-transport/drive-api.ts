@@ -35,3 +35,7 @@ export function sendEmptyCheck(schoolId: string, routeId: string, tripId: string
   const body = { schoolId, checkedAt: new Date().toISOString(), mutationId: crypto.randomUUID() }
   return apiPost(`${BASE}/routes/${encodeURIComponent(routeId)}/trips/${encodeURIComponent(tripId)}/empty-check`, body, asStaff)
 }
+
+/** The driver asked for help: the trip says so on the office's Trips page until it ends. No message is sent. */
+export const sendHelp = (schoolId: string, routeId: string, tripId: string) =>
+  apiPost<unknown>(`${BASE}/routes/${encodeURIComponent(routeId)}/trips/${encodeURIComponent(tripId)}/events`, { schoolId, mutationId: crypto.randomUUID(), at: new Date().toISOString(), kind: 'help' }, asStaff)

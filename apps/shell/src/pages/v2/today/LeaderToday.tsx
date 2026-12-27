@@ -13,6 +13,8 @@ import type { ItemAction, LeaderRowView } from './model/leader-view'
 export interface TodayParts {
   /** The page's one filled button. */
   Filled: ComponentType<{ to: string; children: ReactNode }>
+  /** The student leave requests, decided where they are read; `to` opens them all. */
+  Asks?: ComponentType<{ to: string }>
 }
 
 interface LeaderBlock {
@@ -41,6 +43,10 @@ export interface LeaderTodayView {
   rows: LeaderRowView[]
   jobs: Array<{ key: string; label: string; icon: ReactNode; to: string }>
   needs: NeedRow[]
+  /** Children to check on, ahead of everything else. */
+  urgent?: NeedRow[]
+  /** Checks that couldn't be read, each said in its own line. */
+  unchecked?: { what: string; note?: string; retry: () => void }[]
   blocks: LeaderBlock[]
 }
 
@@ -57,8 +63,18 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
       {view.jobs.map((j) => <JobChip key={j.key} href={j.to} icon={j.icon}>{j.label}</JobChip>)}
     </nav>
   )
+  // Said beside the rows too: a list with one check unread is not the whole list.
+  const unchecked = view.unchecked?.length ? view.unchecked.map((u) => <ErrorState key={u.what} size="inline" title={`Couldn't check ${u.what}.${u.note ? ` ${u.note}` : ''}`} onRetry={u.retry} />) : undefined
+  const listed = !!view.urgent?.length
+  const urgent = (
+    <>
+      <OverviewNeeds beside={!phone} title="Children to check" rows={view.urgent ?? []} error={listed ? undefined : unchecked} />
+      {listed && unchecked}
+    </>
+  )
   const side = (
     <>
+      {!phone && urgent}
       {!phone && jobs}
       <OverviewNeeds beside title="Not on the clock" rows={view.needs} />
       {view.blocks.map((b) => (
@@ -97,11 +113,12 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
       ) : (
         <>
           <OverviewLead eyebrow={view.eyebrow} sentence={view.sentence} sentenceHref={view.sentence ? view.sentenceHref : undefined} figures={view.figures} />
+          {phone && urgent}
           {phone && jobs}
           <DaySpine
             label="The school day, period by period"
             nowWord=", now"
-            rows={view.rows.map((r) => ({ ...r, items: r.items.map((it) => ({ key: it.key, title: it.title, sub: it.sub, at: it.at, tone: it.tone === 'warning' ? 'warning' : undefined, action: act(it.action, parts) })) }))}
+            rows={view.rows.map((r) => ({ ...r, items: r.items.map((it) => ({ key: it.key, title: it.title, sub: it.sub, at: it.at, tone: it.tone === 'warning' ? 'warning' : undefined, action: act(it.action, parts), body: it.asks && parts.Asks && it.action ? <parts.Asks to={it.action.to} /> : undefined })) }))}
           />
         </>
       )}

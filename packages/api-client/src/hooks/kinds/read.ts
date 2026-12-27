@@ -5,6 +5,7 @@
 import { useCallback, useMemo } from 'react'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryKey, type UseMutationResult } from '@tanstack/react-query'
 import { readApiError, retryTransient } from '../../errors'
+import { keepRowsWhileSearching } from '../../keep-while-searching'
 import { useReadPastEmpty } from '../../read-past-empty'
 import { featureSwitchesKey, featureSwitchesQuery, switchIsOn, switchUnread, type FeatureKey } from '../../features'
 import type { RoleContext } from '../../index'
@@ -139,8 +140,9 @@ export function useKindPages<Row>({ queryKey, fetch, ready, feature, canRead = t
     enabled: !gate && ready,
     staleTime,
     retry,
+    placeholderData: keepRowsWhileSearching(queryKey),
   })
-  const { data, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } = query
+  const { data, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError, isPlaceholderData } = query
   const reading = useReadPastEmpty(query)
   return useMemo(() => {
     const read = stateOf(gate, isFetchNextPageError ? null : error, data !== undefined, awaitsRelease)
@@ -151,7 +153,7 @@ export function useKindPages<Row>({ queryKey, fetch, ready, feature, canRead = t
       rows: pages.flatMap((page) => page.items ?? []),
       total: pages[0]?.total,
       partial: pages.some((page) => page.partial),
-      hasMore: state === 'ready' && hasNextPage,
+      hasMore: state === 'ready' && !isPlaceholderData && hasNextPage,
       loadMore: () => {
         if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
       },
@@ -161,7 +163,7 @@ export function useKindPages<Row>({ queryKey, fetch, ready, feature, canRead = t
       error,
       refetch: gate === 'failed' ? askSwitches : () => void refetch(),
     }
-  }, [data, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError, gate, askSwitches, awaitsRelease, reading])
+  }, [data, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError, isPlaceholderData, gate, askSwitches, awaitsRelease, reading])
 }
 
 /** Request params without the ones nobody set. */
@@ -173,10 +175,16 @@ export function given(params: object): Record<string, unknown> {
  * A write, then a refresh of every read under `touches`. A refused or lost
  * write refreshes too: the reads may be what was out of date.
  */
-export function useKindWrite<Input, Result>(write: (input: Input) => Promise<Result>, touches: readonly QueryKey[]): UseMutationResult<Result, unknown, Input> {
+export function useKindWrite<Input, Result>(
+  write: (input: Input) => Promise<Result>,
+  touches: readonly QueryKey[],
+  { neverHeld = false }: { neverHeld?: boolean } = {},
+): UseMutationResult<Result, unknown, Input> {
   const client = useQueryClient()
   return useMutation<Result, unknown, Input>({
     mutationFn: write,
+    // Money is never held to send later: with no internet the write fails now.
+    ...(neverHeld && { networkMode: 'always' as const }),
     onSettled: () => {
       for (const queryKey of touches) void client.invalidateQueries({ queryKey })
     },

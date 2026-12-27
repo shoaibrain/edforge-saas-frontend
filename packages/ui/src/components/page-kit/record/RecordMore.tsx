@@ -85,7 +85,12 @@ export function RecordMore({ label = 'More', items, className }: RecordMoreProps
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? `${id}-menu` : undefined}
-        onClick={() => (open ? close(false) : openWith(null))}
+        onClick={() => {
+          if (open) return close(false)
+          // Safari does not focus a button it was clicked on, and Escape is heard from what has focus.
+          trigger.current?.focus()
+          openWith(null)
+        }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
             e.preventDefault()

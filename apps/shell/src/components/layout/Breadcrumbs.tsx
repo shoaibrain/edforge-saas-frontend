@@ -185,6 +185,9 @@ const SPLAT_PARAMS = new Set(['*', '_splat'])
  */
 const DROP_LAST_CRUMB: RegExp[] = [/^\/settings\/organization\/schools\/(?!new$)[^/]+$/]
 
+/** Pages a segment alone names too loosely ("new" is many pages). */
+const PATH_CRUMBS: Record<string, string> = { '/academics/students/new': 'breadcrumb.admitStudent' }
+
 /** Records whose approved frame draws no trail: the page names its way back itself. */
 const NO_TRAIL: RegExp[] = [/^\/finance\/payments\/[^/]+\/receipt$/, /^\/finance\/invoices\/(?!(?:generate|repeats)$)[^/]+$/]
 
@@ -409,7 +412,9 @@ export function Breadcrumbs() {
       const matchingRoute = matches.find(m => m.pathname === path)
 
       let label: string
-      if (named[segment]?.label) {
+      if (PATH_CRUMBS[path]) {
+        label = tNav(PATH_CRUMBS[path])
+      } else if (named[segment]?.label) {
         label = named[segment].label
       } else if (isDynamic) {
         label = paramKey ? getParamLabel(paramKey) : tNav('breadcrumb.details', { defaultValue: 'Details' })
@@ -488,11 +493,13 @@ export function Breadcrumbs() {
     return viewTrail(pathname, view, tNav) ?? (role ? v2Trail(trail, pathname, role, tNav) : personaTrail(trail, persona, tNav))
   }, [trail, pathname, view, role, persona, tNav, sent])
 
-  // A family's class page hangs off no list they can open ("Classrooms" is for teaching staff).
-  const familyClass = !!portalPersona(user, activeSchoolId) && /^\/academics\/classrooms\/[^/]+$/.test(pathname)
+  // A family reads a record or a class from Today, and has no staff list to go back to.
+  const familyPage =
+    portalPersona(user, activeSchoolId) !== null &&
+    (pathname.startsWith('/academics/students/') || /^\/academics\/classrooms\/[^/]+$/.test(pathname))
 
   // A trail of the page alone says nothing the title does not.
-  if (familyClass || breadcrumbs.length < 2) {
+  if (familyPage || breadcrumbs.length < 2) {
     return null
   }
 
