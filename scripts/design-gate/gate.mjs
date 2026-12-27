@@ -326,7 +326,7 @@ if (RUN_SOURCE) {
   }
   section('2b. No page edited until it is built to its design 2 frame', lines)
   section('2f. Every built page is mapped', unmapped)
-  section('2g. Shared parts change on their own (warning only)', sharedAndPage(appFiles(mergeBase), process.env.GITHUB_HEAD_REF || git('branch', '--show-current').trim()))
+  section('2h. Shared parts change on their own (warning only)', sharedAndPage(appFiles(mergeBase), process.env.GITHUB_HEAD_REF || git('branch', '--show-current').trim()))
 }
 
 // Pages a checker switched on for uat before every capture of them is mapped (switched-on.json).
