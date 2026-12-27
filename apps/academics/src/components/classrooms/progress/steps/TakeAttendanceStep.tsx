@@ -16,16 +16,16 @@
 import { addIsoDays, formatSchoolDate, formatSchoolTime } from '@edforge/date-utils'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { AlertTriangle, ArrowLeft, CalendarOff, ChevronLeft, ChevronRight, Info, Lock, PenLine } from 'lucide-react'
-import { Button, ConfirmSheet, DateInput, MoreMenu, SearchBar, NativeSelect, StickySaveBar, cn, useHigToast, useIsPhone, Avatar, Skeleton } from '@edforge/ui'
+import { Button, ConfirmSheet, DateInput, MoreMenu, SearchBar, StickySaveBar, cn, useHigToast, useIsPhone, Avatar, Skeleton } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useAcademicsI18n } from '../../../../lib/i18n'
 import { ROLL_VISIBLE } from '../../../attendance/attendanceStatus'
-import { EXCUSE_TYPES } from '../../../attendance/roster/excuseTypes'
 import { longDate } from '../../../../lib/school-date'
 import { classroomTitle } from '../../../../lib/classroom-title'
 import { LOCK_ALLOWED, filterRoll, needsReason, rollRefusalText, sortRoll, type RollEntry, type RollStatus } from '../../../../lib/progress-steps'
 import { useRollCall, type RollCall, type RollCallStudent, type RollLock } from './attendance/useRollCall'
 import { PhoneRollCall } from './attendance/PhoneRollCall'
+import { AbsenceReasonsSheet } from './attendance/AbsenceReasonsSheet'
 import { ClearSheet } from './attendance/ClearSheet'
 import { ConflictNotice } from './attendance/ConflictNotice'
 import { RollMoreMenu, RollPill } from './attendance/RollMore'
@@ -136,8 +136,12 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
     }
   }
 
+  // The reasons sheet: opened from a row's chip, or by Save when an excuse has none yet.
+  const [askIds, setAskIds] = useState<string[] | null>(null)
+  const [askedMine, setAskedMine] = useState(false)
   const save = (keepMine = false) => {
-    if (roll.requestSave(keepMine) === 'needsReason' && firstNeedsReason) focusRow(shown.findIndex((s) => s.studentId === firstNeedsReason))
+    setAskedMine(keepMine)
+    if (roll.requestSave(keepMine) === 'needsReason') setAskIds(roll.needReasonIds)
   }
 
   const go = (target: { to: 'back' } | { to: 'day'; day: string }) => {
@@ -298,7 +302,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
                     saved={saved}
                     readOnly={readOnly}
                     onChoose={(status) => roll.choose(s.studentId, status)}
-                    onReason={(reason) => roll.update(s.studentId, (e) => ({ ...e, reason }))}
+                    onAskReason={() => setAskIds([s.studentId])}
                     onNote={(note) => roll.update(s.studentId, (e) => ({ ...e, note }))}
                     onKeyDown={(e) => onRowKey(e, index, s.studentId)}
                     t={t}
@@ -317,7 +321,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
           summary={<span className="tabular-nums">{summary}</span>}
           status={saveState?.text}
           statusTone={saveState?.tone}
-          secondary={firstNeedsReason && !readOnly ? { label: t('classrooms.progress.roll.needReasonCount', { count: counts.needReason }), onPress: () => focusRow(shown.findIndex((s) => s.studentId === firstNeedsReason)) } : undefined}
+          secondary={firstNeedsReason && !readOnly ? { label: t('classrooms.progress.roll.needReasonCount', { count: counts.needReason }), onPress: () => setAskIds(roll.needReasonIds) } : undefined}
           primary={{
             label: saveLabel,
             onPress: () => save(),
@@ -327,6 +331,20 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
           }}
         />
       )}
+
+      <AbsenceReasonsSheet
+        ids={askIds}
+        onClose={() => setAskIds(null)}
+        roll={roll}
+        summary={summary}
+        saveLabel={saveLabel}
+        conflict={conflicts.length > 0 && !askedMine ? <ConflictNotice roll={roll} onSaveMine={() => setAskedMine(true)} t={t} /> : null}
+        onSave={() => {
+          setAskIds(null)
+          roll.requestSave(askedMine)
+        }}
+        t={t}
+      />
 
       <ConfirmSheet
         open={!!leaving}
@@ -369,7 +387,7 @@ function RollRow({
   saved,
   readOnly,
   onChoose,
-  onReason,
+  onAskReason,
   onNote,
   onKeyDown,
   t,
@@ -383,7 +401,7 @@ function RollRow({
   saved: boolean
   readOnly: boolean
   onChoose: (s: RollStatus | null) => void
-  onReason: (r: string) => void
+  onAskReason: () => void
   onNote: (n: string) => void
   onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => void
   t: Translate
@@ -401,28 +419,30 @@ function RollRow({
       <span className="flex min-w-0 flex-1 items-center gap-2.5">
         <Avatar personKind="student" personId={student.studentId} name={student.name} size="xs" />
         <span className="flex min-w-0 flex-col">
-          <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{student.name}</span>
-          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-[rgb(var(--text-tertiary))]">
+          <span className="break-words font-semibold text-[rgb(var(--text-primary))]">{student.name}</span>
+          <span className="flex h-6 min-w-0 items-center gap-x-1.5 whitespace-nowrap text-xs text-[rgb(var(--text-tertiary))]">
             <span className="truncate">{[who, ...(saved && reasonText ? [reasonText] : [])].join(' · ')}</span>
             {leave && <span className="flex-none font-medium text-[rgb(var(--text-secondary))]">{leave}</span>}
             {asksReason && !saved && (
-              <span data-roll-detail className="inline-flex w-44 max-w-full">
-                <NativeSelect
-                  size="sm"
-                  value={entry.reason || null}
-                  onChange={(v) => onReason(v ?? '')}
-                  options={EXCUSE_TYPES.map((o) => ({ value: o.value, label: t(`classrooms.progress.roll.reason.${o.value}`) }))}
-                  placeholder={t('classrooms.progress.roll.chooseReason')}
-                  aria-label={t('classrooms.progress.roll.reasonFor', { name: student.name })}
+              // Never a box in the row: a row that grows puts the next tap on another child.
+              <span data-roll-detail className="inline-flex min-w-0">
+                <button
+                  type="button"
+                  onClick={onAskReason}
                   disabled={readOnly}
-                  className="w-full"
-                />
+                  aria-label={t('classrooms.progress.roll.reasonFor', { name: student.name })}
+                  className={cn(
+                    'relative inline-flex h-6 min-w-0 items-center rounded-full px-2 text-xs font-semibold after:absolute after:inset-x-0 after:-inset-y-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]',
+                    missingReason ? 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
+                  )}
+                >
+                  <span className="truncate">{reasonText || t(missingReason ? 'classrooms.progress.roll.needsReason' : 'classrooms.progress.roll.chooseReason')}</span>
+                </button>
               </span>
             )}
-            {missingReason && !saved && <span className="inline-flex h-6 flex-none items-center rounded-full bg-[rgb(var(--state-danger-bg))] px-2 text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{t('classrooms.progress.roll.needsReason')}</span>}
             {lock && (
-              <span className="inline-flex h-6 flex-none items-center gap-1 rounded-full bg-[rgb(var(--state-info-bg))] px-2 text-xs font-semibold text-[rgb(var(--state-info-fg))]" title={t('classrooms.progress.roll.lockTitle', { where: lock.where })}>
-                <Info className="h-3 w-3" aria-hidden="true" />{t('classrooms.progress.roll.locked')}
+              <span className="inline-flex h-6 min-w-0 items-center gap-1 rounded-full bg-[rgb(var(--state-info-bg))] px-2 text-xs font-semibold text-[rgb(var(--state-info-fg))]" title={t('classrooms.progress.roll.lockTitle', { where: lock.where })}>
+                <Info className="h-3 w-3 flex-none" aria-hidden="true" /><span className="truncate">{t('classrooms.progress.roll.locked')}</span>
               </span>
             )}
             {changed && <span className="inline-flex h-6 flex-none items-center rounded-full bg-[rgb(var(--tint-soft))] px-2 text-xs font-semibold text-[rgb(var(--tint-ink))]">{t('classrooms.progress.roll.changed')}</span>}
