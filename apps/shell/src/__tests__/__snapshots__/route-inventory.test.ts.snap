@@ -86,7 +86,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /finance/credit-notes
 /finance/credit-notes/new
 /finance/dashboard  → /finance
-/finance/invoices
+/finance/invoices  → /finance/accounts?view=bills
 /finance/invoices/$invoiceId
 /finance/invoices/bulk-generate  → /finance/invoices/generate?mode=batch
 /finance/invoices/generate
