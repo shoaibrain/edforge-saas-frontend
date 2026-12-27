@@ -1,24 +1,26 @@
 /**
  * The family and the statement on a phone (finance-accounts-statement): each
- * brother or sister with what they owe, then this year's lines newest first
- * with the balance after each. A statement cut short says so and shows no
- * balances, since they would be partial.
+ * brother or sister with what they owe, then the period's lines under what was
+ * brought forward, newest first with the balance after each. A statement cut
+ * short says so and shows no balances, since they would be partial.
  */
+import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { Button, GroupedList, MobileCardRow } from '@edforge/ui'
+import { Button, GroupedList, MobileCardRow, NativeSelect } from '@edforge/ui'
 import { useAccountStatement, useCurrentAcademicYear, useFamilySummary, useStudentFamily } from '@edforge/finance-services'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { formatDateMedium } from '../../../utils/format-date'
 import { AccountFamily } from './AccountFamily'
 import { ledgerRows } from './ledger-rows'
-import { statementPeriods } from './statement-periods'
+import { ledgerWords } from './ledger-words'
+import { statementPeriods, type PeriodKey } from './statement-periods'
 import { ReadFailed } from '../../shared/ReadFailed'
 
-const FIRST = 10
+const STEP = 10
 
-export function PhoneStatement({ schoolId, studentId, accountId, settings, money }: { schoolId: string; studentId: string; accountId: string; settings: ResolvedSettings; money: (n: number) => string }) {
+export function PhoneStatement({ schoolId, studentId, accountId, settings, money, figure, titles }: { schoolId: string; studentId: string; accountId: string; settings: ResolvedSettings; money: (n: number) => string; figure: (n: number) => string; titles: ReadonlyMap<string, string> }) {
   const { t } = useTranslation('payments')
   const navigate = useNavigate()
   const studentFamilyRead = useStudentFamily(schoolId, studentId)
@@ -28,9 +30,16 @@ export function PhoneStatement({ schoolId, studentId, accountId, settings, money
   const yearRead = useCurrentAcademicYear(schoolId)
   const academicYear = yearRead.data
   const periods = statementPeriods({ today, calendarSystem: settings.calendarSystem, academicYear })
-  const period = periods.find((p) => p.key === 'academicYear') ?? periods[0]
+  const [periodKey, setPeriodKey] = useState<PeriodKey>('last3Months')
+  const [shown, setShown] = useState(STEP)
+  const period = periods.find((p) => p.key === periodKey) ?? periods[0]
   const statement = useAccountStatement(schoolId, accountId, { from: period.from, to: period.to })
-  const rows = statement.data?.lines ? ledgerRows(statement.data.lines).slice(0, FIRST) : []
+  const all = statement.data?.lines ? ledgerRows(statement.data.lines) : []
+  const rows = all.slice(0, shown)
+  const truncated = !!statement.data?.truncated
+  // What the period opened on; not said over a list that stops short of it.
+  const forward = statement.data && !truncated && period.key !== 'all' && rows.length === all.length ? statement.data.previousBalance : null
+  const dayOf = (iso: string) => formatDateMedium(iso, settings).primary
 
   return (
     <>
@@ -50,32 +59,61 @@ export function PhoneStatement({ schoolId, studentId, accountId, settings, money
           {t('studentAccount.ledger.truncated')}
         </p>
       )}
-      {!statement.isError && rows.length > 0 && (
-        <GroupedList header={t('studentAccount.ledger.tab')}>
-          {rows.map((row) => {
-            const open = row.link
-              ? () =>
-                  void (row.link!.to === 'invoice'
-                    ? navigate({ to: '/invoices/$invoiceId', params: { invoiceId: row.link!.id } })
-                    : navigate({ to: '/payments/$paymentId/receipt', params: { paymentId: row.link!.id } }))
-              : undefined
-            return (
-              // Not ListRow: at large text this row drops the amounts under the name.
+      {!statement.isError && statement.data && (
+        <section aria-labelledby="phone-statement" className="flex flex-col">
+          <div className="flex flex-wrap items-center gap-2 px-4 pb-1.5">
+            <h2 id="phone-statement" className="ef-hig-section-header m-0 flex-1 font-semibold">{t('studentAccount.ledger.title')}</h2>
+            <NativeSelect
+              size="sm"
+              value={period.key}
+              onChange={(key) => {
+                setShown(STEP)
+                setPeriodKey((key as PeriodKey | null) ?? 'last3Months')
+              }}
+              options={periods.map((p) => ({ value: p.key, label: t(`studentAccount.ledger.periods.${p.key}`) }))}
+              aria-label={t('studentAccount.ledger.period')}
+            />
+          </div>
+          <GroupedList>
+            {forward !== null && (
               <MobileCardRow
-                key={row.key}
-                title={t(`studentAccount.ledger.kinds.${row.kind}`)}
-                meta={formatDateMedium(row.date, settings).primary}
-                trailing={
-                  <span data-clarity-mask="true" className="flex flex-col items-end text-sm font-normal tabular-nums">
-                    <span className={row.amount < 0 ? 'text-[rgb(var(--state-success-fg))]' : 'text-[rgb(var(--text-primary))]'}>{`${row.amount < 0 ? '−' : '+'}${money(Math.abs(row.amount))}`}</span>
-                    {!statement.data?.truncated && <span className="text-xs text-[rgb(var(--text-secondary))]">{t('studentAccount.ledger.balanceAfter', { amount: money(row.balance) })}</span>}
-                  </span>
-                }
-                onPress={open}
+                title={t('studentAccount.ledger.broughtForward')}
+                meta={dayOf(statement.data.periodFrom)}
+                trailing={<span data-clarity-mask="true" className="text-sm font-normal tabular-nums">{figure(forward)}</span>}
               />
-            )
-          })}
-        </GroupedList>
+            )}
+            {rows.map((row) => {
+              const open = row.link
+                ? () =>
+                    void (row.link!.to === 'invoice'
+                      ? navigate({ to: '/invoices/$invoiceId', params: { invoiceId: row.link!.id } })
+                      : navigate({ to: '/payments/$paymentId/receipt', params: { paymentId: row.link!.id } }))
+                : undefined
+              const { title, number } = ledgerWords(row, titles, t)
+              return (
+                // Not ListRow: at large text this row drops the amounts under the name.
+                <MobileCardRow
+                  key={row.key}
+                  title={title}
+                  meta={[dayOf(row.date), number].filter(Boolean).join(' · ')}
+                  trailing={
+                    <span data-clarity-mask="true" className="flex flex-col items-end text-sm font-normal tabular-nums">
+                      <span className={row.amount < 0 ? 'text-[rgb(var(--state-success-fg))]' : 'text-[rgb(var(--text-primary))]'}>{`${row.amount < 0 ? '−' : '+'}${figure(Math.abs(row.amount))}`}</span>
+                      {!truncated && <span className="text-xs text-[rgb(var(--text-secondary))]">{t('studentAccount.ledger.balanceAfter', { amount: figure(row.balance) })}</span>}
+                    </span>
+                  }
+                  onPress={open}
+                />
+              )
+            })}
+          </GroupedList>
+          {all.length > rows.length && (
+            <Button type="button" variant="outline" size="sm" className="mx-4 mt-2 self-start" onClick={() => setShown(shown + STEP)}>
+              {t('studentAccount.ledger.showMore', { count: Math.min(STEP, all.length - rows.length) })}
+            </Button>
+          )}
+          {forward !== null && rows.length === 0 && <p className="mx-4 mt-2 text-sm text-[rgb(var(--text-secondary))]">{t('studentAccount.ledger.empty')}</p>}
+        </section>
       )}
     </>
   )

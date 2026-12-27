@@ -115,7 +115,8 @@ export function StatementDownload({ schoolId, accountId, studentName, initial, f
       const height = barRef.current?.offsetHeight ?? 0
       const below = window.innerHeight - button.bottom - GAP - EDGE
       const above = button.top - GAP - EDGE
-      const right = Math.max(EDGE, window.innerWidth - button.right)
+      // Ends where the button ends, unless that would push it off the left edge.
+      const right = Math.max(EDGE, Math.min(window.innerWidth - button.right, window.innerWidth - (barRef.current?.offsetWidth ?? 0) - EDGE))
       setPlace(
         height <= below || below >= above
           ? { top: button.bottom + GAP, right }
