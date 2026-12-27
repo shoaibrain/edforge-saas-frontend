@@ -83,6 +83,7 @@ test('once saved on a phone, the way out reads as back, not Cancel', async ({ pa
   await page.route('**/api/academics/section-attendance?**', (r) => r.fulfill({ json: { items: saved, hasMore: false } }))
   await expect(page.getByRole('button', { name: /^Cancel/ })).toBeVisible()
   await page.getByRole('button', { name: 'Save 24 marks' }).first().click()
-  await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible()
+  // The status card, not the passing notice: both say "saved", and both can be on screen at once.
+  await expect(page.getByText(/^Saved at /)).toBeVisible()
   await expect(page.getByRole('button', { name: /^Cancel/ })).toHaveCount(0)
 })
