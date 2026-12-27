@@ -3,13 +3,14 @@
  * (shell/today, design 2.0.15): results to publish and refunds. A card is drawn
  * only for an item the inbox lets this person decide.
  */
+import { formatSchoolDate } from '@edforge/date-utils'
 import type { ApprovalInboxItemDto } from '@aibrains/shared-types'
 import type { NeedWords } from './leader-page'
 
 const resultsOf = (items: readonly ApprovalInboxItemDto[]) => items.filter((i) => !!i.results && !!i.approve)
 export const refundsOf = (items: readonly ApprovalInboxItemDto[]) => items.filter((i) => i.finance?.type === 'refund' && !!i.approve)
 
-const day = (d: string) => new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`))
+const day = (d: string) => `${new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`))}, ${formatSchoolDate(d, 'monthDay')}`
 
 /** "asked for today", "asked for yesterday", "asked for Monday, Feb 1". `on` and `today` are school days. */
 function asked(on: string, today: string): string {
