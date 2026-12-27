@@ -150,7 +150,7 @@ export function useAllStudents(
     ? undefined
     : families.isError || roster.isFetchNextPageError
       ? 'failed'
-      : families.isLoading || hasNextPage
+      : !families.complete || hasNextPage
         ? 'pending'
         : undefined
   const students = useMemo(() => {
