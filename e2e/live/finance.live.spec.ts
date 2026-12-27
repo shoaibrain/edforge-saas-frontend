@@ -194,40 +194,15 @@ test.describe('@wave-r3 Invoices', () => {
 test.describe('@wave-r3 Fee structures', () => {
   test.use({ persona: 'accountant' })
 
-  test('Fee structures - accountant - grade prices and Price sheet grid render', async ({ page }) => {
+  test('Fee structures - accountant - fees by grade render', async ({ page }) => {
     const errors = watchErrors(page)
     await open(page, '/finance/configuration/fee-structures')
     const main = page.locator('main').first()
 
     await expect(main.getByRole('heading', { name: 'Fee setup', exact: true }).first()).toBeVisible({ timeout: 20_000 })
-    await expect(main.getByRole('button', { name: 'New fee', exact: true })).toBeVisible({ timeout: 20_000 })
-
-    const byFeeTab = main
-      .getByRole('tab', { name: 'By fee', exact: true })
-      .or(main.getByRole('button', { name: 'By fee', exact: true }))
-      .first()
-    const priceSheetTab = main
-      .getByRole('tab', { name: 'Price sheet', exact: true })
-      .or(main.getByRole('button', { name: 'Price sheet', exact: true }))
-      .first()
-    await expect(byFeeTab).toBeVisible({ timeout: 20_000 })
-    await expect(priceSheetTab).toBeVisible({ timeout: 20_000 })
-
-    const gradeRows = main
-      .getByRole('row')
-      .filter({ hasText: /Grade\s*\d+/i })
-      .filter({ hasText: /NPR/ })
-    if ((await gradeRows.count()) > 0) {
-      await expect(gradeRows.first()).toBeVisible({ timeout: 20_000 })
-    } else {
-      await expect(main.getByText(/Grade\s*\d+/i).first()).toBeVisible({ timeout: 20_000 })
-      await expect(main.getByText(/NPR/).first()).toBeVisible({ timeout: 20_000 })
-    }
-
-    await priceSheetTab.click()
-    const priceSheet = main.getByRole('table').or(main.getByRole('grid')).first()
-    await expect(priceSheet).toBeVisible({ timeout: 20_000 })
-    await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => undefined)
+    await expect(main.getByRole('button', { name: 'Add a fee' })).toBeVisible({ timeout: 20_000 })
+    await expect(main.getByText(/Grade\s*\d+/i).first()).toBeVisible({ timeout: 20_000 })
+    await expect(main.getByText(/a month in tuition/).first()).toBeVisible({ timeout: 20_000 })
     expect(errors).toEqual([])
   })
 })
