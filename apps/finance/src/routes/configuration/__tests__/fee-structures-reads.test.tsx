@@ -5,7 +5,7 @@
  * and the school's grades, and no invoices or agreements.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, cleanup } from '@testing-library/react'
+import { render, waitFor, cleanup } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../../../../../test-utils/mocks/server'
@@ -23,7 +23,7 @@ vi.mock('../../../layouts/FinanceLayout', () => ({
 vi.mock('@edforge/i18n', () => ({
   useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k}:${JSON.stringify(o)}` : k), i18n: { language: 'en' } }),
 }))
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => h.navigate, useSearch: () => ({ view: 'list', ...h.search }) }))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => h.navigate, useSearch: () => h.search }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 import Page from '../fee-structures'
@@ -63,7 +63,7 @@ describe('Fee structures reads (S4-07)', () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(<QueryClientProvider client={client}><Page /></QueryClientProvider>)
     await waitFor(() => expect(document.querySelector('[data-row-id="spt"]')).not.toBeNull(), { timeout: 5000 })
-    expect(screen.getByRole('button', { name: /feesPage\.chips\.in_use/ })).toHaveTextContent('2')
+    expect(document.querySelectorAll('[data-row-id]')).toHaveLength(2)
 
     expect(paths.filter((p) => /\/fee-structures(\?|$)/.test(p))).toHaveLength(1)
     await waitFor(() => expect(reads('/fee-structures/usage')).toEqual(['/finance/schools/sch-1/fee-structures/usage?academicYear=2083']))
