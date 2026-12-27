@@ -161,8 +161,6 @@ vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<object
 vi.mock('@edforge/api-client/hooks', async (orig) => ({ ...(await orig<object>()), useRemindAttendance: () => ({ mutate: remindMutate }) }))
 // Which classrooms the server says have had classwork this term; one left out is unknown.
 const classwork: Record<string, boolean> = {}
-const total = vi.hoisted(() => ({ value: { data: 41 as number | undefined, isError: false, refetch: () => {} } }))
-vi.mock('../../../../hooks/useStudents', () => ({ useStudentTotal: () => total.value }))
 vi.mock('../../../../hooks/useSections', () => ({
   sectionKeys: { all: ['sections'] },
   useDownloadRosterPdf: () => ({ mutateAsync: vi.fn() }),
@@ -193,6 +191,8 @@ describe('Classes', () => {
     actions.value = null
     mismatch.grade = '10'
     flags.on = true
+    // Fewer than the rosters add up to: a student sits in a class for each subject.
+    Object.assign(data, { enrolled: 36, byGrade: { K: { total: 6 }, '1': { total: 7 }, '2': { total: 5 }, '9': { total: 12 }, '10': { total: 6 } } })
     for (const id of Object.keys(classwork)) delete classwork[id]
   })
 
@@ -201,13 +201,19 @@ describe('Classes', () => {
     expect(screen.getByRole('heading', { name: 'Classes' })).toBeInTheDocument()
     expect(screen.getByText('Winter term')).toBeInTheDocument()
     const facts = screen.getByText(/not marked today/).closest('p')!
-    expect(facts).toHaveTextContent('5 grades · 7 classes · 41 students · 1 not marked today')
+    expect(facts).toHaveTextContent('5 grades · 7 classes · 36 students · 1 not marked today')
     expect(screen.getByText('Kindergarten to Grade 2')).toBeInTheDocument()
-    expect(screen.getByText('3 classes · 59 students')).toBeInTheDocument()
-    expect(screen.getByText('2 sections · 49 students · 1 not marked')).toBeInTheDocument()
+    expect(screen.getByText('3 classes · 18 students')).toBeInTheDocument()
+    expect(screen.getByText('2 sections · 12 students · 1 not marked')).toBeInTheDocument()
     for (const name of [/^All/, /^Attendance in/, /^Not marked/, /^To fix/]) expect(screen.getAllByRole('button', { name }).length).toBeGreaterThan(0)
     expect(screen.getAllByText('No homeroom teacher').length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: 'Remind Bella Rivera about Grade 9 B' })).toBeInTheDocument()
+  })
+
+  it('adds up rosters only where every class keeps a daily register, else says no count', () => {
+    Object.assign(data, { enrolled: undefined, byGrade: undefined })
+    renderPage()
+    expect(screen.getByText(/not marked today/).closest('p')).toHaveTextContent('5 grades · 7 classes · 156 students · 1 not marked today')
   })
 
   it('Remind sends one nudge, then the row says when the teacher was reminded', async () => {
@@ -219,13 +225,6 @@ describe('Classes', () => {
     expect(remindMutate).toHaveBeenCalledWith(expect.objectContaining({ sectionIds: [expect.any(String)] }), expect.anything())
     expect(await screen.findByText(/^Reminded /)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Remind Bella Rivera about Grade 9 B' })).toBeNull()
-  })
-
-  it('says the student count did not load, rather than leaving it out quietly', () => {
-    total.value = { data: undefined, isError: true, refetch: vi.fn() }
-    renderPage()
-    expect(screen.getByText("Couldn't count the students.")).toBeInTheDocument()
-    total.value = { data: 41, isError: false, refetch: () => {} }
   })
 
   it('gives the principal Add a section, and the vice-principal none', () => {
@@ -306,21 +305,21 @@ describe('Classes', () => {
     expect(screen.getByText('12 of 18')).toBeInTheDocument()
     expect(screen.queryByText('3 of 18')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Enter scores' }))
-    expect(navigate).toHaveBeenCalledWith({ to: '/exams/$examId', params: { examId: 'e1' }, search: { tab: 'marks', paper: 'paper-1' } })
+    expect(navigate).toHaveBeenCalledWith({ to: '/classrooms/$sectionId/marks', params: { sectionId: '9b-math' }, search: { exam: 'e1' } })
   })
 
-  it('keeps a teacher a way to Exams, the Gradebook and Grading policies, which no place of theirs holds', () => {
+  it('keeps a teacher a way to Exams and Grading policies, which no place of theirs holds', () => {
     Object.assign(who, { role: 'Teacher', lead: false })
     renderPage()
     expect(screen.getByRole('link', { name: 'Exams' })).toHaveAttribute('href', '/exams')
-    expect(screen.getByRole('link', { name: 'Gradebook' })).toHaveAttribute('href', '/classrooms')
+    expect(screen.queryByRole('link', { name: 'Gradebook' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Grading policies' })).toBeInTheDocument()
   })
 
   it('gives a leader no Exams link, since Academics has the place', () => {
     renderPage()
     expect(screen.queryByRole('link', { name: 'Exams' })).toBeNull()
-    expect(screen.getByRole('link', { name: 'Gradebook' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Grading policies' })).toBeInTheDocument()
   })
 
   it("gives a teacher a card per class, with Take attendance where the roll isn't in", () => {
