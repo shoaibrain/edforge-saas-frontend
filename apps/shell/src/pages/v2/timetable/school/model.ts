@@ -2,8 +2,10 @@
  * The school's plan for one day (design: academics timetable/whole-school, CL-4):
  * classes down, periods across, and ink only where the plan is wrong.
  */
+import { GRADE_LEVEL_OPTIONS } from '@aibrains/shared-types'
 import type { TimetablePeriodDto } from '@edforge/types/scheduling'
 import { plural } from '../../today/model/words'
+import type { ClassOf } from './classes'
 
 type ExceptionKind = 'exam' | 'no' | 'two' | 'room'
 
@@ -14,6 +16,7 @@ interface Teacher {
 
 export interface Lesson {
   sectionId: string
+  /** Every subject the class has then: "Computer / Optional Maths" where it splits. */
   subject: string
   room: string | null
   teachers: Teacher[]
@@ -34,7 +37,17 @@ interface ClassRow {
   lessons: (Lesson | null)[]
 }
 
+/** One teacher down for two or more different lessons in one period. */
+export interface Clash {
+  staffId: string
+  name: string | null
+  /** Index into the day's periods. */
+  period: number
+  places: { subject: string; classes: string[] }[]
+}
+
 export interface DayPlan {
+  clashes: Clash[]
   periods: Period[]
   /** The period lunch follows (its index), and when it starts. */
   lunch: { after: number; start: string; end: string } | null
@@ -70,9 +83,14 @@ const hhmm = (value: string | null) => (value ? value.slice(0, 5) : null)
 /** "Grade 8 B" reads "8 B" on the wall, and Kindergarten "K". */
 const short = (name: string) => name.replace(/^Grade /, '').replace(/^Kindergarten$/, 'K')
 export const gradeOf = (name: string) => short(name).split(' ')[0]
-/** Kindergarten and the years before it sort ahead of Grade 1. */
-const rank = (grade: string) => (/^\d+$/.test(grade) ? Number(grade) : 0)
-const byClass = (a: string, b: string) => rank(gradeOf(a)) - rank(gradeOf(b)) || short(a).localeCompare(short(b), undefined, { numeric: true })
+/** The catalogue's order, early years first; "K" as the sample school writes it sorts before them all. */
+const rank = (grade: string) => {
+  const i = GRADE_LEVEL_OPTIONS.findIndex((o) => o.value === grade)
+  return i >= 0 ? i : grade === 'K' ? -1 : GRADE_LEVEL_OPTIONS.length
+}
+const byClass = (a: ClassOf, b: ClassOf) => rank(a.grade) - rank(b.grade) || a.name.localeCompare(b.name, undefined, { numeric: true })
+/** A cell's word for a subject: "Compulsory English (HMG)" reads "English"; the full name is in the quick look. */
+export const shortSubject = (subject: string) => subject.replace(/^Compulsory\s+/i, '').replace(/\s*\([^)]*\)/g, '') || subject
 const first = (name: string) => name.split(' ')[0]
 
 /** Who takes the lesson that day: the substitute where one does, else the section's teachers. */
@@ -88,7 +106,42 @@ function ownRoom(periods: readonly TimetablePeriodDto[]): string | null {
   return [...count].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
 }
 
-export function dayPlan(day: readonly TimetablePeriodDto[], breaks: readonly Break[] = [], sittings: readonly Sitting[] = []): DayPlan {
+/**
+ * A teacher is in two places when a period has them down for lessons that are not one lesson. One
+ * lesson recorded twice (the same subject to the same class, or to classes together in one room) is one place.
+ */
+function clashesIn(day: readonly TimetablePeriodDto[], periods: readonly Period[], classOfRow: (p: TimetablePeriodDto) => ClassOf, names: ReadonlyMap<string, string>): Clash[] {
+  type Item = { cls: string; subject: string; room: string | null }
+  return periods.flatMap((period, index) => {
+    const taught = new Map<string, Item[][]>()
+    for (const p of day) {
+      if (p.classPeriodId !== period.id) continue
+      const item: Item = { cls: classOfRow(p).name, subject: p.courseName ?? p.sectionName, room: p.room }
+      for (const t of teachersOf(p)) {
+        const places = taught.get(t.id) ?? []
+        const same = places.find((place) => place.some((x) => x.subject === item.subject && (x.cls === item.cls || (!!x.room && x.room === item.room))))
+        if (same) same.push(item)
+        else places.push([item])
+        taught.set(t.id, places)
+      }
+    }
+    return [...taught]
+      .filter(([, places]) => places.length > 1)
+      .map(([staffId, places]): Clash => ({
+        staffId,
+        name: names.get(staffId) ?? null,
+        period: index,
+        places: places.map((place) => ({ subject: place[0].subject, classes: [...new Set(place.map((x) => x.cls))] })),
+      }))
+  })
+}
+
+export function dayPlan(
+  day: readonly TimetablePeriodDto[],
+  breaks: readonly Break[] = [],
+  sittings: readonly Sitting[] = [],
+  classes_: ReadonlyMap<string, ClassOf> = new Map(),
+): DayPlan {
   const periods = [...new Map(day.map((p) => [p.classPeriodId, p])).values()]
     .sort((a, b) => a.order - b.order || (a.startTime ?? '').localeCompare(b.startTime ?? ''))
     .map(
@@ -100,39 +153,44 @@ export function dayPlan(day: readonly TimetablePeriodDto[], breaks: readonly Bre
       }),
     )
 
-  // A teacher named in two classes of one period can only be in one of them.
-  const places = new Map<string, number>()
-  const key = (periodId: string, staffId: string) => `${periodId}:${staffId}`
-  for (const p of day) for (const t of teachersOf(p)) places.set(key(p.classPeriodId, t.id), (places.get(key(p.classPeriodId, t.id)) ?? 0) + 1)
+  const classOfRow = (p: TimetablePeriodDto): ClassOf => classes_.get(p.sectionId) ?? { name: short(p.sectionName), grade: gradeOf(p.sectionName) }
+  // A day names only the teacher of record on each classroom: a name read anywhere serves everywhere.
+  const names = new Map<string, string>()
+  for (const p of day) for (const t of teachersOf(p)) if (t.name) names.set(t.id, t.name)
+  const clashes = clashesIn(day, periods, classOfRow, names)
 
-  const names = [...new Set(day.map((p) => p.sectionName))].sort(byClass)
-  const classes = names.map((name): ClassRow => {
-    const own = day.filter((p) => p.sectionName === name)
+  const rows = [...new Map(day.map((p) => [classOfRow(p).name, classOfRow(p)])).values()].sort(byClass)
+  const classes = rows.map(({ name, grade }): ClassRow => {
+    const own = day.filter((p) => classOfRow(p).name === name)
     const home = ownRoom(own)
     return {
-      name: short(name),
-      grade: gradeOf(name),
-      lessons: periods.map((period) => {
-        const p = own.find((x) => x.classPeriodId === period.id)
-        if (!p) return null
-        const teachers = teachersOf(p)
-        const twice = teachers.find((t) => (places.get(key(period.id, t.id)) ?? 0) > 1)
-        const exception: Lesson['exception'] = sittings.some((x) => x.grades.includes(gradeOf(name)) && takes(x, period))
+      name,
+      grade,
+      lessons: periods.map((period, index) => {
+        const here = own.filter((p) => p.classPeriodId === period.id)
+        if (!here.length) return null
+        const subjects = new Map<string, TimetablePeriodDto[]>()
+        for (const p of here) {
+          const subject = p.courseName ?? p.sectionName
+          subjects.set(subject, [...(subjects.get(subject) ?? []), p])
+        }
+        const teachers = [...new Set(here.flatMap((p) => teachersOf(p).map((t) => t.id)))].map((id) => ({ id, name: names.get(id) ?? null }))
+        const untaught = [...subjects.values()].find((same) => same.every((p) => !teachersOf(p).length))
+        const twice = clashes.find((c) => c.period === index && teachers.some((t) => t.id === c.staffId) && c.places.some((x) => x.classes.includes(name)))
+        const moved = home ? here.find((p) => p.room && p.room !== home)?.room : undefined
+        const exception: Lesson['exception'] = sittings.some((x) => x.grades.includes(grade) && takes(x, period))
           ? { kind: 'exam', word: 'Exam' }
-          : teachers.length === 0
+          : untaught
             ? { kind: 'no', word: 'No teacher' }
             : twice
-              ? {
-                  kind: 'two',
-                  word: `${twice.name ? first(twice.name) : 'Teacher'} in ${places.get(key(period.id, twice.id))} places`,
-                }
-              : p.room && home && p.room !== home
-                ? { kind: 'room', word: p.room }
+              ? { kind: 'two', word: `${twice.name ? first(twice.name) : 'Teacher'} in ${twice.places.length} places` }
+              : moved
+                ? { kind: 'room', word: moved }
                 : undefined
         return {
-          sectionId: p.sectionId,
-          subject: p.courseName ?? name,
-          room: p.room,
+          sectionId: (untaught?.[0] ?? here[0]).sectionId,
+          subject: [...subjects.keys()].sort().join(' / '),
+          room: moved ?? here.find((p) => p.room)?.room ?? null,
           teachers,
           exception,
         }
@@ -140,7 +198,7 @@ export function dayPlan(day: readonly TimetablePeriodDto[], breaks: readonly Bre
     }
   })
 
-  return { periods, lunch: lunchIn(periods, breaks), classes }
+  return { periods, lunch: lunchIn(periods, breaks), classes, clashes }
 }
 
 function lunchIn(periods: readonly Period[], breaks: readonly Break[]): DayPlan['lunch'] {
@@ -172,7 +230,7 @@ export function bellShape(bells: readonly Bell[], mine: readonly { classPeriodId
     .sort((a, b) => a.startTime.localeCompare(b.startTime))
     .map((b, i): Period => ({ id: b.periodId, number: i + 1, start: hhmm(b.startTime), end: hhmm(b.endTime) }))
   const breaks = own.filter((b) => b.periodType === 'lunch').map((b) => ({ start: b.startTime, end: b.endTime }))
-  return { periods, lunch: lunchIn(periods, breaks), classes: [] }
+  return { periods, lunch: lunchIn(periods, breaks), classes: [], clashes: [] }
 }
 
 const found = (plan: DayPlan, kind: ExceptionKind) =>
@@ -187,6 +245,8 @@ function roomWords({ subject, room }: { subject: string; room: string | null }):
   return room?.toLowerCase().startsWith(prefix) ? `the ${room.slice(prefix.length)}` : `${room}`
 }
 
+export const clashCount = (n: number) => plural(n, 'teacher clash', 'teacher clashes')
+
 /** "Wednesdays: 26 classes, 208 lessons. 1 has no teacher, … Every other lesson is as planned." */
 export function daySentence(plan: DayPlan, weekday: string): string {
   const lessons = plan.classes.reduce((n, c) => n + c.lessons.filter(Boolean).length, 0)
@@ -194,11 +254,9 @@ export function daySentence(plan: DayPlan, weekday: string): string {
   const parts: string[] = []
   const none = found(plan, 'no')
   if (none.length) parts.push(`${none.length} ${none.length === 1 ? 'has' : 'have'} no teacher`)
-  const twice = new Map<string, string>()
-  for (const x of found(plan, 'two')) {
-    for (const t of x.lesson.teachers) twice.set(`${t.id}:${x.period.number}`, `${t.name ?? 'A teacher'} is in two places in Period ${x.period.number}`)
-  }
-  parts.push(...twice.values())
+  const [clash] = plan.clashes
+  if (plan.clashes.length === 1) parts.push(`${clash.name ?? 'A teacher'} is in two places in Period ${plan.periods[clash.period].number}`)
+  else if (clash) parts.push(clashCount(plan.clashes.length))
   const moved = found(plan, 'room')
   if (moved.length === 1) parts.push(`${moved[0].cls} has ${moved[0].lesson.subject} in ${roomWords(moved[0].lesson)}`)
   else if (moved.length) parts.push(`${moved.length} lessons are in another room`)
@@ -241,13 +299,13 @@ export function periodLine(plan: DayPlan, index: number): { text: string; warn: 
   const lessons = plan.classes.flatMap((c) => c.lessons[index] ?? [])
   const count = (kind: ExceptionKind) => lessons.filter((l) => l.exception?.kind === kind).length
   const none = count('no')
-  const two = count('two')
+  const two = plan.clashes.filter((c) => c.period === index).length
   const moved = count('room')
   const sitting = count('exam')
   const bits = [
     sitting ? `${sitting} sitting the exam` : '',
     none ? `${none} without a teacher` : '',
-    two ? 'a teacher in 2 places' : '',
+    two > 1 ? clashCount(two) : two ? 'a teacher in 2 places' : '',
     moved ? `${moved} in another room` : '',
   ].filter(Boolean)
   return {
