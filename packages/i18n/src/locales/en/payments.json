@@ -47,7 +47,7 @@
     "issueSuccess": "Invoice issued successfully",
     "issueConfirm": {
       "title": "Issue {{number}}?",
-      "body": "{{amount}} becomes owed and the family can see the invoice. This can’t be undone. After this you can only cancel it.",
+      "body": "{{amount}} becomes owed and the family can see the invoice. This can’t be undone.",
       "confirm": "Issue invoice"
     },
     "issueFailed": "Failed to issue invoice",
