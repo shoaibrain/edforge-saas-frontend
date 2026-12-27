@@ -21,6 +21,85 @@
         "the day: timetable, class periods, class summaries, the week's events",
         "after the first screen: staff marks, leave, term; admin: payments this week and today, latest two payments, finance summary, latest-due account, exams (phone); principal and teacher-principal: staff list, school calendar days, exams"
       ]
+    },
+    "the frame reads the switches (Messages hidden while off)": {
+      "ends": "2027-01-31",
+      "was": {
+        "/academics/students": [
+          16,
+          20,
+          20
+        ],
+        "/academics/classrooms?tab=gradebook": [
+          18,
+          17,
+          17
+        ],
+        "/finance": [
+          15,
+          14,
+          14
+        ],
+        "/finance/payments": [
+          14,
+          15,
+          15
+        ],
+        "/finance/invoices": [
+          14,
+          17,
+          17
+        ],
+        "/finance/accounts": [
+          14,
+          15,
+          15
+        ],
+        "/finance/configuration/fee-structures": [
+          15,
+          14,
+          14
+        ],
+        "/finance/invoices/generate?mode=batch": [
+          17,
+          18,
+          18
+        ],
+        "/finance/counter": [
+          11,
+          13,
+          13
+        ],
+        "/people": [
+          15,
+          15,
+          15
+        ],
+        "/people/staff": [
+          15,
+          16,
+          16
+        ],
+        "/settings/school": [
+          12,
+          12,
+          12
+        ],
+        "/academics/setup/year": [
+          17,
+          16,
+          16
+        ],
+        "/calendar": [
+          16,
+          15,
+          15
+        ]
+      },
+      "reason": "Ruled 26 Dec 2026: exactly one more request on first load. The app frame reads the feature switches to know whether to draw Messages, which stays hidden until the answer arrives and if the read fails; it never delays the first paint. Owner: \"Build the dock and app frame\" removes this after the move by folding the switches into a read the frame already makes.",
+      "reads": [
+        "app frame: GET /tenants/my/settings?include=switches, cached and shared with every page that reads the switches"
+      ]
     }
   },
   "/home": {
@@ -44,7 +123,7 @@
     "desktop": 19
   },
   "/academics/students": {
-    "phone": 16,
+    "phone": 17,
     "tablet": 20,
     "desktop": 20
   },
@@ -55,8 +134,8 @@
   },
   "/academics/classrooms?tab=gradebook": {
     "phone": 18,
-    "tablet": 17,
-    "desktop": 17
+    "tablet": 18,
+    "desktop": 18
   },
   "/academics/exams": {
     "phone": 18,
@@ -65,62 +144,62 @@
   },
   "/finance": {
     "phone": 15,
-    "tablet": 14,
-    "desktop": 14
-  },
-  "/finance/payments": {
-    "phone": 14,
     "tablet": 15,
     "desktop": 15
+  },
+  "/finance/payments": {
+    "phone": 15,
+    "tablet": 16,
+    "desktop": 16
   },
   "/finance/invoices": {
     "phone": 14,
-    "tablet": 17,
-    "desktop": 17
-  },
-  "/finance/accounts": {
-    "phone": 14,
-    "tablet": 15,
-    "desktop": 15
-  },
-  "/finance/configuration/fee-structures": {
-    "phone": 15,
-    "tablet": 14,
-    "desktop": 14
-  },
-  "/finance/invoices/generate?mode=batch": {
-    "phone": 17,
     "tablet": 18,
     "desktop": 18
   },
-  "/finance/counter": {
-    "phone": 11,
-    "tablet": 13,
-    "desktop": 13
+  "/finance/accounts": {
+    "phone": 15,
+    "tablet": 16,
+    "desktop": 16
   },
-  "/people": {
+  "/finance/configuration/fee-structures": {
     "phone": 15,
     "tablet": 15,
     "desktop": 15
   },
-  "/people/staff": {
-    "phone": 15,
+  "/finance/invoices/generate?mode=batch": {
+    "phone": 17,
+    "tablet": 19,
+    "desktop": 19
+  },
+  "/finance/counter": {
+    "phone": 11,
+    "tablet": 14,
+    "desktop": 14
+  },
+  "/people": {
+    "phone": 16,
     "tablet": 16,
     "desktop": 16
+  },
+  "/people/staff": {
+    "phone": 16,
+    "tablet": 17,
+    "desktop": 17
   },
   "/settings/school": {
     "phone": 12,
-    "tablet": 12,
-    "desktop": 12
+    "tablet": 13,
+    "desktop": 13
   },
   "/academics/setup/year": {
     "phone": 17,
-    "tablet": 16,
-    "desktop": 16
+    "tablet": 17,
+    "desktop": 17
   },
   "/calendar": {
     "phone": 16,
-    "tablet": 15,
-    "desktop": 15
+    "tablet": 16,
+    "desktop": 16
   }
 }

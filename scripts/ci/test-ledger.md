@@ -92,6 +92,8 @@ other role keeps the earlier page). None is quarantined or skipped.
   today's payments are now marked on the page, so they are still compared with Finance.
 - request budgets: /home rows rose under a dated exception (e2e/request-budgets.json, ends 31 January
   2027). A new test holds at most 19 requests before the first screen for admin and principal-teacher.
+- request budgets, 26 Dec: 14 routes rose by exactly one request under a second dated exception in the
+  same file (the frame reads the switches so Messages can stay hidden while off).
 - e2e fixtures: several answered {} or left out fields the server always sends, which the new page
   reads. They now have the server's shapes.
 
