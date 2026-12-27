@@ -9,6 +9,9 @@ import type * as InvoiceDetail from '../../../../components/billing/invoice-deta
 
 const h = vi.hoisted(() => ({
   asks: false,
+  principals: false,
+  checking: false,
+  personas: ['accountant'] as string[],
   payments: undefined as unknown,
   invoice: {
     id: 'inv-7',
@@ -25,7 +28,7 @@ const h = vi.hoisted(() => ({
 }))
 
 vi.mock('../../../../components/billing/invoice-page/useVoidRequest', () => ({
-  useVoidRequest: () => ({ waiting: undefined, deciding: false, mine: false, asks: h.asks, ask: { mutateAsync: vi.fn(), isPending: false } }),
+  useVoidRequest: () => ({ waiting: undefined, deciding: false, mine: false, asks: h.asks, principals: h.principals, checking: h.checking, ask: { mutateAsync: vi.fn(), isPending: false } }),
 }))
 vi.mock('../../../../lib/share-receipt', () => ({ useShareInvoice: () => ({ mutate: vi.fn() }) }))
 vi.mock('@edforge/finance-services', () => ({
@@ -45,10 +48,10 @@ vi.mock('@edforge/finance-services', () => ({
 vi.mock('../../../../components/billing/audit/AuditTrailCard', () => ({ AuditTrailCard: () => null }))
 vi.mock('../../../../components/billing/invoice-page/InvoiceRecord', () => ({
   InvoiceRecord: ({ jobs }: { jobs: Array<{ danger?: boolean; onClick: () => void }> }) => (
-    <button type="button" onClick={jobs.find((job) => job.danger)?.onClick}>open cancel</button>
+    jobs.some((job) => job.danger) && <button type="button" onClick={jobs.find((job) => job.danger)?.onClick}>open cancel</button>
   ),
 }))
-vi.mock('@edforge/abac', () => ({ usePermission: () => true, useIsConcessionApprover: () => false, usePersonas: () => ['admin'] }))
+vi.mock('@edforge/abac', () => ({ usePermission: () => true, useIsConcessionApprover: () => false, usePersonas: () => h.personas }))
 vi.mock('../../../../components/billing/invoice-detail', async (importOriginal) => {
   const actual = await importOriginal<typeof InvoiceDetail>()
   const Stub = () => null
@@ -89,6 +92,9 @@ afterEach(() => {
   cleanup()
   h.payments = undefined
   h.asks = false
+  h.principals = false
+  h.checking = false
+  h.personas = ['accountant']
 })
 
 function openCancel() {
@@ -98,6 +104,20 @@ function openCancel() {
 }
 
 describe('InvoiceDetailPage cancel guard', () => {
+  it('the principal has Cancel, though they never ask', () => {
+    h.personas = ['principal']
+    h.principals = true
+    h.payments = []
+    expect(openCancel()).toBeTruthy()
+  })
+
+  it('no cancel job until it is known whether it is a request', () => {
+    h.personas = ['accountant']
+    h.checking = true
+    render(<InvoiceDetailPage />)
+    expect(screen.queryByText('open cancel')).toBeNull()
+  })
+
   it('an overdue bill: the office can still ask the principal to void it', () => {
     h.asks = true
     h.payments = []

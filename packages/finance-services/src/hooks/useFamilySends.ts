@@ -127,7 +127,7 @@ export function useSendFeeReminders(schoolId: Id) {
   return useKindWrite(async (studentIds: string[]): Promise<RemindersSent> => {
     const answers = await send(studentIds)
     return { quietDays: answers[0]?.quietDays ?? 0, results: answers.flatMap((answer) => answer.results) }
-  }, [[...collectionNoteKeys.all, schoolId], paymentKeys.studentAccounts(schoolId ?? '')])
+  }, [[...collectionNoteKeys.all, schoolId], paymentKeys.studentAccounts(schoolId ?? '')], { neverHeld: true })
 }
 
 // ── Invoices and receipts ───────────────────────────────────────────────────
@@ -176,7 +176,7 @@ const PAPERS = 50
 /** Sends invoices and receipts to the families they belong to, one result for each. Pressing it again later sends another copy. */
 export function useSendPapers(schoolId: Id) {
   const send = useBatches(schoolId, PAPERS, (items: PaperToSend[], idempotencyKey) => apiPost<{ results: PaperResult[] }>(`${base(schoolId)}/billing-messages`, { items, idempotencyKey }, quiet))
-  return useKindWrite(async (items: PaperToSend[]) => (await send(items)).flatMap((answer) => answer.results), [['family-sends', schoolId]])
+  return useKindWrite(async (items: PaperToSend[]) => (await send(items)).flatMap((answer) => answer.results), [['family-sends', schoolId]], { neverHeld: true })
 }
 
 /** Whether these invoices, or the receipts of these payments, were sent and reached anyone. */
