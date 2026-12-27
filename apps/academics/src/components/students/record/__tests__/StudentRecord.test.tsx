@@ -16,6 +16,11 @@ vi.mock('../../../../lib/i18n', () => ({
 }))
 const absence = vi.hoisted(() => ({ homeroom: false, saving: false, save: vi.fn() }))
 vi.mock('../useAbsenceReason', () => ({ useAbsenceReason: () => absence }))
+const dock = vi.hoisted(() => ({ back: undefined as unknown }))
+vi.mock('@edforge/config/dock-place', async (actual) => {
+  const ui = await actual<typeof import('@edforge/config/dock-place')>()
+  return { ...ui, useDockPlace: (place: Parameters<typeof ui.useDockPlace>[0]) => { dock.back = place?.back; ui.useDockPlace(place) } }
+})
 const sendReminder = vi.fn()
 vi.mock('@edforge/finance-services', () => ({
   useFinanceSwitches: (schoolId: string) => ({ data: schoolId ? { finRemindSend: true } : undefined }),
@@ -108,6 +113,12 @@ describe('student record', () => {
     owes('accountant')
     fireEvent.click(screen.getByText('studentRecord.remind'))
     expect(sendReminder).toHaveBeenCalledWith(['s-1'], expect.anything())
+  })
+
+  // The shell follows this link, so it carries the module's path.
+  it('goes back to the Students list from a record', () => {
+    show('teacher', null)
+    expect(dock.back).toMatchObject({ href: '/academics/students' })
   })
 
   it('opens a record that has no grade, and says it is not known', () => {
