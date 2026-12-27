@@ -25,6 +25,7 @@ export function servePlanner({
   years = YEARS as unknown[],
   periods = PERIODS as unknown[],
   schoolDays = [0, 1, 2, 3, 4, 5],
+  config = {} as Record<string, unknown>,
   blocks = [] as unknown[],
   seed = null as unknown,
   /** The seed read's `appliedFallback`; by default `exact` with a seed and `none` without. */
@@ -86,7 +87,7 @@ export function servePlanner({
     http.get('*/calendar-blocks', read('calendar-blocks', () => ({ items: blocks, hasMore: false }) as JsonBodyType)),
     http.get('*/academics/attendance/school-calendar', read('school-calendar', () => ledger)),
     http.get('*/schools/:sid/calendar-dates', read('calendar-dates', () => calendarDates2083())),
-    http.get('*/schools/:sid/configuration', read('configuration', () => ({ schoolDays }))),
+    http.get('*/schools/:sid/configuration', read('configuration', () => ({ schoolDays, ...config }))),
     // Like the server, the archetype's list is found only with a region.
     http.get('*/holiday-seeds', (info) => {
       const found = seed && new URL(info.request.url).searchParams.get('region') ? seed : null
