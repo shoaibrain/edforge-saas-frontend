@@ -99,11 +99,13 @@ describe('Invoices quick look', () => {
     expect(lastSearch()).toEqual({ sel: undefined })
   })
 
-  it('offers Issue on a draft', async () => {
+  it('asks before issuing a draft, and issues only on the confirm', async () => {
     state.invoices = [invoice({ id: 'd', status: 'draft' })]
     state.search = { sel: 'd' }
     renderPage()
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'invoicesMonth.quick.issue' })) })
+    expect(issueMock).not.toHaveBeenCalled()
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'invoices.issueConfirm.confirm' })) })
     expect(issueMock).toHaveBeenCalledWith('d')
   })
 })
