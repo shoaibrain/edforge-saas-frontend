@@ -7,10 +7,10 @@
  * note, at most what the invoice still owes.
  * The caller posts it, so the idempotency key outlives this dialog.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, Field, Input, RadioGroup, useFocusTrap } from '@edforge/ui'
+import { Button, Field, Input, Modal, ModalFooter, RadioGroup } from '@edforge/ui'
 import { billingPeriodName, formatSchoolDate, type SchoolDateOptions } from '@edforge/date-utils'
 import { isCode } from '@edforge/api-client/errors'
 import { useStudentCreditNotes, useStudentPayables, type ApplyCreditNoteRequest } from '@edforge/finance-services'
@@ -48,14 +48,6 @@ export function ApplyCreditNoteDialog({ schoolId, target, today, dates, money, i
   const [amountText, setAmountText] = useState('')
   const [tried, setTried] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const box = useRef<HTMLDivElement>(null)
-  useFocusTrap(box, true)
-  useEffect(() => {
-    const onKey = (ev: KeyboardEvent) => { if (ev.key === 'Escape' && !isPending) onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [isPending, onClose])
-
   const invoices = fromNote ? (payables.data?.openInvoices ?? []).filter((i) => i.currency === target.note.currency) : []
   const studentNotes = fromNote ? [] : (notes.data?.items ?? [])
   const usable = fromNote ? [] : applicableTo(studentNotes, target.invoice, today)
@@ -105,13 +97,8 @@ export function ApplyCreditNoteDialog({ schoolId, target, today, dates, money, i
     : k('fromInvoice', { invoice: target.invoice.invoiceNumber, due: money(target.invoice.amountDue) })
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[rgb(var(--background-overlay)/0.40)] p-4 sm:pt-24">
-      <div ref={box} role="dialog" aria-modal="true" aria-labelledby="apply-credit-note-title" className="w-full max-w-lg space-y-4 rounded-xl bg-[rgb(var(--background-primary))] p-6 shadow-xl">
-        <div>
-          <h3 id="apply-credit-note-title" className="text-base font-semibold text-[rgb(var(--text-primary))]">{fromNote ? k('titleNote') : k('titleInvoice')}</h3>
-          <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">{subject}</p>
-        </div>
-
+    <Modal presentation="auto" open onClose={onClose} closeDisabled={isPending} showCloseButton={false} size="lg" title={fromNote ? k('titleNote') : k('titleInvoice')} description={subject}>
+      <div className="space-y-4">
         {loading ? (
           <p role="status" className="text-sm text-[rgb(var(--text-secondary))]">{fromNote ? k('loadingInvoices') : k('loadingNotes')}</p>
         ) : failed ? (
@@ -175,15 +162,15 @@ export function ApplyCreditNoteDialog({ schoolId, target, today, dates, money, i
         <p className="text-xs text-[rgb(var(--text-tertiary))]">{k('consequence')}</p>
         {error && <p role="alert" className="rounded-lg border border-[rgb(var(--state-danger-border))] bg-[rgb(var(--state-danger-bg))] px-3 py-2 text-sm text-[rgb(var(--state-danger-fg))]">{error}</p>}
 
-        <div className="flex justify-end gap-2">
+        <ModalFooter>
           <Button variant="outline" onClick={onClose} disabled={isPending}>{k('cancel')}</Button>
           <Button onClick={() => void submit()} disabled={isPending || !ready || blocker !== null} aria-describedby={blocker && ready ? 'apply-credit-blocker' : undefined}>
             {isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />}
             {k('submit')}
           </Button>
-        </div>
+        </ModalFooter>
         {blocker && ready && <p id="apply-credit-blocker" className="text-right text-xs text-[rgb(var(--text-tertiary))]">{blocker}</p>}
       </div>
-    </div>
+    </Modal>
   )
 }

@@ -295,21 +295,11 @@ export function validateOverviewSearch(raw: Raw): OverviewSearch {
   return { year: str(raw.year) }
 }
 
-export const FEE_GROUPS = ['tuition', 'admission', 'exam', 'transport', 'other'] as const
-export const FEE_CHIPS = ['in_use', 'on_enrolment', 'never_billed', 'retired', 'all'] as const
-export const FEE_FLAGS = ['copies', 'no_tuition', 'test', 'never_billed'] as const
-
 export interface FeesSearch {
   /** Academic year id; absent = the current year. */
   year?: string
-  view?: 'list' | 'sheet'
-  q?: string
-  type?: (typeof FEE_GROUPS)[number]
-  /** Absent: in use. */
-  chip?: (typeof FEE_CHIPS)[number]
-  flag?: (typeof FEE_FLAGS)[number]
   grade?: string
-  per?: 'term' | 'month'
+  /** The open fee. */
   sel?: string
   /** An opt-in fee whose students are being assigned. */
   assign?: string
@@ -318,13 +308,7 @@ export interface FeesSearch {
 export function validateFeesSearch(raw: Raw): FeesSearch {
   return {
     year: str(raw.year),
-    view: oneOf(raw.view, ['list', 'sheet'] as const),
-    q: typed(raw.q),
-    type: oneOf(raw.type, FEE_GROUPS),
-    chip: oneOf(raw.chip, FEE_CHIPS),
-    flag: oneOf(raw.flag, FEE_FLAGS),
     grade: str(raw.grade),
-    per: oneOf(raw.per, ['term', 'month'] as const),
     sel: str(raw.sel),
     assign: str(raw.assign),
   }

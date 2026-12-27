@@ -7,7 +7,7 @@
  */
 import { CircleCheck } from 'lucide-react'
 import type { ComponentType, ReactNode } from 'react'
-import { DaySpine, DaySpineSkeleton, ErrorState, JobChip, OverviewColumns, OverviewLead, OverviewLeadSkeleton, OverviewNeeds, OverviewPill, OverviewSection, SkeletonRows, SkeletonStatus, useIsPhone, type LeadFigure, type NeedRow, type OverviewRow } from '@edforge/ui'
+import { DaySpine, DaySpineSkeleton, ErrorState, JobChip, OverviewColumns, OverviewLead, OverviewLeadSkeleton, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, SkeletonRows, SkeletonStatus, useIsPhone, type LeadFigure, type NeedRow, type OverviewRow } from '@edforge/ui'
 import type { ItemAction, LeaderRowView } from './model/leader-view'
 import { useSaid } from './said'
 
@@ -34,8 +34,12 @@ interface LeaderBlock {
 }
 
 export interface LeaderTodayView {
+  /** What didn't load and has no block of its own: said above the day, with one way to read it again. */
+  unread?: { line: string; retry: () => void }
   /** The day can't be drawn yet: the lead and spine show their skeletons. */
   loading?: boolean
+  /** A day with no school: its card stands in place of the figures and the day. */
+  closed?: ReactNode
   eyebrow: string
   sentence: string
   /** Where the attendance sentence opens: today's absent students; unset leaves it plain. */
@@ -61,7 +65,7 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
   const phone = useIsPhone()
   const { said } = useSaid()
   const jobs = view.jobs.length > 0 && (
-    <nav aria-label="Your usual jobs" className={phone ? '-mx-4 mb-4.5 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&>*]:flex-none' : 'flex flex-wrap gap-2'}>
+    <nav aria-label="Your usual jobs" className={phone ? '-mx-4 -mt-1 mb-3.5 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] [&>*]:flex-none' : 'flex flex-wrap gap-2'}>
       {view.jobs.map((j) => <JobChip key={j.key} href={j.to} icon={j.icon}>{said(j.label)}</JobChip>)}
     </nav>
   )
@@ -74,12 +78,7 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
       {listed && unchecked}
     </>
   )
-  const side = (
-    <>
-      {!phone && urgent}
-      {!phone && jobs}
-      <OverviewNeeds beside title="Not on the clock" rows={view.needs} />
-      {view.blocks.map((b) => (
+  const blocks = view.blocks.map((b) => (
         <OverviewSection
           key={b.key}
           title={said(b.title)}
@@ -88,7 +87,7 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
           rows={b.rows}
           foot={b.foot && { text: b.foot.text, label: b.foot.label, href: b.foot.to }}
           error={b.failed && (
-            <ErrorState size="inline" title={`Couldn't load ${b.failed.what}. The rest of Today is up to date.`} onRetry={b.failed.retry} />
+            <ErrorState size="inline" title={`Couldn't load ${b.failed.what}.${view.unread || view.blocks.filter((x) => x.failed).length > 1 ? '' : ' The rest of Today is up to date.'}`} onRetry={b.failed.retry} />
           )}
         >
           {b.loading && <SkeletonStatus><SkeletonRows rows={2} /></SkeletonStatus>}
@@ -99,7 +98,27 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
             </p>
           )}
         </OverviewSection>
-      ))}
+      ))
+  if (view.closed && !view.loading) {
+    return (
+      <>
+        {view.closed}
+        {view.unread && <ErrorState size="inline" title={view.unread.line} onRetry={view.unread.retry} />}
+        {urgent}
+        {jobs}
+        <OverviewPair>
+          <OverviewNeeds title="Needs you" rows={view.needs} />
+          {blocks}
+        </OverviewPair>
+      </>
+    )
+  }
+  const side = (
+    <>
+      {!phone && urgent}
+      {!phone && jobs}
+      <OverviewNeeds beside title="Not on the clock" rows={view.needs} />
+      {blocks}
     </>
   )
   return (
@@ -115,6 +134,7 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
       ) : (
         <>
           <OverviewLead eyebrow={view.eyebrow} sentence={view.sentence && said(view.sentence)} sentenceHref={view.sentence ? view.sentenceHref : undefined} figures={view.figures} />
+          {view.unread && <ErrorState size="inline" title={view.unread.line} onRetry={view.unread.retry} />}
           {phone && urgent}
           {phone && jobs}
           <DaySpine

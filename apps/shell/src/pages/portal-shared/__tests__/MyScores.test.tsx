@@ -60,4 +60,12 @@ describe('MyScores', () => {
     expect(screen.queryByText('myScores.shared')).not.toBeInTheDocument()
     expect(screen.getByText('myScores.cardsEmpty')).toBeInTheDocument()
   })
+
+  it('says nothing about report cards the school has not opened to the family', () => {
+    reads.current = { sharing: false, shared: ok([]), cards: { data: null, isError: false, refetch: vi.fn() } }
+    show()
+    expect(screen.queryByText('myScores.cardsEmpty')).not.toBeInTheDocument()
+    expect(screen.queryByText('myScores.cardsError')).not.toBeInTheDocument()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
 })

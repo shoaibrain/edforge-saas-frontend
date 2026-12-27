@@ -74,7 +74,6 @@ describe('validateOverviewSearch and validateFeesSearch', () => {
     const { validateOverviewSearch, validateFeesSearch } = await import('../search')
     expect(validateOverviewSearch({ year: 'y', period: '2083-08', due: '2026-12-16' })).toEqual({ year: 'y' })
     expect(validateOverviewSearch({ period: 'today' })).toEqual({ year: undefined })
-    expect(validateFeesSearch({ view: 'sheet', q: 'tuition pri', type: 'exam', chip: 'retired', flag: 'copies', grade: '3', per: 'month', sel: 'f1', year: 'y' })).toEqual({ year: 'y', view: 'sheet', q: 'tuition pri', type: 'exam', chip: 'retired', flag: 'copies', grade: '3', per: 'month', sel: 'f1' })
-    expect(validateFeesSearch({ view: 'grid', chip: 'deleted', per: 'week' })).toMatchObject({ view: undefined, chip: undefined, per: undefined })
+    expect(validateFeesSearch({ grade: '3', sel: 'f1', year: 'y', view: 'sheet', chip: 'retired' })).toEqual({ year: 'y', grade: '3', sel: 'f1' })
   })
 })

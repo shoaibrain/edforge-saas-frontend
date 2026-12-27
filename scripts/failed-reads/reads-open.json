@@ -181,8 +181,6 @@
   "apps/finance/src/components/configuration/fee-form/FeeFormPage.tsx useFeeAssignments": 1,
   "apps/finance/src/components/configuration/fee-form/FeeFormPage.tsx useFeeStructures": 1,
   "apps/finance/src/components/configuration/fee-form/FeeFormPage.tsx useGradeCounts": 1,
-  "apps/finance/src/components/configuration/fees-page/FeeQuickLook.tsx useFeeStructureVersions": 1,
-  "apps/finance/src/components/configuration/fees-page/OptInBadge.tsx useFeeAssignments": 1,
   "apps/finance/src/components/configuration/price-change/PriceChangePage.tsx useAcademicYears": 1,
   "apps/finance/src/components/configuration/price-change/PriceChangePage.tsx useFeeStructures": 1,
   "apps/finance/src/components/configuration/price-change/PriceChangePage.tsx useFeeStructureVersions": 1,
