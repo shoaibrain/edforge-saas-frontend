@@ -434,6 +434,19 @@ describe('the accountant', () => {
     expect(within(band()).getByText('2 payments since 10:12, one block each, oldest first')).toBeInTheDocument()
   })
 
+  it('never times a counter payment, saved with only its day, at midnight UTC', () => {
+    data.finance = {
+      ...data.finance,
+      recentPayments: [
+        { id: 'p1', amount: 12500, gateway: 'cash', status: 'completed', paidAt: '2026-12-07', createdAt: '2026-12-07T04:27:00Z', studentName: 'Asha K.' },
+      ],
+    }
+    data.collected = { netCollected: 12500, completed: { count: 1, amount: 12500 }, partiallyRefunded: { count: 0 }, refunded: { count: 0 } }
+    show('accountant')
+    expect(within(band()).getByText('1 payment since 10:12, one block each, oldest first')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Just now' })).getByRole('link')).toHaveTextContent('Cash · 10:12')
+  })
+
   it('says how many it shows when the summary lists fewer than the day took', () => {
     data.collected = { netCollected: 50000, completed: { count: 5, amount: 50000 }, partiallyRefunded: { count: 0 }, refunded: { count: 0 } }
     show('accountant')

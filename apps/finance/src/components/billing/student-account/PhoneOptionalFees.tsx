@@ -21,6 +21,7 @@ import { schoolDateOptions } from '../../../utils/format-date'
 import { perBill } from '../../../lib/finance'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { optionalFeeChoices } from './optional-fees'
+import { ReadFailed } from '../../shared/ReadFailed'
 
 type Picking = { kind: 'add' } | { kind: 'change'; fromFeeId: string }
 type Confirming = { kind: 'add'; feeId: string } | { kind: 'change'; feeId: string; fromFeeId: string } | { kind: 'end'; feeId: string }
@@ -37,7 +38,8 @@ export function PhoneOptionalFees({ schoolId, studentId, money }: { schoolId: st
   const [picking, setPicking] = useState<Picking | null>(null)
   const [actionsFor, setActionsFor] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<Confirming | null>(null)
-  const fees = useFeeStructures(assigned.length > 0 || picking || confirming ? schoolId : '').data ?? []
+  const feesRead = useFeeStructures(assigned.length > 0 || picking || confirming ? schoolId : '')
+  const fees = feesRead.data ?? []
   const bulk = useBulkFeeAssignments(schoolId)
   const end = useEndFeeAssignment(schoolId)
   const busy = bulk.isPending || end.isPending
@@ -84,6 +86,7 @@ export function PhoneOptionalFees({ schoolId, studentId, money }: { schoolId: st
 
   return (
     <>
+      <ReadFailed reads={[feesRead]} title={t('loadFailed.fees')} />
       <GroupedList header={kOld('title')} footer={canEdit ? k('footer') : undefined}>
         {query.isError ? (
           <ListRow title={kOld('loadFailed')} />

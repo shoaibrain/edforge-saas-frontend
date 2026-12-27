@@ -8,9 +8,10 @@ name: Design gate build
 on:
   pull_request:
     branches: [uat]
+    types: [opened, reopened, ready_for_review, synchronize, labeled]
 
 concurrency:
-  group: design-build-${{ github.event.pull_request.number }}
+  group: design-build-${{ github.event.pull_request.number }}-${{ github.event.action == 'labeled' && github.event.label.name != 'design-gate' && github.run_id || 'head' }}
   cancel-in-progress: true
 
 permissions:
@@ -19,6 +20,10 @@ permissions:
 jobs:
   app:
     name: design-gate build (the pull request's app, no secrets)
+    # The same moments design-gate.yml runs: it waits for this build of the same head.
+    if: >-
+      ((github.event.action == 'labeled' && github.event.label.name == 'design-gate') ||
+       (contains(fromJSON('["opened", "reopened", "ready_for_review"]'), github.event.action) && !github.event.pull_request.draft))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
