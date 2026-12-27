@@ -51,8 +51,16 @@ describe('teacherToday at 10:48 AM', () => {
   })
 })
 
-it('has no card once the last class has begun', () => {
-  const v = teacherToday({ periods: MINE, bell: BELL, attendance: ATT, now: '14:40' })
+it('puts a running class with no attendance on the card, before the next one', () => {
+  const v = teacherToday({ periods: MINE, bell: BELL, attendance: ATT, now: '11:20' })
+  expect(v.card).toEqual({ eyebrow: 'Now', title: 'Grade 9 B, Math', line: 'Until 11:45 AM · Period 3 · Room 206 · 17 students', sectionId: '9b', takeAttendance: true })
+  const skips = teacherToday({ periods: MINE, bell: BELL, attendance: ATT, now: '11:20', expected: new Map([['9b', false]]) })
+  expect(skips.card?.sectionId).toBe('11a')
+})
+
+it('has no card once the last class has begun and been marked', () => {
+  const marked = new Map(ATT).set('8a', { studentCount: 17, state: 'complete', inCount: 17 })
+  const v = teacherToday({ periods: MINE, bell: BELL, attendance: marked, now: '14:40' })
   expect(v.card).toBeNull()
   expect(v.day!.summary).toBe('5 classes today, 2 done. Attendance isn’t taken for 2.')
 })
