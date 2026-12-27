@@ -174,6 +174,26 @@ describe('Fee setup by grade', () => {
     expect(heading.parentElement!.textContent).not.toContain('noTuition')
   })
 
+  it.each([
+    ['year', 0, '36,000'],
+    ['term', 1, '9,000'],
+    ['month', 1, '9,000'],
+  ])('on the price sheet, a %s of a quarterly fee is what the family is billed', (per, asQuarter, amount) => {
+    h.search = { view: 'sheet', per }
+    h.extra = [fee('lab', { name: 'Quarterly lab', amount: 9000, frequency: 'quarterly', feeType: 'lab', gradeLevels: ['1'] })]
+    render(<Page />)
+    const row = screen.getByRole('row', { name: /Quarterly lab/ })
+    expect(row.textContent).toContain(asQuarter ? 'sheet.perQuarter' : amount)
+    expect(row.textContent).not.toContain('12,000')
+  })
+
+  it('marks a fee only new students pay', () => {
+    h.search = { view: undefined }
+    h.extra = [fee('join', { name: 'Joining kit', gradeLevels: ['1'], enrollmentTypes: ['new_admission'] })]
+    render(<Page />)
+    expect(screen.getByRole('button', { name: /Joining kit/ }).textContent).toContain('byGrade.newOnly')
+  })
+
   it('shows no figure when the school years cannot be read', () => {
     h.search = { view: undefined }
     h.yearsFailed = true

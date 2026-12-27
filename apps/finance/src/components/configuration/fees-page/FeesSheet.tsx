@@ -8,7 +8,7 @@
  */
 import { useTranslation } from '@edforge/i18n'
 import { Tabs, cn } from '@edforge/ui'
-import { perBill, type SheetPer } from '../../../lib/finance'
+import { perBill, type SheetCell, type SheetPer } from '../../../lib/finance'
 import { GROUP_TONE, type FeesView } from './fees-view'
 import { sheetModel } from './fee-sheet'
 
@@ -28,7 +28,7 @@ export function FeesSheet({ view, grades, per, onPer, gradeLabel, money, selecte
   const k = (key: string, o?: Record<string, unknown>) => t(`feesPage.${key}`, o)
   const model = sheetModel(view, grades, per, (e) => `${money(perBill(e.fee))} ${k(`per.${e.fee.frequency}`)}`)
   const noTuition = new Set(view.flags.noTuition)
-  const cell = (c: { amount: number; whole: boolean } | null) => (c === null ? '—' : c.whole ? k('sheet.perYear', { amount: money(c.amount) }) : money(c.amount))
+  const cell = (c: SheetCell | null) => (c === null ? '—' : c.quarter ? k('sheet.perQuarter', { amount: money(c.amount) }) : c.whole ? k('sheet.perYear', { amount: money(c.amount) }) : money(c.amount))
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">

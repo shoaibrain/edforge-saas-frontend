@@ -60,6 +60,7 @@ export function GradeFees(p: GradeFeesProps) {
                 <span className="block text-phone-footnote text-[rgb(var(--text-secondary))]">
                   {p.k(`byGrade.how.${e.fee.frequency}`)}
                   {e.fee.assignmentMode === 'opt_in' ? ` · ${p.k('byGrade.optIn')}` : ''}
+                  {e.fee.enrollmentTypes?.includes('new_admission') ? ` · ${p.k('byGrade.newOnly')}` : ''}
                 </span>
               </span>
               <span className="flex-none tabular-nums text-[rgb(var(--text-primary))]">{p.money(perBill(e.fee))}</span>

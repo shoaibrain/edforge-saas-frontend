@@ -95,3 +95,30 @@ describe('a sign-up fee on the price sheet', () => {
     expect(sheet.groups.flatMap((g) => g.rows).map((r) => [r.name, r.optIn])).toEqual([['Tuition', false], ['Club', true]])
   })
 })
+
+describe('each frequency in the printed sheet', () => {
+  const fee = (id: string, frequency: FeeStructure['frequency'], amount: number): FeeStructure => ({
+    id, schoolId: 's', name: id, academicYear: '2083', academicYearId: 'y', feeType: 'tuition', amount, currency: 'NPR', taxRate: 0, taxType: 'none',
+    frequency, gradeLevels: [], isActive: true, effectiveFrom: '2026-04-14', createdAt: '2026-04-01T00:00:00Z', updatedAt: '',
+  })
+  const view = buildFeesView({ entries: catalogEntries([fee('Monthly', 'monthly', 1000), fee('Quarterly', 'quarterly', 9000), fee('Yearly', 'annual', 600), fee('Once', 'one_time', 20000)], null), grades: ['1'], search: {} })
+
+  it.each([
+    ['year', { Monthly: '12000', Quarterly: '36000', Yearly: '600' }, '48600'],
+    ['term', { Monthly: '4000', Quarterly: '9000 / quarter', Yearly: '600 / year' }, '13200'],
+    ['month', { Monthly: '1000', Quarterly: '9000 / quarter', Yearly: '600 / year' }, '4050'],
+  ] as const)('prints amounts a %s', (per, cells, total) => {
+    const win = fakeWindow()
+    vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window)
+    printFeeSchedule({
+      ...input,
+      model: sheetModel(view, ['1'], per, () => ''),
+      money: (n) => String(n),
+      labels: { ...input.labels, perYear: (a) => `${a} / year`, perQuarter: (a) => `${a} / quarter` },
+    })
+    const doc = new DOMParser().parseFromString(win.document.write.mock.calls[0][0] as string, 'text/html')
+    const rows = [...doc.querySelectorAll('tbody tr:not(.grp):not(.tot)')]
+    expect(Object.fromEntries(rows.map((r) => [r.querySelector('th')!.textContent, r.querySelector('td')!.textContent]))).toEqual(cells)
+    expect(doc.querySelector('tr.tot td')!.textContent).toBe(total)
+  })
+})
