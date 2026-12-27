@@ -58,6 +58,18 @@ test.describe('Take attendance on a phone', () => {
     expect(records.find((r) => r.studentId === 'stu-chandra')).toMatchObject({ status: 'late' })
   })
 
+  // The day sheet holds a history entry; closing it must not step back over the new day's address.
+  test('yesterday chosen from the day sheet stays chosen @phone', async ({ page }) => {
+    await mockRollCall(page)
+    await page.goto(URL)
+    await expect(page.getByRole('radiogroup', { name: 'Attendance for Aarav Sharma' })).toBeVisible()
+    await page.getByRole('button', { name: /change the day/i }).click()
+    await page.getByRole('dialog').getByRole('button', { name: /Yesterday/ }).click()
+    await expect(page.getByRole('dialog')).toBeHidden()
+    await page.waitForTimeout(500)
+    await expect(page).toHaveURL(/date=\d{4}-\d{2}-\d{2}/)
+  })
+
   test('meets the phone rules: no table, no sideways scroll, 16px fields, 44px bar @phone', async ({ page }) => {
     await mockRollCall(page)
     await page.goto(URL)
