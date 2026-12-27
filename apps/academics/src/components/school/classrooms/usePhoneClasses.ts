@@ -107,6 +107,8 @@ export function usePhoneClasses({ ownClasses = true }: { ownClasses?: boolean } 
   const classrooms = useAllSchoolSections(schoolId, yearId || undefined)
   const needsCourses = ownClasses || (classrooms.sections as SectionWave1[]).some((s) => s.isActive && !s.gradeLevel)
   const courses = useAllSchoolCourses(schoolId, {}, needsCourses)
+  // The list waits on the courses only for a classroom that can't name its own grade or subject.
+  const waitsOnCourses = (classrooms.sections as SectionWave1[]).some((s) => s.isActive && (!s.gradeLevel || !s.courseName))
   const overview = useAttendanceOverview({ schoolId, academicYearId: yearId, date: today, enabled: !!yearId })
   const own = useQuery({ queryKey: staffKeys.own(userId ?? ''), queryFn: () => getOwnStaffId(userId!), enabled: ownClasses && !!userId, staleTime: Infinity, retry: false })
   const staffId = own.data ?? null
@@ -193,9 +195,9 @@ export function usePhoneClasses({ ownClasses = true }: { ownClasses?: boolean } 
     enrolled: day?.todaySummary?.totalStudents,
     staffId,
     staffLoading: own.isLoading,
-    loading: years.isLoading || classrooms.isLoading || courses.isLoading,
+    loading: years.isLoading || classrooms.isLoading || (waitsOnCourses && courses.isLoading),
     // A teacher's own staff record decides which classes are theirs, so its failure is a failed list too.
-    error: years.isError || classrooms.isError || courses.isError || (ownClasses && own.isError) || waiting(years) || !!classrooms.paused || !!courses.paused || (ownClasses && waiting(own)),
+    error: years.isError || classrooms.isError || (waitsOnCourses && courses.isError) || (ownClasses && own.isError) || waiting(years) || !!classrooms.paused || (waitsOnCourses && !!courses.paused) || (ownClasses && waiting(own)),
     forbidden: [years.error, classrooms.error].some((e) => readApiError(e).status === 403),
     retry: () => {
       if (years.isError || waiting(years)) void years.refetch()
