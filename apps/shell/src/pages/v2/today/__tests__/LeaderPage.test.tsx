@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import type * as Hooks from '@edforge/api-client/hooks'
 // Alder Ridge School at 10:48 AM, Wednesday February 10 2027: the admin's Today (admin23 dump).
-const attendance = vi.hoisted(() => ({ notMarked: 26, quiet: false }))
+const attendance = vi.hoisted(() => ({ notMarked: 26, quiet: false, none: false }))
 const flags = vi.hoisted(() => ({ sample: false }))
 const school = vi.hoisted(() => ({ noYear: false, yearFailed: false, askAgain: vi.fn() }))
 vi.mock('@edforge/abac', () => ({ usePermissionCheck: () => () => true, useAcadFlag: () => flags.sample }))
@@ -12,7 +12,7 @@ vi.mock('@edforge/api-client/hooks', async (orig) => {
   return {
     ...real,
     useStudentsEnrolled: () => (school.noYear ? { state: 'loading' } : real.known(438)),
-    useAttendanceToday: () => ({ in: real.known(attendance.notMarked ? 412 : 414), absent: real.known(24), notMarked: real.known(attendance.notMarked) }),
+    useAttendanceToday: () => attendance.none ? { in: real.NOT_TAKEN, absent: real.NOT_TAKEN, notMarked: real.NOT_TAKEN } : ({ in: real.known(attendance.notMarked ? 412 : 414), absent: real.known(24), notMarked: real.known(attendance.notMarked) }),
     useStaffToday: () => ({ in: real.known(44), onStaff: real.known(48) }),
   }
 })
@@ -108,6 +108,13 @@ describe('LeaderPage (admin)', () => {
   it.each(['admin', 'principal', 'vice-principal'] as const)('opens today’s absent students from the attendance sentence, for the %s', (persona) => {
     render(<LeaderPage persona={persona} schoolId="s" href={(to) => `/${to}`} />)
     expect(screen.getByRole('link', { name: '412 of 438 students are in' })).toHaveAttribute('href', '/students?show=today')
+  })
+
+  it('says no class has taken attendance yet, rather than a blank lead, before the first mark', () => {
+    attendance.none = true
+    render(<LeaderPage persona="admin" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByRole('heading', { name: 'No class has taken attendance yet' })).toBeInTheDocument()
+    attendance.none = false
   })
 
   it('draws the title, the lead, the figures, the day, the jobs, late invoices and the counter', () => {
