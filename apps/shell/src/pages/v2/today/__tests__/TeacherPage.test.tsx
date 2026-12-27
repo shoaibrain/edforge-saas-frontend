@@ -95,3 +95,15 @@ describe('a homeroom teacher with a family’s request', () => {
     inbox.items = []
   })
 })
+
+describe('a teacher whose attendance couldn’t be read', () => {
+  it('is told which part, with a way to ask again', () => {
+    const retry = vi.fn()
+    today.value = { ...HOMEROOM, attendanceFailed: retry }
+    render(<TeacherPage schoolId="school" href={() => null} />)
+    expect(screen.getByText("Couldn't load attendance.")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /try again/i }))
+    expect(retry).toHaveBeenCalled()
+    today.value = null
+  })
+})
