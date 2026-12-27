@@ -93,6 +93,8 @@ const KID_PAGES = [
   { key: 'timetable', to: '/parent-portal/schedule' },
 ] as const
 
+const KID_LINK = cn('inline-flex min-h-9 items-center rounded text-phone-subhead font-medium leading-5 text-tint no-underline hover:underline phone:min-h-11 touch:min-h-11', focusRing)
+
 const ofChild = (to: string, child: ChildOfMine) => `${to}?child=${encodeURIComponent(child.studentId)}`
 
 /** `bare`: under a child's load error there's no card, so no hairline, and the row lines up with the cards' text. */
@@ -106,11 +108,14 @@ function KidPages({ child, bare }: { child: ChildOfMine; bare?: boolean }) {
           key={key}
           href={ofChild(to, child)}
           aria-label={t(`parentToday.pageOf.${key}`, { name })}
-          className={cn('inline-flex min-h-9 items-center rounded text-phone-subhead font-medium leading-5 text-tint no-underline hover:underline phone:min-h-11 touch:min-h-11', focusRing)}
+          className={KID_LINK}
         >
           {t(`parentToday.page.${key}`)}
         </a>
       ))}
+      <a href={`/home?leave=${encodeURIComponent(child.studentId)}`} aria-label={t('parentToday.pageOf.leave', { name })} className={KID_LINK}>
+        {t('parentToday.page.leave')}
+      </a>
     </nav>
   )
 }
@@ -142,7 +147,9 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
   const mark = markOf(attendance.data ?? [], w.today, days.schoolDay)
   const ride = bus.data?.bus
   const offBus = ride?.ride?.droppedAt && ride.trip?.direction === 'to_school' ? t('parentToday.offBus', { bus: ride.routeName }) : ''
-  const due = dueSoonOf(classwork.data.map((c) => c.dueDate), w.today, w.timeZone)
+  // A count from only the classes that answered would be too low, so none is said.
+  const homeworkFailed = (sections.isError && !sections.data) || classwork.queries.some((q) => q.isError && !q.data)
+  const due = homeworkFailed ? null : dueSoonOf(classwork.data.map((c) => c.dueDate), w.today, w.timeZone)
   const exam = examDayOf(days.days, child.gradeLevel, w.today, days.until)
   const owed = owedOf(invoices.data?.items ?? [], w.today)
 
@@ -175,8 +182,15 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
               : term ? t('parentToday.termExamsOn', { term, day: w.day(exam.date) }) : t('parentToday.examsOn', { day: w.day(exam.date) })}
           </Line>
         )}
-        {!owed && <Line icon={Wallet}>{t('familyToday.paidUp')}</Line>}
+        {invoices.data && !owed && <Line icon={Wallet}>{t('familyToday.paidUp')}</Line>}
       </ul>
+      {homeworkFailed && (
+        <ErrorState
+          size="inline"
+          title={t('parentToday.childFailed', { name: child.firstName })}
+          onRetry={() => { void sections.refetch(); classwork.queries.forEach((q) => q.isError && void q.refetch()) }}
+        />
+      )}
       {owed && (
         <div className="flex items-center gap-3 border-t-[0.5px] border-separator pt-3.5 phone:flex-col phone:items-stretch">
           <div className="min-w-0 flex-1">

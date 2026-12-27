@@ -12,8 +12,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import CollectPage from './CollectPage'
+import { NotRidingNotices, NotRidingSheet } from './NotRiding'
 import { useQuery } from '@tanstack/react-query'
-import { Bus, Phone, UserCheck } from 'lucide-react'
+import { Bus, CalendarOff, Phone, UserCheck } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useAcadFlag } from '@edforge/abac'
 import { useFeatureSwitches } from '@edforge/api-client/features'
@@ -37,6 +38,7 @@ import {
   OfflineLine,
   useIsPhone,
   useOnlineStatus,
+  PageSchoolLine,
   type LiveMoment,
   type LiveStop,
 } from '@edforge/ui'
@@ -57,6 +59,7 @@ function Head({ title, sub }: { title: string; sub?: string }) {
   return (
     <header className="mb-5">
       <h1 className={phone ? 'm-0' : 'm-0 touch:text-2xl touch:leading-tight'}>{title}</h1>
+      <PageSchoolLine className="[&>button]:mt-2.75" />
       {sub && <p className={phone ? 'm-0 mt-3.5 text-phone-subhead leading-5.5' : 'm-0 mt-1 text-sm leading-5'}>{sub}</p>}
     </header>
   )
@@ -74,6 +77,7 @@ function ChildBus() {
   const phone = useIsPhone()
   const { isOn } = useFeatureSwitches()
   const pad = 'pt-2'
+  const [sayingNotRiding, setSayingNotRiding] = useState(false)
   useFramePage()
   // A page reached from Today: the phone dock is Back and Search, no places.
   useDockPlace({ shape: 'record', kind: 'Student', back: { label: t('childBus.back'), href: '/home' } })
@@ -262,8 +266,17 @@ function ChildBus() {
       rest={crew.busColour ? t('childBus.colour', { colour: crew.busColour }) : undefined}
     />
   )
-  const collect = isOn('acadCollectors') && isOn('acadTransportPlanChanges')
+  const planChanges = isOn('acadTransportPlanChanges')
+  // The driver reads the notice from the crew's own list, which this switch serves.
+  const sayNotRiding = planChanges && isOn('acadBusAides')
+  const collect = planChanges && isOn('acadCollectors')
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
+  const notRiding = planChanges && bus.notRiding && bus.notRiding.length > 0 && <NotRidingNotices schoolId={schoolId} studentId={own.studentId} name={own.firstName} entries={bus.notRiding} today={today} onChanged={refetch} />
+  const sheet = sayNotRiding && (
+    <NotRidingSheet key={own.studentId} open={sayingNotRiding} onClose={() => setSayingNotRiding(false)} schoolId={schoolId} studentId={own.studentId} name={own.firstName} today={today} morningStop={pickup} afternoonStop={drop} onSent={refetch} />
+  )
   const linkList = [
+    ...(sayNotRiding ? [{ key: 'not-riding', icon: <CalendarOff aria-hidden="true" />, title: t('notRiding.page'), sub: t('notRiding.linkSub'), onPress: () => setSayingNotRiding(true) }] : []),
     ...(collect ? [{ key: 'collect', icon: <UserCheck aria-hidden="true" />, title: t('collect.page'), sub: t('collect.linkSub'), onPress: () => void navigate({ to: '/home/bus/$studentId', params: { studentId: own.studentId }, search: { collect: true } }) }] : []),
     ...(running && phase.stale && call ? [{ key: 'call', icon: <Phone aria-hidden="true" />, title: t('childBus.call'), sub: t('childBus.callSub'), href: `tel:${call}` }] : []),
   ]
@@ -276,12 +289,14 @@ function ChildBus() {
     return (
       <div className={pad}>
         {head}
+        {notRiding}
         {top}
         {!off && stops}
         {!off && footnote}
         {crewLine}
         {soFar && <div className="mt-4">{soFar}</div>}
         {links && <div className="mt-4">{links}</div>}
+        {sheet}
       </div>
     )
   }
@@ -294,6 +309,7 @@ function ChildBus() {
   return (
     <div className={pad}>
       {head}
+      {notRiding}
       <LiveSplit
         main={
           off ? (
@@ -312,6 +328,7 @@ function ChildBus() {
         }
         side={side}
       />
+      {sheet}
     </div>
   )
 }

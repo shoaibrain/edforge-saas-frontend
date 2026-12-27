@@ -215,7 +215,7 @@ export async function createRefund(
 
 export async function getDashboardSummary(
   schoolId: string,
-  filters?: { from?: string; to?: string; academicYear?: string; academicYearId?: string; month?: string },
+  filters?: { from?: string; to?: string; academicYear?: string; academicYearId?: string; month?: string; include?: 'overview'; termFrom?: string; termTo?: string },
 ): Promise<DashboardSummary> {
   return apiGet<DashboardSummary>(
     `/finance/schools/${schoolId}/dashboard/summary`,

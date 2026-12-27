@@ -31,11 +31,11 @@ import {
   SAMPLE_PHOTO,
   staffDto,
   studentDto,
-  studentProfileDto,
   workspaceSettingsDto,
   sectionDto,
   studentNamed,
 } from '../fixtures/sample-school'
+import { healthAlerts, studentAttendance, studentFamily, studentProfileDto } from '../fixtures/sample-school/student-record'
 import { LEAVING_PUPIL } from '../fixtures/sample-school/leaving'
 import {
   SECTIONS,
@@ -68,6 +68,7 @@ import {
   staffSummary,
   todaySummary,
   absences,
+  at,
   lates,
 } from '../fixtures/sample-school/day'
 import { HOLDS, sampleAbsenceTemplate, sampleAbsences, sampleTextQueue } from '../fixtures/sample-school/absence-notes'
@@ -161,6 +162,7 @@ export const SWITCHES_ON = {
   acadCoverOffers: true,
   acadInquiries: true,
   acadStudentLeave: true,
+  acadStaffSelfLeave: true,
   acadApprovalsInbox: true,
   acadCalendarEventDetail: true,
   acadFamilyCount: true,
@@ -367,6 +369,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return talk ? HttpResponse.json(talk.messages) : notFound(new URL(request.url).pathname)
     }),
     http.post('/api/messages/conversations/:id/read', () => HttpResponse.json({ lastReadSeq: 0 })),
+    http.get('/api/messages/inbox', () => HttpResponse.json({ items: [] })),
     http.get('/api/messages/system/inbox', () => (reader || persona === 'teacher' || persona === 'staff' ? HttpResponse.json({ items: sampleNotes(reader ?? (persona === 'staff' ? 'staff' : 'teacher')) }) : refused('FORBIDDEN'))),
     http.post('/api/messages/system/read', () => HttpResponse.json({ read: true })),
     // Who a staff member can write to.
@@ -456,11 +459,29 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       if (view === 'leader' && params.studentId === LEAVING_PUPIL.studentId) return HttpResponse.json(LEAVING_PUPIL)
       return notFound(new URL(request.url).pathname)
     }),
-    // The record page's read: the student, with this year's place in a grade.
+    // The record: a parent or the student reads their own children's or their own; anyone else's is not found.
     http.get(`${A}/students/:studentId/profile`, ({ params, request }) => {
       const s = students.find((x) => x.id === params.studentId)
-      return s ? HttpResponse.json(studentProfileDto(s)) : notFound(new URL(request.url).pathname)
+      if (!s) return notFound(new URL(request.url).pathname)
+      if (ownChildren && !ownChildren.has(s.id)) return HttpResponse.json({ code: 'STUDENT_NOT_FOUND', message: 'No such student at this school' }, { status: 404 })
+      return HttpResponse.json(studentProfileDto(s, { health: family || ['admin', 'principal', 'nurse'].includes(persona ?? '') }))
     }),
+    http.get(`${A}/students/:studentId/family`, ({ params, request }) => {
+      const s = students.find((x) => x.id === params.studentId)
+      if (family) return refused('FAMILIES_STAFF_ONLY')
+      return s ? HttpResponse.json(studentFamily(s)) : notFound(new URL(request.url).pathname)
+    }),
+    http.get(`${A}/attendance/student/:studentId`, ({ params, request }) => {
+      const url = new URL(request.url)
+      // As the server: another family's child reads as no days, not as an error.
+      if (ownChildren && !ownChildren.has(String(params.studentId))) return HttpResponse.json([])
+      return HttpResponse.json(studentAttendance(String(params.studentId), url.searchParams.get('startDate'), url.searchParams.get('endDate')))
+    }),
+    // The planned read: staff who look after the student, and a family for its own.
+    http.get(`${A}/schools/:schoolId/health-alerts`, ({ request }) =>
+      family || ['admin', 'principal', 'vice-principal', 'teacher', 'nurse'].includes(persona ?? '')
+        ? HttpResponse.json(healthAlerts(new URL(request.url).searchParams.get('studentId'), ownChildren))
+        : refused('FORBIDDEN')),
 
     http.get(`${A}/leave-requests`, ({ request }) => {
       const q = new URL(request.url).searchParams
@@ -613,6 +634,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return s ? HttpResponse.json(s.dto) : notFound(new URL(request.url).pathname)
     }),
 
+    http.get(`${A}/students/:studentId/documents`, () => HttpResponse.json({ items: [] })),
     http.get(`${A}/staff/:staffId/documents`, ({ params }) => {
       const papers = staffPapers(String(params.staffId), persona)
       return papers ? HttpResponse.json(papers) : refused('DOCUMENT_TYPE_NOT_ALLOWED')
@@ -723,6 +745,16 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     }),
     http.get(`${A}/schools/:schoolId/families`, ({ request }) => HttpResponse.json(page(SAMPLE.families.map(familyListItem), new URL(request.url)))),
 
+    // Admit finds a family by the parent's mobile.
+    http.get(`${A}/schools/:schoolId/families/search`, ({ request }) => {
+      const q = (new URL(request.url).searchParams.get('q') ?? '').replace(/\D/g, '')
+      const items = SAMPLE.families.filter((f) => q.length >= 7 && f.guardians.some((g) => g.phone.replace(/\D/g, '').endsWith(q))).map((f) => {
+        const list = familyListItem(f)
+        return { family: list, children: list.children, guardians: f.guardians.map((g) => ({ ...g, students: f.studentIds.map((studentId) => ({ studentId, relationship: g.relation })) })), matchedOn: ['guardian_phone'] }
+      })
+      return HttpResponse.json({ items, hasMore: false, total: items.length })
+    }),
+
     // Residence: the school's own staff read it, never a family.
     http.get(`${A}/schools/:schoolId/residences`, () => (family ? refused('PERMISSION_DENIED') : HttpResponse.json(SAMPLE_RESIDENCES))),
     http.get(`${A}/schools/:schoolId/residences/:residenceId/occupancy`, ({ params, request }) => {
@@ -748,6 +780,13 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       // The approved screen is drawn part way through the count: 24 in, 9 to go.
       const sheet = sheetFor(String(params.residenceId), String(params.date), params.session as 'night', 24)
       return sheet ? HttpResponse.json(sheet) : notFound(new URL(request.url).pathname)
+    }),
+
+    // Every boarder was in, and every house took its roll call: the approved Today draws nothing here.
+    http.get(`${A}/schools/:schoolId/residential-roll-call-alerts`, ({ request }) => {
+      if (family) return refused('PERMISSION_DENIED')
+      const q = new URL(request.url).searchParams
+      return HttpResponse.json({ date: q.get('date'), session: q.get('session'), absent: [], notTaken: [] })
     }),
 
     // The health room: who is there this morning, and the medicine due.
@@ -781,7 +820,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
         studentId: params.studentId,
         items: [
           { collectorId: 'col-maya', name: 'Maya Carter', relationship: 'Aunt', kind: 'standing', status: 'active' },
-          { collectorId: 'col-robert', name: 'Robert Carter', relationship: 'Father', kind: 'standing', status: 'active' },
+          { collectorId: 'col-sarah', name: 'Sarah Carter', relationship: 'Mother', kind: 'standing', source: 'guardian', status: 'active' },
+          { collectorId: 'col-robert', name: 'Robert Carter', relationship: 'Father', kind: 'standing', source: 'guardian', status: 'active' },
           { collectorId: 'col-linda', name: 'Linda Carter', relationship: 'Grandmother', kind: 'standing', status: 'active' },
         ],
       }),
@@ -791,6 +831,33 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       if (ownChildren && !ownChildren.has(id)) return HttpResponse.json({ code: 'STUDENT_NOT_FOUND', message: 'No such student at this school' }, { status: 404 })
       const bus = childBus(id, now, trip)
       return bus ? HttpResponse.json({ bus }) : notFound(new URL(request.url).pathname)
+    }),
+    http.get(`${A}/transport/my-trips`, () => {
+      if (!me?.staffId) return refused('TRANSPORT_NOT_STAFF')
+      return HttpResponse.json({
+        items: SAMPLE_ROUTES.flatMap((route) => {
+          const crewRole = route.driverStaffId === me.staffId ? 'driver' : route.aideStaffId === me.staffId ? 'aide' : null
+          if (!crewRole) return []
+          const vehicle = SAMPLE_BUSES.find((b) => b.vehicleId === route.vehicleId)
+          const running = trip?.routeId === route.routeId ? trip : null
+          const studentName = new Map(SAMPLE.students.map((s) => [s.id, name(s)]))
+          const first = (staffId?: string) => SAMPLE.staff.find((s) => s.id === staffId)?.firstName
+          return [{
+            routeId: route.routeId, routeName: route.name, vehicle: vehicle ? { vehicleId: vehicle.vehicleId, label: vehicle.label, plate: vehicle.registrationNumber } : null,
+            crewRole, driverFirstName: first(route.driverStaffId), aideFirstName: first(route.aideStaffId), stops: route.stops,
+            riders: routeRiders(route.routeId)
+              .filter((r) => !running || !r.directions || r.directions.includes(running.direction))
+              .map((r) => ({ studentId: r.studentId, name: studentName.get(r.studentId), pickupStopId: r.pickupStopId, dropStopId: r.dropStopId, ...(r.notRiding && { notRiding: r.notRiding }) })),
+            trip: running,
+            // Everyone whose morning stop the bus has passed is on, unless they told the school they aren't riding.
+            rides: running?.direction !== 'to_school' ? [] : routeRiders(route.routeId).flatMap((r) => {
+              const time = route.stops.find((stop) => stop.stopId === r.pickupStopId)?.pickupTime
+              const boardedAt = time && at(SAMPLE.now.date, time)
+              return boardedAt && boardedAt <= now && !r.notRiding ? [{ tripId: running.tripId, direction: running.direction, studentId: r.studentId, boardedAt }] : []
+            }),
+          }]
+        }),
+      })
     }),
     http.get(`${A}/transport/location-consent`, () => (me?.staffId ? HttpResponse.json({ consentVersion: BUS_LOCATION_CONSENT_VERSION, consent }) : refused('TRANSPORT_NOT_STAFF'))),
     http.put(`${A}/transport/location-consent`, () => {

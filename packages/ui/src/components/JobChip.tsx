@@ -7,6 +7,8 @@ import type { ReactNode } from 'react'
 import { cn, focusRing } from '../utils'
 
 export interface JobChipProps {
+  /** The id of the sentence that says why the job is off. */
+  disabledReasonId?: string
   icon: ReactNode
   children: ReactNode
   href?: string
@@ -27,13 +29,21 @@ const JOB = cn(
   'after:absolute after:inset-x-0 after:-inset-y-1 after:content-[""] [&_svg]:h-5 [&_svg]:w-5 [&_svg]:flex-none',
 )
 
-export function JobChip({ icon, children, href, label, onSelect, className }: JobChipProps) {
+export function JobChip({ icon, children, href, label, onSelect, className, disabledReasonId }: JobChipProps) {
   const inner = (
     <>
       {icon}
       {children}
     </>
   )
+  // Off, with the sentence that says why: the chip stays reachable by keyboard.
+  if (disabledReasonId) {
+    return (
+      <button type="button" aria-label={label} aria-disabled="true" aria-describedby={disabledReasonId} className={cn(JOB, focusRing, 'opacity-50', className)}>
+        {inner}
+      </button>
+    )
+  }
   if (href) {
     return (
       <a href={href} aria-label={label} className={cn(JOB, focusRing, className)} onClick={onSelect ? (e) => { e.preventDefault(); onSelect() } : undefined}>

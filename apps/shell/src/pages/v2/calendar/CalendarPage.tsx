@@ -1,8 +1,8 @@
 /**
  * Calendar on the approved v2 design (shell/calendar): the head with the date
  * line and the time controls, the row of layers and Find, and one of six views.
- * The day and the view live in the address. Left out until they are drawn: the
- * Showing menu, what "+N" opens and drag (ruling 20:38).
+ * The day and the view live in the address. Left out until they are drawn: what
+ * "+N" opens and drag (ruling 20:38).
  */
 import { useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
@@ -35,7 +35,7 @@ import { SchoolLine } from '../../../components/layout/SchoolLine'
 import { isTermDate, useCalendarRead, useOwnPeriods, useSchoolBell, useSchoolBells, useSchoolDates, useSchoolTerm, useSchoolWeek } from '../../../components/calendar'
 import type { V2Role } from '../../../config/nav-v2'
 import { useParentChildren } from '../../../hooks/useParentChildren'
-import { useSettings } from '../../../lib/shell-context'
+import { useSettings, useShell } from '../../../lib/shell-context'
 import { clockWords, createDates, listDays, weekDays, weekLine, weekStartOf } from './dates'
 import { DateLine } from './DateLine'
 import { DaySkeleton, LeaderDay, OwnDayPane } from './DayPane'
@@ -46,6 +46,7 @@ import { NewEventSheet } from './new-event/NewEventSheet'
 import { useNewEvent } from './new-event/useNewEvent'
 import { MonthPane, SchedulePane, TermPane, WeekPane, YearPane } from './panes'
 import type { Scene } from './scene'
+import { SubscribeSheet } from './subscribe/SubscribeSheet'
 import { usePlaceInTime } from './usePlaceInTime'
 import { usePhoneTitle } from './usePhoneTitle'
 import { useSchoolClock } from './useSchoolClock'
@@ -80,6 +81,9 @@ export function CalendarPage({ role }: { role: V2Role }) {
   const [period, setPeriod] = useState<TimePeriod>(view === 'schedule' ? 'week' : view)
   const filters = useCalendarFilters()
   const [picked, setPicked] = useState<{ at: string; id?: string }>()
+  const { activeSchoolId, activeSchool } = useShell()
+  // Counted, so each opening starts from what the server says and the sheet can slide away.
+  const [subscribe, setSubscribe] = useState({ open: false, times: 0 })
   const [loaded, setLoaded] = useState({ day, back: 0, on: 0 })
   const weeks = loaded.day === day ? loaded : { day, back: 0, on: 0 }
 
@@ -99,7 +103,9 @@ export function CalendarPage({ role }: { role: V2Role }) {
         return { from: week[0]!.date, to: week[6]!.date }
       case 'schedule': {
         const first = weekStartOf(day, weekStart)
-        return { from: weeks.back ? addIsoDays(first, -7 * weeks.back) : day, to: addIsoDays(first, 6 + 7 * weeks.on) }
+        // A week with under three days left says too little of what is coming, and a short list has nothing to scroll for more.
+        const next = addIsoDays(day, 2) > addIsoDays(first, 6) ? 1 : 0
+        return { from: weeks.back ? addIsoDays(first, -7 * weeks.back) : day, to: addIsoDays(first, 6 + 7 * (weeks.on + next)) }
       }
       default:
         return { from: month[0]!.date, to: month[month.length - 1]!.date }
@@ -309,11 +315,15 @@ export function CalendarPage({ role }: { role: V2Role }) {
           onFind={filters.setFind}
           {...(view === 'day' && { findHint: WORDS.findOnDay })}
           phone={phone}
+          {...(activeSchoolId && { onAddToApp: () => setSubscribe((before) => ({ open: true, times: before.times + 1 })) })}
         />
         {!lost && failed.length > 0 && <ErrorState size="inline" className={FAILED_LINE} title={CALENDAR_ERROR_WORDS.layers(failed)} onRetry={calendar.retry} />}
         {!lost && classesLost && <ErrorState size="inline" className={FAILED_LINE} title={CALENDAR_ERROR_WORDS.classes} onRetry={own.retry} />}
         {pane()}
       </div>
+      {subscribe.times > 0 && activeSchoolId && (
+        <SubscribeSheet key={subscribe.times} open={subscribe.open} schoolId={activeSchoolId} schoolName={activeSchool?.name ?? ''} dates={dates} timeZone={settings?.timezone} online={online} onClose={() => setSubscribe((before) => ({ ...before, open: false }))} />
+      )}
       {event.used && <NewEventSheet draft={event.draft} open={event.open} onDraft={event.write} onClose={event.close} kindsToAdd={event.kinds} kinds={kinds} dates={dates} today={clock.date} online={online} adding={event.adding} canHide={event.canHide} />}
     </div>
   )
