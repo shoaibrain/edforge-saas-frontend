@@ -58,10 +58,12 @@ function toYear({ yearId, schoolId, name, startDate, endDate, isCurrent, status 
   return { id: yearId, schoolId, name, startDate, endDate, isCurrent, status }
 }
 
-function toPeriod(p: GradingPeriodResponseDto): GradingPeriod {
-  if (!p.termId) throw new Error('A grading period arrived without its id')
+/** The server keys a period by termId. */
+function toPeriod(p: GradingPeriodResponseDto & { id?: string }): GradingPeriod {
+  const id = p.termId || p.id
+  if (!id) throw new Error('A grading period arrived without its id')
   return {
-    id: p.termId,
+    id,
     academicYearId: p.yearId,
     name: p.name,
     startDate: p.startDate,
