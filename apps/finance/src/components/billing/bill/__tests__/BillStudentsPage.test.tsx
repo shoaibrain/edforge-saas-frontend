@@ -24,6 +24,8 @@ const h = vi.hoisted(() => ({
   labCovered: false,
   labNotAssigned: false,
   previewBlockers: [] as unknown[],
+  checkFails: false,
+  recheck: vi.fn(),
   lastPaid: null as string | null,
 }))
 
@@ -70,12 +72,13 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     },
     useGenerateInvoice: () => ({ mutateAsync: h.generate }),
     useBulkGenerateInvoices: () => ({ mutateAsync: h.bulk }),
-    useBulkPreviewByGrade: (_s: string, groups: Array<{ grade: string }>) => ({
+    useBulkPreviewByGrade: (_s: string, groups: Array<{ grade: string }>) => (h.checkFails ? { data: undefined, isFetching: false, isError: true, refetch: h.recheck } : {
       data: groups.map((g) => ({ grade: g.grade, preview: { studentCount: 2, eligibleCount: 2, duplicateCount: 0, estimatedDurationSec: 1, students: [
         { studentId: `${g.grade}-a`, billingSource: 'standard', status: 'billable', total: 1000, lines: [{ kind: 'fee', feeStructureId: 'tech', name: 'Technology Fee', amount: 1000, discount: 0, taxAmount: 0, total: 1000 }] },
         { studentId: `${g.grade}-b`, billingSource: 'standard', status: 'billable', total: 1000, lines: [{ kind: 'fee', feeStructureId: 'tech', name: 'Technology Fee', amount: 1000, discount: 0, taxAmount: 0, total: 1000 }] },
       ] } })),
       isFetching: false,
+      isError: false,
     }),
     useIssueInvoicesInChunks: () => ({ mutateAsync: h.issue }),
     useCancelInvoices: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -119,6 +122,8 @@ beforeEach(() => {
   h.labCovered = false
   h.labNotAssigned = false
   h.previewBlockers = []
+  h.checkFails = false
+  h.recheck.mockReset()
   h.lastPaid = null
   h.draftTotals = { count: 0, amount: 0 }
   h.roster = ['9-a', '9-b', '10-a', '10-b'].map((id) => ({ studentId: id, fullName: `Student ${id}`, currentGradeLevel: id.split('-')[0] }))
@@ -302,6 +307,23 @@ describe('Bill students: one child', () => {
     h.invoices = [{ id: 'x', studentId: 'stu-1', status: 'issued', academicYear: '2083', billingPeriod: 'Kartik 2083', invoiceNumber: 'INV-K', lineItems: [], amountPaid: 0, grandTotal: 1 }]
     render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
     expect((within(openPeriod()).getByRole('button', { name: /^Kartik/ }) as HTMLButtonElement).disabled).toBe(true)
+  })
+})
+
+describe('Bill students: a class whose check could not be read', () => {
+  it('says so, offers it again, shows no total and lets nothing be made', async () => {
+    h.checkFails = true
+    render(<BillStudentsPage schoolId="s-1" />)
+    fireEvent.click(screen.getByRole('button', { name: '+ All grades · 31' }))
+    await screen.findByText(en.bill.preview.failed)
+    await waitFor(() => expect(document.querySelector('#task-commit-blocked')?.textContent).toBe(en.bill.blocked.checkFailed), { timeout: 3000 })
+    expect(screen.queryByText(/new invoices?$/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /^Issue/ }))
+    fireEvent.click(screen.getByRole('button', { name: /drafts?$/i }))
+    expect(h.bulk).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Issue them' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /try again|retry/i }))
+    expect(h.recheck).toHaveBeenCalled()
   })
 })
 

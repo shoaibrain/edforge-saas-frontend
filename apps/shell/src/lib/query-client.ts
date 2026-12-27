@@ -21,10 +21,10 @@ import { queryMatchesSchool } from './school-queries'
 // cap has cleared the flag, and the failure still deserves surfacing.
 const TRANSITION_ERROR_WINDOW_MS = 30_000
 
-let transitionErrorToast: { schoolId: string; startedAt: number; fired: boolean } | null = null
+let transitionErrorToast: { schoolId: string; startedAt: number; fired: boolean; onFail?: () => void } | null = null
 
-export function armSchoolTransitionErrorToast(schoolId: string): void {
-  transitionErrorToast = { schoolId, startedAt: Date.now(), fired: false }
+export function armSchoolTransitionErrorToast(schoolId: string, onFail?: () => void): void {
+  transitionErrorToast = { schoolId, startedAt: Date.now(), fired: false, onFail }
 }
 
 function maybeToastTransitionError(error: unknown, query: { queryKey: readonly unknown[] }): void {
@@ -34,9 +34,11 @@ function maybeToastTransitionError(error: unknown, query: { queryKey: readonly u
   // 404s are expected for schools without the resource yet (e.g. a `setup`
   // school has no configuration) — not a switch failure.
   const status = (error as { response?: { status?: number } })?.response?.status
-  if (status === 404) return
+  // 403 is a read this person's role doesn't have; the page that asked says so itself.
+  if (status === 404 || status === 403) return
   if (!queryMatchesSchool(latch.schoolId)(query)) return
   latch.fired = true
+  latch.onFail?.()
   toast.error('Some data failed to load after switching schools', {
     description: 'Refresh the page or switch schools again to retry.',
   })

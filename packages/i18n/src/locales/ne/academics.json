@@ -268,7 +268,7 @@
       "title": "Ed-Fi Demographics",
       "description": "Flash I / II reporting का लागि IEMIS-aligned fields। Edits audited हुन्छन्।",
       "editTitle": "Demographics सम्पादन",
-      "editDescription": "{{student}} का Ed-Fi descriptor fields। Changes audited हुन्छन्।",
+      "editDescription": "{{student}} को पृष्ठभूमि विवरण। परिवर्तनहरू अभिलेखमा रहन्छन्।",
       "thisStudent": "यो विद्यार्थी",
       "identity": "Identity",
       "sex": "लिङ्ग",
@@ -282,7 +282,7 @@
       "notSpecifiedOption": "— Not specified —",
       "noDisabilitiesPeriod": "No disabilities recorded.",
       "ethnicityDescriptorUri": "Ethnicity descriptor URI",
-      "ethnicityHelper": "V1 का लागि free-text URI (ethnicity catalog Sprint 6 मा आउँछ)।",
+      "ethnicityHelper": "ऐच्छिक। वेब ठेगानाको रूपमा लेखिन्छ।",
       "format": "Format",
       "addDisability": "Disability थप्नुहोस्",
       "disability": "Disability",
@@ -5747,6 +5747,9 @@
         }
       },
       "admit": {
+        "collectsAnswer": "लैजान पाउने: {{who}}",
+        "collectsNobody": "कसैमा चिन्ह लगाइएको छैन, त्यसैले {{name}} लाई कसैले लैजान पाउँदैन। पछि अभिलेखमा थप्न सकिन्छ।",
+        "collects": "{{name}} लाई कसले लैजान पाउँछ?",
         "title": "विद्यार्थी भर्ना",
         "theChild": "बालक",
         "familyOf": "{{name}} परिवार",
@@ -5881,6 +5884,9 @@
         "healthWait": "यो सबै पछि पनि भर्न सकिन्छ।",
         "healthTooLong": "यीमध्ये एउटा १०० अक्षरभन्दा लामो छ। बीचमा अल्पविराम राख्नुहोस्, बाँकी नर्सलाई छोड्नुहोस्।",
         "done": {
+          "fees": "शुल्क हेर्नुहोस्",
+          "bus": "बस रुटमा थप्नुहोस्",
+          "notJoined": "{{classes}} मा थपिएन। कक्षाबाट थप्नुहोस्।",
           "title": "{{name}} {{where}} मा भर्ना भयो",
           "number": "विद्यार्थी नम्बर {{number}}।",
           "seat": "{{teacher}} ले भोलिको हाजिरीमा {{name}} लाई देख्नुहुनेछ।",

@@ -17,6 +17,7 @@ import { adShort, copyVerdicts, daysPastDue, dayLabel, monthName, tokenKey, type
 import { gradeLabelOf } from '../generate-invoice/labels'
 import { AccountCard } from './AccountCard'
 import { ManyPreview } from './ManyPreview'
+import { ReadFailed } from '../../shared/ReadFailed'
 import { BillDone } from './BillDone'
 import { DiscountDialog, OneOffDialog } from './BillDialogs'
 import { DraftNotice, RepeatedFeeNotice } from './BillNotices'
@@ -265,6 +266,8 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
               checking={p.oneSide.checking}
               money={money}
             />
+          ) : p.manySide.failed ? (
+            <ReadFailed reads={[{ data: undefined, isError: true, error: undefined, refetch: p.manySide.retry }]} title={k('preview.failed')} />
           ) : (
             <>
             <ManyPreview samples={p.manySide.samples} nameOf={(id) => names.get(id)} gradeLabel={gradeLabel} label={firstLabel} due={dueText} checking={p.manySide.checking} money={money} />
