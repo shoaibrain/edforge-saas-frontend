@@ -344,6 +344,22 @@ describe('Classes', () => {
     expect(within(own).getByText('22 of 24 present today')).toBeInTheDocument()
   })
 
+  it('names the section and claims no homeroom from a teacher list of their own classrooms only', () => {
+    Object.assign(who, { role: 'Teacher', lead: false })
+    const whole = { rows: data.rows, sections: data.sections }
+    const math = ROWS.find((r) => r.id === '9b-math')!
+    Object.assign(data, { rows: [math], sections: [sec(math, { letter: 'B', classTeacher: 'Claire Greene', classTeacherId: 't-claire' })] })
+    try {
+      renderPage()
+      const card = screen.getByRole('link', { name: /Math/ }).closest('article')!
+      expect(within(card).getByText('9 B')).toBeInTheDocument()
+      expect(screen.queryByText(/Your class$/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/Homeroom teacher of/)).not.toBeInTheDocument()
+    } finally {
+      Object.assign(data, whole)
+    }
+  })
+
   describe('To fix, the two answers', () => {
     beforeEach(() => {
       search.value = { today: 'tofix', sel: '9b' }

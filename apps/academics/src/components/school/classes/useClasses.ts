@@ -74,12 +74,14 @@ export function useClasses(): Classes {
     const byId = new Map(data.rows.map((r) => [r.id, r]))
     const perGrade = new Map<string, number>()
     for (const s of data.sections) if (s.grade) perGrade.set(s.grade, (perGrade.get(s.grade) ?? 0) + 1)
-    const early = earlyGrades(perGrade)
+    // A teacher's list holds only their own classrooms, so one section of a grade in it isn't the grade's only one.
+    const whole = persona !== 'teacher'
+    const early = whole ? earlyGrades(perGrade) : new Set<string>()
     return sortClasses(
       data.sections.map((s) => {
         const open = byId.get(s.openId)
         const pre = early.has(s.grade)
-        const names = s.grade ? classNames(s.grade, s.letter, (perGrade.get(s.grade) ?? 0) <= 1, pre, t, digits, language) : { code: s.title ?? '', name: s.title ?? '' }
+        const names = s.grade ? classNames(s.grade, s.letter, whole && (perGrade.get(s.grade) ?? 0) <= 1, pre, t, digits, language) : { code: s.title ?? '', name: s.title ?? '' }
         return {
           id: s.openId,
           grade: s.grade,
@@ -100,7 +102,7 @@ export function useClasses(): Classes {
         }
       }),
     )
-  }, [data.rows, data.sections, data.dayKnown, t, digits, language])
+  }, [data.rows, data.sections, data.dayKnown, persona, t, digits, language])
 
   const report = useSectionGradeMismatches(persona === 'lead' ? data.schoolId : '', data.yearId || undefined)
   const mismatches = useMemo<GradeMismatch[]>(() => {

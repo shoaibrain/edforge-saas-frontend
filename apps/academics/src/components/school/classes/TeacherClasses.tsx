@@ -40,7 +40,8 @@ export function teacherCards(c: Pick<Classes, 'data' | 'rows'>): TeacherCard[] {
     const row = byOpen.get(s.openId)
     if (!row) continue
     const mine = data.rows.filter((r) => r.mine && s.classroomIds.includes(r.id))
-    const homeroom = s.classTeacherId === staffId
+    // Only a register classroom says so: in a list of their own classrooms, teaching every one of a section proves nothing.
+    const homeroom = data.rows.some((r) => s.classroomIds.includes(r.id) && r.register && r.teacherId === staffId)
     if (mine.length === 0 && !homeroom) continue
     const subjects = [...new Set(mine.filter((r) => !r.register && r.subject).map((r) => r.subject))]
     out.push({ row, mine, homeroom, subjects })
