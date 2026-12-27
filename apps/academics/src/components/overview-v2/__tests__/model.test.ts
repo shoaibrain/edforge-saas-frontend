@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { classList, firstPeriodEnded, headline, missingClasses, nextExam, openInquiries, track, homeroomLine } from '../model'
+import { classList, headline, missingClasses, nextExam, openInquiries, track, homeroomLine } from '../model'
 import { english, wordsFor } from '../words'
 
 const today = '2027-02-10'
@@ -35,12 +35,6 @@ describe('leader overview model', () => {
     ])
     expect(classList(missing)).toBe('7 A and 9 B.')
     expect(classList([{ key: 'a', name: 'Grade 7 A, Bella Rivera' }, { key: 'b', name: 'Grade 9 B, Richard Brennan' }])).toBe('7 A, Bella Rivera, and 9 B, Richard Brennan.')
-  })
-
-  it('says when first period ended, only once it has', () => {
-    const periods = [{ endTime: '11:10' }, { endTime: '10:15' }, { endTime: '09:00', isAcademic: false }]
-    expect(firstPeriodEnded(periods, '10:48')).toBe('First period ended at 10:15 AM.')
-    expect(firstPeriodEnded(periods, '09:30')).toBeNull()
   })
 
   it('counts inquiries that are still open', () => {

@@ -12,18 +12,14 @@
  * This week reads the class's own register one school day at a time, only
  * for the class that is open (never once per row).
  */
-import { useMemo } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { Bell, Check, Clock, UserPlus } from 'lucide-react'
-import { minutesOf, periodClockLabel } from '@edforge/date-utils'
 import { Avatar, Button, QuickLookCard } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { useWeekend } from '../../../hooks/useSchoolDays'
 import { atSchool } from '../../../lib/school/attendance'
-import { clockMinutes } from '../../../lib/teacher-classes'
 import { getSectionAttendanceByDate } from '../../../services/academics.service'
 import { sectionAttendanceKeys } from '../../../hooks/useSectionAttendance'
-import { useSchoolClassPeriods } from '../../../hooks/useScheduleResources'
 import { gradeWord, nearlyFull, overCapacity, type ClassRow } from './classes-model'
 import type { GradeMismatch } from './useClasses'
 
@@ -32,7 +28,6 @@ export interface ClassQuickLookProps {
   schoolId: string
   today: string
   weekday: number
-  timeZone: string | undefined
   num: (n: number) => string
   digits: (s: string) => string
   asOf: string | null
@@ -60,7 +55,7 @@ function addDays(day: string, n: number): string {
 
 const H3 = 'm-0 text-phone-footnote font-semibold leading-4.5 text-text-secondary'
 
-export function ClassQuickLook({ row, schoolId, today, weekday, timeZone, num, digits, asOf, counselor, canRemind, remindedAt, mismatch, onFixGrade, onMoveGrade, onChoose, onRemind, onOpenClass, onClose }: ClassQuickLookProps) {
+export function ClassQuickLook({ row, schoolId, today, weekday, num, digits, asOf, counselor, canRemind, remindedAt, mismatch, onFixGrade, onMoveGrade, onChoose, onRemind, onOpenClass, onClose }: ClassQuickLookProps) {
   const { t, i18n } = useAcademicsI18n()
   const { weekend, isLoading: weekLoading } = useWeekend(schoolId, !counselor && !mismatch)
   const days = weekLoading ? [] : Array.from({ length: weekday + 1 }, (_, i) => ({ day: addDays(today, i - weekday), dow: i })).filter((d) => !weekend.includes(d.dow))
@@ -79,14 +74,6 @@ export function ClassQuickLook({ row, schoolId, today, weekday, timeZone, num, d
       return { ...d, rate: tally?.rate ?? null }
     })
     .filter((d) => d.rate !== null)
-
-  // "First period ended at 10:15 AM": the school's first period, once it is over.
-  const periods = useSchoolClassPeriods(schoolId, !counselor && row.today === 'notTaken')
-  const firstEnd = useMemo(() => {
-    const ends = (periods.data?.items ?? []).map((p) => p.endTime).filter((e): e is string => !!e).sort((a, b) => minutesOf(a) - minutesOf(b))
-    const end = ends[0]
-    return end && minutesOf(end) <= clockMinutes(timeZone) ? periodClockLabel(end, i18n.language) : null
-  }, [periods.data, timeZone, i18n.language])
 
   const sub = [row.room, row.teacherName ? t('classes.ql.homeroom', { name: row.teacherName }) : t('classes.ql.noTeacherYet')].filter(Boolean).join(' · ')
 
@@ -162,7 +149,7 @@ export function ClassQuickLook({ row, schoolId, today, weekday, timeZone, num, d
         {!counselor && row.today === 'notTaken' && (
           <div role="status" className="flex items-start gap-3 rounded-xl bg-state-warning-bg px-3.5 py-3 text-sm leading-5 text-state-warning-fg">
             <Clock className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
-            <span className="flex-1">{firstEnd ? t('classes.ql.notInAfter', { time: firstEnd }) : t('classes.ql.notIn')}</span>
+            <span className="flex-1">{t('classes.ql.notIn')}</span>
           </div>
         )}
         {!counselor && bars.length > 0 && (

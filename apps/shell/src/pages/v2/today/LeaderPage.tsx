@@ -274,7 +274,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
       loading: day.state === 'loading' || year.isLoading || (!!yearId && enrolled.state === 'loading'),
       eyebrow: leaderEyebrow(now) ?? '',
       sentence: day.state === 'no-school' ? 'No school today' : allMarkedSentence(attendance, enrolled) ?? leadSentence(attendance.in, enrolled) ?? (day.state === 'ready' ? noneMarkedSentence(attendance, enrolled) : null) ?? '',
-      sentenceHref: day.state === 'no-school' ? undefined : absentToday ?? undefined,
+      sentenceHref: day.state === 'no-school' ? undefined : (figureValue(attendance.absent) && absentToday) || undefined,
       unread: unreadLine ? { line: unreadLine, retry: readAgain } : undefined,
       figures: [
         // Its place is held while it is read, so the line doesn't move under the eye.
