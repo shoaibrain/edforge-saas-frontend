@@ -1,5 +1,6 @@
+import { attendanceDueNow } from '@edforge/api-client/register-taken'
 import { describe, expect, it } from 'vitest'
-import { classList, firstPeriodEnded, headline, missingClasses, nextExam, openInquiries, track, homeroomLine } from '../model'
+import { classList, headline, nextExam, openInquiries, track, homeroomLine } from '../model'
 import { english, wordsFor } from '../words'
 
 const today = '2027-02-10'
@@ -26,21 +27,17 @@ describe('leader overview model', () => {
     expect(track(winter, today)).toEqual({ days: 15, exam: [3, 14], says: 'Winter term exams, Friday Feb 12 to Monday Feb 22', brief: 'Exams, Feb 12 to 22' })
   })
 
-  it('names only the classes due to take attendance', () => {
-    const missing = missingClasses([
-      { sectionId: 'a', courseName: 'Grade 7', sectionNumber: 'A', isComplete: false },
-      { sectionId: 'b', courseName: 'Grade 9', sectionNumber: 'B', isComplete: false, expected: true },
-      { sectionId: 'c', courseName: 'Art', sectionNumber: '1', isComplete: false, expected: false },
-      { sectionId: 'd', courseName: 'Grade 8', sectionNumber: 'B', isComplete: true },
-    ])
-    expect(classList(missing)).toBe('7 A and 9 B.')
-    expect(classList([{ key: 'a', name: 'Grade 7 A, Bella Rivera' }, { key: 'b', name: 'Grade 9 B, Richard Brennan' }])).toBe('7 A, Bella Rivera, and 9 B, Richard Brennan.')
+  it('reads the classes without "Grade", and each with its teacher', () => {
+    expect(classList([{ key: 'a', name: 'Grade 7 A' }, { key: 'b', name: 'Grade 9 B' }])).toBe('7 A and 9 B.')
+    expect(classList([{ key: 'a', name: '7 A, Bella Rivera' }, { key: 'b', name: '9 B, Richard Brennan' }])).toBe('7 A, Bella Rivera, and 9 B, Richard Brennan.')
   })
 
-  it('says when first period ended, only once it has', () => {
-    const periods = [{ endTime: '11:10' }, { endTime: '10:15' }, { endTime: '09:00', isAcademic: false }]
-    expect(firstPeriodEnded(periods, '10:48')).toBe('First period ended at 10:15 AM.')
-    expect(firstPeriodEnded(periods, '09:30')).toBeNull()
+  it('holds a class to its register only once the school day has got that far', () => {
+    const periods = [{ endTime: '11:00' }, { endTime: '10:45' }, { endTime: '09:00', isAcademic: false }]
+    expect(attendanceDueNow(periods, '10:00', '00:22')).toBe(false)
+    expect(attendanceDueNow(periods, '10:00', '10:45')).toBe(true)
+    expect(attendanceDueNow([], '10:00', '10:00')).toBe(true)
+    expect(attendanceDueNow([], undefined, '23:00')).toBe(false)
   })
 
   it('counts inquiries that are still open', () => {

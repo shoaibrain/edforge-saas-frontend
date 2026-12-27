@@ -108,8 +108,11 @@ describe('Roll call: marked and saved states, search above 30 (S11-03)', () => {
       const user = userEvent.setup()
       render(<Harness />)
       await user.click(within(row('Ben Garner')).getByRole('radio', { name: 'Absent' }))
-      expect(screen.getByRole('combobox', { name: 'Reason for Ben Garner' })).toBeInTheDocument()
       expect(screen.getByText('3 present · 1 absent · 0 late')).toBeInTheDocument()
+      // No box opens in the row: a row that grows would put the next tap on another child.
+      expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Reason for Ben Garner' }))
+      expect(screen.getByRole('dialog')).toHaveTextContent('Ben Garner')
     })
 
     it('saved: the time and counts, rows as pills, and Change', async () => {

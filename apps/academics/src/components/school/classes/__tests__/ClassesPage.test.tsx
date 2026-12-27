@@ -238,6 +238,17 @@ describe('Classes', () => {
     expect(screen.queryByRole('button', { name: 'Remind Bella Rivera about Grade 9 B' })).toBeNull()
   })
 
+  it('offers Open class on an unmarked class, before Remind', () => {
+    search.value = { sel: '9b' }
+    renderPage()
+    const sheet = screen.getByRole('complementary', { name: 'Quick look' })
+    const names = within(sheet).getAllByRole('button').map((b) => b.textContent)
+    expect(names.indexOf('Open class')).toBeGreaterThan(-1)
+    expect(names.indexOf('Open class')).toBeLessThan(names.indexOf('Remind Bella'))
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Open class' }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/classrooms/$sectionId', params: { sectionId: '9b' } })
+  })
+
   it('gives the principal Add a section, and the vice-principal none', () => {
     renderPage()
     expect(actions.value).toEqual([expect.objectContaining({ label: 'Add a section' })])

@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const fakeLocation = { pathname: '/settings/security', href: '' }
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), info: vi.fn() } }))
-vi.mock('aws-amplify/auth', () => ({ signOut: vi.fn().mockResolvedValue(undefined) }))
+// No tokens left: a 401 that renewal cannot answer.
+vi.mock('aws-amplify/auth', () => ({ signOut: vi.fn().mockResolvedValue(undefined), fetchAuthSession: vi.fn().mockResolvedValue({}) }))
 vi.mock('../../stores/auth.store', () => ({
   useAuthStore: {
     // ProtectedLayout reacts to the cleared state by navigating to /login before signOut resolves.

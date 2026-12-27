@@ -1,11 +1,11 @@
 import type * as DateUtils from '@edforge/date-utils'
 import type * as Ui from '@edforge/ui'
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { initI18n } from '@edforge/i18n'
 import { LeaderOverview } from '../LeaderOverview'
 
-const state = vi.hoisted(() => ({ remind: vi.fn(), canRemind: true, attendanceError: null as unknown, unavailable: false, inboxFailed: false, noClasses: false, phone: false }))
+const state = vi.hoisted(() => ({ remind: vi.fn(), canRemind: true, attendanceError: null as unknown, unavailable: false, inboxFailed: false, noClasses: false, phone: false, now: '11:00', periods: [] as { endTime: string }[], sections: [] as object[] }))
 const read = vi.hoisted(() => <T,>(data: T) => ({ data, error: null, isError: false, isLoading: false, isSuccess: true, refetch: vi.fn() }))
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
@@ -19,8 +19,9 @@ vi.mock('@edforge/api-client/hooks', () => ({
   useStudentsEnrolled: () => ({ state: 'ready' }),
   useInquirySummary: () => read({ byStage: { new: 3, admitted: 2 }, oldestOpenCreatedOn: '2027-02-06' }),
   useRemindAttendance: () => ({ mutate: state.remind, isPending: false }),
-  useSectionsSummary: () => read({ items: [{ sectionId: 'a', sectionName: 'Grade 7 A', primaryTeacherName: 'Bella Rivera' }] }),
 }))
+vi.mock('../../school/classrooms/usePhoneClasses', () => ({ usePhoneClasses: () => ({ sections: state.unavailable ? [] : state.sections, loading: false, error: false }) }))
+vi.mock('../../../hooks/useSchoolDays', () => ({ useSchoolDays: () => ({ hours: null }) }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../hooks/useAttendance', () => ({
   useAttendanceOverview: () => ({
@@ -32,7 +33,7 @@ vi.mock('../../../hooks/useAttendance', () => ({
 vi.mock('../../../hooks/useSchool', () => ({ useCurrentAcademicYear: () => read({ yearId: 'y1' }), useGradingPeriods: () => read([{ name: 'Winter term', startDate: '2027-01-04', endDate: '2027-03-19' }]) }))
 vi.mock('../../../hooks/useExams', () => ({ useYearExams: () => read({ items: [{ examId: 'x1', examName: 'Unit test 2', startDate: '2027-02-01', endDate: '2027-02-05' }] }) }))
 vi.mock('../../../hooks/useExamsContext', () => ({ useExamPermissions: () => ({ view: true }) }))
-vi.mock('../../../hooks/useScheduleResources', () => ({ useSchoolClassPeriods: () => read({ items: [] }) }))
+vi.mock('../../../hooks/useScheduleResources', () => ({ useSchoolClassPeriods: () => read({ items: state.periods }) }))
 
 describe('LeaderOverview', () => {
   beforeAll(async () => {
@@ -46,6 +47,25 @@ describe('LeaderOverview', () => {
     state.inboxFailed = false
     state.noClasses = false
     state.phone = false
+    state.periods = [{ endTime: '10:15' }]
+    state.sections = [{ openId: 'a', grade: '7', letter: 'A', classTeacher: 'Bella Rivera', today: 'notTaken' }, { openId: 'b', grade: '7', letter: 'B', classTeacher: null, today: 'taken' }]
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2027-02-10T11:00:00Z'))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('says nothing is missing before the first period has ended', () => {
+    vi.setSystemTime(new Date('2027-02-10T00:22:00Z'))
+    render(<LeaderOverview />)
+    expect(screen.queryByText(/taken attendance/)).not.toBeInTheDocument()
+  })
+
+  it('claims nothing missing where the school has set no time to hold a class to', () => {
+    state.periods = []
+    render(<LeaderOverview />)
+    expect(screen.queryByText(/taken attendance/)).not.toBeInTheDocument()
   })
 
   it('names the class and its teacher, and reminds them for today', () => {
