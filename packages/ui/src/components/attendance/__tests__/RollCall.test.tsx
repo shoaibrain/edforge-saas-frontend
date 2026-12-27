@@ -421,16 +421,14 @@ describe('<RollCall> past days (not marked, clear, read only)', () => {
 
 describe('<RollCall> a tapped seat holds still', () => {
   it('scrolls the page by as much as the tray pushed the seat down', async () => {
-    const scrollBy = vi.fn()
-    const original = window.scrollBy
-    window.scrollBy = scrollBy
     render(<Harness initial={CLASS} />)
     const seat = screen.getByRole('button', { name: /^Bibek/ })
     // 300 before the mark, 318 once the face has entered the tray above it.
     const tops = [300, 318]
     seat.getBoundingClientRect = () => ({ top: tops.length > 1 ? tops.shift()! : tops[0] }) as DOMRect
+    const before = document.documentElement.scrollTop
     await userEvent.click(seat)
-    expect(scrollBy).toHaveBeenCalledWith({ top: 18, behavior: 'instant' })
-    window.scrollBy = original
+    expect(document.documentElement.scrollTop - before).toBe(18)
+    document.documentElement.scrollTop = before
   })
 })
