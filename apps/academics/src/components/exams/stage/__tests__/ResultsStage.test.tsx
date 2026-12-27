@@ -7,6 +7,7 @@ import { ResultsStage } from '../ResultsStage'
 const cards = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
 const phone = vi.hoisted(() => ({ current: false }))
 const navigate = vi.hoisted(() => vi.fn())
+vi.mock('../../../../hooks/useReportCardLetterhead', () => ({ useReportCardLetterhead: () => undefined }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('@edforge/ui', async (original) => ({ ...(await original<object>()), useIsPhone: () => phone.current }))
 vi.mock('../../../../hooks/useResultCards', () => ({ useAllResultCards: () => cards.current }))
@@ -52,6 +53,16 @@ describe('ResultsStage', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Open all 1' })[0]!)
     fireEvent.click(screen.getByRole('button', { name: 'Score ledger' }))
     expect(navigate).toHaveBeenCalledWith({ to: '/exams/$examId', params: { examId: 'x' }, search: { tab: 'cards' } })
+  })
+
+  it('counts what families have from the cards, not from the exam', () => {
+    const two = [{ ...card, status: 'published' }, { ...card, cardId: 'c2', studentId: 'st2' }, { ...card, cardId: 'c3', studentId: 'st3' }]
+    cards.current = { ...cards.current, data: { partial: two, items: two, complete: true } }
+    classes.current = { byStudent: new Map(two.map((c) => [c.studentId, { sectionId: 's8b', name: '8 B' }])), loading: false, failed: false, reload: vi.fn() }
+    const base = read({})
+    render(<ResultsStage read={{ ...base, exam: { ...base.exam!, status: 'published' } }} examId="x" />)
+    expect(screen.getByRole('button', { name: /^8 B/ })).toHaveTextContent('1 of 3 sent')
+    expect(screen.queryByText('3 sent')).not.toBeInTheDocument()
   })
 
   it('offers no publishing when not every card was read', () => {

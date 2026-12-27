@@ -43,8 +43,6 @@ export function unmarkedStudents(enrolled: Figure, present: Figure, absent: Figu
   return all === undefined || a === undefined || b === undefined || c === undefined ? undefined : Math.max(all - a - b - c, 0)
 }
 
-export const PART_UNREAD = 'Part of today couldn’t load. What’s shown may be missing things.'
-
 /** The figure line: only the figures that were read, in the drawn order. */
 export function leadFigures(f: { notMarked?: number; collectedWeek?: string | null; staffIn?: [Figure, Figure]; inSession?: Figure }): FigureParts[] {
   const out: FigureParts[] = []
@@ -76,10 +74,10 @@ export function notMarkedWords(classes: readonly NotMarked[], period: string, en
 }
 
 /** A class with nobody teaching it now. */
-export function noTeacherWords(o: { className: string; subject: string; teacher: string; room: string; waiting?: number }) {
+export function noTeacherWords(o: { className: string; subject: string; teacher: string; room?: string; waiting?: number; away?: 'absent' | 'on_leave' }) {
   return {
     title: `${o.className} has no teacher for ${o.subject}`,
-    sub: [`${o.teacher} isn’t in yet`, o.room, o.waiting != null ? `${o.waiting} children waiting` : null].filter(Boolean).join(' · '),
+    sub: [`${o.teacher} ${o.away === 'absent' ? 'is marked absent' : o.away === 'on_leave' ? 'is on leave' : 'isn’t in yet'}`, o.room, o.waiting != null ? `${o.waiting} children waiting` : null].filter(Boolean).join(' · '),
     action: 'Find a cover',
   }
 }
@@ -146,8 +144,12 @@ export const quietWords = {
   registers: (period: string) => `Every register due in ${period} has been taken.`,
   taught: (classes: number) => `All ${classes} classes have their teacher.`,
   dismissal: 'Nothing is waiting for you before dismissal.',
-  timetabled: (classes: number) => (classes === 0 ? 'No classes on the timetable.' : `${plural(classes, 'class', 'classes')} on the timetable.`),
-  pause: (minutes: number) => `${plural(minutes, 'minute')}.`,
+}
+
+/** A school day with no mark at all, rather than an empty lead. */
+export function noneMarkedSentence(a: { in: Figure }, enrolled: Figure): string | null {
+  const n = figureValue(enrolled)
+  return a.in.state === 'not-taken' && n !== undefined && n > 0 ? 'No class has taken attendance yet' : null
 }
 
 /** "All 438 students are marked": once every enrolled student has a mark, in or absent. */
