@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 import { AxiosError, type AxiosResponse } from 'axios'
 import { presenceLabel, isOnlineNow } from '../presence'
 
@@ -89,12 +89,46 @@ describe('presenceLabel (#1156)', () => {
 
 describe('usePresenceHeartbeat (#1156)', () => {
   beforeEach(() => {
+    vi.useFakeTimers()
     resetPresenceHeartbeatForTest()
     mockPut.mockReset()
+    mockPut.mockResolvedValue({})
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     vi.restoreAllMocks()
+  })
+
+  const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+  const show = (state: DocumentVisibilityState) => {
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state)
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+  }
+
+  it('waits 20 to 40 s for a page\'s first beat, then beats every 150 s', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5)
+    renderHook(() => usePresenceHeartbeat(true))
+    await wait(29_999)
+    expect(mockPut).not.toHaveBeenCalled()
+    await wait(1)
+    expect(mockPut).toHaveBeenCalledWith('/users/me?view=presence', {}, { meta: { gracefulDegradation: true } })
+    await wait(149_999)
+    expect(mockPut).toHaveBeenCalledTimes(1)
+    await wait(1)
+    expect(mockPut).toHaveBeenCalledTimes(2)
+  })
+
+  it('beats at once when a tab is shown again, and not while it is hidden', async () => {
+    renderHook(() => usePresenceHeartbeat(true))
+    await wait(40_000)
+    show('hidden')
+    await wait(600_000)
+    expect(mockPut).toHaveBeenCalledTimes(1)
+    show('visible')
+    expect(mockPut).toHaveBeenCalledTimes(2)
   })
 
   it('stops retrying permanently for the session after a 404/403', async () => {
@@ -102,22 +136,20 @@ describe('usePresenceHeartbeat (#1156)', () => {
       new AxiosError('Not Found', 'ERR_BAD_REQUEST', undefined, undefined, { status: 404, data: {} } as AxiosResponse),
     )
     const { rerender } = renderHook(({ enabled }) => usePresenceHeartbeat(enabled), { initialProps: { enabled: true } })
-    await waitFor(() => expect(mockPut).toHaveBeenCalledTimes(1))
-    expect(mockPut).toHaveBeenCalledWith('/users/me?view=presence', {}, { meta: { gracefulDegradation: true } })
+    await wait(40_000)
+    expect(mockPut).toHaveBeenCalledTimes(1)
 
     rerender({ enabled: false })
     rerender({ enabled: true })
+    await wait(600_000)
     expect(mockPut).toHaveBeenCalledTimes(1)
   })
 
   it('sends one heartbeat when the effect mounts twice at once (StrictMode)', async () => {
-    let settle: (value: unknown) => void = () => {}
-    mockPut.mockReturnValueOnce(new Promise((resolve) => { settle = resolve }))
     const first = renderHook(() => usePresenceHeartbeat(true))
     first.unmount()
     renderHook(() => usePresenceHeartbeat(true))
+    await wait(40_000)
     expect(mockPut).toHaveBeenCalledTimes(1)
-    settle({})
-    await waitFor(() => expect(mockPut).toHaveBeenCalledTimes(1))
   })
 })

@@ -544,7 +544,7 @@ export async function getStudentProfile(studentId: string, schoolId?: string): P
  */
 export async function updateStudent(
   studentId: string,
-  data: UpdateStudentDto,
+  data: UpdateStudentDto & { expectedVersion?: number },
   schoolId?: string,
 ): Promise<StudentResponseDto> {
   const url = schoolId
@@ -582,8 +582,10 @@ export async function updateStudentDescriptors(
   studentId: string,
   data: StudentDescriptorPatchInput,
   schoolId: string,
+  expectedVersion?: number,
 ): Promise<StudentResponseDto> {
-  return apiPatch<StudentResponseDto>(`/academics/students/${studentId}/descriptors?schoolId=${encodeURIComponent(schoolId)}`, data)
+  const version = expectedVersion === undefined ? '' : `&expectedVersion=${expectedVersion}`
+  return apiPatch<StudentResponseDto>(`/academics/students/${studentId}/descriptors?schoolId=${encodeURIComponent(schoolId)}${version}`, data)
 }
 
 /**
@@ -2730,7 +2732,7 @@ export interface PublishResultCardsResult {
   failed: Array<{ cardId: string; errorCode: string }>
 }
 
-/** Publish every draft card of an exam. POST /academics/result-cards?action=publish (edforge#1770, behind acadExamReads). */
+/** Publish every draft card of an exam. POST /academics/result-cards?action=publish (edforge#1770, behind acadExamBulkPublish). */
 export async function publishExamResultCards(schoolId: string, examId: string, notes?: string): Promise<PublishResultCardsResult> {
   return apiPost<PublishResultCardsResult>('/academics/result-cards?action=publish', { schoolId, examId, ...(notes ? { notes } : {}) })
 }

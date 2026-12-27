@@ -6,7 +6,7 @@
  * at the school, reads none.
  */
 import { useContext } from 'react'
-import { ABACContext, rolesAtSchool, useAcadFlag, useIsSchoolLead, usePermission } from '@edforge/abac'
+import { ABACContext, rolesAtSchool, useIsSchoolLead, usePermission } from '@edforge/abac'
 import { useFeatureSwitches } from '@edforge/api-client/features'
 import type { SchoolRole } from '@edforge/types'
 import { WHOSE_LEAVE, type WhoseLeave } from '../lib/people'
@@ -17,10 +17,9 @@ export function useWhoseLeave(schoolId: string | null): WhoseLeave[] {
   const user = useContext(ABACContext)?.user
   const isLead = useIsSchoolLead(schoolId)
   const decides = usePermission('manage', 'staff', schoolId ?? undefined)
-  const built = useAcadFlag('acadStudentLeaveQueue')
   const switches = useFeatureSwitches()
   // Until the school's switches are read, the page waits on them rather than refusing.
-  const students = built && (switches.status !== 'ready' || switches.isOn('acadStudentLeave'))
+  const students = switches.status !== 'ready' || switches.isOn('acadStudentLeave')
   const roles = user && schoolId ? rolesAtSchool(user, schoolId) : []
   const reads: Record<WhoseLeave, boolean> = {
     staff: isLead,

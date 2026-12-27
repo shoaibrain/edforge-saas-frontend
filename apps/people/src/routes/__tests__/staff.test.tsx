@@ -360,6 +360,21 @@ describe('People › Staff directory', () => {
     expect(screen.queryByRole('button', { name: /Import/ })).toBeNull()
   })
 
+  it('says nothing about who is in when the leave read fails and no attendance is kept', async () => {
+    const base = apiGet.getMockImplementation()!
+    apiGet.mockImplementation(async (url: string, p?: unknown) => {
+      if (url === `/schools/${SCHOOL}/leave`) throw new Error('blocked')
+      return base(url, p)
+    })
+    renderPage()
+    await screen.findByText('Leave could not be read, so who is on leave is not known.')
+    expect(screen.queryByText(/are in today/)).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Who is here today' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^In today/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Away/ })).toBeNull()
+    expect(heads()).not.toContain('Today')
+  })
+
   describe('on a phone', () => {
     beforeEach(() => setPhone())
 

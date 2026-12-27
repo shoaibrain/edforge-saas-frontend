@@ -96,7 +96,7 @@ export function useAllSchoolCourses(
   const { hasNextPage, isFetchingNextPage, fetchNextPage, refetch } = query
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage, query.data?.pages.length])
   return {
     courses: flattenCoursePages(query.data),
     total: getCourseTotalFromPages(query.data),
