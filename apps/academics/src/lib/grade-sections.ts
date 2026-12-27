@@ -206,7 +206,9 @@ export function gradeSections(
       classroomIds: rows.map((r) => r.id),
       students,
       recorded,
-      ...(holder?.present !== undefined && { present: holder.present }),
+      // More present than the class holds means the day's register still counts someone who has left:
+      // the number can't be trusted, so the section only says it was taken.
+      ...(holder?.present !== undefined && holder.present <= students && { present: holder.present }),
       meetsToday: rows.some((r) => r.meetsToday),
       due,
       today: sectionDay(rows, recorded, due, mode),

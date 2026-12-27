@@ -98,8 +98,9 @@ export function SchoolChoiceList({ asMenu, onDone }: { asMenu: boolean; onDone?:
     )
 
   const count = localDigits(schools.length, i18n.language)
+  // shrink-0: the list is a column with a height limit, and a row squeezed to its minimum runs into the next.
   const rowClass =
-    'grid min-h-13 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border-0 bg-transparent px-2.5 py-1.5 text-left text-[rgb(var(--text-primary))] no-underline touch:min-h-15 hover:bg-[rgb(var(--text-primary)/0.06)] data-[focus]:bg-[rgb(var(--text-primary)/0.06)] data-[disabled]:opacity-60 disabled:opacity-60'
+    'grid min-h-13 w-full shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border-0 bg-transparent px-2.5 py-1.5 text-left text-[rgb(var(--text-primary))] no-underline touch:min-h-15 hover:bg-[rgb(var(--text-primary)/0.06)] data-[focus]:bg-[rgb(var(--text-primary)/0.06)] data-[disabled]:opacity-60 disabled:opacity-60'
   const nameClass = (current: boolean) => cn('block break-words text-phone-subhead leading-5 text-[rgb(var(--text-primary))]', current ? 'font-semibold' : 'font-medium')
   const underClass = 'block break-words text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]'
 

@@ -11,6 +11,8 @@ export interface PlannerWeek {
   /** While a year is open the week is locked: the open year's name, and the next year's when it is known. */
   lock: { year: string; next: string | null } | null
   canChange: boolean
+  /** "From 1 March: Monday to Thursday", while a saved change hasn't started. */
+  coming?: string | null
 }
 
 /** What a person who can change the calendar (`calendar:edit`) can open from the planner; null for everyone else. */
@@ -80,6 +82,14 @@ export function monthName(month: PlanMonth, calendar: PlanCalendar, language: st
 
 export function yearName(year: Pick<PlanYear, 'name' | 'startDate' | 'endDate'>, calendar: PlanCalendar, language: string): string {
   return localDigits(academicYearLabel(year, calendar) || year.name || '', language)
+}
+
+/** The days a school meets, said in full: "Monday to Thursday", "Sunday, Tuesday and Thursday". */
+export function openDaysText(days: readonly number[], language: string, t: (key: string, options?: Record<string, unknown>) => string): string {
+  const open = schoolWeek(days).filter((d) => !d.off).map((d) => d.weekday)
+  const run = open.length > 2 && open.every((d, i) => i === 0 || d === open[i - 1] + 1)
+  if (run) return t('year.week.range', { from: weekdayName(open[0], language), to: weekdayName(open[open.length - 1], language) })
+  return new Intl.ListFormat(language === 'ne' ? 'ne' : 'en', { type: 'conjunction' }).format(open.map((d) => weekdayName(d, language)))
 }
 
 /** "Sun to Fri, Saturday off"; "Sun, Tue, Thu, Friday and Saturday off" when the days aren't a run. */

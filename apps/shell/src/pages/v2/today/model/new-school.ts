@@ -73,37 +73,37 @@ const PATHS: Record<SetupStep, string> = {
 export const setupPath = (step: SetupStep) => PATHS[step]
 
 /** The page's words for the step that comes next, for the admin and for the principal. */
-export function setupCopy(next: SetupStep, later: readonly SetupStep[], who: 'admin' | 'principal', school: string, classes: number): SetupCopy | null {
+export function setupCopy(next: SetupStep, later: readonly SetupStep[], who: 'admin' | 'principal', school: string, classes: number, homerooms: number): SetupCopy | null {
   const admin = who === 'admin'
   const count = classes === 1 ? '1 class' : `${classes} classes`
   const words: Partial<Record<SetupStep, { admin: [string, string, string]; principal: [string, string, string] }>> = {
     year: {
       admin: ['Start with the school year', 'Set the first day, the last day and the terms. Classes, attendance and bills all follow these dates.', 'Set the school year'],
-      principal: [`${school} is being set up`, 'Nothing needs you yet. The school year comes next, and an admin sets it.', 'See the school year'],
+      principal: [`${school} is being set up`, 'The school year comes next, and an admin sets it.', 'See the school year'],
     },
     classes: {
       admin: ['Add the grades and classes next', `Choose the grades ${school} teaches, and the classes in each one. Teachers and students are placed in them.`, 'Add grades and classes'],
-      principal: [`${school} has its school year`, 'Nothing needs you yet. Grades and classes come next, and an admin adds them.', 'See grades and classes'],
+      principal: [`${school} has its school year`, 'Grades and classes come next, and an admin adds them.', 'See grades and classes'],
     },
     day: {
       admin: ['Set the school day next', 'Set when school starts and ends, the periods and lunch. Attendance and the timetable follow these times.', 'Set the school day'],
-      principal: [`${school} has its classes`, 'Nothing needs you yet. The school day comes next, and an admin sets it.', 'See the school day'],
+      principal: [`${school} has its classes`, 'The school day comes next, and an admin sets it.', 'See the school day'],
     },
     staff: {
       admin: ['Add the staff next', `${school} has ${count}, and no homeroom teachers yet.`, 'Add staff'],
-      principal: [`${school} has its school day`, `Nothing needs you yet. Staff come next, so the ${count} get their homeroom teachers. An admin usually adds them, and you can too.`, 'Add staff'],
+      principal: [`${school} has its school day`, `Staff come next, so the ${count} get their homeroom teachers. An admin usually adds them, and you can too.`, 'Add staff'],
     },
     students: {
-      admin: ['Add the students next', `All ${count} have a homeroom teacher, and no students yet.`, 'Add students'],
-      principal: [`${school} has its teachers`, 'Nothing needs you yet. Students come next. An admin usually adds them, and you can too.', 'Add students'],
+      admin: ['Add the students next', homerooms >= classes ? `All ${count} have a homeroom teacher, and no students yet.` : `${homerooms} of ${count} have a homeroom teacher, and there are no students yet.`, 'Add students'],
+      principal: [`${school} has its teachers`, 'Students come next. An admin usually adds them, and you can too.', 'Add students'],
     },
     timetable: {
       admin: ['Make the timetable next', 'Give each class its subjects, teachers and rooms, period by period. Teachers see their own day from it.', 'Make the timetable'],
-      principal: [`${school} has its students`, 'Nothing needs you yet. The timetable comes next. An admin usually makes it, and you can too.', 'Make the timetable'],
+      principal: [`${school} has its students`, 'The timetable comes next. An admin usually makes it, and you can too.', 'Make the timetable'],
     },
     fees: {
       admin: ['Set the fees next', 'Set what each grade pays and when it is due. The first bills are made from it, and none goes out until someone sends it.', 'Set the fees'],
-      principal: [`${school} has its timetable`, 'Nothing needs you yet. Fees come next. An admin usually sets them, and you can too.', 'Set the fees'],
+      principal: [`${school} has its timetable`, 'Fees come next. An admin usually sets them, and you can too.', 'Set the fees'],
     },
   }
   const found = words[next]?.[who]

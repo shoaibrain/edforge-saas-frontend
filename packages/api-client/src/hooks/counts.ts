@@ -62,10 +62,10 @@ export interface AttendanceToday {
   late: Figure
   /** Marked absent, excused or not. */
   absent: Figure
+  /** Learning remotely: marked, though neither in school nor absent. */
+  remote: Figure
   /** In a class whose teacher has taken attendance, but with no mark yet. */
   notMarked: Figure
-  /** A school day on which no student has any mark, so none of the figures above is a count. */
-  noneTaken: boolean
 }
 
 /**
@@ -76,14 +76,14 @@ export interface AttendanceToday {
 export function attendanceToday(overview: Overview): AttendanceToday {
   const { totalRecorded, absent, excused, late, remote = 0 } = overview.todaySummary
   if (overview.isInstructionalDay === false || totalRecorded === 0) {
-    return { in: NOT_TAKEN, late: NOT_TAKEN, absent: NOT_TAKEN, notMarked: NOT_TAKEN, noneTaken: overview.isInstructionalDay !== false }
+    return { in: NOT_TAKEN, late: NOT_TAKEN, absent: NOT_TAKEN, remote: NOT_TAKEN, notMarked: NOT_TAKEN }
   }
   return {
     in: known(Math.max(0, totalRecorded - absent - excused - remote)),
     late: known(late),
     absent: known(absent + excused),
+    remote: known(remote),
     notMarked: notMarked(overview.sectionCompletion),
-    noneTaken: false,
   }
 }
 
