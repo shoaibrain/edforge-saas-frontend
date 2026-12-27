@@ -1,6 +1,7 @@
 import { formatSchoolTime } from '@edforge/date-utils'
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
+import { toast } from 'sonner'
 import { CircleCheck, Clock, Upload, UserPlus, Users, WifiOff } from 'lucide-react'
 import {
   Button,
@@ -29,10 +30,12 @@ import {
   type SheetChoice,
 } from '@edforge/ui'
 import { csvCell } from '@edforge/ui/csv'
-import { ABACContext, usePermission, useResourcePermissions } from '@edforge/abac'
+import { ABACContext, useAcadFlag, usePermission, useResourcePermissions } from '@edforge/abac'
 import { useDockPlace, useFramePage, type DockFind } from '@edforge/config/dock-place'
 import { isRefusal, readApiError } from '@edforge/api-client/errors'
 import { useAcademicsI18n } from '../../../lib/i18n'
+import { saveFile } from '../../../lib/download'
+import { studentIdCardsPdf } from '../../../services/id-card.service'
 import { downloadCsv } from '../../../lib/school/classrooms'
 import { normalizeName, statusGroup } from '../../../lib/school/students'
 import { callsAbsent, classCode, inPreset, isLeader, studentsPersona, type ClassSection, type PresetRow, type StudentsPreset } from '../../../lib/school/students-list'
@@ -76,6 +79,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   const persona = studentsPersona(user, schoolId)
   const perms = useResourcePermissions('students')
   const canMove = usePermission('edit', 'scheduling', schoolId)
+  const cardsOn = useAcadFlag('acadIdCards')
   const data = useStudentsList(schoolId)
   const calls = !!persona && callsAbsent(persona) && data.attendanceOn
   const absentView = calls && raw.show === 'today'
@@ -124,6 +128,18 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
     },
     [classOf, t],
   )
+  const printCards = useCallback(
+    async (rows: readonly StudentRow[]) => {
+      const sectionId = rows[0]?.section?.sectionId
+      if (!sectionId) return
+      try {
+        saveFile(await studentIdCardsPdf(schoolId, sectionId, rows.map((r) => r.id)), 'id-cards.pdf')
+      } catch {
+        toast.error(t('studentsList.cards.failed'))
+      }
+    },
+    [schoolId, t],
+  )
   const sheet = useMemo(
     () =>
       studentsSheet(persona ?? 'staff', {
@@ -143,8 +159,9 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
         absent: absentView ? (out.byStudent ?? new Map()) : null,
         onMove: (rows) => setMoving(rows),
         onExport: exportRows,
+        ...(cardsOn && { onPrintCards: (rows: readonly StudentRow[]) => void printCards(rows) }),
       }),
-    [persona, t, formatNumber, formatDay, classOf, classNameOf, phone, wide, data.attendanceOn, toFix, grades, classes, canMove, raw.show, absentView, out.byStudent, exportRows],
+    [persona, t, formatNumber, formatDay, classOf, classNameOf, phone, wide, data.attendanceOn, toFix, grades, classes, canMove, raw.show, absentView, out.byStudent, exportRows, cardsOn, printCards],
   )
 
   const go = useCallback((next: ListSearch) => void navigate({ to: '/students', search: ((prev: Record<string, unknown>) => ({ ...prev, ...next })) as never, replace: true }), [navigate])

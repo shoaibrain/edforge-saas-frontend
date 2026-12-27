@@ -2601,7 +2601,8 @@
       "edit": "Edit details",
       "record": "Record leave",
       "login": "Give a login",
-      "card": "Print ID card"
+      "card": "Print ID card",
+      "replaceCard": "Replace a lost card"
     },
     "groups": {
       "attention": "Needs attention",
@@ -2709,6 +2710,13 @@
       "licence": "License",
       "staff_photo": "Photo",
       "other": "Other paper"
+    },
+    "cardPrint": {
+      "failed": "The ID card couldn't be made. Try again.",
+      "replaceTitle": "Replace {{first}}'s ID card?",
+      "replaceBody": "A new card is printed, and the old one stops checking as genuine.",
+      "replaceConfirm": "Replace card",
+      "cancel": "Cancel"
     },
     "card": {
       "heading": "ID card",

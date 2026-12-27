@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { isRestrictedContact } from '@edforge/types'
 import { familyMarksOf } from './useStudentsData'
-import type { StudentListItemDto, StudentResponseDto } from '@aibrains/shared-types'
-import { ArrowRightLeft, Download, Phone } from 'lucide-react'
+import { ID_CARDS_MAX, type StudentListItemDto, type StudentResponseDto } from '@aibrains/shared-types'
+import { ArrowRightLeft, Download, IdCard, Phone } from 'lucide-react'
 import { Avatar, JobChip, Who, type SheetBulkAction, type SheetChoice, type SheetColumn, type SheetColumns, type SheetPresets, type TableSheet } from '@edforge/ui'
 import { listGuardian, noWord, telHref, type Absence } from '../../../lib/school/absent-today'
 import { statusGroup } from '../../../lib/school/students'
@@ -36,6 +36,8 @@ export interface StudentsSheetContext {
   absent?: ReadonlyMap<string, Absence> | null
   onMove: (rows: readonly StudentRow[]) => void
   onExport: (rows: readonly StudentRow[]) => void
+  /** Absent while the school has ID cards switched off. */
+  onPrintCards?: (rows: readonly StudentRow[]) => void
 }
 
 // The list's own line for low attendance: the approved frame marks a rate under 80% (students/list.js attTxt).
@@ -155,6 +157,16 @@ export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContex
   const parent: SheetColumn<StudentRow> = { id: 'parent', label: t('studentsList.col.parent'), quiet: true, besideHidden: true, cell: (r) => parentText(r, t) }
 
   const exportAction: SheetBulkAction<StudentRow> = { id: 'export', label: () => t('studentsList.bulk.export'), icon: <Download className="h-4 w-4" aria-hidden="true" />, run: (rows) => ctx.onExport(rows) }
+  // The server prints one class's cards at a time.
+  const cardsBlocked = (rows: readonly StudentRow[]) => {
+    if (rows.some((r) => !r.section)) return t('studentsList.cards.noClass')
+    if (new Set(rows.map((r) => r.section?.sectionId)).size > 1) return t('studentsList.cards.oneClass')
+    return rows.length > ID_CARDS_MAX ? t('studentsList.cards.tooMany', { max: formatNumber(ID_CARDS_MAX) }) : undefined
+  }
+  const { onPrintCards } = ctx
+  const cardsAction: SheetBulkAction<StudentRow>[] = onPrintCards
+    ? [{ id: 'cards', label: () => t('studentsList.bulk.cards'), icon: <IdCard className="h-4 w-4" aria-hidden="true" />, disabledReason: cardsBlocked, run: (rows) => onPrintCards(rows) }]
+    : []
   const moveAction: SheetBulkAction<StudentRow> = {
     id: 'move',
     label: () => t('studentsList.bulk.move'),
@@ -230,7 +242,7 @@ export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContex
     )
   }
   const columns: SheetColumns<StudentRow> = (out ? [cls, guardian, word] : [cls, ...(ctx.wide ? [parent] : []), ...(ctx.attendanceOn ? [attendance] : [])]) as unknown as SheetColumns<StudentRow>
-  const bulk: SheetBulkAction<StudentRow>[] = sees.bulk ? [...(ctx.canMove ? [moveAction] : []), exportAction] : []
+  const bulk: SheetBulkAction<StudentRow>[] = sees.bulk ? [...(ctx.canMove ? [moveAction] : []), ...cardsAction, exportAction] : []
 
   return {
     id: `academics.students.${persona}`,

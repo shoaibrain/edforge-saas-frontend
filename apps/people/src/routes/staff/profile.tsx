@@ -8,8 +8,9 @@
  */
 import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useParams, useRouter, useSearch } from '@tanstack/react-router'
-import { CalendarDays, Mail, MessageCircle, Pencil, Phone, Printer, Smartphone } from 'lucide-react'
+import { CalendarDays, Mail, MessageCircle, Pencil, Phone, Printer, RefreshCw, Smartphone } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
+import { toast } from 'sonner'
 import { useAcadFlag } from '@edforge/abac'
 import { DAY_NAMES_EN, DAY_NAMES_NE, addIsoDays, formatSchoolTime, localDigits, periodClockLabel, schoolDayOf, useSchoolDate } from '@edforge/date-utils'
 import { useDockPlace, useFramePage, type DockMoreItem } from '@edforge/config/dock-place'
@@ -17,6 +18,7 @@ import { navigateApp } from '@edforge/config/school-context-channel'
 import { rowPhotoPath, useApiImage } from '@edforge/api-client/photos'
 import { useTenantContext } from '@edforge/forms'
 import {
+  ConfirmSheet,
   ErrorState,
   OfflineLine,
   RecordColumns,
@@ -34,6 +36,8 @@ import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useStaffProfile } from '../../hooks/useStaffProfile'
 import { GiveLoginDialog } from '../../components/staff/GiveLoginDialog'
+import { saveFile } from '../../lib/download'
+import { staffIdCardPdf } from '../../services/id-card.service'
 import { AskForLeave } from '../../components/leave/ask/AskForLeave'
 import { usePrincipalName } from '../../hooks/usePeopleData'
 import { StaffCard } from '../../components/staff/StaffCard'
@@ -65,7 +69,7 @@ const H1 = 'mb-4 mt-0 font-[family-name:var(--font-display)] text-3xl font-[650]
 const ONE_LINE = 'mx-4 mb-6 mt-0 text-sm leading-5 text-text-secondary'
 const FOOT = 'mx-4 mb-6 mt-0 text-xs leading-4 text-text-tertiary'
 
-const MORE_ICON = { edit: Pencil, record: CalendarDays, login: Smartphone, card: Printer } as const
+const MORE_ICON = { edit: Pencil, record: CalendarDays, login: Smartphone, card: Printer, replaceCard: RefreshCw } as const
 
 export default function StaffProfilePage() {
   const { staffId } = useParams({ from: '/staff/$staffId' })
@@ -95,13 +99,26 @@ export default function StaffProfilePage() {
   const open = (target: object) => ({ href: router.buildLocation(target as never).publicHref, onPress: () => void navigate(target as never) })
   const go = (state?: ProfilePage) => open(to(state))
 
-  const more = moreItems(viewer, left, page).filter((id) => id !== 'login' || (staff && !isDirectory(staff) && canGiveLogin(staff)))
+  const cardsOn = useAcadFlag('acadIdCards')
+  const checksOn = useAcadFlag('acadDocVerify')
+  const [replacingCard, setReplacingCard] = useState(false)
+  const printCard = async (replace = false) => {
+    if (!schoolId) return
+    try {
+      saveFile(await staffIdCardPdf(schoolId, staffId, replace), 'staff-id-card.pdf')
+    } catch {
+      toast.error(t('staffProfile.cardPrint.failed'))
+    }
+  }
+  const more: MoreId[] = moreItems(viewer, left, page)
+    .filter((id) => id !== 'login' || (staff && !isDirectory(staff) && canGiveLogin(staff)))
+    .flatMap((id): MoreId[] => (id !== 'card' ? [id] : !cardsOn ? [] : checksOn ? [id, 'replaceCard'] : [id]))
   const onMore: Record<MoreId, () => void> = {
     edit: () => void navigate({ to: '/staff/$staffId/edit', params: { staffId } }),
     record: () => void navigate({ to: '/leave', search: { rec: true, who: staffId } }),
     login: () => setGivingLogin(true),
-    // Inert: staff ID cards wait for design 2.0.3 (ruling 23:16), and no read gives the school's card brand yet.
-    card: () => undefined,
+    card: () => void printCard(),
+    replaceCard: () => setReplacingCard(true),
   }
   const moreLabel = (id: MoreId) => t(`staffProfile.more.${id}`)
   // Offered only where a request can be sent, as on My leave.
@@ -483,6 +500,15 @@ export default function StaffProfilePage() {
       {!page && <div aria-hidden="true" className="hidden h-6 phone:block" />}
       {!online && <OfflineLine offline asOf={formatSchoolTime(new Date(p.detail.dataUpdatedAt), { language: i18n.language })} />}
       {body}
+      <ConfirmSheet
+        open={replacingCard}
+        title={t('staffProfile.cardPrint.replaceTitle', { first })}
+        body={t('staffProfile.cardPrint.replaceBody')}
+        confirmLabel={t('staffProfile.cardPrint.replaceConfirm')}
+        cancelLabel={t('staffProfile.cardPrint.cancel')}
+        onConfirm={() => { setReplacingCard(false); void printCard(true) }}
+        onCancel={() => setReplacingCard(false)}
+      />
       {givingLogin && !isDirectory(staff) && <GiveLoginDialog staff={staff} onClose={() => setGivingLogin(false)} />}
       {ask && schoolId && <AskForLeave open={asking} onClose={() => setAsking(false)} schoolId={schoolId} staffId={staffId} principal={principal} />}
     </>

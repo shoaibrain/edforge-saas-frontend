@@ -66,6 +66,9 @@ export const ACAD_UI_FLAGS = {
    * no notification yet, and a request can be taken back only from the toast.
    */
   acadLeaveAsk: 'internal',
+  // Printing ID cards, and replacing a lost one where papers carry a check code.
+  acadIdCards: 'internal',
+  acadDocVerify: 'internal',
   // Drawn on the Staff page with nothing behind them yet: Cover a class (#2392) and a staff import.
   // Classes, To fix: moving a student to another grade's class and correcting the enrolled grade.
   // Each needs one all-or-nothing server write that isn't deployed yet.

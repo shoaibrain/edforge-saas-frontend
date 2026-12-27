@@ -51,7 +51,7 @@ export function pageOf(state: string | undefined, viewer: Pick<ProfileViewer, 'f
   return viewer.full ? page : null
 }
 
-export type MoreId = 'edit' | 'record' | 'login' | 'card'
+export type MoreId = 'edit' | 'record' | 'login' | 'card' | 'replaceCard'
 
 /** More, in the kit's order: Edit first. Only on the home of someone still here. */
 export function moreItems(viewer: ProfileViewer, left: boolean, page: ProfilePage | null): MoreId[] {
