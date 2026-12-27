@@ -19,11 +19,12 @@ describe('usePortalGradingPeriods', () => {
       items: [
         { id: 'gp-1', name: 'First Term', isActive: true },
         { id: 'gp-2', name: 'Removed term', isActive: false },
-        { id: 'gp-3', name: 'Second Term' },
+        { termId: 'gp-3', name: 'Second Term' },
       ],
     })
     const { result } = renderHook(() => usePortalGradingPeriods('school-1', 'year-1'), { wrapper })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(result.current.data?.map((p) => p.name)).toEqual(['First Term', 'Second Term'])
+    expect(result.current.data?.map((p) => p.id)).toEqual(['gp-1', 'gp-3'])
   })
 })

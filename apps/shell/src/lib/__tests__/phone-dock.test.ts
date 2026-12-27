@@ -383,8 +383,7 @@ describe('deriveDockV2: the design app\'s docks (app/host.js on 2.0.1)', () => {
     ['nurse', '/home', ['today', 'students', 'calendar'], 'today'],
     ['counselor', '/home', ['today', 'students', 'calendar'], 'today'],
     ['student', '/home', ['today', 'calendar'], 'today'],
-    // A family's calendar isn't on uat yet: /calendar sends a parent to attendance.
-    ['parent', '/parent-portal', ['today', 'family-fees'], 'today'],
+    ['parent', '/parent-portal', ['today', 'family-fees', 'calendar'], 'today'],
   ] as const)('%s at %s: its own places as the design lists them, what is on uat only', (role, path, places, active) => {
     const model = v2(path, role)
     expect(model.level).toBe('root')

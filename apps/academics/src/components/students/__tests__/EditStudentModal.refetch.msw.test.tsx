@@ -17,10 +17,10 @@ import type { SetupServerApi } from 'msw/node'
 const SERVER_MODULE = '../../../../../../test-utils/mocks/server'
 const { server } = (await import(/* @vite-ignore */ SERVER_MODULE)) as { server: SetupServerApi }
 
-const toasts = vi.hoisted(() => ({ success: vi.fn(), warning: vi.fn(), error: vi.fn() }))
+const toasts = vi.hoisted(() => ({ success: vi.fn(), warning: vi.fn(), error: vi.fn(), info: vi.fn() }))
 vi.mock('sonner', () => ({ toast: toasts }))
 vi.mock('@edforge/auth', () => ({ getIdToken: async () => 'test-token' }))
-vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (k: string, o?: { amount?: string }) => (o?.amount ? `${k} ${o.amount}` : k), i18n: { language: 'en' } }) }))
+vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (k: string, o?: { amount?: string }) => (o?.amount ? `${k} ${o.amount}` : k), i18n: { language: 'en' } }), i18n: { t: (k: string) => k } }))
 vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => true }))
 vi.mock('@edforge/config/school-context-channel', () => ({
   getSchoolContext: () => ({ resolvedSettings: { currency: 'NPR', timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' } }),
@@ -69,11 +69,11 @@ afterEach(() => {
   server.resetHandlers()
 })
 
-function setup() {
+function setup(extra: Record<string, unknown> = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   const onClose = vi.fn()
   const wrap = (children: ReactNode) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  const view = render(wrap(<EditStudentModal open onClose={onClose} student={{ ...baseStudent } as never} />))
+  const view = render(wrap(<EditStudentModal open onClose={onClose} student={{ ...baseStudent, ...extra } as never} />))
   // The page refetches the student: same id, a new object.
   const refetch = async () => {
     view.rerender(wrap(<EditStudentModal open onClose={onClose} student={{ ...baseStudent } as never} />))
@@ -156,5 +156,29 @@ describe('EditStudentModal save sequence (MSW)', () => {
     expect(calls.patch).toBe(1)
     expect(toasts.success).not.toHaveBeenCalled()
     expect(toasts.warning).toHaveBeenCalledWith('studentsModule.previousDues.profileSavedBalanceNot')
+  })
+
+  it('a profile changed elsewhere is refused, keeps what was typed and saves it on the next press', async () => {
+    const sent: Array<Record<string, unknown>> = []
+    server.use(
+      http.get('*/academics/students/:id', () => HttpResponse.json({ ...baseStudent, lastName: 'Sharma', version: 4 })),
+      http.patch('*/academics/students/:id', async ({ request }) => {
+        sent.push((await request.json()) as Record<string, unknown>)
+        return sent.length === 1
+          ? HttpResponse.json({ code: 'VERSION_CONFLICT' }, { status: 409 })
+          : HttpResponse.json({ ...baseStudent, version: 5 })
+      }),
+    )
+    const { onClose } = setup({ version: 3 })
+    await ready()
+    fireEvent.change(field('firstName'), { target: { value: 'Asha Kumari' } })
+    await save()
+    await waitFor(() => expect(field('lastName').value).toBe('Sharma'))
+    expect(field('firstName').value).toBe('Asha Kumari')
+    expect(onClose).not.toHaveBeenCalled()
+
+    await save()
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(sent).toEqual([{ firstName: 'Asha Kumari', expectedVersion: 3 }, { firstName: 'Asha Kumari', expectedVersion: 4 }])
   })
 })

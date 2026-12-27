@@ -24,6 +24,7 @@ const h = vi.hoisted(() => ({
   dashboard: {} as Record<string, unknown>,
   listArgs: [] as unknown[][],
   hasMore: false,
+  items: null as unknown[] | null,
   loadMore: vi.fn(),
   payablesArgs: [] as unknown[][],
   personas: ['admin'] as string[],
@@ -31,7 +32,6 @@ const h = vi.hoisted(() => ({
   contract: false,
   phone: false,
   canViewStudents: true,
-  items: null as unknown[] | null,
   owing: 12,
 }))
 
@@ -83,6 +83,7 @@ beforeEach(() => {
   h.payablesArgs = []
   h.summaryArgs = []
   h.hasMore = false
+  h.items = null
   h.personas = ['admin']
   h.contract = false
   h.phone = false
@@ -162,7 +163,7 @@ describe('Accounts', () => {
   it('All reads every account, most owed first as the server sends it', () => {
     h.search = { chip: 'all' }
     render(<Page />)
-    expect(listCalls()).toContainEqual({ enrollment: 'active' })
+    expect(listCalls()).toContainEqual({ sort: 'owed', enrollment: 'active' })
     expect(shown()).toHaveLength(3)
     expect(screen.getAllByText(/57,388\.87/).length).toBeGreaterThan(0)
     expect(screen.getByText(/accountsList\.table\.inclPrevious:\{"amount":"[^"]*9,000/)).toBeInTheDocument()
@@ -171,7 +172,7 @@ describe('Accounts', () => {
   it('a link to who owes still works', () => {
     h.search = { chip: 'owes' }
     render(<Page />)
-    expect(listCalls()).toContainEqual({ hasOutstandingBalance: true, enrollment: 'active' })
+    expect(listCalls()).toContainEqual({ sort: 'owed', hasOutstandingBalance: true, enrollment: 'active' })
   })
 
   it('a search goes to the server over every account', () => {
@@ -326,5 +327,17 @@ describe('when nobody is late enough for the opening preset', () => {
   it('stays on the preset when someone is that late', () => {
     render(<Page />)
     expect(h.navigate).not.toHaveBeenCalled()
+  })
+})
+
+describe('pages left and nothing found', () => {
+  it('says none found yet, not that nobody matches, and offers the next page', () => {
+    h.search = { chip: 'all' }
+    h.items = []
+    h.hasMore = true
+    render(<Page />)
+    expect(screen.getByText('accountsList.empty.soFar')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'accountsList.empty.loadMore' }))
+    expect(h.loadMore).toHaveBeenCalled()
   })
 })

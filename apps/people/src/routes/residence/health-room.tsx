@@ -5,14 +5,15 @@
  * organization admin write; leaders see who and since when, never why; no one
  * else gets anything. The server sends each reader only what they may see.
  *
- * Not drawn here, because no read gives them: the room's beds and the line
- * under the title, and the time the page was last refreshed.
+ * The room's beds and chairs show once they are set up. Setting them up is not
+ * drawn: it is a small sheet, for those who write visits. Not drawn here: the
+ * time the page was last refreshed, and the night's timeline.
  */
 import { useEffect, useState } from 'react'
 import { HeartPulse, Pencil, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { usePersonas } from '@edforge/abac'
-import { useGiveDose, useHealthDay, useMedicineDue, useUpdateVisit, type HealthVisitDetail, type HealthVisitSummary, type MedicineDueItem } from '@edforge/api-client/hooks'
+import { useGiveDose, useHealthDay, useMedicineDue, useUpdateVisit, type HealthRoomSetup, type HealthVisitDetail, type HealthVisitSummary, type MedicineDueItem } from '@edforge/api-client/hooks'
 import { readApiError } from '@edforge/api-client/errors'
 import { useSchoolSettings } from '@edforge/date-utils'
 import { useFramePage } from '@edforge/config/dock-place'
@@ -20,8 +21,9 @@ import { useTranslation } from '@edforge/i18n'
 import { Avatar, EmptyState, ErrorState, LoadingState, NoAccess, PageHero, RecordGroup, RecordRow, Sheet } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { healthRoomAccess } from '../../lib/care-transport/access'
-import { dueLabel, firstName, hasDetail, isDoseDue, minutesSince, schoolClock } from '../../lib/care-transport/health-room'
+import { dueLabel, firstName, hasDetail, isDoseDue, minutesSince, placeKey, placesOf, schoolClock, shownDegrees, usesFahrenheit } from '../../lib/care-transport/health-room'
 import { clockLabel } from '../../lib/care-transport/pass-words'
+import { RoomSheet } from './RoomSheet'
 import { VisitSheet } from './VisitSheet'
 
 type Open = { visit?: HealthVisitSummary | HealthVisitDetail }
@@ -35,6 +37,7 @@ export default function HealthRoomRoute() {
   const day = useHealthDay(schoolId, { canRead: access !== 'none' })
   const medicine = useMedicineDue(schoolId, { canRead: acts })
   const [sheet, setSheet] = useState<Open | null>(null)
+  const [settingUp, setSettingUp] = useState(false)
   const log = acts && day.state === 'ready' ? () => setSheet({}) : undefined
   // The drawing's one filled button is the visit still to write, so a new visit is a plain one.
   const another = log ? (
@@ -45,9 +48,11 @@ export default function HealthRoomRoute() {
   ) : undefined
 
   const title = t('health.title')
+  // Undefined while the server does not keep the room, so nothing about it is offered.
+  const room = day.data?.room
   const page = (body: React.ReactNode) => (
     <div className="flex w-full flex-col gap-4">
-      <PageHero variant="page" title={title} secondary={another} />
+      <PageHero variant="page" title={title} secondary={another} description={room ? <RoomLine room={room} /> : undefined} />
       {body}
     </div>
   )
@@ -63,7 +68,12 @@ export default function HealthRoomRoute() {
       <Lead open={open} total={totalToday} mine={acts} />
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
         <div className="flex min-w-0 flex-col gap-4">
-          <Here schoolId={schoolId} open={open} acts={acts} onOpen={(visit) => setSheet({ visit })} />
+          <Here schoolId={schoolId} open={open} room={room} acts={acts} onOpen={(visit) => setSheet({ visit })} />
+          {acts && room !== undefined && (
+            <button type="button" className="ef-btn plain self-start" onClick={() => setSettingUp(true)}>
+              {t(room ? 'health.changeRoom' : 'health.setUpRoom')}
+            </button>
+          )}
           {another && <div className="flex justify-center lg:hidden">{another}</div>}
           <Earlier visits={earlier} onOpen={acts ? (visit) => setSheet({ visit }) : undefined} />
         </div>
@@ -72,7 +82,8 @@ export default function HealthRoomRoute() {
           <Told />
         </div>
       </div>
-      {sheet && <VisitSheet schoolId={schoolId} visit={sheet.visit} open={open} onClose={() => setSheet(null)} />}
+      {sheet && <VisitSheet schoolId={schoolId} visit={sheet.visit} open={open} room={room ?? null} onClose={() => setSheet(null)} />}
+      {settingUp && <RoomSheet schoolId={schoolId} room={room ?? null} onClose={() => setSettingUp(false)} />}
     </>,
   )
 }
@@ -87,6 +98,12 @@ function Lead({ open, total, mine }: { open: readonly HealthVisitSummary[]; tota
   return <h2 className="ef-display m-0 max-w-lg text-2xl font-semibold leading-8 text-[rgb(var(--text-primary))]">{lead}</h2>
 }
 
+function RoomLine({ room }: { room: HealthRoomSetup }) {
+  const { t } = useTranslation('people')
+  const places = [room.beds ? t('health.beds', { count: room.beds }) : null, room.chairs ? t('health.chairs', { count: room.chairs }) : null].filter(Boolean).join(t('health.and'))
+  return <>{[room.location, places].filter(Boolean).join(' · ')}</>
+}
+
 const gradeOf = (t: (key: string, o: Record<string, unknown>) => string, v: HealthVisitSummary) => (v.gradeLevel ? t('rooms.grade', { grade: v.gradeLevel }) : '')
 
 function useNow(): number {
@@ -99,12 +116,21 @@ function useNow(): number {
 }
 
 /** Each student in the room, with how long they have been here. */
-function Here({ schoolId, open, acts, onOpen }: { schoolId: string; open: readonly HealthVisitSummary[]; acts: boolean; onOpen: (v: HealthVisitSummary) => void }) {
+function Here({ schoolId, open, room, acts, onOpen }: { schoolId: string; open: readonly HealthVisitSummary[]; room?: HealthRoomSetup | null; acts: boolean; onOpen: (v: HealthVisitSummary) => void }) {
   const { t, i18n } = useTranslation('people')
-  const timeZone = useSchoolSettings()?.timezone
+  const settings = useSchoolSettings()
+  const timeZone = settings?.timezone
+  const fahrenheit = usesFahrenheit(settings?.locale)
   const update = useUpdateVisit(schoolId)
   const now = useNow()
-  if (!open.length) return null
+  const places = room ? placesOf(room) : []
+  if (!open.length && !places.length) return null
+  const placed = new Map(open.flatMap((v) => (v.place ? [[placeKey(v.place), v] as const] : [])))
+  // Every place in order, free or taken, then whoever is in the room without one.
+  const slots = [
+    ...places.map((place) => ({ place, visit: placed.get(placeKey(place)) })),
+    ...open.filter((v) => !v.place || !places.some((p) => placeKey(p) === placeKey(v.place!))).map((visit) => ({ place: undefined, visit })),
+  ]
   const firstUnwritten = open.find((v) => v.status === 'not_written')?.visitId
 
   const leave = async (v: HealthVisitSummary) => {
@@ -119,7 +145,15 @@ function Here({ schoolId, open, acts, onOpen }: { schoolId: string; open: readon
 
   return (
     <ul aria-label={t('health.here')} className="m-0 flex list-none flex-wrap gap-2 p-0">
-      {open.map((v) => {
+      {slots.map(({ place, visit: v }) => {
+        if (!v) {
+          return (
+            <li key={placeKey(place!)} className="flex w-[calc(50%-var(--spacing)*1)] justify-center rounded-2xl border border-dashed border-[rgb(var(--border-primary))] p-3 text-phone-footnote text-[rgb(var(--text-secondary))] md:w-60">
+              {t(`health.free.${place!.kind}`, { n: place!.number })}
+            </li>
+          )
+        }
+        const readings = hasDetail(v) ? (v.readings ?? []) : []
         const name = firstName(v.studentName)
         const why = hasDetail(v) && v.why ? (v.whyNote ?? t(`health.why.${v.why}`)) : ''
         return (
@@ -129,6 +163,16 @@ function Here({ schoolId, open, acts, onOpen }: { schoolId: string; open: readon
             <span className="text-phone-footnote text-[rgb(var(--text-secondary))]">{[gradeOf(t, v), why].filter(Boolean).join(' · ')}</span>
             <span className="text-phone-footnote tabular-nums text-[rgb(var(--text-primary))]">{t('health.since', { time: clockLabel(v.arrivedAt, i18n.language, timeZone), minutes: minutesSince(v.arrivedAt, now) })}</span>
             <span className="text-phone-footnote text-[rgb(var(--text-secondary))]">{t(`health.status.${v.status}`)}</span>
+            {readings.length > 0 && (
+              <ol aria-label={t('health.readings', { name })} className="m-0 flex list-none flex-wrap justify-center gap-3 p-0 tabular-nums">
+                {readings.slice(-4).map((r) => (
+                  <li key={r.at} className="flex flex-col text-phone-footnote">
+                    <b className="font-semibold text-[rgb(var(--text-primary))]">{shownDegrees(r.temperatureC, fahrenheit)}</b>
+                    <span className="text-[rgb(var(--text-secondary))]">{clockLabel(r.at, i18n.language, timeZone)}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
             {acts && (
               <span className="mt-auto flex flex-wrap items-center justify-center gap-1 pt-2">
                 {v.status === 'not_written' ? (

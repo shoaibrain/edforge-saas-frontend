@@ -198,6 +198,15 @@ describe('Finance overview (S10-02)', () => {
     expect(text(band())).toContain('overviewPage.owedModel.truncated')
   })
 
+  it('says the charts are incomplete when the server read only part, and not otherwise', () => {
+    render(<Overview />)
+    expect(screen.queryByText('overviewPage.chartsPartial')).toBeNull()
+    cleanup()
+    h.summary = ok({ ...YEAR, truncated: true })
+    render(<Overview />)
+    expect(screen.getByText('overviewPage.chartsPartial')).toBeInTheDocument()
+  })
+
   it('charts the year by method: amounts and shares, the payments that brought them, and a link to Payments', () => {
     render(<Overview />)
     const methods = screen.getByRole('figure', { name: 'overviewPage.charts.methods.title' })
