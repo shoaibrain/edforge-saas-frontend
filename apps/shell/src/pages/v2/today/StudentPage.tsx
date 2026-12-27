@@ -14,6 +14,7 @@ import { addIsoDays, localDigits, schoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { PortalRoleProvider } from '../../../lib/portal-role'
 import { useStudentIdentity } from '../../../hooks/useStudentIdentity'
+import { usePublishedCards } from '../../../hooks/usePortalScores'
 import { useSchoolZone } from '../../../hooks/useSchoolZone'
 import { clockText } from '../clock-text'
 import { PageTitle } from '../PageTitle'
@@ -59,7 +60,10 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
   const { t, i18n } = useTranslation('portal')
   const language = i18n.language
   const words = useMemo<Words>(() => ({ t: (key, values) => t(key, values), time: (value) => clockText(value, language), n: (value) => localDigits(String(value), language) }), [t, language])
-  const seeAll = { label: t('studentToday.seeAll'), href: useAcadFlag('acadScoreSharing') ? SEE_SCORES_HREF : SEE_ALL_HREF }
+  const cards = usePublishedCards(studentId, schoolId)
+  const card = cards.data?.items[0]
+  const sharing = useAcadFlag('acadScoreSharing')
+  const seeAll = { label: t('studentToday.seeAll'), href: sharing || card ? SEE_SCORES_HREF : SEE_ALL_HREF }
   const { day, due, scores } = useStudentToday(schoolId, studentId, today, now, words, zone, unread)
   // The student's Calendar lists no classes of their own, so the rest of the day opens here.
   const [wholeDay, setWholeDay] = useState(false)
@@ -97,7 +101,24 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
         {scores.state === 'failed' && (
           <OverviewSection title={t('studentToday.scores')} link={seeAll} error={<ErrorState size="inline" title={t('studentToday.scoresError')} />} />
         )}
-        {scores.state === 'ready' && scores.rows.length === 0 && (
+        {scores.state === 'ready' && scores.rows.length === 0 && card && (
+          <OverviewSection
+            title={t('studentToday.scores')}
+            link={seeAll}
+            rows={[{
+              key: card.cardId,
+              lead: <FileText aria-hidden="true" className="h-4.5 w-4.5" />,
+              title: t('myScores.card'),
+              sub: card.publishedAt ? formatSchoolDate(card.publishedAt, 'monthDay', { language }) : undefined,
+              href: seeAll.href,
+            }]}
+          />
+        )}
+        {scores.state === 'ready' && scores.rows.length === 0 && !card && cards.isError && (
+          <OverviewSection title={t('studentToday.scores')} link={seeAll} error={<ErrorState size="inline" title={t('myScores.cardsError')} />} />
+        )}
+        {/* "No final marks yet" only once the report cards were read and there are none. */}
+        {scores.state === 'ready' && scores.rows.length === 0 && !cards.isError && cards.data && !card && (
           <OverviewSection title={t('studentToday.scores')} link={seeAll}>
             <p className="m-0 text-sm leading-5.5 text-text-secondary">{t('studentToday.noScores')}</p>
           </OverviewSection>
