@@ -6875,6 +6875,7 @@
     "enteredGrade": "Entered {{grade}}",
     "printCard": "Print report card",
     "printBlocked": "The print window was blocked. Allow pop-ups and try again.",
+    "letterheadFailed": "The school's logo and address did not load, so a report card printed now shows only the school's name.",
     "support": "Support",
     "staffNote": "Staff note",
     "bloodType": "Blood type",
