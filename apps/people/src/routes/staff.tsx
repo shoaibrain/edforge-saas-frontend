@@ -214,6 +214,9 @@ export default function StaffPage() {
   const byId = useMemo(() => new Map(onStaff.map((r) => [r.id, r])), [onStaff])
   const labels = useMemo(() => new Map(onStaff.flatMap((r) => r.teaching.classrooms.map((c) => [c.sectionId, classLabelOf(c)] as const))), [onStaff])
   const clock = clockIn(timeZone)
+  // The first period stands for the start of the school day; without a timetable the marks alone decide.
+  const starts = timetable.data?.periods?.flatMap((p) => p.startTime ?? []) ?? []
+  const countNotIn = !!day?.entries.length && (starts.length === 0 || starts.some((s) => s <= clock))
   const coverOf = useCallback(
     (r: PersonRow) =>
       placeOf(r) === 'in'
@@ -223,12 +226,13 @@ export default function StaffPage() {
             now: clock,
             isOut: (id) => {
               const x = byId.get(id)
-              return !!x && placeOf(x) !== 'in'
+              const place = x && placeOf(x)
+              return place === 'away' || (countNotIn && place === 'unmarked')
             },
             nameOf: (id) => byId.get(id)?.name,
             hasClassrooms: classroomsReady ? r.teaching.classrooms.length > 0 : undefined,
           }),
-    [placeOf, timetable.data, labels, clock, byId, classroomsReady],
+    [placeOf, timetable.data, labels, clock, countNotIn, byId, classroomsReady],
   )
   const departments = useMemo(() => departmentsOf(onStaff), [onStaff])
   const loginable = useCallback((rows: readonly PersonRow[]) => rows.filter((r) => r.login === 'none' && canGiveLogin(r.staff)), [])
@@ -505,7 +509,8 @@ export default function StaffPage() {
   // sit at the top, above the dock's search panel and the keyboard.
   const searching = !!typed
   const card =
-    leader && !dayUnknown && ready && !error && !empty && !preset && !searching ? (
+    // Not before the day's marks are read: everyone would pass for not marked.
+    leader && !dayUnknown && !(attendanceOn && attendance.isPending) && ready && !error && !empty && !preset && !searching ? (
       dayOff ? (
         <section aria-label={t('staffDir.card.label')} data-today-card="day-off" className="rounded-2xl md:-mt-2 bg-[rgb(var(--background-secondary))] px-4.5 py-3">
           <p className="m-0 text-phone-subhead font-medium leading-5 text-[rgb(var(--text-secondary))]">{t('staffDir.card.noSchool')}</p>
@@ -517,8 +522,9 @@ export default function StaffPage() {
         asOf={!connected && figuresAt ? formatSchoolTime(new Date(figuresAt), { timeZone, language: i18n.language }) : undefined}
         coverOf={coverOf}
         findCover={coverOn}
+        countNotIn={countNotIn}
         // A step of its own in history, so Back returns to All.
-        onSeeAll={() => void navigate({ to: '/staff', search: ((prev: Record<string, unknown>) => ({ ...prev, show: NOT_IN_PRESET })) as never })}
+        onSeeAll={() => void navigate({ to: '/staff', search: ((prev: Record<string, unknown>) => ({ ...prev, show: countNotIn ? NOT_IN_PRESET : 'leave' })) as never })}
       />
       )
     ) : null
