@@ -17,11 +17,13 @@ import { useTranslation } from '@edforge/i18n'
 import type { TFunction } from 'i18next'
 import { schoolConfigurationKey } from '@edforge/api-client/school-reads'
 import { readApiError } from '@edforge/api-client'
-import { Button, GroupedList, InlineAlert, Input, ListRow, NativeSelect, Sheet, cn } from '@edforge/ui'
+import { Button, GroupedList, InlineAlert, ListRow, NativeSelect, Sheet, cn } from '@edforge/ui'
+import { Input } from '@edforge/ui/forms'
 import { SaveConflictSheet } from '@/components/settings/SaveConflictSheet'
 import { saveOverLatest } from '@/lib/settings/save-over-latest'
 import { tenantService } from '@/services/tenant.service'
 import { useActiveSchool } from '@/lib/shell-context'
+import { useAuthStore } from '@/stores/auth.store'
 import { useBellSchedules } from '@/hooks/useBellSchedules'
 import { schoolToday } from '@edforge/date-utils'
 import { useSettings } from '@/lib/shell-context'
@@ -76,7 +78,8 @@ function useSchoolHours(schoolId: string) {
  * Phone: one quiet row at the foot of the page, iOS Settings style. It opens
  * the hours sheet only for someone who may change them; anyone else reads it.
  */
-export function SchoolHoursRow({ canEdit }: { canEdit: boolean }) {
+export function SchoolHoursRow({ canEdit: mayEditDay }: { canEdit: boolean }) {
+  const canEdit = useAuthStore((s) => s.user?.globalRole === 'TenantAdmin') && mayEditDay
   const { t, i18n } = useTranslation('scheduling')
   const { activeSchoolId } = useActiveSchool()
   const schoolId = activeSchoolId ?? ''
@@ -89,7 +92,7 @@ export function SchoolHoursRow({ canEdit }: { canEdit: boolean }) {
     endTime: config.data?.endTime ?? '16:00',
     periodDuration: config.data?.periodDuration ?? 45,
   }
-  const value = config.isLoading ? t('day.schoolHours.loading') : hoursLine(t, at, values, usual)
+  const value = config.isLoading ? t('day.schoolHours.loading') : !config.data ? t('day.schoolHours.unread') : hoursLine(t, at, values, usual)
   return (
     <>
       <GroupedList footer={t('day.schoolHours.body')}>
@@ -97,8 +100,8 @@ export function SchoolHoursRow({ canEdit }: { canEdit: boolean }) {
           icon={Clock}
           title={t('day.schoolHours.title')}
           subtitle={value}
-          accessory={canEdit ? 'chevron' : 'none'}
-          onPress={canEdit ? () => setOpen(true) : undefined}
+          accessory={canEdit && config.data ? 'chevron' : 'none'}
+          onPress={canEdit && config.data ? () => setOpen(true) : undefined}
         />
       </GroupedList>
       {open && schoolId && <SchoolHoursSheet schoolId={schoolId} values={values} onClose={() => setOpen(false)} />}
@@ -106,7 +109,8 @@ export function SchoolHoursRow({ canEdit }: { canEdit: boolean }) {
   )
 }
 
-export function SchoolHoursCard({ canEdit, className }: { canEdit: boolean; className?: string }) {
+export function SchoolHoursCard({ canEdit: mayEditDay, className }: { canEdit: boolean; className?: string }) {
+  const canEdit = useAuthStore((s) => s.user?.globalRole === 'TenantAdmin') && mayEditDay
   const { t, i18n } = useTranslation('scheduling')
   const { activeSchoolId } = useActiveSchool()
   const schoolId = activeSchoolId ?? ''
@@ -127,14 +131,14 @@ export function SchoolHoursCard({ canEdit, className }: { canEdit: boolean; clas
             <Clock className="h-4 w-4 text-[rgb(var(--text-secondary))]" aria-hidden="true" />
             {t('day.schoolHours.title')}
           </h2>
-          {canEdit && (
+          {canEdit && config.data && (
             <Button variant="ghost" size="sm" className="min-h-11" onClick={() => setOpen(true)}>
               {t('day.schoolHours.edit')}
             </Button>
           )}
         </div>
         <p className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">
-          {config.isLoading ? t('day.schoolHours.loading') : hoursLine(t, at, values, usual)}
+          {config.isLoading ? t('day.schoolHours.loading') : !config.data ? t('day.schoolHours.unread') : hoursLine(t, at, values, usual)}
         </p>
       </section>
       {open && schoolId && <SchoolHoursSheet schoolId={schoolId} values={values} onClose={() => setOpen(false)} />}
@@ -189,21 +193,15 @@ function SchoolHoursSheet({ schoolId, values, onClose }: { schoolId: string; val
         <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{t('day.schoolHours.body')}</p>
         <label className="flex items-center justify-between gap-3 text-base">
           <span>{t('day.schoolHours.from')}</span>
-          <Input type="time" aria-label={t('day.schoolHours.from')} className="w-36" value={draft.startTime} onChange={(e) => setDraft({ ...draft, startTime: e.target.value })} />
+          <Input type="time" aria-label={t('day.schoolHours.from')} className="w-40" value={draft.startTime} onChange={(e) => setDraft({ ...draft, startTime: e.target.value })} />
         </label>
         <label className="flex items-center justify-between gap-3 text-base">
           <span>{t('day.schoolHours.to')}</span>
-          <Input type="time" aria-label={t('day.schoolHours.to')} className="w-36" value={draft.endTime} onChange={(e) => setDraft({ ...draft, endTime: e.target.value })} />
+          <Input type="time" aria-label={t('day.schoolHours.to')} className="w-40" value={draft.endTime} onChange={(e) => setDraft({ ...draft, endTime: e.target.value })} />
         </label>
         <label className="flex items-center justify-between gap-3 text-base">
           <span>{t('day.schoolHours.period')}</span>
-          <NativeSelect
-            aria-label={t('day.schoolHours.period')}
-            className="w-36"
-            value={String(draft.periodDuration)}
-            onChange={(v) => v && setDraft({ ...draft, periodDuration: Number(v) })}
-            options={DURATIONS.map((d) => ({ value: String(d), label: t('day.schoolHours.minutes', { minutes: d }) }))}
-          />
+          <NativeSelect className="w-40" aria-label={t('day.schoolHours.period')} value={String(draft.periodDuration)} onChange={(v) => v && setDraft({ ...draft, periodDuration: Number(v) })} options={DURATIONS.map((d) => ({ value: String(d), label: t('day.schoolHours.minutes', { minutes: d }) }))} />
         </label>
         {usual !== null && <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{t('day.schoolHours.periodFromBells', { minutes: usual })}</p>}
         {conflict && (

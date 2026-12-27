@@ -1,5 +1,5 @@
 {
-  "$comment": "The approved design the checks compare against (G-1), written by scripts/design-lock/v2.mjs from the foundation's lock record. design: the private design repository and the commit CI checks out; approvedProposals: the proposal views the record approves (any other proposal is left out); notApproved: views this version changed that are not approved yet, left out like an unapproved proposal. modules: per lane, the sha256 of each file the gate reads. routes: the sha256 of each approved place's route in places.json, for the route check where the design is not checked out. Only these hashes live in this public repository; the files never do.",
+  "$comment": "The approved design the checks compare against (G-1), written by scripts/design-lock/v2.mjs from the foundation's lock record. design: the private design repository and the commit CI checks out; approvedProposals: the proposal views the record approves (any other proposal is left out); notApproved: views this version changed that are not approved yet, left out like an unapproved proposal. modules: per lane, the sha256 of each file the gate reads. routes: the sha256 of each route the design approves or the team decided (places.json, decisions.json), for the route check where the design is not checked out. Only these hashes live in this public repository; the files never do.",
   "version": 2,
   "design": {
     "repo": "shoaibrain/edforge-design-v2",
@@ -86,6 +86,7 @@
     "ccf86584e8a1459d26c33cdcf01c5d2465d2208b1a32fe19b062b07ea2087a2d",
     "d599bf27e2c1f91892abe8b6355fe4f062ab556192ac17c34f2f1c5357e6452c",
     "d76b79549d9f2a53144157f808f2aeb09d881a34f6596261354e1487f6ad7510",
+    "d79d0d4be5d7feffadb62aad77dead774082c944f804592a17169321cc671570",
     "d80adcce1d9e53494434ff3497c9ac47d36c2c3cf429bc7a1a353149db49ad2a",
     "dc0c7f1b8123438533d826d8563b73d217b3be87de4f02ff198775f226129e14",
     "df2901a8ac57830e6df3fd0ce1e03126ea310656392298787926c2f951792246",
@@ -650,6 +651,7 @@
         "kit/faces/zpjjcw.svg": "9958e7a29e61cd20ec2c2338514eafdd45df4e41123061131f2732b98e521970",
         "kit/shell.css": "5fa9cf95db984df373335b6268f59410100e1befbc1f0b2023b748133a7e2b8c",
         "kit/shell.js": "6436eb7db7ffd6a36217459df29a01414b887767467b11b2478b3a62589bc2ad",
+        "places/decisions.json": "2adba53e39b110c256a3194c559148fb1103b27236705c7ca935cfb6f37aac6d",
         "places/links.json": "5c873ff7fec05caaaf0d96f9dc75564d9249ce799597d74c23489e2616d9d7bd",
         "places/nav.json": "a4b9c8d2b72ce55a9faa9c6a9e69e51f46b9292bc28faffa8b1a27c0e42ab081",
         "places/places.json": "40b3e512aaeb7157483e61ee64cca9c2e152ac58f2f36d610af5a3d2f241a253",

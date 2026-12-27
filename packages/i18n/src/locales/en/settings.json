@@ -489,7 +489,9 @@
       "Counselor": "Counselor",
       "Nurse": "Nurse",
       "Student": "Student",
-      "Parent": "Parent"
+      "Parent": "Parent",
+      "Librarian": "Librarian",
+      "Support": "Support staff"
     },
     "chip": {
       "role": "{{school}} · {{role}}",

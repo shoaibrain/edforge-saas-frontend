@@ -65,6 +65,8 @@ export interface PhoneClasses {
   grades: string[]
   /** The day's overview answered with its classrooms. */
   dayKnown: boolean
+  /** The students enrolled on the day, each once, as the day's overview counts them. */
+  enrolled?: number
   /** The calendar does not say the school is closed today. */
   schoolDay: boolean
   /** The attendance policy the day's overview names; undefined while unknown or on an older server. */
@@ -188,6 +190,7 @@ export function usePhoneClasses({ ownClasses = true }: { ownClasses?: boolean } 
     mode,
     dayReadAt: day ? overview.dataUpdatedAt || null : null,
     byGrade: day?.todaySummary?.byGradeLevel,
+    enrolled: day?.todaySummary?.totalStudents,
     staffId,
     staffLoading: own.isLoading,
     loading: years.isLoading || classrooms.isLoading || courses.isLoading,

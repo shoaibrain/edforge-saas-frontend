@@ -143,7 +143,7 @@ export function ReceivedLook({ schoolId, payment, words, delivery, me, jobs, onl
       id={payment.id}
       words={words}
       sub={payment.receiptNumber ? (words.grade ? k('look.class', { grade: words.grade, number: payment.receiptNumber }) : k('look.receiptOnly', { number: payment.receiptNumber })) : words.grade}
-      lead={[k('look.received'), words.timeOf(at), words.methodOf(payment.gateway)].join(' · ')}
+      lead={[k('look.received'), words.timeOf(at), words.methodOf(payment.gateway)].filter(Boolean).join(' · ')}
       amount={payment.amount}
       under={payment.payerName ? k('look.from', { name: payment.payerName }) : undefined}
       facts={[
@@ -244,7 +244,7 @@ export function WaitingLook({ row, words, approver, jobs, busy, online, onClose 
       under={w.reason}
       facts={[
         ...(w.what === 'refund' && payment ? [{ term: k('look.goesBackTo'), value: payment.payerName ? k('look.goesBackBy', { name: payment.payerName, method }) : method }] : []),
-        { term: k('look.askedBy'), value: k('look.askedWhen', { name: asker, date: words.dayOf(w.askedAt), time: words.timeOf(w.askedAt) }) },
+        { term: k('look.askedBy'), value: words.timeOf(w.askedAt) ? k('look.askedWhen', { name: asker, date: words.dayOf(w.askedAt), time: words.timeOf(w.askedAt) }) : [asker, words.dayOf(w.askedAt)].join(' · ') },
         ...(payment ? [{ term: k('look.receipt'), value: <ReceiptLink payment={payment} /> }] : []),
       ]}
       onClose={onClose}

@@ -12,10 +12,12 @@ vi.mock('@/lib/shell-context', () => ({
   useSettings: () => ({ timezone: 'Asia/Kathmandu' }),
 }))
 
+import { useAuthStore } from '@/stores/auth.store'
 import { SchoolHoursCard } from '../SchoolHours'
 
 beforeAll(async () => {
   await initI18n().changeLanguage('en')
+  useAuthStore.setState({ user: { globalRole: 'TenantAdmin' } as never })
 })
 afterAll(() => vi.clearAllMocks())
 
