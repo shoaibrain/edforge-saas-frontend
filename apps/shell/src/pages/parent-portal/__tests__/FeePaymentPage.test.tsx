@@ -4,7 +4,9 @@
  * Pay action is offered in the list or on an invoice.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { render as renderPage, screen, cleanup, fireEvent } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type * as FinanceServices from '@edforge/finance-services'
 import type { Invoice } from '@edforge/types'
 import FeePaymentPage from '../FeePaymentPage'
 
@@ -26,7 +28,8 @@ const portal = vi.hoisted(() => ({ children: [] as { studentId: string }[] }))
 vi.mock('../ParentPortalLayout', () => ({
   useParentPortal: () => ({ activeChild: { studentId: 'stu-1', firstName: 'Aarav' }, children: portal.children }),
 }))
-vi.mock('@edforge/finance-services', () => ({
+vi.mock('@edforge/finance-services', async (original) => ({
+  ...(await original<typeof FinanceServices>()),
   useEnabledGateways: () => useEnabledGateways(),
 }))
 vi.mock('../../../hooks/usePayments', () => ({
@@ -48,6 +51,8 @@ const invoice = (id: string, status: Invoice['status']): Invoice =>
     issuedDate: '2026-11-01',
     lineItems: [],
   }) as unknown as Invoice
+
+const render = (page: React.ReactElement) => renderPage(<QueryClientProvider client={new QueryClient()}>{page}</QueryClientProvider>)
 
 afterEach(cleanup)
 

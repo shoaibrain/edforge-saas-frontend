@@ -114,6 +114,8 @@ export function StaffRoomBand({ data }: { data: PeopleOverview }) {
     ) : (
       <PulseSection tone="teal" label={k('inToday')} value={k('notTaken')} caption={awayCaption} go={{ label: k('takeAttendance'), ...goTo(push({ to: '/attendance', search: {} })) }} />
     )
+  ) : data.leaveMissing ? (
+    <PulseSection tone="teal" label={k('working')} value={k('unknown')} />
   ) : (
     <PulseSection tone="teal" label={k('working')} value={n(counts.working)} unit={k('of', { n: n(counts.onStaff) })} caption={awayCaption}>
       <StackBar label={k('workingBar', { working: n(counts.working), of: n(counts.onStaff) })} parts={[{ value: counts.working, tone: 'done' }, { value: counts.onStaff - counts.working, tone: 'orange' }]} />
@@ -212,8 +214,8 @@ export function WhoIsInPanel({ data }: { data: PeopleOverview }) {
             )}
           </ul>
           <span className="flex flex-wrap gap-x-3.5 gap-y-1 text-phone-footnote text-[rgb(var(--text-secondary))]">
-            <Key mark="working">{k('keyWorking')}</Key>
-            <Key mark="away">{k('keyAway')}</Key>
+            {!data.leaveMissing && <Key mark="working">{k('keyWorking')}</Key>}
+            {!data.leaveMissing && <Key mark="away">{k('keyAway')}</Key>}
             {loginsKnown && <Key mark="cant">{k('keyCant')}</Key>}
           </span>
         </div>
@@ -243,7 +245,7 @@ export function WeekLeavePanel({ data }: { data: PeopleOverview }) {
       {data.week.map((day: WeekLeaveDay) => (
         <li key={day.date} className="relative flex min-w-0 flex-col gap-0.5 border-l-[1.5px] border-[rgb(var(--tint)/0.4)] pl-3">
           <i aria-hidden="true" className="absolute -left-1 top-0.5 block h-2 w-2 rounded-full bg-[rgb(var(--background-primary))] shadow-[inset_0_0_0_1.5px_rgb(var(--tint))]" />
-          <span className="text-2xs font-bold uppercase tracking-[0.05em] text-[rgb(var(--tint))]">{day.date === data.today ? k('today') : format(day.date, 'monthDay')}</span>
+          <span className="text-2xs font-bold text-[rgb(var(--tint))]">{day.date === data.today ? k('today') : format(day.date, 'monthDay')}</span>
           <b className="text-phone-subhead font-semibold text-[rgb(var(--text-primary))]">{day.items.map((i) => i.name).join(', ')}</b>
           <span className="text-phone-footnote text-[rgb(var(--text-secondary))]">{[...new Set(day.items.map(what).filter(Boolean))].join(' · ')}</span>
         </li>

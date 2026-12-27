@@ -29,7 +29,7 @@ export function BillDone({ outcome, issue, onOpen, onOpenOne, onAnother, onIssue
           </li>
         ))}
       </ul>
-      {outcome.error && <p role="alert" className="rounded-xl bg-[rgb(var(--state-danger-bg)/0.2)] px-3 py-2 text-sm text-[rgb(var(--state-danger-fg))]">{k('stopped', { label: outcome.error.label, message: outcome.error.message })}</p>}
+      {outcome.error && <p role="alert" className="rounded-xl bg-[rgb(var(--state-danger-bg)/0.2)] px-3 py-2 text-sm text-[rgb(var(--state-danger-fg))]">{k(created > 0 ? 'stopped' : 'stoppedNone', { label: outcome.error.label, message: outcome.error.message.replace(/[.।]+$/, '') })}</p>}
       {outcome.issueFailed.length > 0 && <p role="alert" className="rounded-xl bg-[rgb(var(--state-warning-bg))] px-3 py-2 text-sm text-[rgb(var(--state-warning-fg))]">{k('notIssued', { count: outcome.issueFailed.length })}</p>}
       <div className="flex flex-wrap justify-end gap-2">
         {onIssueRest && outcome.issueFailed.length > 0 && (
