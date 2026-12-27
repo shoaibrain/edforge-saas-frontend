@@ -14,8 +14,8 @@ vi.mock('@edforge/abac', async () => ({ ABACContext: (await import('react')).cre
 vi.mock('../../../../lib/i18n', () => ({
   useAcademicsI18n: () => ({ t: (key: string) => key, i18n: { t: (key: string) => key, language: 'en' }, formatDate: (d: string) => d, formatNumber: (n: number) => String(n), locale: 'en' }),
 }))
-const absence = vi.hoisted(() => ({ homeroom: false, saving: false, save: vi.fn(), asked: undefined as string | undefined }))
-vi.mock('../useAbsenceReason', () => ({ useAbsenceReason: ({ classroomId }: { classroomId?: string }) => ((absence.asked = classroomId), absence) }))
+const absence = vi.hoisted(() => ({ homeroom: false, saving: false, save: vi.fn(), asked: [] as readonly string[] }))
+vi.mock('../useAbsenceReason', () => ({ useAbsenceReason: ({ classroomIds }: { classroomIds: readonly string[] }) => ((absence.asked = classroomIds), absence) }))
 const dock = vi.hoisted(() => ({ back: undefined as unknown }))
 vi.mock('@edforge/config/dock-place', async (actual) => {
   const ui = await actual<typeof DockPlace>()
@@ -252,17 +252,18 @@ describe('student record', () => {
     absence.homeroom = false
   })
 
-  it('asks the day’s register when every class has a subject', () => {
-    const missed = term([{ date: '2027-01-20', status: 'absent', sectionId: 'reg-1' }])
+  it('asks the classes that marked the day when every class has a subject', () => {
+    // As the server sends it: the school's absent day names no class, the class register does.
+    const missed = term([{ date: '2027-01-20', status: 'absent' }], [{ date: '2027-01-20', status: 'absent', sectionId: 'reg-1' }])
     const classrooms = [
       { classroomId: 'm', name: 'Math 8', subject: 'Math' },
       { classroomId: 'e', name: 'English 8', subject: 'English' },
     ]
     show('teacher', null, { ...(student as object), classrooms } as never)
-    expect(absence.asked).toBeUndefined()
+    expect(absence.asked).toEqual([])
     cleanup()
     render(<StudentRecord student={{ ...(student as object), classrooms } as never} data={{ ...data('teacher'), term: missed }} page={null} actions={[]} canEdit={false} />)
-    expect(absence.asked).toBe('reg-1')
+    expect(absence.asked).toEqual(['reg-1'])
   })
 
   it('asks on the absence row of the attendance page, and offers leaving at the foot of Details', () => {
