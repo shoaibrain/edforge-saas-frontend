@@ -3,6 +3,7 @@
  * step (design shell/today/new-school). Every read stands still once the school
  * year has begun, so an open school asks for nothing more.
  */
+import { formatSchoolDate } from '@edforge/date-utils'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { countKeys, figureValue, useFamiliesEnrolled, useSectionsSummary, useStaffSummary, useStudentsEnrolled } from '@edforge/api-client/hooks'
 import { schoolConfigurationKey } from '@edforge/api-client/school-reads'
@@ -49,7 +50,7 @@ export type NewSchool =
     }
   | { state: 'first-morning' }
 
-const longDate = (day: string) => new Date(`${day.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+const longDate = (day: string) => formatSchoolDate(day.slice(0, 10), 'long')
 
 export function useNewSchool(schoolId: string, today: string): NewSchool {
   const queries = useQueryClient()

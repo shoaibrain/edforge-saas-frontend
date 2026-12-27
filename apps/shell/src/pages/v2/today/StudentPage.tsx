@@ -3,6 +3,7 @@
  * marks only; the design's test scores and a boarder's evening have no read
  * yet.
  */
+import { formatSchoolDate } from '@edforge/date-utils'
 import { useMemo, useState } from 'react'
 import { FileText, House, Presentation } from 'lucide-react'
 import { ErrorState, OfflineBanner, OverviewBell, OverviewPair, OverviewSection, OverviewTask, Skeleton, SkeletonRow } from '@edforge/ui'
@@ -104,7 +105,7 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
               key: r.key,
               lead: <FileText aria-hidden="true" className="h-4.5 w-4.5" />,
               title: r.title,
-              sub: [terms?.find((t) => t.id === r.termId)?.name, r.day && dateText(r.day, language, { month: 'short', day: 'numeric' })].filter(Boolean).join(' · ') || undefined,
+              sub: [terms?.find((t) => t.id === r.termId)?.name, r.day && formatSchoolDate(r.day, 'monthDay', { language })].filter(Boolean).join(' · ') || undefined,
               value: r.value,
               strong: true,
               href: SEE_ALL_HREF,

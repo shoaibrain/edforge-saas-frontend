@@ -4,6 +4,7 @@
  * (design 2.0.1 + Shell 23, admin and principal). Pure strings and places;
  * the page adds the glyphs. Anything not read is left off, never said as zero.
  */
+import { formatSchoolDate } from '@edforge/date-utils'
 import { schoolDayOf } from '@edforge/date-utils'
 import { figureValue, type Figure } from '@edforge/api-client/hooks'
 import type { Payment } from '@edforge/types'
@@ -68,7 +69,6 @@ export interface ExamToWrite {
 }
 
 const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 /** "4 exams aren’t written yet" for the soonest exam still to start with papers to write (edforge #2426). */
 export function examsToWriteNeed(exams: readonly ExamToWrite[], today: string): NeedWords | null {
@@ -79,7 +79,7 @@ export function examsToWriteNeed(exams: readonly ExamToWrite[], today: string): 
   return {
     key: 'exams-to-write',
     title: n === 1 ? '1 exam isn’t written yet' : `${n} exams aren’t written yet`,
-    sub: `${next.examName} ${/s$/.test(next.examName) ? 'begin' : 'begins'} ${WEEKDAY[d.getUTCDay()]}, ${MONTH[d.getUTCMonth()]} ${d.getUTCDate()}`,
+    sub: `${next.examName} ${/s$/.test(next.examName) ? 'begin' : 'begins'} ${WEEKDAY[d.getUTCDay()]}, ${formatSchoolDate(next.startDate, 'monthDay')}`,
     action: w > 0 ? { label: w === 1 ? 'Assign 1 teacher' : `Assign ${w} teachers`, to: 'exam' } : undefined,
   }
 }

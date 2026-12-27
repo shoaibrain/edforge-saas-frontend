@@ -3,6 +3,7 @@
  * the inbox's items in the drawn groups, each with the decision it offers. An
  * item the panel can't decide safely in one tap opens its own page instead.
  */
+import { formatSchoolDate } from '@edforge/date-utils'
 import type { ApprovalInboxItemDto, ApprovalInboxKind } from '@aibrains/shared-types'
 
 export type GroupKey = 'staff' | 'students' | 'money' | 'results'
@@ -39,7 +40,7 @@ export interface Row {
   due: string
 }
 
-const day = (d: string) => new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`))
+const day = (d: string) => `${new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`))}, ${formatSchoolDate(d, 'monthDay')}`
 const count = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`
 
 function dates(from: string, to: string, days: number, today: string): string {

@@ -1,14 +1,14 @@
 /** The counselor's "To follow up" rows, from absences that carry no reason, note or leave (edforge #2393). */
+import { formatSchoolDate } from '@edforge/date-utils'
 import type { AttendanceFollowUpsResponse } from '@aibrains/shared-types'
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const ms = (iso: string) => Date.parse(`${iso}T00:00:00Z`)
 
 /** A weekday within the last week, a date before that. */
 function dayName(iso: string, today: string): string {
   const d = new Date(ms(iso))
-  return ms(today) - d.getTime() < 7 * 86_400_000 ? WEEKDAYS[d.getUTCDay()] : `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`
+  return ms(today) - d.getTime() < 7 * 86_400_000 ? WEEKDAYS[d.getUTCDay()] : formatSchoolDate(iso, 'monthDay')
 }
 
 function absenceLine(item: { absentDates: readonly string[]; absentToday: boolean }, schoolDays: readonly string[], today: string): string {
