@@ -50,8 +50,9 @@ export default function ParentGradesPage() {
   const { data: policies } = usePortalGradingPolicy(schoolId)
   const cards = usePublishedCards(studentId, schoolId)
   const card = cards.data?.items[0]
-  // "No grades yet" is only true once the report cards were read and there are none.
-  const quiet = !gradesLoading && !gradesData?.grades?.length && !(cards.data && !card)
+  // "No grades yet" stays off while the report cards are unread, and beside a published one.
+  // Where the school has not opened them (`null`) it still speaks for the term's grades.
+  const quiet = !gradesLoading && !gradesData?.grades?.length && (cards.data === undefined || !!card)
 
   const signalLevel = useMemo((): SignalLevel | null => {
     if (!gradesData?.grades || gradesData.grades.length === 0) return null

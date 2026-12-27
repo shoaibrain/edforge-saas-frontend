@@ -67,12 +67,12 @@ describe('a parent’s Grades and the published report card', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
-  it('says nothing about report cards the school has not opened', () => {
+  it('keeps the grades line, and nothing about report cards, where the school has not opened them', () => {
     state.cards = { data: null }
     render(<ParentGradesPage />)
-    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(screen.getByText('grades.noGradesYet')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /myScores/ })).not.toBeInTheDocument()
     expect(screen.queryByText('myScores.cardsError')).not.toBeInTheDocument()
-    noneYet().forEach((line) => expect(line).not.toBeInTheDocument())
   })
 
   it('says the report cards could not load, not that there are none', () => {
