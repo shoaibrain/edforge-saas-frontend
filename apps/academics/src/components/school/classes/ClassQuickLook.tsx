@@ -3,7 +3,7 @@
  * the room and homeroom teacher, today's attendance, this week's bars and the
  * size against the room, then the one next step: "Choose a homeroom teacher"
  * when there is none, "Remind {first name}" while attendance isn't in,
- * otherwise "Open class". The counselor sees the room, the teacher and the
+ * otherwise "Open class". While attendance isn't in, "Open class" stays first. The counselor sees the room, the teacher and the
  * size only.
  *
  * Under To fix, a class with a student enrolled in another grade shows that
@@ -142,14 +142,15 @@ export function ClassQuickLook({ row, schoolId, today, weekday, timeZone, num, d
       {t('classes.ql.remindedAt', { time: remindedAt })}
     </Button>
   ) : row.today === 'notTaken' && canRemind && row.teacherId ? (
-    <Button variant="filled" onClick={onRemind}>
+    <Button variant="plain" onClick={onRemind}>
       <Bell className="h-4 w-4" aria-hidden="true" />
       {t('classes.ql.remindTeacher', { name: first })}
     </Button>
   ) : null
 
   return (
-    <QuickLookCard recordId={row.id} title={row.name} sub={sub} onClose={onClose} record={next ? undefined : { label: t('classes.ql.open'), onOpen: onOpenClass }} actions={next}>
+    // Unmarked keeps Open class beside Remind: the office takes attendance from there when a teacher is away.
+    <QuickLookCard recordId={row.id} title={row.name} sub={sub} onClose={onClose} record={next && row.today !== 'notTaken' ? undefined : { label: t('classes.ql.open'), onOpen: onOpenClass }} actions={next}>
       <div className="flex flex-col gap-4">
         {!counselor && row.today === 'taken' && row.present !== undefined && (
           <p className="m-0 text-sm leading-5.5 tabular-nums text-text-secondary">
