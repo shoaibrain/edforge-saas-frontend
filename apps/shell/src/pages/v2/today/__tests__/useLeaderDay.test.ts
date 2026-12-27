@@ -9,6 +9,7 @@ vi.mock('@edforge/api-client/hooks', () => ({
   useSchoolDay: () => reads.register,
   useStaffAttendance: () => reads.marks,
   useLeaveForToday: () => ({ away: reads.away, waiting: reads.waiting }),
+  useApprovalsInbox: () => reads.inbox ?? { state: 'off' },
   useRangeEvents: () => reads.events?.data ? { ...reads.events, byDate: new Map([['2027-02-10', reads.events.data.items]]) } : reads.events ?? { state: 'off', byDate: new Map() },
   useStaffList: () => ({ state: 'ready', rows: [], hasMore: false, moreFailed: false }),
   useBusAideGaps: () => (switches.has('acadBusAideGaps') ? [{ routeId: 'r3', busLabel: 'Bus 3', provider: 'Pine Valley Coaches', coveredThisMorningBy: 'Nathan Lawson' }] : []),
@@ -38,9 +39,30 @@ beforeEach(() => {
   reads.marks = { state: 'ready', data: { enabled: true, days: [] } }
   reads.away = { state: 'ready', data: { items: [] } }
   reads.waiting = { state: 'ready', data: { items: [] } }
+  reads.inbox = undefined
+  switches.clear()
 })
 
 describe('useLeaderDay', () => {
+  const ask = (approve: boolean) => ({ studentLeave: { studentId: 'x' }, ...(approve ? { approve: { method: 'PATCH', path: '/x' } } : {}) })
+  const end = (decidesLeave = true) => renderHook(() => useLeaderDay('s', '2027-02-10', '10:48', { decidesLeave })).result.current.rows.at(-1)
+
+  it('puts the student leave this person may decide at dismissal, and opens the panel', () => {
+    switches.add('acadStudentLeave')
+    reads.inbox = { state: 'ready', data: { items: [ask(true), ask(true), ask(false)] } }
+    // A vice principal decides no staff leave and may still decide a student's.
+    const row = end(false)
+    expect(row?.items.map((i) => [i.title, i.action?.to, i.asks])).toEqual([['2 student leave requests', 'approvals', true]])
+  })
+
+  it('never calls dismissal quiet while the student requests are unread', () => {
+    switches.add('acadStudentLeave')
+    reads.inbox = { state: 'ready', data: { items: [], unavailable: ['student_leave'] } as never }
+    expect(end()?.quiet).toBeUndefined()
+    reads.inbox = { state: 'ready', data: { items: [] } }
+    expect(end()?.quiet).toBe('Nothing is waiting for you before dismissal.')
+  })
+
   it('hangs the not-marked classes on Period 1 and counts the classes in session', () => {
     const { result } = renderHook(() => useLeaderDay('s', '2027-02-10', '10:48'))
     expect(result.current.state).toBe('ready')

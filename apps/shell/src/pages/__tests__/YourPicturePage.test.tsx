@@ -9,7 +9,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { PERSONAS, SCHOOLS } from '@/test/personas'
 
-const state = vi.hoisted(() => ({ dateOfBirth: undefined as string | undefined, features: {} as object }))
+const state = vi.hoisted(() => ({ dateOfBirth: undefined as string | undefined, features: {} as object, documentsOn: true }))
 const api = vi.hoisted(() => ({ apiGet: vi.fn(), apiPost: vi.fn() }))
 const getSchoolConfiguration = vi.hoisted(() => vi.fn())
 const toast = vi.hoisted(() => Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }))
@@ -22,6 +22,7 @@ vi.mock('@/hooks/useStudentIdentity', () => ({
 }))
 vi.mock('@/services/tenant.service', () => ({ tenantService: { getSchoolConfiguration } }))
 vi.mock('@/lib/api', () => api)
+vi.mock('@edforge/abac', async (importOriginal) => ({ ...(await importOriginal<object>()), useAcadFlag: () => state.documentsOn }))
 vi.mock('@/components/RequestIdRef', () => ({ showErrorToast }))
 vi.mock('sonner', () => ({ toast }))
 vi.mock('../v2/PageTitle', () => ({ PageTitle: ({ title }: { title: string }) => <h1>{title}</h1> }))
@@ -51,12 +52,20 @@ beforeEach(() => {
   vi.clearAllMocks()
   state.dateOfBirth = '2011-03-02'
   state.features = { studentSelfPhotoUpload: true }
+  state.documentsOn = true
   getSchoolConfiguration.mockImplementation(async () => ({ features: state.features }))
   api.apiGet.mockResolvedValue(photo('office'))
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200 }))
 })
 
 describe('YourPicturePage', () => {
+  it("sends the student to Today while the school's student documents are off, since the server would refuse the photo", async () => {
+    state.documentsOn = false
+    show()
+    expect(await screen.findByText('went to /home')).toBeInTheDocument()
+    expect(api.apiGet).not.toHaveBeenCalled()
+  })
+
   it.each([
     ['under 13', '2018-06-01', true],
     ['past 18', '2007-12-18', true],

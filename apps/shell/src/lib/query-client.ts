@@ -9,7 +9,7 @@
  * is configured as singleton: true in the Module Federation shared config.
  */
 
-import { QueryClient, QueryCache, MutationCache } from '@tanstack/react-query'
+import { QueryClient, QueryCache, MutationCache, onlineManager } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { i18n } from '@edforge/i18n'
 import { isUnansweredWrite, retryTransient, setNoAnswerWords } from '@edforge/api-client/errors'
@@ -58,6 +58,10 @@ class AppQueryClient extends QueryClient {
     return defaulted
   }) as unknown as QueryClient['defaultQueryOptions']
 }
+
+// The library takes a page to start online. A page opened offline would then never see the connection
+// come back, and its failed reads would stay until something asked for them again.
+if (!navigator.onLine) onlineManager.setOnline(false)
 
 setNoAnswerWords((kind) =>
   String(i18n.t(kind === 'offline' ? 'common:needsConnection' : kind === 'write' ? 'common:unanswered' : 'common:unreachable')),

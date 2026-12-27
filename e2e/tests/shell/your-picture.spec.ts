@@ -4,10 +4,30 @@
 
 import { test, expect } from '../../fixtures/test'
 import type { Page } from '@playwright/test'
+import { AUTH_STORAGE_KEY } from '../../fixtures/role-data.mjs'
+import { SAMPLE } from '../../../test-utils/fixtures/sample-school'
 
 const json = (body: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
 
-async function school(page: Page, on: boolean, dateOfBirth: string | undefined) {
+/**
+ * The server keeps a student's picture with the school's student documents. They
+ * can be on only for a school the mocked build lists (the sample school's
+ * workspace), and then by the server's switch.
+ */
+async function studentDocuments(page: Page, on: boolean) {
+  await page.addInitScript(
+    ([key, tenantId]) => {
+      const session = JSON.parse(window.localStorage.getItem(key) ?? '{}') as { state?: { user?: { tenantId?: string } } }
+      if (session.state?.user) session.state.user.tenantId = tenantId
+      window.localStorage.setItem(key, JSON.stringify(session))
+    },
+    [AUTH_STORAGE_KEY, SAMPLE.tenant.id],
+  )
+  await page.route('**/api/tenants/my/settings**', (route) => route.fulfill(json({ featureSwitches: { acadStudentDocuments: on } })))
+}
+
+async function school(page: Page, on: boolean, dateOfBirth: string | undefined, documents = true) {
+  await studentDocuments(page, documents)
   await page.route('**/api/schools/*/configuration**', (route) => route.fulfill(json({ features: { studentSelfPhotoUpload: on } })))
   await page.route('**/api/academics/students?**', (route) =>
     route.fulfill(json({ items: [{ studentId: 's-e2e', firstName: 'Katherine', lastName: 'Lewis', dateOfBirth }] })),
@@ -47,13 +67,14 @@ test.describe('Your picture — student', () => {
     await expect.poll(() => new URL(page.url()).pathname).toBe('/home')
   })
 
-  for (const [who, on, dateOfBirth] of [
-    ['under 13', true, yearsAgo(10)],
-    ['with no birth date', true, undefined],
-    ['where the school has it off', false, yearsAgo(15)],
+  for (const [who, on, dateOfBirth, documents] of [
+    ['under 13', true, yearsAgo(10), true],
+    ['with no birth date', true, undefined, true],
+    ['where the school has it off', false, yearsAgo(15), true],
+    ['where student documents are off', true, yearsAgo(15), false],
   ] as const) {
     test(`a student ${who} has no row and no page @phone`, async ({ page }) => {
-      await school(page, on, dateOfBirth)
+      await school(page, on, dateOfBirth, documents)
       const account = await openAccount(page)
       await expect(account.getByRole('link', { name: 'Settings', exact: true })).toBeVisible()
       await page.waitForLoadState('networkidle')

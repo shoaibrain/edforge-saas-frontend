@@ -698,7 +698,7 @@ describe('The v2 frame (v2Frame): every role\'s places from the design, Calendar
     expect(linkNames(dock)).toEqual(['Today', 'Classes 2, need you', 'Students', 'Calendar'])
   })
 
-  it("a student: Today and Calendar until Messages lands on uat; a parent: Today and Fees until the family's calendar does", () => {
+  it('a student: Today and Calendar until Messages lands on uat; a parent: Today, Fees and Calendar', () => {
     v2('/home', STUDENT)
     renderDock()
     expect(linkNames(screen.getByRole('navigation', { name: 'Main' }))).toEqual(['Today', 'Calendar'])
@@ -706,8 +706,9 @@ describe('The v2 frame (v2Frame): every role\'s places from the design, Calendar
     v2('/parent-portal', PARENT)
     renderDock()
     const dock = screen.getByRole('navigation', { name: 'Main' })
-    expect(linkNames(dock)).toEqual(['Today', 'Fees'])
+    expect(linkNames(dock)).toEqual(['Today', 'Fees', 'Calendar'])
     expect(within(dock).getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/parent-portal')
+    expect(within(dock).getByRole('link', { name: 'Calendar' })).toHaveAttribute('href', '/parent-portal/attendance')
     expect(within(dock).getByRole('link', { name: 'Fees' })).toHaveAttribute('href', '/parent-portal/fees')
   })
 

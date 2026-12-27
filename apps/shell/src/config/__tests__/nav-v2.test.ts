@@ -17,6 +17,8 @@ const tabs = enNav.phoneTabs as Record<string, string>
 const capture = vi.hoisted(() => ({ on: false }))
 vi.mock('@edforge/abac', async (actual) => ({ ...(await actual<object>()), isSampleCapture: () => capture.on }))
 
+import { setAssigned } from '../place-assignments'
+
 describe('nav-v2.json', () => {
   it('is the copy from the locked design', () => {
     // 2.0.14; the design pin moves with its own change.
@@ -45,6 +47,15 @@ describe('v2Role', () => {
     expect(v2Role(user(role), 's1')).toBe(expected)
   })
 
+  it('a bus’s crew get the driver’s or helper’s places once their bus says which, and nothing before', () => {
+    expect(v2Role(user('TransportCrew'), 's1')).toBeNull()
+    setAssigned('s1', ['driver'])
+    expect(v2Role(user('TransportCrew'), 's1')).toBe('driver')
+    setAssigned('s1', ['helper'])
+    expect(v2Role(user('TransportCrew'), 's1')).toBe('helper')
+    setAssigned(null, [])
+  })
+
   it('an organization admin is the admin, school or not; anyone else needs a school', () => {
     expect(v2Role({ globalRole: 'TenantAdmin', assignments: {} } as never, null)).toBe('admin')
     expect(v2Role(user('Teacher'), null)).toBeNull()
@@ -63,14 +74,13 @@ describe('rolePlaces: each role dock as the design lists it, Calendar last where
     ['staff', ['today', 'leave', 'calendar']],
     ['nurse', ['today', 'students', 'calendar']],
     ['counselor', ['today', 'students', 'calendar']],
-    // A family's calendar isn't on uat yet: /calendar sends a parent to attendance.
-    ['parent', ['today', 'family-fees']],
+    ['parent', ['today', 'family-fees', 'calendar']],
     ['student', ['today', 'calendar']],
   ])('%s', (role, dock) => {
     const places = rolePlaces(role)
     expect(ids(places.dock)).toEqual(dock)
     if (role === 'admin') expect(ids(places.last)).toContain('calendar')
-    else if (role !== 'parent') expect(places.dock.at(-1)?.id).toBe('calendar')
+    else expect(places.dock.at(-1)?.id).toBe('calendar')
   })
 
   it('a module place in the dock opens the page the design opens: People opens Staff', () => {
@@ -83,8 +93,9 @@ describe('rolePlaces: each role dock as the design lists it, Calendar last where
     expect(rolePlaces('accountant').dock.find((p) => p.id === 'counter')).toMatchObject({ href: '/finance/counter', glyph: 'n-counter', labelKey: 'counter' })
   })
 
-  it("a family's Today and Fees open the family pages on uat", () => {
-    expect(rolePlaces('parent').dock.map((p) => p.href)).toEqual(['/parent-portal', '/parent-portal/fees'])
+  it("a family's Today and Fees open the family pages on uat, and its Calendar the child's attendance", () => {
+    // Until the family Calendar is built for real schools; a trial build opens it at /calendar.
+    expect(rolePlaces('parent').dock.map((p) => p.href)).toEqual(['/parent-portal', '/parent-portal/fees', '/parent-portal/attendance'])
   })
 
   it('sign-in lands on /home, so only a role whose Today is another page is sent on', () => {
@@ -219,6 +230,7 @@ describe('v2Lit: which dock a page draws, and what it lights (app/host.js litFor
     ['parent', '/parent-portal', { place: 'today' }],
     ['parent', '/parent-portal/grades', { place: 'today' }],
     ['parent', '/parent-portal/fees', { place: 'family-fees' }],
+    ['parent', '/parent-portal/attendance', { place: 'calendar' }],
     // Office staff open their own leave there.
     ['staff', '/people/leave', { place: 'leave' }],
   ])('%s on %s', (role, path, lit) => {
