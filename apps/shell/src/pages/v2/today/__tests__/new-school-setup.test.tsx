@@ -28,9 +28,10 @@ describe('NewSchoolSetup', () => {
     expect(screen.queryByRole('link', { name: 'School details' })).toBeNull()
   })
 
-  it('tells the principal nothing needs them', () => {
+  it('tells the principal who adds the staff, without claiming nothing waits for them', () => {
     show('principal')
     expect(screen.getByRole('heading', { name: 'Alder Ridge has its school day' })).toBeTruthy()
-    expect(screen.getByText(/Nothing needs you yet/)).toBeTruthy()
+    expect(screen.getByText(/^Staff come next/)).toBeTruthy()
+    expect(screen.queryByText(/Nothing needs you/)).toBeNull()
   })
 })

@@ -58,7 +58,7 @@ export function morningWords(registers: readonly { sectionId: string; studentCou
   }
 }
 
-export const seatsSaid = (all: number, away: number) => (away ? `${all - away} here, ${away} absent` : `All ${all} are here`)
+export const seatsSaid = (all: number, away: number) => (away ? `${all - away} here, ${away} absent` : plural(all, 'student'))
 
 /** A teacher's lessons on the first day, the homeroom's first one starting with attendance. */
 export function teacherDay(today: string, firstDay: string, homeroom: string, periods: readonly { sectionName: string; courseName?: string | null; room?: string | null; startTime?: string | null }[]) {

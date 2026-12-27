@@ -87,6 +87,13 @@ describe('ApprovalsPanel', () => {
     expect(screen.getByText('Payment plans and refunds aren’t counted until they load')).toBeInTheDocument()
   })
 
+  it('does not say nothing waits from an answer it couldn’t read again', () => {
+    inbox.read = { state: 'ready', stale: true, data: { ...approvalsInbox('principal', 'leader'), items: [] }, refetch: () => {} }
+    draw()
+    expect(screen.queryByText(/Nothing waits/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  })
+
   it('says nothing waits in one line', () => {
     inbox.read = { state: 'ready', data: { ...approvalsInbox('principal', 'leader'), items: [], total: 0 }, refetch: () => {} }
     draw()
