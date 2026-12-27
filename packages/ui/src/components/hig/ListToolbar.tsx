@@ -7,8 +7,8 @@
  * under the compact bar and gives it the glass and the hairline when stuck.
  *
  * On tablet and desktop (`layout="desktop"`, #790 S6-03) the same parts sit
- * on one line, as the P-2 boards draw the pill toolbar: the search pill at
- * 320 px (40 high, the shape of the pills beside it; it gives up width to
+ * on one line: the toolbar's search box (SearchPill) at
+ * 320 px (40 high, the height beside the pills; it gives up width to
  * 160 px before the line wraps), the filter controls
  * (`controls`: pills, or the filter button with its label), then the list's
  * own end controls (`end`: view switch, Export). The chips stay below, so

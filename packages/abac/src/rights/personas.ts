@@ -95,7 +95,9 @@ export function personasAt(
   for (const role of rolesAt(user, schoolId)) held.add(ROLE_PERSONA[role])
   const isStaff = [...held].some((p) => STAFF_PERSONAS.includes(p))
   if (isStaff && facts.warden) held.add('warden')
-  if (isStaff && facts.driver) held.add('driver')
+  // Transport crew are staff with no school persona of their own: driving is the one they can hold.
+  const crew = (rolesAt(user, schoolId) as string[]).includes('TransportCrew')
+  if ((isStaff || crew) && facts.driver) held.add('driver')
   if (isStaff && facts.librarian) held.add('librarian')
   return PERSONAS.filter((p) => held.has(p))
 }

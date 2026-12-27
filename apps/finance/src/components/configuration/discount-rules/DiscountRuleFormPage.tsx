@@ -36,6 +36,7 @@ import {
 import { RuleOverlaps } from './RuleOverlaps'
 import { StudentPicker } from './StudentPicker'
 import { useRuleWords } from './rule-words'
+import { ReadFailed, readFailed } from '../../shared/ReadFailed'
 
 const SEG =
   'inline-flex h-9 items-center rounded-lg border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] disabled:opacity-50'
@@ -60,10 +61,12 @@ export function DiscountRuleFormPage({ rule }: { rule?: DiscountRule }) {
   const editing = !!rule
   const canSave = usePermission(editing ? 'edit' : 'create', 'billing', schoolId)
 
-  const years = useAcademicYears(schoolId).data ?? []
+  const yearsRead = useAcademicYears(schoolId)
+  const years = yearsRead.data ?? []
   const { label: yearLabel } = useYearLabel()
   const current = years.find((y) => y.isCurrent) ?? years.find((y) => y.status === 'active') ?? years[0]
-  const rules = useDiscountRules(schoolId).data ?? []
+  const rulesRead = useDiscountRules(schoolId)
+  const rules = rulesRead.data ?? []
   const create = useCreateDiscountRule(schoolId)
   const update = useUpdateDiscountRule(schoolId)
 
@@ -293,6 +296,7 @@ export function DiscountRuleFormPage({ rule }: { rule?: DiscountRule }) {
           </Section>
 
           <Section title={k('yearPriority')}>
+            <ReadFailed reads={[yearsRead]} title={t('loadFailed.years')} />
             <div className="grid gap-4 md:grid-cols-2">
               <NativeSelect
                 controlId="discount-rule-year"
@@ -326,7 +330,7 @@ export function DiscountRuleFormPage({ rule }: { rule?: DiscountRule }) {
               <p className="text-sm text-[rgb(var(--text-secondary))]">{whoLine}</p>
               <div className="flex flex-col gap-1.5 border-t border-[rgb(var(--border-secondary))] pt-3">
                 <p className="text-xs font-semibold text-[rgb(var(--text-tertiary))]">{k('withOthers')}</p>
-                <RuleOverlaps overlaps={overlaps} />
+                {readFailed(rulesRead) ? <ReadFailed reads={[rulesRead]} title={t('loadFailed.overlaps')} /> : <RuleOverlaps overlaps={overlaps} />}
               </div>
             </div>
           </div>

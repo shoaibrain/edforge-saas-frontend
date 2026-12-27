@@ -9,7 +9,7 @@ import { AsPersona } from '../../../__tests__/as-persona'
 
 const SCHOOL = 'school-hill'
 const api = vi.hoisted(() => ({ apiGet: vi.fn() }))
-const reads = vi.hoisted(() => ({ routes: {} as Record<string, unknown>, live: 'ready' }))
+const reads = vi.hoisted(() => ({ routes: {} as Record<string, unknown>, live: 'ready', help: undefined as { at: string } | undefined }))
 vi.mock('../../../components/care-transport/GoHome', () => ({ GoHome: () => <p>went to /home</p> }))
 vi.mock('@edforge/api-client', async (orig) => ({ ...(await orig<Record<string, unknown>>()), apiGet: api.apiGet }))
 vi.mock('@edforge/api-client/hooks', () => ({
@@ -19,7 +19,7 @@ vi.mock('@edforge/api-client/hooks', () => ({
   useSchoolDocuments: () => ({ state: 'off', data: undefined, refetch: vi.fn() }),
   useStudentRecord: (_s: string, id: string) => ({ data: { a: { firstName: 'Theo', lastName: 'Hunt' }, b: { firstName: 'Ana', lastName: 'Cruz' } }[id] }),
   useBuses: () => ({ data: { items: [{ vehicleId: 'v1', label: 'Bus 1' }, { vehicleId: 'v2', label: 'Bus 2' }] } }),
-  useLiveTrips: () => reads.live !== 'ready' ? { state: reads.live, data: undefined, refetch: vi.fn() } : ({ state: 'ready', data: { items: [{ routeId: 'r1', tripId: 't9', direction: 'from_school', startedAt: '2027-02-10T16:10:00Z', stale: false }] } }),
+  useLiveTrips: () => reads.live !== 'ready' ? { state: reads.live, data: undefined, refetch: vi.fn() } : ({ state: 'ready', data: { items: [{ routeId: 'r1', tripId: 't9', direction: 'from_school', startedAt: '2027-02-10T16:10:00Z', stale: false, help: reads.help }] } }),
 }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
 vi.mock('@edforge/date-utils', () => ({ useSchoolSettings: () => ({ timezone: 'UTC' }), useSchoolToday: () => '2027-02-10', useSchoolDate: () => ({ format: (d: string) => d }) }))
@@ -45,6 +45,7 @@ beforeAll(async () => {
 })
 beforeEach(() => {
   reads.live = 'ready'
+  reads.help = undefined
   reads.routes = { state: 'ready', data: { items: [route('r1', 'Ridgeton', 'v1'), route('r2', 'Mill Creek', 'v2')] }, refetch: vi.fn() }
   api.apiGet.mockReset().mockResolvedValue({
     items: [{ tripId: 't1', routeId: 'r2', direction: 'to_school', startedAt: '2027-02-10T07:45:00Z', endedAt: '2027-02-10T08:56:00Z', status: 'missed', leftOnBoard: ['a'] }],
@@ -85,6 +86,14 @@ describe('Trips today', () => {
     expect(screen.queryByText('No trip now')).not.toBeInTheDocument()
     expect(screen.queryByText('No changes from families so far')).not.toBeInTheDocument()
     expect(!!screen.queryByText("Couldn't check where the buses are.")).toBe(state === 'failed')
+  })
+
+  it('puts a driver’s call for help first', async () => {
+    reads.help = { at: '2027-02-10T16:20:00Z' }
+    open()
+    expect(await screen.findByRole('heading', { name: 'Bus 1’s driver asked for help.' })).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Needs you now' })).getByText('Asked at 4:20 PM. Call the driver.')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'All routes' })).getAllByRole('listitem')[0]).toHaveTextContent('Asked for help')
   })
 
   it('is not for teachers', () => {

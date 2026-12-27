@@ -88,6 +88,7 @@ import {
   billedInvoices,
   lateSummary,
 } from '../../../components/billing/agreement-detail/agreement-figures'
+import { ReadFailed, readFailed } from '../../../components/shared/ReadFailed'
 
 /** A cancellation always says why; the history shows it. */
 const MIN_CANCEL_REASON = 5
@@ -129,7 +130,8 @@ function AgreementDetailScreen() {
   const searches = paymentSearchesOf(agreement)
   const paymentsRead = usePaymentsOfStudents(schoolId ?? '', searches.terms)
   const payerReach = usePayerReach(schoolId ?? '', agreement?.studentIds ?? [], agreement?.familyId)
-  const { data: versionsData } = useAgreementVersions(schoolId ?? '', agreementId)
+  const versionsRead = useAgreementVersions(schoolId ?? '', agreementId)
+  const versionsData = versionsRead.data
   const versions = Array.isArray(versionsData) ? versionsData : []
 
   const activateMutation = useActivateAgreement(schoolId ?? '')
@@ -372,12 +374,13 @@ function AgreementDetailScreen() {
 
       <AgreementStatusBanner detail={detail} versions={versions} totals={totals} settings={settings} format={format} />
 
-      <AgreementBand detail={detail} term={termYear} standing={standingNow.standing} ending={standingNow.ending} totals={showMoney ? totals : null} standard={standard} calendar={calendar} lang={lang} today={today} money={money} />
+      <AgreementBand detail={detail} term={termYear} standing={standingNow.standing} ending={standingNow.ending} totals={showMoney ? totals : null} standard={standard} calendar={calendar} lang={lang} today={today} money={money} standardUnknown={readFailed(feeQuery)} />
+      <ReadFailed reads={[feeQuery]} title={t('loadFailed.fees')} />
 
       <div className="flex flex-wrap items-start gap-4">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
           <AgreementChildren standard={standard} students={detail.students} money={money} showProgress={showMoney} onTake={can('take-payment') ? takePayment : undefined} />
-          {detail.coveredFeeTypes.length > 0 && <AgreementReplaces standard={standard} money={money} gradeLabel={gradeLabel} />}
+          {detail.coveredFeeTypes.length > 0 && !readFailed(feeQuery) && <AgreementReplaces standard={standard} money={money} gradeLabel={gradeLabel} />}
           {detail.relatedInvoices && (everInForce || detail.relatedInvoices.length > 0) && (
             <AgreementInvoicesCard detail={detail} settings={settings} format={format} />
           )}
@@ -396,6 +399,7 @@ function AgreementDetailScreen() {
           )}
           <AgreementPayerCard schoolId={schoolId ?? ''} detail={detail} />
           <AgreementTermsCard detail={detail} versions={versions} settings={settings} />
+          <ReadFailed reads={[versionsRead]} title={t('loadFailed.versions')} />
           {detail.notes && <AgreementNotesCard notes={detail.notes} />}
         </div>
       </div>

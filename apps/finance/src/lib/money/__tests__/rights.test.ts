@@ -19,12 +19,12 @@ const EXPECTED: Record<MoneyAction, [MoneyRight, MoneyRight, MoneyRight, MoneyRi
   'take-payment': ['do', 'do', 'do', 'none'],
   'take-payment-from-family-record': ['do', 'do', 'none', 'none'],
   'void-payment-same-day': ['do', 'do', 'do', 'none'],
-  'void-payment-after-close': ['ask', 'ask', 'approve', 'none'],
-  refund: ['ask', 'ask', 'approve-or-do', 'none'],
-  'credit-note': ['ask', 'ask', 'approve-or-do', 'none'],
-  'void-invoice': ['ask', 'ask', 'approve', 'none'],
-  'fix-billed-twice': ['ask', 'ask', 'approve', 'none'],
-  'payment-plan': ['ask', 'ask', 'approve-or-do', 'none'],
+  'void-payment-after-close': ['approve', 'ask', 'approve', 'none'],
+  refund: ['approve-or-do', 'ask', 'approve-or-do', 'none'],
+  'credit-note': ['approve-or-do', 'ask', 'approve-or-do', 'none'],
+  'void-invoice': ['approve', 'ask', 'approve', 'none'],
+  'fix-billed-twice': ['approve', 'ask', 'approve', 'none'],
+  'payment-plan': ['approve-or-do', 'ask', 'approve-or-do', 'none'],
   'bill-students': ['do', 'do', 'do', 'none'],
   'remind-from-accounts': ['do', 'do', 'do', 'none'],
   'remind-from-family-record': ['do', 'do', 'do', 'none'],
@@ -40,9 +40,9 @@ describe('moneyRight', () => {
     })
   }
 
-  it('only the principal approves anything', () => {
+  it('only the principal and the admin approve anything', () => {
     for (const action of Object.keys(EXPECTED) as MoneyAction[]) {
-      for (const p of ['admin', 'accountant', 'vice-principal', 'parent'] as FinancePersona[]) {
+      for (const p of ['accountant', 'vice-principal', 'parent'] as FinancePersona[]) {
         expect(decides(moneyRight([p], action))).toBe(false)
       }
     }
@@ -107,15 +107,15 @@ describe('extraMoneyChoices', () => {
     for (const p of ['admin', 'accountant', 'principal'] as const) expect(extraMoneyChoices([p], true)).toEqual(['credit', 'change'])
   })
 
-  it('non-cash over the bills: the principal refunds, the office asks', () => {
+  it('non-cash over the bills: the principal and admin refund, the accountant asks', () => {
     expect(extraMoneyChoices(['principal'], false, true)).toEqual(['credit', 'refund'])
     expect(extraMoneyChoices(['accountant'], false, true)).toEqual(['credit', 'ask-refund'])
-    expect(extraMoneyChoices(['admin'], false, true)).toEqual(['credit', 'ask-refund'])
+    expect(extraMoneyChoices(['admin'], false, true)).toEqual(['credit', 'refund'])
   })
 
-  it('until the server holds requests, the office keeps it as credit and the principal can still refund', () => {
+  it('until the server holds requests, the accountant keeps it as credit and the principal and admin can still refund', () => {
     expect(extraMoneyChoices(['accountant'], false)).toEqual(['credit'])
-    expect(extraMoneyChoices(['admin'], false)).toEqual(['credit'])
+    expect(extraMoneyChoices(['admin'], false)).toEqual(['credit', 'refund'])
     expect(extraMoneyChoices(['principal'], false)).toEqual(['credit', 'refund'])
   })
 

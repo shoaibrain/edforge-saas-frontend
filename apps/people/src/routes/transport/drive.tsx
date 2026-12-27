@@ -8,10 +8,13 @@
  * the next stop and its minutes, the stops show their timetable times with
  * none marked passed (TR-3), Delay is left out, and End trip takes the quiet
  * button while the bus is stopped. Help calls the school.
+ *
+ * Added to the drawing: a line for each child whose family said they are not
+ * riding this trip (#2432), so the driver does not wait for them.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { Check, CircleCheck, Navigation, Phone, Square } from 'lucide-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Check, CircleCheck, Navigation, Phone, Square, UserX } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useSchoolSettings } from '@edforge/date-utils'
 import { useAcadFlag, usePersonas } from '@edforge/abac'
@@ -37,19 +40,24 @@ import {
   NoAccess,
   showHigToast,
   useIsPhone,
+  PageSchoolLine,
   type LiveStop,
 } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { rtAccess } from '../../lib/care-transport/access'
 import { defaultDirection, type Direction } from '../../lib/care-transport/drive-model'
 import { schoolPhone, type SchoolPhones } from '../../lib/care-transport/drive-sign'
+import { notRiding, schoolDay, type Rider } from '../../lib/care-transport/helper-model'
 import { useDrive } from '../../lib/care-transport/useDrive'
+
+const REFRESH_MS = 15_000
 
 function Head({ title, sub }: { title: string; sub?: string }) {
   const phone = useIsPhone()
   return (
     <header className="mb-5">
       <h1 className={phone ? 'm-0' : 'm-0 touch:text-2xl touch:leading-tight'}>{title}</h1>
+      <PageSchoolLine className="[&>button]:mt-2.75" />
       {sub && <p className="m-0 mt-1 text-phone-subhead leading-5.5">{sub}</p>}
     </header>
   )
@@ -76,6 +84,13 @@ function DrivePage() {
   // The school's helper rule comes on the crew's own read; the driver's yes stays on this phone.
   const trips = useMyTrips(schoolId)
   const [aboard, setAboard] = useState<string | null>(null)
+  // A family's "not riding" reaches an open page without a reload.
+  const client = useQueryClient()
+  useEffect(() => {
+    const timer = window.setInterval(() => void client.invalidateQueries({ queryKey: ['transport-live'] }), REFRESH_MS)
+    return () => window.clearInterval(timer)
+  }, [client])
+  const { isOn } = useFeatureSwitches()
   const profile = useQuery({
     queryKey: schoolProfileKey(schoolId),
     queryFn: () => apiGet<SchoolPhones>(`/schools/${schoolId}`),
@@ -150,6 +165,22 @@ function DrivePage() {
     </LiveSection>
   )
 
+  // Who not to wait for, from the families' notices for today's trip this way.
+  const today = schoolDay(new Date(), timeZone)
+  const riders = (trips.state === 'ready' ? trips.data?.items?.find((r) => r.routeId === route.routeId)?.riders : undefined) as Rider[] | undefined
+  const excused = (
+    <>
+      {trips.state === 'failed' && isOn('acadTransportPlanChanges') && <LiveNotice tone="error">{t('drive.notRidingUnread')}</LiveNotice>}
+      {riders?.filter((r) => notRiding(r, runDirection, today)).map((r) => (
+        <LiveNotice key={r.studentId} tone="note" icon={<UserX aria-hidden="true" />}>
+          {runDirection === 'to_school'
+            ? t('drive.notRidingAt', { name: r.name, stop: stopList.find((s) => s.stopId === r.pickupStopId)?.name })
+            : t('drive.notRidingHome', { name: r.name })}
+        </LiveNotice>
+      ))}
+    </>
+  )
+
   if (!running && drive.endedAt) {
     return (
       <div>
@@ -193,6 +224,7 @@ function DrivePage() {
         {notice && <LiveNotice tone="error">{notice}</LiveNotice>}
         {agreeFailed && <LiveNotice tone="error">{t('drive.consentFailed')}</LiveNotice>}
         {drive.notice === 'offline' && <LiveNotice>{t('drive.offlineStart')}</LiveNotice>}
+        {excused}
         {route.vehicle && <LiveCrew faces={drive.me ? [drive.me] : []} title={t('drive.youDrive')} plate={route.vehicle.registrationNumber} className="mb-4" />}
         <LiveSign
           kicker={noHelper ? t('drive.cantLeave', { bus: route.vehicle?.label ?? route.name }) : undefined}
@@ -257,10 +289,11 @@ function DrivePage() {
     <>
       {drive.notice === 'offline' && <LiveNotice>{t('drive.offline')}</LiveNotice>}
       {drive.check === 'on-board' && <LiveNotice tone="error">{t('drive.onBoard')}</LiveNotice>}
+      {excused}
       <LiveSign kicker={t('drive.startedKicker')} title={started} meta={t('drive.stillRunning')} />
       <LiveActions quiet={end} main={{ label: t('drive.keepSharing'), icon: <Navigation aria-hidden="true" />, onPress: drive.keepSharing }} />
       {help && (
-        <a className="ef-btn touch mt-2 w-full" href={`tel:${help}`}>
+        <a className="ef-btn touch mt-2 w-full" href={`tel:${help}`} onClick={drive.askHelp}>
           <Phone aria-hidden="true" />
           {t('drive.help')}
         </a>
@@ -275,6 +308,7 @@ function DrivePage() {
       {drive.check === 'on-board' && <LiveNotice tone="error">{t('drive.onBoard')}</LiveNotice>}
       {placeLine && <LiveNotice tone="error">{placeLine}</LiveNotice>}
       {!placeLine && drive.stale && drive.notice !== 'offline' && <LiveNotice tone="error">{t('drive.stale')}</LiveNotice>}
+      {excused}
       <LiveSign
         kicker={t('drive.startedKicker')}
         title={started}
@@ -283,7 +317,7 @@ function DrivePage() {
       />
       <LiveActions
         quiet={drive.moving ? undefined : end}
-        main={{ label: t('drive.help'), icon: <Phone aria-hidden="true" />, href: help ? `tel:${help}` : undefined, disabled: !help }}
+        main={{ label: t('drive.help'), icon: <Phone aria-hidden="true" />, href: help ? `tel:${help}` : undefined, onPress: drive.askHelp, disabled: !help }}
       />
     </>
   )

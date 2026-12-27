@@ -13,8 +13,8 @@ import { v2FrameOn, v2Role } from '../../config/nav-v2'
 
 const WAYS = [
   { key: 'students', href: '/academics/students', icon: GraduationCap, resource: 'students' },
-  // The Classrooms page lets in whoever may view the timetable.
-  { key: 'classes', href: '/academics/classrooms', icon: Presentation, resource: 'scheduling' },
+  // The Classes list reads the courses, so it lets in whoever may view them.
+  { key: 'classes', href: '/academics/classrooms', icon: Presentation, resource: 'courses' },
 ] as const
 
 export function OfficeWays({ schoolId, className }: { schoolId: string; className?: string }) {
