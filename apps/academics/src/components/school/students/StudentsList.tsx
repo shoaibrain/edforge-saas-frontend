@@ -296,10 +296,11 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   const quiet = preset === 'today' ? rows.filter((r) => noWord(out.byStudent!.get(r.id)!)).length : 0
   const waitingNames = waiting.flatMap((id) => { const s = data.sections.get(id); return s ? [nameOfSection(s)] : [] })
   const absentLine =
-    absentView && preset === 'today' && out.byStudent && (rows.length > 0 || waiting.length > 0) && !nobody ? (
+    absentView && preset === 'today' && out.byStudent && (rows.length > 0 || waiting.length > 0 || out.lateOnSheets > 0) && !nobody ? (
       <p className="mb-3 text-sm text-text-secondary max-md:text-phone-footnote" aria-live="polite">
         {[
           quiet > 0 && t(rows.some((r) => out.byStudent!.get(r.id)?.unsure) ? 'studentsList.out.noReasonCount' : 'studentsList.out.noWord', { count: quiet, n: formatNumber(quiet) }),
+          out.lateOnSheets > 0 && t('studentsList.out.sheetLate', { count: out.lateOnSheets, n: formatNumber(out.lateOnSheets) }),
           waiting.length > 0 &&
             (waitingNames.length === waiting.length && waiting.length <= 3
               ? t('studentsList.out.waiting', { count: waiting.length, classes: new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(waitingNames) })
@@ -311,12 +312,14 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
       </p>
     ) : null
   const morning = !out.taken || out.taken.due === 0 ? 'unread' : waiting.length === out.taken.due && !out.taken.started ? 'early' : waiting.length === 0 ? 'allIn' : 'soFar'
+  const emptyKind = out.lateOnSheets > 0 ? 'late' : morning
+  const emptyCount = emptyKind === 'late' ? out.lateOnSheets : out.taken?.due ?? 0
   const nobodyView = nobody ? (
     <EmptyState
       size="inline"
-      icon={morning === 'allIn' ? <CircleCheck /> : <Clock />}
-      title={t(`studentsList.out.empty.${morning}.title`)}
-      description={t(`studentsList.out.empty.${morning}.body`, { count: out.taken?.due ?? 0, n: formatNumber(out.taken?.due ?? 0) })}
+      icon={emptyKind === 'allIn' ? <CircleCheck /> : <Clock />}
+      title={t(`studentsList.out.empty.${emptyKind}.title`, { count: emptyCount, n: formatNumber(emptyCount) })}
+      description={t(`studentsList.out.empty.${emptyKind}.body`, { count: emptyCount, n: formatNumber(emptyCount) })}
     />
   ) : undefined
   const time = data.updatedAt ? formatSchoolTime(new Date(data.updatedAt), { language: i18n.language }) : ''
