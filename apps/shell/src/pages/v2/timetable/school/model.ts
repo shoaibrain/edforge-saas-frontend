@@ -81,7 +81,7 @@ export function takes(paper: Pick<Sitting, 'start' | 'end'>, period: Period): bo
 
 const hhmm = (value: string | null) => (value ? value.slice(0, 5) : null)
 /** "Grade 8 B" reads "8 B" on the wall, and Kindergarten "K". */
-const short = (name: string) => name.replace(/^Grade /, '').replace(/^Kindergarten$/, 'K')
+const short = (name: string) => name.replace(/^Grade /, '').replace(/^Kindergarten\b/, 'K')
 export const gradeOf = (name: string) => short(name).split(' ')[0]
 /** The catalogue's order, early years first; "K" as the sample school writes it sorts before them all. */
 const rank = (grade: string) => {
