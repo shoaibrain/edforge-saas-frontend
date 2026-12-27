@@ -4,7 +4,7 @@
  * keeps its own parent.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { i18n, initI18n } from '@edforge/i18n'
 import { isAccountSheetRequested, clearAccountSheetRequest, startAccountTrip } from '@edforge/config/account-sheet'
 import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
@@ -31,6 +31,7 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
+  cleanup()
   resetViewport()
   clearAccountSheetRequest()
   vi.restoreAllMocks()

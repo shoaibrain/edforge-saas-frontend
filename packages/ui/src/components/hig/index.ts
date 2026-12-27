@@ -78,3 +78,6 @@ export {
   type BarAction,
   type BarActionButtonsProps,
 } from './BarActions'
+export { dismissHigToast, HigToaster } from './toast'
+export { HeadControls, useHeadControlsPlace } from './HeadControls'
+export { PageSchoolLine, useSchoolLinePlaces } from './PageSchoolLine'

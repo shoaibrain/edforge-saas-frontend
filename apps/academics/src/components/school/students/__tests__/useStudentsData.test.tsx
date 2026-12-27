@@ -7,7 +7,7 @@ const fetchNextPage = vi.fn()
 // A1: each row carries this year's classrooms and its term-to-date attendance rate.
 const students = [
   { studentId: 'a', firstName: 'Chandan', lastName: 'Gurung', currentGradeLevel: '6', status: 'active', dateOfBirth: '2015-01-01', guardians: [{ firstName: 'Hari', lastName: 'Gurung', relationship: 'father' }], sections: [{ sectionId: 's1', sectionName: 'Grade 6 A', sectionNumber: 'A' }], attendanceRate: { studentId: 'a', presentDays: 40, recordedDays: 60, rate: 66.7 } },
-  { studentId: 'b', firstName: 'Aahil', lastName: 'Ansari', currentGradeLevel: '3', status: 'active', dateOfBirth: '2018-01-01', guardians: [{ firstName: 'Aliman', lastName: 'Ansari', relationship: 'father' }], sections: [], attendanceRate: { studentId: 'b', presentDays: 60, recordedDays: 60, rate: 100 } },
+  { studentId: 'b', firstName: 'Aahil', lastName: 'Ansel', currentGradeLevel: '3', status: 'active', dateOfBirth: '2018-01-01', guardians: [{ firstName: 'Aliman', lastName: 'Ansel', relationship: 'father' }], sections: [], attendanceRate: { studentId: 'b', presentDays: 60, recordedDays: 60, rate: 100 } },
   { studentId: 'c', firstName: 'Liam', lastName: 'Import_49159', currentGradeLevel: '6', status: 'pending', guardians: [], sections: [], attendanceRate: { studentId: 'c', presentDays: 0, recordedDays: 0, rate: null } },
 ]
 
@@ -16,6 +16,7 @@ const rosterArgs = vi.fn()
 let canViewAttendance = true
 vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: true }), usePermission: (_action: string, resource: string) => resource === 'scheduling' || canViewAttendance }))
 let familiesAllowed = true
+let familiesState = { isLoading: false, isError: false, complete: true }
 let familyItems: Record<string, unknown>[] = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' }, memberStudentIds: ['a'], children: [{ studentId: 'a' }], guardians: [] }]
 const familiesArgs = vi.fn()
 vi.mock('../../../../hooks/useStudents', () => ({
@@ -59,9 +60,9 @@ vi.mock('../../../../hooks/useSections', () => ({
 }))
 vi.mock('../../../../hooks/useFamily', () => ({
   useCanListFamilies: () => familiesAllowed,
-  useFamilies: (...a: unknown[]) => {
+  useEveryFamily: (...a: unknown[]) => {
     familiesArgs(...a)
-    return { data: { items: familyItems }, isError: false }
+    return { items: familyItems, data: { items: familyItems }, ...familiesState }
   },
 }))
 vi.mock('@tanstack/react-query', () => ({
@@ -81,6 +82,8 @@ describe('useStudentsData', () => {
     expect(d.classrooms?.get('a')).toBe(1)
     expect(d.familyOf.get('a')).toEqual({ familyId: 'f1', name: 'Gurung family' })
     expect(d.families).toEqual([{ familyId: 'f1', name: 'Gurung family', contact: { name: 'Hari Gurung', phone: '9841000002' }, studentIds: ['a'] }])
+    // Every household, not the server's first 200: the Families tab has no other way to the rest.
+    expect(familiesArgs).toHaveBeenCalledWith('school-1', expect.objectContaining({ all: true }))
     expect(rosterArgs).toHaveBeenCalledWith({
       schoolId: 'school-1',
       limit: 500,
@@ -138,6 +141,18 @@ describe('useStudentsData', () => {
     expect(marks && marks.present + marks.absent + marks.late).toBe(3)
   })
 
+  it.each([
+    [{ isLoading: true, isError: false, complete: false }, 'pending'],
+    [{ isLoading: false, isError: false, complete: false }, 'pending'],
+    [{ isLoading: false, isError: true, complete: false }, 'failed'],
+  ])('marks every row %o as %s, so it shows no number', (state, mark) => {
+    familiesState = state
+    const { result } = renderHook(() => useStudentsData('school-1'))
+    expect(result.current.students.map((r) => (r as { familyMarks?: string }).familyMarks)).toEqual(result.current.students.map(() => mark))
+    expect(result.current.students.length).toBeGreaterThan(0)
+    familiesState = { isLoading: false, isError: false, complete: true }
+  })
+
   it('shows families as off for a role the server refuses the family list', () => {
     familiesAllowed = false
     const { result } = renderHook(() => useStudentsData('school-1'))
@@ -148,10 +163,10 @@ describe('useStudentsData', () => {
   it('reads the family members with the family list, not one read per family (NET-2)', () => {
     familyItems = [
       { id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung' }, memberStudentIds: ['a', 'c'] },
-      { id: 'f2', name: 'Ansari family', primaryContact: { name: 'Aliman Ansari' }, memberStudentIds: [] },
+      { id: 'f2', name: 'Ansel family', primaryContact: { name: 'Aliman Ansel' }, memberStudentIds: [] },
     ]
     const { result } = renderHook(() => useStudentsData('school-1'))
-    expect(familiesArgs).toHaveBeenCalledWith('school-1', { limit: 200, includeMembers: true, include: 'members' }, { enabled: true, staleTime: 5 * 60 * 1000 })
+    expect(familiesArgs).toHaveBeenCalledWith('school-1', { enabled: true, staleTime: 5 * 60 * 1000, all: true })
     expect(result.current.families.map((f) => f.studentIds)).toEqual([['a', 'c'], []])
     expect(result.current.familyOf.get('c')).toEqual({ familyId: 'f1', name: 'Gurung family' })
     familyItems = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' }, memberStudentIds: ['a'], children: [{ studentId: 'a' }], guardians: [] }]

@@ -9,7 +9,7 @@
  * of the term grade by the server; Missing counts as zero; Excused is left out.
  * The term percent and letter are the server's (`numericGrade`, `letterGrade`).
  */
-import { addIsoDays, weekdayName } from '@edforge/date-utils'
+import { addIsoDays, schoolDayOf, weekdayName } from '@edforge/date-utils'
 import { gregorianToBs, roundPercent } from '@aibrains/shared-types'
 import { latestByStudent } from './people-insights'
 import { atSchool, type CountingPolicy } from './school/attendance'
@@ -93,7 +93,7 @@ export function buildColumns(grades: readonly ProgressGrade[], classworkIds: Rea
   for (const g of grades) {
     for (const a of g.assignments ?? []) {
       if (!a.assignmentId) continue
-      const date = (a.dueDate || a.gradedAt || '').slice(0, 10)
+      const date = schoolDayOf(a.dueDate || a.gradedAt) ?? ''
       const prev = byId.get(a.assignmentId)
       if (!prev) {
         byId.set(a.assignmentId, {
@@ -245,12 +245,9 @@ function weekday(isoDate: string): number {
   return new Date(`${isoDate.slice(0, 10)}T00:00:00Z`).getUTCDay()
 }
 
-/**
- * Days off when the school calendar has no rows: Saturday in a Bikram Sambat
- * school (a Sunday–Friday week), Saturday and Sunday otherwise.
- */
-export function fallbackWeekend(calendarSystem: string | undefined): number[] {
-  return calendarSystem === 'bikram_sambat' ? [6] : [0, 6]
+/** The weekly holiday for a day the calendar has no row for, where the school's own week isn't read: Saturday and Sunday. */
+export function fallbackWeekend(_calendarSystem?: string): number[] {
+  return [0, 6]
 }
 
 export interface CalendarDay {

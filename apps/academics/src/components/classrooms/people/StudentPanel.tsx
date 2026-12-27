@@ -19,6 +19,7 @@ import { Button, cn, Avatar } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { sectionKeys, useStudentSections } from '../../../hooks/useSections'
 import { useStudent } from '../../../hooks/useStudents'
+import { useGuardianReach } from '../../../hooks/useGuardianReach'
 import { parseApiError, removeStudentFromSection } from '../../../services/academics.service'
 import { classroomName, firstName, sparkPoints, type PeopleRow, type PeopleThresholds } from '../../../lib/people-insights'
 import { adDate, longDate } from '../../../lib/school-date'
@@ -43,7 +44,7 @@ function SchoolDay({ iso, calendar }: { iso: string; calendar: string }) {
 function Block({ title, children, className }: { title?: string; children: ReactNode; className?: string }) {
   return (
     <div className={cn('flex flex-col gap-2.5 border-b border-[rgb(var(--border-secondary))] px-5 py-4', className)}>
-      {title && <h4 className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{title}</h4>}
+      {title && <h4 className="text-xs font-semibold text-[rgb(var(--text-tertiary))]">{title}</h4>}
       {children}
     </div>
   )
@@ -59,7 +60,7 @@ function Line({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function Placeholder() {
-  return <span className="h-4 w-2/3 animate-pulse rounded bg-[rgb(var(--background-tertiary))]" aria-hidden="true" />
+  return <span className="h-4 w-2/3 rounded bg-[rgb(var(--background-tertiary))]" aria-hidden="true" />
 }
 
 function AttendanceBlock({ row, thresholds, t }: { row: PeopleRow; thresholds: PeopleThresholds; t: Translate }) {
@@ -108,7 +109,7 @@ function MarksBlock({ row, t }: { row: PeopleRow; t: Translate }) {
   return (
     <>
       <div className="flex items-center gap-3">
-        <h4 className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t('classrooms.people.panel.marksTitle')}</h4>
+        <h4 className="text-xs font-semibold text-[rgb(var(--text-tertiary))]">{t('classrooms.people.panel.marksTitle')}</h4>
         <span className="flex-1" />
         <Mark row={row} t={t} />
       </div>
@@ -136,14 +137,16 @@ function MarksBlock({ row, t }: { row: PeopleRow; t: Translate }) {
   )
 }
 
-function FamilyBlock({ studentId, t }: { studentId: string; t: Translate }) {
-  const { data, isLoading, isError } = useStudent({ studentId })
+function FamilyBlock({ studentId, schoolId, t }: { studentId: string; schoolId: string; t: Translate }) {
+  const { data, isLoading, isError } = useStudent({ studentId, schoolId })
+  const reach = useGuardianReach({ studentId, schoolId })
   const guardian = guardianToShow(data?.guardians)
   if (isLoading) return <Placeholder />
   if (isError) return <p className="text-sm text-[rgb(var(--text-tertiary))]">{t('classrooms.people.panel.familyError')}</p>
   if (!guardian) return <p className="text-sm text-[rgb(var(--text-tertiary))]">{t('classrooms.people.panel.noGuardian')}</p>
   const name = `${guardian.firstName} ${guardian.lastName}`.trim()
-  const phone = callablePhone(guardian)
+  const may = reach(guardian)
+  const phone = may === 'allowed' ? callablePhone(guardian) : undefined
   const relationship = guardian.relationship === 'guardian' ? 'legalGuardian' : guardian.relationship
   return (
     <div className="flex items-center gap-2.5 text-sm">
@@ -155,7 +158,8 @@ function FamilyBlock({ studentId, t }: { studentId: string; t: Translate }) {
           {guardian.isPrimary ? ` · ${t('classrooms.people.panel.primaryContact')}` : ''}
         </span>
       </span>
-      <GuardianContactMarker guardian={guardian} className="shrink-0" />
+      <GuardianContactMarker guardian={may === 'restricted' ? { ...guardian, contactRestricted: true } : guardian} className="shrink-0" />
+      {may === 'unchecked' && <span className="shrink-0 text-[rgb(var(--text-secondary))]">{t('studentRecord.askOffice')}</span>}
       {phone && (
         <a
           href={`tel:${phone.replace(/\s+/g, '')}`}
@@ -312,7 +316,7 @@ export function StudentPanel({
       </Block>
 
       <Block title={t('classrooms.people.panel.familyTitle')}>
-        <FamilyBlock studentId={row.studentId} t={t} />
+        <FamilyBlock studentId={row.studentId} schoolId={schoolId} t={t} />
       </Block>
 
       <Block title={t('classrooms.people.panel.othersTitle')}>

@@ -5,8 +5,8 @@ import { ABACContext } from '@edforge/abac'
 import { initI18n } from '@edforge/i18n'
 import { apiGet } from '@edforge/api-client'
 import type * as ApiClient from '@edforge/api-client'
-// Own-record marks only here; FamilyTab.sibling-marks holds the brothers' and sisters' rule.
-vi.mock('../../../../hooks/useSiblingMarks', () => ({ useSiblingMarks: () => () => 'clear' }))
+// Own-record marks only here; FamilyTab.sibling-restriction holds the brothers' and sisters' rule.
+vi.mock('../../../../hooks/useGuardianReach', () => ({ useGuardianReach: () => (g: { contactRestricted?: boolean }) => (g.contactRestricted ? 'restricted' : 'allowed') }))
 
 import { FamilyTab } from '../FamilyTab'
 

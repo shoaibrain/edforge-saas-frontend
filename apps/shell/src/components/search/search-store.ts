@@ -31,20 +31,22 @@ interface SearchState {
   /** The control that opened search, given focus again when it closes. */
   opener: HTMLElement | null
   published: SearchContext | null
+  /** What a list's "Search the whole school for …" opened with: the surface starts with it typed, over the whole school. */
+  seed: string
 }
 
-export const useSearchStore = create<SearchState>(() => ({ open: false, opener: null, published: null }))
+export const useSearchStore = create<SearchState>(() => ({ open: false, opener: null, published: null, seed: '' }))
 
 /**
  * Shows search; only the channel handler and the shortcut call this. The opener is what had focus, else the control
  * just pressed (Safari and iOS don't focus a pressed button); Today's pull-down leaves neither, so nothing gets focus back.
  * On a touch screen the keyboard comes up with it (see `primeKeyboard`).
  */
-export function showSearch(): void {
+export function showSearch(seed = ''): void {
   const focused = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null
   const pressedNow = pressed && pressed.isConnected && Date.now() - pressedAt < PRESS_MS ? pressed : null
   primeKeyboard()
-  useSearchStore.setState({ open: true, opener: focused ?? pressedNow })
+  useSearchStore.setState({ open: true, opener: focused ?? pressedNow, seed })
 }
 
 const PRESS_MS = 1000
@@ -69,7 +71,7 @@ export function trackPresses(): () => void {
 export function closeSearch(): void {
   const { opener } = useSearchStore.getState()
   releaseKeyboardPrimer()
-  useSearchStore.setState({ open: false, opener: null })
+  useSearchStore.setState({ open: false, opener: null, seed: '' })
   if (!opener) return
   // Wait until the panel has gone: the Dialog hands focus back as it unmounts, to what had focus before it (on a touch
   // screen the keyboard primer, already removed). The dock hides while the field has the keyboard and comes back as

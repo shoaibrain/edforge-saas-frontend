@@ -1,5 +1,5 @@
 {
-  "$comment": "Reviewed critical advisories the production gate lets through, each with its reason and an end date. After `until` the advisory fails the gate again. Add one only when the vulnerable code does not ship to users; fixing the dependency is always the first choice.",
+  "$comment": "Reviewed advisories, each with its reason and an end date. A critical one listed here passes the production gate until `until`, then fails it again; add one only when the vulnerable code does not reach users. A high one never blocks the gate; it is listed so the report shows it as reviewed. Fixing the dependency is always the first choice.",
   "exceptions": [
     {
       "advisory": "GHSA-mv8w-475r-vwqw",
@@ -11,6 +11,12 @@
       "advisory": "GHSA-p6vx-979v-rg4c",
       "module": "seroval",
       "reason": "Same path and same fix as GHSA-mv8w-475r-vwqw (a bypass of it).",
+      "until": "2027-01-31"
+    },
+    {
+      "advisory": "GHSA-mrhx-c7xc-m3w5",
+      "module": "zod",
+      "reason": "zod is pinned to ~3.24.4 (root pnpm override; @aibrains/shared-types peer range <3.25.0) and the only patched line is zod 4. In this app zod runs in the user's own browser, on what that user types into forms and on responses from EdForge's own API, so the most it can affect is that user's tab. Fix by the coordinated move to zod 4, issue #1581.",
       "until": "2027-01-31"
     }
   ]

@@ -8,7 +8,7 @@
 import type { ReactNode } from 'react'
 import { act } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { toast } from 'sonner'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { http, HttpResponse } from 'msw'
@@ -123,6 +123,7 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
+  cleanup()
   vi.useRealTimers()
   resetViewport()
   resetSchoolContext()
@@ -304,6 +305,15 @@ describe('what did not save', () => {
     expect(nav.navigate).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Show 2083' }))
     expect(nav.navigate).toHaveBeenCalledWith(expect.objectContaining({ search: { year: NEW_ID } }))
+  })
+
+  it('counts a list of one holiday in the singular', async () => {
+    const api = serve({ seed: { ...SEED, singleDay: [SEED.singleDay[0]], blocks: [] } })
+    api.answer('POST', '/calendar-blocks', { status: 400, body: { statusCode: 400, message: 'Not this day' } })
+    renderPage()
+    await screen.findByRole('group', { name: 'Holidays and breaks from the list' })
+    start()
+    expect(await screen.findByText(/0 of 1 holiday or break added\. Not added: New Year\./)).toBeInTheDocument()
   })
 
   it('says which steps saved when a term fails, and adds no holidays after it', async () => {

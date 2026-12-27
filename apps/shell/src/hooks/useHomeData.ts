@@ -38,15 +38,17 @@ import {
   getExamMarksSummary,
   getTeacherSections,
   getYearClassrooms,
-  type AcademicsOverviewResponse,
-  type EnrollmentSummaryResponse,
-  type AttendanceOverviewResponse,
-  type DailyAttendanceSummary,
-  type SectionCompletionItem,
-  type TeacherSectionItem,
-  type YearClassroom,
   classroomsWithoutClasswork,
   classroomName,
+} from '../services/home.service'
+import type {
+  AcademicsOverview,
+  EnrollmentCounts,
+  TodayOverview,
+  DailyAttendanceSummary,
+  SectionCompletionItem,
+  TeacherSectionItem,
+  YearClassroom,
 } from '../services/home.service'
 import { classesToday, effectiveAttendanceMode, examResultsReady, type CalendarAhead } from '../lib/today-cards'
 import type { AttendancePolicy, StaffSummaryDto } from '@aibrains/shared-types'
@@ -144,7 +146,7 @@ export function useAcademicsSnapshot(
   // do: enrollments of the year that are enrolled, and the year's open
   // classrooms. Enrollment and classrooms change on user action, not on a
   // clock, so there is no polling; mutations invalidate this key.
-  const dashboard = useQuery<AcademicsOverviewResponse, Error>({
+  const dashboard = useQuery<AcademicsOverview, Error>({
     queryKey: homeKeys.overview(schoolId!, academicYearId!, today),
     queryFn: () => getAcademicsOverview(schoolId!, academicYearId!, today),
     enabled,
@@ -156,7 +158,7 @@ export function useAcademicsSnapshot(
 
   // The year's enrollment summary is the same server count, so it can stand
   // in. A list of classrooms can't: a capped page is not a total.
-  const enrollment = useQuery<EnrollmentSummaryResponse, Error>({
+  const enrollment = useQuery<EnrollmentCounts, Error>({
     queryKey: homeKeys.enrollmentFallback(schoolId!, academicYearId!),
     queryFn: () => getEnrollmentSummary(schoolId!, academicYearId!),
     enabled: enabled && dashboard.isError,
@@ -380,7 +382,7 @@ export function useHomeTeacherSections(
 // ============================================================================
 
 const attendanceOverviewQuery = (schoolId: string | null, academicYearId: string | undefined, today: string) =>
-  queryOptions<AttendanceOverviewResponse, Error>({
+  queryOptions<TodayOverview, Error>({
     queryKey: homeKeys.attendanceOverview(schoolId!, academicYearId!, today),
     queryFn: () => getAttendanceOverview(schoolId!, academicYearId!, today),
     staleTime: 2 * 60 * 1000,
@@ -477,7 +479,7 @@ function useClassroomsToday(
  * list can't be read, the overview's own list stands.
  */
 export function classroomsDueToday(
-  overview: AttendanceOverviewResponse | undefined,
+  overview: TodayOverview | undefined,
   classrooms: YearClassroom[] | undefined,
   classroomsFailed: boolean,
 ): SectionCompletionItem[] | undefined {
@@ -524,7 +526,7 @@ export function useTodayAttendance(
 
 /** Today's attendance from the overview and the classrooms due today; shared by Home and the Schools hub. */
 export function readTodayAttendance(
-  data: AttendanceOverviewResponse | undefined,
+  data: TodayOverview | undefined,
   error: unknown,
   isError: boolean,
   sections: SectionCompletionItem[] | undefined,

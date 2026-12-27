@@ -5,13 +5,13 @@ import { allocate, defaultIncluded, owedLines, presets, receiptPlan, requestsFor
 const inv = (id: string, studentId: string, due: string, owed: number, fee: string, extra: Partial<Invoice> = {}): Invoice =>
   ({ id, invoiceNumber: `INV-${id}`, studentId, status: 'issued', dueDate: due, amountDue: owed, amountPaid: 0, grandTotal: owed, issuedDate: due, lineItems: [{ feeStructureId: fee, description: fee, total: owed }], ...extra }) as unknown as Invoice
 
-const aatif: Child = { studentId: 'a', name: 'Aatif', invoices: [inv('1', 'a', '2026-07-30', 900, 'transport'), inv('2', 'a', '2026-08-03', 20000, 'adm'), inv('3', 'a', '2026-09-01', 20000, 'adm')], openingBalance: 0 }
+const andy: Child = { studentId: 'a', name: 'Andy', invoices: [inv('1', 'a', '2026-07-30', 900, 'transport'), inv('2', 'a', '2026-08-03', 20000, 'adm'), inv('3', 'a', '2026-09-01', 20000, 'adm')], openingBalance: 0 }
 const abdul: Child = { studentId: 'b', name: 'Abdul', invoices: [inv('4', 'b', '2026-07-15', 10700, 'first', { amountPaid: 300 })], openingBalance: 500 }
 const describe_ = (i: Invoice) => i.lineItems?.[0]?.description ?? ''
 const once = new Set(['adm'])
 
 describe('owedLines', () => {
-  const lines = owedLines([aatif, abdul], once, '2026-11-20', describe_)
+  const lines = owedLines([andy, abdul], once, '2026-11-20', describe_)
   it('lists each child oldest first, the opening balance first, and marks the repeated copy', () => {
     expect(lines.map((l) => l.key)).toEqual(['1', '2', '3', 'opening:b', '4'])
     expect(lines.find((l) => l.key === '3')!.duplicate).toBe(true)
@@ -25,7 +25,7 @@ describe('owedLines', () => {
 })
 
 describe('allocate', () => {
-  const lines = owedLines([aatif, abdul], once, '2026-11-20', describe_)
+  const lines = owedLines([andy, abdul], once, '2026-11-20', describe_)
   const included = defaultIncluded(lines)
   it('pays oldest first across children; cash over is change, never sent', () => {
     const a = allocate(lines, included, 50000, 'cash')
@@ -48,7 +48,7 @@ describe('allocate', () => {
 })
 
 describe('receipts', () => {
-  const lines = owedLines([aatif, abdul], once, '2026-11-20', describe_)
+  const lines = owedLines([andy, abdul], once, '2026-11-20', describe_)
   it('one invoice alone is that child\'s own receipt with the invoiceId shape', () => {
     const paying = new Map([['4', 900]])
     expect(receiptPlan(lines, paying)).toEqual({ kind: 'own', studentId: 'b' })
@@ -62,7 +62,7 @@ describe('receipts', () => {
   })
   it('one invoice with a sibling\'s earlier balance becomes two receipts, never a refusal', () => {
     const paying = new Map([['1', 900], ['opening:b', 500]])
-    const lines2 = owedLines([aatif, abdul], once, '2026-11-20', describe_)
+    const lines2 = owedLines([andy, abdul], once, '2026-11-20', describe_)
     expect(requestsFor(lines2, paying)).toEqual([
       { invoiceId: '1', amount: 900 },
       { amount: 500, applications: [{ targetType: 'opening_balance', studentId: 'b', amount: 500 }] },
@@ -72,7 +72,7 @@ describe('receipts', () => {
 
   it('with the multi-leg contract (edforge#1766) the same mix is one payment and one receipt', () => {
     const paying = new Map([['1', 900], ['opening:b', 500]])
-    const lines2 = owedLines([aatif, abdul], once, '2026-11-20', describe_)
+    const lines2 = owedLines([andy, abdul], once, '2026-11-20', describe_)
     expect(requestsFor(lines2, paying, new Map(), true)).toEqual([
       { amount: 1400, applications: [{ invoiceId: '1', amount: 900 }, { targetType: 'opening_balance', studentId: 'b', amount: 500 }] },
     ])
@@ -89,8 +89,8 @@ describe('receipts', () => {
 
 describe('presets', () => {
   it('oldest due, each child alone, and everything ticked', () => {
-    const lines = owedLines([aatif, abdul], once, '2026-11-20', describe_)
-    expect(presets(lines, defaultIncluded(lines), [aatif, abdul])).toEqual([
+    const lines = owedLines([andy, abdul], once, '2026-11-20', describe_)
+    expect(presets(lines, defaultIncluded(lines), [andy, abdul])).toEqual([
       { id: 'oldest', amount: 500 },
       { id: 'child:a', amount: 20900, studentId: 'a' },
       { id: 'child:b', amount: 11200, studentId: 'b' },

@@ -18,7 +18,6 @@ const CONTROLS: [file: string, marker: string, width: string][] = [
   ['apps/finance/src/routes/configuration/fee-structures.tsx', "placeholder={k('toolbar.search')}", 'w-72'],
   ['apps/finance/src/routes/billing/agreements/index.tsx', "placeholder={k('toolbar.search')}", 'w-80'],
   ['apps/academics/src/components/school/attendance/MonthlyReport.tsx', "placeholder={t('school.report.search')}", 'w-56'],
-  ['apps/academics/src/components/school/students/EnrollmentsTab.tsx', "placeholder={t('school.students.enrollments.searchPlaceholder')}", 'w-72'],
 ]
 
 /** The JSX element that holds `marker`: from its `<` to the end of the line its first `/>` is on. */

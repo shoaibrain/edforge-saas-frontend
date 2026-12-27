@@ -15,7 +15,7 @@ import { toast } from 'sonner'
 import { showErrorToast } from '@/components/RequestIdRef'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
-import { Button, Field, Input, Modal, ModalFooter, Select } from '@edforge/ui'
+import { Button, Field, Input, Modal, ModalFooter, NativeSelect } from '@edforge/ui'
 import { tenantService, type SchoolRecord } from '@/services/tenant.service'
 import { useIsPabson } from '@/lib/settings/archetype'
 import { schoolTypesFor } from '@/lib/settings/archetype-options'
@@ -221,7 +221,7 @@ export function SchoolRecordPanel({ part, schoolId, school, day: loadedDay, onCl
             {text('name', t('schoolPages.profile.rows.name'), { required: true, helperText: t('schoolPages.phone.nameSheet.fullFoot') })}
             {text('shortName', t('schoolProfile.fields.shortName'), { helperText: t('schoolPages.phone.nameSheet.shortFoot') })}
             <Field label={t('schoolProfile.fields.type')} optionalText={null}>
-              <Select
+              <NativeSelect
                 value={profile.schoolType || null}
                 onChange={(v) => v && setProfile((p) => ({ ...p, schoolType: v }))}
                 options={schoolTypesFor(SCHOOL_TYPES, isPabson ? 'PABSON' : null, profile.schoolType).map((v) => ({ value: v, label: t(`schoolProfile.types.${v}`) }))}

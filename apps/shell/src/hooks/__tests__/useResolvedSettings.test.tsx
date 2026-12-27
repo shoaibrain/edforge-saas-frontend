@@ -22,14 +22,9 @@ describe('useResolvedSettings time zone', () => {
 
   it('falls back to the system default (UTC) when the tenant has none', () => {
     const { result } = renderHook(() =>
-      useResolvedSettings({ workspaceSettings: {} as WorkspaceSettings['regional'], activeSchool: { id: 'school-1' } as School }),
+      useResolvedSettings({ workspaceSettings: null, activeSchool: { id: 'school-1' } as School }),
     )
     expect(result.current.timezone).toBe(SYSTEM_DEFAULTS.timezone)
-  })
-
-  it("is the device's zone, not the UTC stand-in, while the settings are not loaded", () => {
-    const { result } = renderHook(() => useResolvedSettings({ workspaceSettings: null, activeSchool: null }))
-    expect(result.current.timezone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone)
   })
 })
 
@@ -47,5 +42,14 @@ describe('useResolvedSettings currency', () => {
   it('marks the display fallback as not configured, so no write sends it', () => {
     const { result } = renderHook(() => useResolvedSettings({ workspaceSettings: null, activeSchool: null }))
     expect(result.current).toMatchObject({ currency: SYSTEM_DEFAULTS.currency, currencyConfigured: false })
+  })
+})
+
+describe('settings that could not be read', () => {
+  it('marks the stand-in values unread, and only then', () => {
+    const none = renderHook(() => useResolvedSettings({ workspaceSettings: null, activeSchool: null }))
+    expect(none.result.current.unread).toBe(true)
+    const some = renderHook(() => useResolvedSettings({ workspaceSettings: { defaultTimezone: 'Asia/Kathmandu' } as never, activeSchool: null }))
+    expect(some.result.current.unread).toBeUndefined()
   })
 })

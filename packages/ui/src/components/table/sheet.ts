@@ -26,6 +26,8 @@ export interface SheetColumn<Row> {
   quiet?: boolean
   /** Dropped on iPad and while a quick look or record pane sits beside the grid (the reference's Guardian). */
   besideHidden?: boolean
+  /** Shown only from 1180px (the iPad in landscape and up) with nothing beside the grid: a fifth column after the lead. */
+  wideOnly?: boolean
 }
 
 /** The lead column people scan: a face and name, a period, an amount. */
@@ -34,13 +36,20 @@ export interface SheetLead<Row> extends SheetColumn<Row> {
   name: (row: Row) => string
 }
 
-/** At most four columns after the lead (five at 1440px, DT-6). */
+type Wide<Row> = SheetColumn<Row> & { wideOnly: true }
+
+/** At most four columns after the lead; a fifth only when one of the five is `wideOnly`, in its own place (DT-6). */
 export type SheetColumns<Row> =
   | readonly []
   | readonly [SheetColumn<Row>]
   | readonly [SheetColumn<Row>, SheetColumn<Row>]
   | readonly [SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>]
   | readonly [SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>]
+  | readonly [Wide<Row>, SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>]
+  | readonly [SheetColumn<Row>, Wide<Row>, SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>]
+  | readonly [SheetColumn<Row>, SheetColumn<Row>, Wide<Row>, SheetColumn<Row>, SheetColumn<Row>]
+  | readonly [SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>, Wide<Row>, SheetColumn<Row>]
+  | readonly [SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>, Wide<Row>]
 
 /** A phone row: a face, then three fields at most. Phones never get the grid (DT-5). */
 export interface SheetPhone<Row> {
@@ -48,6 +57,8 @@ export interface SheetPhone<Row> {
   title: (row: Row) => ReactNode
   sub?: (row: Row) => ReactNode
   value?: (row: Row) => ReactNode
+  /** The record's address: the row is then a link, which a new tab can open. A plain tap still goes through `onOpen`. */
+  href?: (row: Row) => string | undefined
 }
 
 /** The Cards view (iPad and desktop): who, then a foot line. */
@@ -61,6 +72,8 @@ export interface SheetChoice {
   value: string
   /** The school's word (ED-5). */
   label: string
+  /** A status dot before the word, on the alert preset of a screen that draws one. */
+  dot?: boolean
 }
 
 /**
@@ -80,6 +93,10 @@ export interface SheetPresets {
   alert?: SheetChoice
   /** Quiet presets after the divider, outside the everyday flow (Drafts, Voided). */
   after?: readonly SheetChoice[]
+  /** Presets that are work waiting (Needs review, Late): while one has a count and is not shown, the phone's Show button carries a dot. */
+  waiting?: readonly string[]
+  /** So many presets that the screen draws a shorter search and closer words, to keep each one whole. */
+  tight?: boolean
 }
 
 /** A dropdown filter pill (D-17): grade, class, school, role. */
@@ -118,6 +135,8 @@ export interface SheetAction<Row> {
   /** The column's name for screen readers; the head shows nothing. */
   label: string
   cell: (row: Row) => ReactNode
+  /** The phone row ends with it too, beside the row's link, where the screen draws it there. */
+  onPhone?: boolean
 }
 
 /** What a row tap does: open the quick look, push the record, or nothing. */
@@ -132,6 +151,8 @@ export interface TableSheet<Row> {
   label: string
   /** Plural, lower case, for the count line and the states ("students"). */
   noun: string
+  /** The selection's words when the screen names what is picked ("1 student selected"); default "1 selected". */
+  picked?: (count: number) => string
   rowId: (row: Row) => string
   lead: SheetLead<Row>
   columns: SheetColumns<Row>

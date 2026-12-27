@@ -19,7 +19,7 @@ import { useMemo, useRef } from 'react'
 import { useForm, useFieldArray, Controller } from 'react-hook-form'
 import { Loader2, Plus, Save, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Modal, ModalFooter, Button, Field, Input, Select, Checkbox, Textarea, isVersionConflict } from '@edforge/ui'
+import { Modal, ModalFooter, Button, Field, Input, NativeSelect, Checkbox, Textarea, isVersionConflict } from '@edforge/ui'
 import {
   getDisplayName,
   listDescriptorUris,
@@ -184,16 +184,15 @@ export function EditDemographicsModal({
             name="sexDescriptor"
             control={control}
             render={({ field }) => (
-              <Select
+              <NativeSelect
                 label={t('studentProfile.demographics.sex')}
                 optionalText={null}
                 value={field.value ?? ''}
                 onChange={(v) => field.onChange(v ?? '')}
                 disabled={isSubmitting}
-                options={[
-                  { value: '', label: t('studentProfile.demographics.notSpecifiedOption') },
-                  ...sexOptions.map((uri) => ({ value: uri, label: getDisplayName(uri, locale) })),
-                ]}
+                clearable
+                placeholder={t('studentProfile.demographics.notSpecifiedOption')}
+                options={sexOptions.map((uri) => ({ value: uri, label: getDisplayName(uri, locale) }))}
               />
             )}
           />
@@ -203,16 +202,15 @@ export function EditDemographicsModal({
               name="languageDescriptor"
               control={control}
               render={({ field }) => (
-                <Select
+                <NativeSelect
                   label={t('studentProfile.demographics.primaryLanguage')}
                   optionalText={null}
                   value={field.value ?? ''}
                   onChange={(v) => field.onChange(v ?? '')}
                   disabled={isSubmitting}
-                  options={[
-                    { value: '', label: t('studentProfile.demographics.notSpecifiedOption') },
-                    ...languageOptions.map((uri) => ({ value: uri, label: getDisplayName(uri, locale) })),
-                  ]}
+                  clearable
+                  placeholder={t('studentProfile.demographics.notSpecifiedOption')}
+                  options={languageOptions.map((uri) => ({ value: uri, label: getDisplayName(uri, locale) }))}
                 />
               )}
             />
@@ -223,16 +221,15 @@ export function EditDemographicsModal({
               name="motherTongueDescriptor"
               control={control}
               render={({ field }) => (
-                <Select
+                <NativeSelect
                   label={t('studentProfile.demographics.motherTongue')}
                   optionalText={null}
                   value={field.value ?? ''}
                   onChange={(v) => field.onChange(v ?? '')}
                   disabled={isSubmitting}
-                  options={[
-                    { value: '', label: t('studentProfile.demographics.notSpecifiedOption') },
-                    ...languageOptions.map((uri) => ({ value: uri, label: getDisplayName(uri, locale) })),
-                  ]}
+                  clearable
+                  placeholder={t('studentProfile.demographics.notSpecifiedOption')}
+                  options={languageOptions.map((uri) => ({ value: uri, label: getDisplayName(uri, locale) }))}
                 />
               )}
             />
@@ -292,15 +289,14 @@ export function EditDemographicsModal({
                     control={control}
                     name={`disabilities.${index}.descriptor`}
                     render={({ field: f }) => (
-                      <Select
+                      <NativeSelect
                         aria-label={t('studentProfile.demographics.disability')}
                         value={f.value ?? ''}
                         onChange={(v) => f.onChange(v ?? '')}
                         disabled={isSubmitting}
-                        options={[
-                          { value: '', label: t('studentProfile.demographics.selectDisability') },
-                          ...disabilityOptions.map((uri) => ({ value: uri, label: getDisplayName(uri, locale) })),
-                        ]}
+                        clearable
+                        placeholder={t('studentProfile.demographics.selectDisability')}
+                        options={disabilityOptions.map((uri) => ({ value: uri, label: getDisplayName(uri, locale) }))}
                       />
                     )}
                   />

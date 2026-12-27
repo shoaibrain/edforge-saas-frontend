@@ -119,11 +119,13 @@ export function EnrollExistingStudentModal({
     },
   })
 
+  const soleYearId: string = activeYears.length === 1 ? activeYears[0].yearId : ''
+
   // Reset form when modal opens
   useEffect(() => {
     if (open) {
       reset({
-        academicYearId: activeYears.length === 1 ? activeYears[0].yearId : '',
+        academicYearId: soleYearId,
         enrollmentDate: schoolToday(),
         gradeLevel: student.currentGradeLevel || '',
         enrollmentType: 'new',
@@ -132,7 +134,7 @@ export function EnrollExistingStudentModal({
         residencyStatusDescriptor: '',
       })
     }
-  }, [open, student.currentGradeLevel, activeYears.length])
+  }, [open, student.currentGradeLevel, soleYearId, reset])
 
   // Auto-focus first field when modal opens
   useEffect(() => {

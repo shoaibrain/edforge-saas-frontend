@@ -16,7 +16,7 @@ import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { appLinkClick } from '@edforge/config/school-context-channel'
 import { formatSchoolDate } from '@edforge/date-utils'
 import { personPicture } from '@edforge/ui/avatar'
-import { formatDate, schoolDateOptions } from '../../../utils/format-date'
+import { formatDateMedium, schoolDateOptions } from '../../../utils/format-date'
 import type { PreviousBalance } from './account-figures'
 import { AccountAgreementCard } from './AccountAgreementCard'
 import { AccountAgreementHistory } from './AccountAgreementHistory'
@@ -105,11 +105,11 @@ export function AccountAside({
             </div>
           </div>
           <dl className="mt-1.5">
-            {previous.asOf && <Kv label={t('studentAccount.aside.asOf')}>{formatDate(previous.asOf, settings)}</Kv>}
+            {previous.asOf && <Kv label={t('studentAccount.aside.asOf')}>{formatDateMedium(previous.asOf, settings).primary}</Kv>}
             {previous.note && <Kv label={t('studentAccount.aside.note')}>{previous.note}</Kv>}
             {account.openingBalanceLastSetAt && (
               <Kv label={t('studentAccount.aside.lastChanged')}>
-                {formatDate(account.openingBalanceLastSetAt, settings)}
+                {formatDateMedium(account.openingBalanceLastSetAt, settings).primary}
               </Kv>
             )}
           </dl>

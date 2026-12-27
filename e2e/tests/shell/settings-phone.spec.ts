@@ -13,25 +13,46 @@ import { expectNoTable, expectTapTargets } from '../../fixtures/hig'
 test.describe('Settings on phones — organization admin', () => {
   test.use({ role: 'TenantAdmin' })
 
-  test('the root is a grouped list of nine rows, each at least 44px, no link twice @phone', async ({ page }) => {
+  test('the root is a grouped list of ten rows, each at least 44px, no link twice @phone', async ({ page }) => {
     await page.goto('/settings')
     await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeAttached()
     for (const group of ['YOU', 'THIS SCHOOL', 'ORGANIZATION']) {
       await expect(page.getByRole('heading', { level: 2, name: group })).toBeVisible()
     }
     const rows = page.getByRole('main').getByRole('listitem').getByRole('link')
-    // The school year is set up in Academics (S2-12), so Settings lists nine rows for an admin.
-    await expect(rows).toHaveCount(9)
-    const hrefs = await rows.evaluateAll((els) => els.map((e) => e.getAttribute('href')))
-    expect(new Set(hrefs).size).toBe(hrefs.length)
+    // The school year is set up in Academics (S2-12), which has a row here. A dev server adds an Auth Debug row that no build ships.
+    await expect.poll(async () => (await rows.evaluateAll((els) => els.map((e) => e.getAttribute('href')))).filter((h) => h !== '/settings/auth-debug')).toEqual([
+      '/settings/account',
+      '/settings/preferences',
+      '/settings/security',
+      '/settings/school',
+      '/settings?view=student-photos',
+      '/academics/setup',
+      '/settings/workspace',
+      '/settings/organization',
+      '/settings/organization/access',
+      '/settings/audit',
+    ])
     for (const box of await rows.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) {
       expect(box).toBeGreaterThanOrEqual(44)
     }
     await expect(page.getByText('Applies to every school in your organization.')).toBeVisible()
-    await expect(page.getByRole('main').getByRole('link', { name: 'Today' })).toBeVisible()
+    // The way back to Today is the dock's Back circle (DK-16, #1558).
+    await expect(page.locator('[data-dock] [data-dock-back]')).toHaveAccessibleName(/Today/)
     await expect(page.getByText(/Asia\/Kathmandu/)).toHaveCount(0)
     await expect(page.getByRole('complementary', { name: 'Navigation', exact: true })).toHaveCount(0)
     await expectNoHorizontalOverflow(page)
+  })
+
+  test('at 320 wide with 200% text a row value moves under its title @phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.goto('/settings')
+    const row = page.getByRole('link', { name: /^Preferences/ })
+    await expect(row).toBeVisible()
+    await page.addStyleTag({ content: 'html{font-size:200% !important}' })
+    const title = await row.getByText('Preferences', { exact: true }).boundingBox()
+    const value = await row.getByText('English', { exact: true }).boundingBox()
+    expect(value!.y).toBeGreaterThanOrEqual(title!.y + title!.height - 1)
   })
 
   test('a row pushes its page; ‹ Settings comes back @phone', async ({ page }) => {
@@ -57,21 +78,38 @@ test.describe('Settings on phones — teacher', () => {
   })
 })
 
+test.describe('Settings on phones — office staff', () => {
+  test.use({ role: 'Staff' })
+
+  test('office staff reach their own pages @phone', async ({ page }) => {
+    await page.goto('/settings')
+    await expect(page.getByRole('heading', { level: 2, name: 'YOU' })).toBeVisible()
+    await expect(page.getByRole('main').getByRole('listitem').getByRole('link')).toHaveCount(3)
+    await page.getByRole('link', { name: /^Preferences/ }).click()
+    await expect(page).toHaveURL(/\/settings\/preferences/)
+  })
+})
+
 test.describe('Settings sub-pages on phones (#711 PR-7)', () => {
   test.use({ role: 'TenantAdmin' })
 
-  // Every sub-page draws its own bar (A1), which names the parent.
-  const pages: [string, string][] = [
-    ['/settings/account', 'Settings'],
-    ['/settings/preferences', 'Settings'],
-    ['/settings/security', 'Settings'],
-    ['/settings/workspace', 'Settings'],
-    ['/settings/school', 'Settings'],
+  // Every sub-page names its way back to Settings: in its bar ("‹ Settings"), or, where the
+  // page keeps the dock, as the dock's Back circle (DK-16, #1558). Either way it lands on Settings.
+  const pages: [string, 'bar' | 'dock'][] = [
+    ['/settings/account', 'dock'],
+    ['/settings/preferences', 'bar'],
+    ['/settings/security', 'dock'],
+    ['/settings/workspace', 'bar'],
+    ['/settings/school', 'bar'],
   ]
-  for (const [path, backName] of pages) {
+  for (const [path, where] of pages) {
     test(`${path}: no sideways scroll, 16px fields, 44px buttons @phone`, async ({ page }) => {
       await page.goto(path)
-      await expect(page.getByRole('link', { name: backName, exact: true })).toBeVisible()
+      const back =
+        where === 'bar'
+          ? page.getByRole('link', { name: 'Settings', exact: true })
+          : page.locator('[data-dock] [data-dock-back]')
+      await expect(back).toBeVisible()
       await expectNoTable(page)
       await expectNoHorizontalOverflow(page)
       const main = page.getByRole('main')
@@ -84,6 +122,8 @@ test.describe('Settings sub-pages on phones (#711 PR-7)', () => {
         // A visually hidden file input (tabindex -1, opened by its visible button) is not a tap target.
         .evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetParent && !e.classList.contains('sr-only')).map((e) => e.getBoundingClientRect().height))
       for (const height of heights) expect(height).toBeGreaterThanOrEqual(44)
+      await back.click()
+      await expect(page).toHaveURL(/\/settings$/)
     })
   }
 })
@@ -93,7 +133,7 @@ test.describe('Settings A1 screens on phones (#717)', () => {
 
   test('Preferences: segmented controls are 44px and Tell me about pushes the topics @phone', async ({ page }) => {
     await page.goto('/settings/preferences')
-    await expectTapTargets(page.getByRole('group', { name: 'Appearance' }))
+    await expectTapTargets(page.getByRole('group', { name: 'Language' }))
     const topics = page.getByRole('link', { name: /Tell me about/ })
     if (await topics.count()) {
       await topics.click()

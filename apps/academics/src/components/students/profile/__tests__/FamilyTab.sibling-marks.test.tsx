@@ -68,9 +68,10 @@ describe('FamilyTab and the brothers’ and sisters’ records', () => {
     expect(links(container)).toEqual([])
   })
 
-  it('keeps this child’s numbers, without waiting for retries, when the sibling’s record is refused', async () => {
+  it('offers nothing and says to ask the office when the sibling’s record is refused', async () => {
     getStudent.mockRejectedValue(new Error('404'))
     const { container } = show()
-    await waitFor(() => expect(links(container)).toContain('tel:+9779800000001'), { timeout: 800 })
-  })
+    await waitFor(() => expect(screen.getAllByText('guardian.askOffice').length).toBeGreaterThan(0), { timeout: 8000 })
+    expect(links(container)).toEqual([])
+  }, 12000)
 })

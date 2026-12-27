@@ -7,7 +7,7 @@
  */
 import type { ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { http, HttpResponse } from 'msw'
 import { initI18n } from '@edforge/i18n'
@@ -78,6 +78,7 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
+  cleanup()
   vi.useRealTimers()
   resetViewport()
   resetSchoolContext()
@@ -149,10 +150,10 @@ describe('Close year… in the ⋯ menu', () => {
     expect(screen.queryByRole('menuitem', { name: 'Close year…' })).not.toBeInTheDocument()
   })
 
-  it('is offered on either permission, and does not need calendar:edit', async () => {
+  it('is offered on enrollment edit, and does not need calendar:edit', async () => {
     servePlanner()
     serveSchool()
-    Object.assign(perms, { calendar: false, grades: true, enrollment: false })
+    Object.assign(perms, { calendar: false, grades: false, enrollment: true })
     renderPage()
     expect(await closeYear()).toBeInTheDocument()
   })

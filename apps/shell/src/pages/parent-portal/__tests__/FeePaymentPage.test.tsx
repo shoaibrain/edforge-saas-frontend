@@ -4,7 +4,9 @@
  * Pay action is offered in the list or on an invoice.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { render as renderPage, screen, cleanup, fireEvent } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type * as FinanceServices from '@edforge/finance-services'
 import type { Invoice } from '@edforge/types'
 import FeePaymentPage from '../FeePaymentPage'
 
@@ -22,10 +24,12 @@ vi.mock('../../../lib/shell-context', () => ({ useSettings: () => ({}) }))
 vi.mock('../../../stores/app.store', () => ({
   useAppStore: (select: (s: { activeSchoolId: string }) => unknown) => select({ activeSchoolId: 'school-1' }),
 }))
+const portal = vi.hoisted(() => ({ children: [] as { studentId: string }[] }))
 vi.mock('../ParentPortalLayout', () => ({
-  useParentPortal: () => ({ activeChild: { studentId: 'stu-1', firstName: 'Aarav' } }),
+  useParentPortal: () => ({ activeChild: { studentId: 'stu-1', firstName: 'Aarav' }, children: portal.children }),
 }))
-vi.mock('@edforge/finance-services', () => ({
+vi.mock('@edforge/finance-services', async (original) => ({
+  ...(await original<typeof FinanceServices>()),
   useEnabledGateways: () => useEnabledGateways(),
 }))
 vi.mock('../../../hooks/usePayments', () => ({
@@ -48,6 +52,8 @@ const invoice = (id: string, status: Invoice['status']): Invoice =>
     lineItems: [],
   }) as unknown as Invoice
 
+const render = (page: React.ReactElement) => renderPage(<QueryClientProvider client={new QueryClient()}>{page}</QueryClientProvider>)
+
 afterEach(cleanup)
 
 describe('FeePaymentPage (parent)', () => {
@@ -65,6 +71,16 @@ describe('FeePaymentPage (parent)', () => {
     expect(useEnabledGateways).not.toHaveBeenCalled()
   })
 
+  it('reads each sibling’s bills too, so the figure on Fees counts every child', () => {
+    portal.children = [{ studentId: 'stu-1' }, { studentId: 'stu-2' }]
+    useInvoices.mockClear()
+    useInvoices.mockReturnValue({ data: { items: [] }, isLoading: false, error: null })
+    render(<FeePaymentPage />)
+
+    expect([...new Set(useInvoices.mock.calls.map((c) => c[1].studentId))].sort()).toEqual(['stu-1', 'stu-2'])
+    portal.children = []
+  })
+
   it('an owed invoice says to pay at the school office and offers no Pay now button', () => {
     useInvoices.mockReturnValue({
       data: { items: [invoice('inv-issued', 'issued')] },
@@ -77,5 +93,16 @@ describe('FeePaymentPage (parent)', () => {
 
     expect(screen.getByText('parent.payAtSchool')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /actions\.payNow/ })).toBeNull()
+  })
+
+  it('never reads as nothing owed when the bills did not arrive', () => {
+    const refetch = vi.fn()
+    useInvoices.mockReturnValue({ data: undefined, isLoading: false, error: new Error('offline'), refetch })
+    render(<FeePaymentPage />)
+
+    expect(screen.queryByText('empty.noData')).toBeNull()
+    expect(screen.queryByText('stats.invoicesPaid')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(refetch).toHaveBeenCalled()
   })
 })

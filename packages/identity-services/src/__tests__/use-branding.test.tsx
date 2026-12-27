@@ -76,7 +76,7 @@ describe('useSchoolBranding (M2.3)', () => {
   it('fires the request and returns BrandingResponse data when schoolId is provided', async () => {
     const payload: BrandingResponse = {
       branding: {
-        formalName: 'Saraswati Higher Secondary School',
+        formalName: 'Alder Ridge School',
         brandingVersionId: 'v-1',
       },
       urls: { logo: 'https://example.s3/logo' },

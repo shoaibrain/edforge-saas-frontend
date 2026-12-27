@@ -6,6 +6,7 @@
  * Pure, so the tab and tests share one implementation.
  */
 import { sortGradeCodes } from '../../schemas/course.form'
+import type { Joined } from './admission'
 
 export interface EnrollmentLike {
   enrollmentId: string
@@ -26,7 +27,6 @@ export interface EnrollmentLike {
 
 export type Stage = 'pending' | 'enrolled' | 'left' | 'finished' | 'noshow'
 
-export const STAGES: readonly Stage[] = ['pending', 'enrolled', 'left', 'finished', 'noshow']
 
 const LEFT = new Set(['withdrawn', 'transferred', 'expelled'])
 const FINISHED = new Set(['graduated', 'completed'])
@@ -64,7 +64,7 @@ export function exitReason(e: EnrollmentLike): ExitReason | null {
   return EXIT_CODES[code.toLowerCase().replace(/[\s_-]/g, '')] ?? null
 }
 
-export type Joined = 'new' | 'returning' | 'transfer_in'
+export type { Joined }
 
 export function joinedAs(e: EnrollmentLike): Joined {
   if (e.enrollmentType === 'transfer') return 'transfer_in'

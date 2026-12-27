@@ -19,12 +19,12 @@ export type { StaffResponseDto, StaffListResponseDto } from '@aibrains/shared-ty
 // STAFF OPERATIONS
 // ============================================================================
 
-/** The most the server returns in one page of staff. */
+/** The most the server returns in one page; it gives 20 when not asked. */
 const STAFF_PAGE = 100
 
 /**
  * Everyone on a school's staff: GET /schools/:schoolId/staff, page after page.
- * Teacher names and pickers need the whole list; the server's default page is 20.
+ * The pickers and the names on records need the whole list, not its first page.
  */
 export async function getSchoolStaff(
   schoolId: string
@@ -42,6 +42,18 @@ export async function getSchoolStaff(
     if (!next || next === cursor) return { items, hasMore: false } as StaffListResponseDto
     cursor = next
   }
+}
+
+/** The whole school staff, page by page (the server answers 100 at most). A picker searches only what it holds. */
+export async function getAllSchoolStaff(schoolId: string): Promise<StaffResponseDto[]> {
+  const all: StaffResponseDto[] = []
+  let cursor: string | undefined
+  do {
+    const page = await apiGet<StaffListResponseDto>(`/schools/${schoolId}/staff`, { limit: 100, ...(cursor && { cursor }) })
+    all.push(...(page.items ?? []))
+    cursor = page.hasMore ? page.lastEvaluatedKey : undefined
+  } while (cursor)
+  return all
 }
 
 export interface SchoolStaffPageParams {

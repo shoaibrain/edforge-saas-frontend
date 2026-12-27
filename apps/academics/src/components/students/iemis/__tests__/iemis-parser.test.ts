@@ -53,25 +53,25 @@ describe('parseIemisXlsx', () => {
     ]
     const row1 = [
       1,
-      '170840012',
-      'Saraswati English Boarding School',
-      '1708400128000841',
-      'Roshani Khatun',
+      '100000001',
+      'Alder Ridge School',
+      '1000000010000001',
+      'Ava Lin',
       'Female',
-      'Habib Rain',
-      'Kuresha Khatun',
+      'Sam Lin',
+      'Mia Lin',
       '2',
       '',
       '2082',
-      'Kshireshwarnath-9, Dhanusha',
-      'Kshireshwarnath-9, Dhanusha',
+      'Ward 1, Ridgeton',
+      'Ward 1, Ridgeton',
       '2072-3-13',
       'No',
       'Nepali',
       'No Disability',
       10,
-      'Sahil Safi',
-      '9825851510',
+      'Sam Lin',
+      '9800000000',
     ]
 
     it('parses all 20 IEMIS columns into row dicts', async () => {
@@ -81,8 +81,8 @@ describe('parseIemisXlsx', () => {
       expect(result.mappedColumns).toHaveLength(20)
       expect(result.missingColumns).toHaveLength(0)
       expect(result.missingRequired).toHaveLength(0)
-      expect(result.rows[0]['Student Id']).toBe('1708400128000841')
-      expect(result.rows[0]['FullName']).toBe('Roshani Khatun')
+      expect(result.rows[0]['Student Id']).toBe('1000000010000001')
+      expect(result.rows[0]['FullName']).toBe('Ava Lin')
     })
 
     it('preserves numeric cells as numbers', async () => {
@@ -96,10 +96,10 @@ describe('parseIemisXlsx', () => {
 
     it('trims whitespace from string cells', async () => {
       const withWhitespace = [...row1]
-      withWhitespace[4] = '   Roshani  Khatun   '
+      withWhitespace[4] = '   Ava  Lin   '
       const file = makeXlsxFile(headers, [withWhitespace])
       const result = await parseIemisXlsx(file)
-      expect(result.rows[0]['FullName']).toBe('Roshani  Khatun')
+      expect(result.rows[0]['FullName']).toBe('Ava  Lin')
     })
 
     it('drops empty rows', async () => {

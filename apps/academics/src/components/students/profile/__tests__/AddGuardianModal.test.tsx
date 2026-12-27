@@ -90,6 +90,12 @@ describe('AddGuardianModal', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
+  it('offers no save when the guardians were left out, so the list is never replaced', () => {
+    const omitted = { studentId: 's-1', fullName: 'Test Student', withheldFields: ['guardians'] } as unknown as StudentProfileResponseDto
+    const { container } = render(<AddGuardianModal open onClose={() => {}} student={omitted} />)
+    expect(container.querySelector('form')).toBeNull()
+  })
+
   it('adds to the guardians as they are now, not as the page opened', async () => {
     const sita = { guardianId: 'g-9', firstName: 'Sita', lastName: 'Thapa' }
     readStudent.mockResolvedValue({ ...student, guardians: [sita] })
@@ -101,11 +107,5 @@ describe('AddGuardianModal', () => {
     fireEvent.submit(container.querySelector('form')!)
     await waitFor(() => expect(mutateAsyncSpy).toHaveBeenCalled())
     expect(mutateAsyncSpy.mock.calls[0][0].data.guardians).toEqual([sita, expect.objectContaining({ firstName: 'Bimala' })])
-  })
-
-  it('offers no save when the guardians were left out, so the list is never replaced', () => {
-    const omitted = { studentId: 's-1', fullName: 'Test Student', withheldFields: ['guardians'] } as unknown as StudentProfileResponseDto
-    const { container } = render(<AddGuardianModal open onClose={() => {}} student={omitted} />)
-    expect(container.querySelector('form')).toBeNull()
   })
 })

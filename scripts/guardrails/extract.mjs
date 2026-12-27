@@ -338,6 +338,19 @@ function parentElement(node) {
   return { parent: null, mapped }
 }
 
+/**
+ * True when the node is drawn the same on every item of a list: inside a `.map(…)` callback and
+ * not one arm of a condition there (a glyph chosen per row tells rows apart).
+ */
+function insideMap(node) {
+  for (let p = node.parent; p && !ts.isSourceFile(p); p = p.parent) {
+    if (ts.isConditionalExpression(p) || (ts.isBinaryExpression(p) && p.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken)) return false
+    if (ts.isCallExpression(p) && ts.isPropertyAccessExpression(p.expression) && p.expression.name.text === 'map') return true
+    if (ts.isFunctionDeclaration(p) || ts.isMethodDeclaration(p)) return false
+  }
+  return false
+}
+
 /** `x === 'a' && …` guards above a node, as [subject, literal] (and `!x` / `x` as [x, false] / [x, true]). */
 function guards(node, sf) {
   const out = []
@@ -479,6 +492,40 @@ export function findLayoutSlop(sf, m) {
         if (head) out.push({ id: 'style/icon-in-tile-head', line, detail: `<${only.tag}> in a filled tile beside a heading` })
       }
     }
+  }
+
+  // Equal tiles (P-0): a grid of icon cards side by side, the hub-menu pattern.
+  const gridParents = new Set()
+  const hasIcon = (node) => {
+    let found = false
+    const walkIcon = (n) => {
+      if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === 'map') return
+      const e = info.get(n)
+      if (e && lucide.has(e.tag)) found = true
+      if (!found) ts.forEachChild(n, walkIcon)
+    }
+    walkIcon(node)
+    return found
+  }
+  for (const e of elements) {
+    if (!isCard(e) || !hasIcon(e.node) || hasFigure(e.node)) continue
+    const { parent, mapped } = parentElement(e.node)
+    const pe = parent && info.get(parent)
+    if (!pe || gridParents.has(parent) || !/(?:^|\s)(?:[\w-]+:)*grid(?:\s|$)/.test(pe.cls ?? '') || !/grid-cols-(?:[2-9]|1[0-2])\b/.test(pe.cls ?? '')) continue
+    const siblings = jsxChildElements(parent).filter((c) => info.get(c) && isCard(info.get(c)) && hasIcon(c)).length
+    if (mapped || siblings >= 3) {
+      gridParents.add(parent)
+      out.push({ id: 'style/equal-tile-grid', line: lineOf(sf, e.opening), detail: `${mapped ? 'mapped' : siblings} icon cards in a grid; lead with the list or the one thing to do` })
+    }
+  }
+
+  // I-10: the same glyph in a filled tile on every row of a list.
+  for (const e of elements) {
+    if (!m.isIconTile(e.tag, e.cls)) continue
+    const kids = jsxChildElements(e.node)
+    const only = kids.length === 1 ? info.get(kids[0]) : null
+    if (!only || !lucide.has(only.tag)) continue
+    if (insideMap(e.node)) out.push({ id: 'style/row-icon-tile', line: lineOf(sf, e.opening), detail: `<${only.tag}> in a tile on every row; a row icon must tell rows apart (I-10)` })
   }
 
   for (const list of filled.values()) {

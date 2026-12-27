@@ -16,8 +16,8 @@ const enrollments = [
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn() }) }))
 vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), usePermission: () => true }))
 const answers: Record<string, (items: typeof enrollments) => void> = {}
-vi.mock('../../../../hooks/useExamRosterPage', () => ({
-  useExamRosterPage: ({ search }: { search: string }) =>
+vi.mock('../../../../hooks/useExamRoster', () => ({
+  useExamRoster: ({ search }: { search: string }) =>
     useQuery({
       queryKey: ['roster-page', search],
       queryFn: () =>

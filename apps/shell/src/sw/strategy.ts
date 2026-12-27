@@ -26,6 +26,7 @@ export const SHELL_FILES: readonly string[] = [
   '/favicon.svg',
   '/icon-192.png',
   '/apple-touch-icon.png',
+  '/boot-gate.js',
 ]
 
 export const OFFLINE_URL = '/offline.html'

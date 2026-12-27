@@ -3,7 +3,7 @@ import type { SchoolDateOptions } from '@edforge/date-utils'
 import type { AcademicYearOption } from '@edforge/finance-services'
 import type { DiscountRule } from '@edforge/types'
 import { SchoolDay } from '../../billing/credit-notes/SchoolDay'
-import { kindOf, neverUsed, overlapsOf, shapeOf, siblingsOf, studentsOf } from './discount-rule-model'
+import { SUPPORTED_KINDS, neverUsed, overlapsOf, shapeOf, siblingsOf, studentsOf, type RuleKind } from './discount-rule-model'
 import { RuleOverlaps } from './RuleOverlaps'
 import { useRuleWords } from './rule-words'
 import { useYearLabel } from '../../../hooks/useYearLabel'
@@ -29,11 +29,12 @@ export function DiscountRuleQuickLook({ rule, rules, year, dates, money, onClose
   const siblings = siblingsOf(rule)
   const students = studentsOf(rule)
   const shape = shapeOf(rule)
-  const legacy = students === null && siblings === null
-  const notes = [legacy && k('notApplied', { kind: w.kind(kindOf(rule)) }), neverUsed(shape, rules) && k('neverUsed')].filter(Boolean) as string[]
+  const applied = SUPPORTED_KINDS.includes(rule.condition.type as RuleKind)
+  const nobody = applied && siblings === null && students.length === 0
+  const notes = [!applied && k('notApplied', { kind: w.kind(rule.condition.type) }), nobody && k('namesNobody'), neverUsed(shape, rules) && k('neverUsed')].filter(Boolean) as string[]
 
   const whoLine =
-    siblings !== null ? w.k('condition.long', { children: siblings }) : students !== null ? w.k('condition.named', { count: students.length }) : null
+    siblings !== null ? w.k('condition.long', { children: siblings }) : students.length > 0 ? w.k('condition.named', { count: students.length }) : null
 
   return (
     <QuickLookPanel

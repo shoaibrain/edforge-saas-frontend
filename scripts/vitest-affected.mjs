@@ -31,7 +31,7 @@ for (let i = 0; i < argv.length; i++) {
   }
 }
 
-const VITEST = ['--maxWorkers=2', '--testTimeout=30000', '--passWithNoTests']
+const VITEST = ['--maxWorkers=4', '--testTimeout=30000', '--passWithNoTests']
 const GLOBAL = ['vitest.config.ts', 'test-utils/setup.ts', 'tsconfig.base.json']
 const ROOT_DIRS = /^(scripts|test-utils)\/.+\.(ts|tsx|mjs|js)$/
 

@@ -2,7 +2,6 @@
 import { useTranslation } from '@edforge/i18n'
 import type { DiscountRule, FeeType } from '@edforge/types'
 import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
-import { siblingsOf, studentsOf } from './discount-rule-model'
 
 type Amount = Pick<DiscountRule, 'type' | 'value' | 'maxDiscountAmount'>
 type Money = (n: number) => string
@@ -21,7 +20,5 @@ export function useRuleWords() {
     per: (r: Amount, money: Money) =>
       r.type === 'percentage' && r.maxDiscountAmount ? k('amount.cap', { amount: money(r.maxDiscountAmount) }) : k('amount.perFee'),
     kind: (type: string) => k(`condition.kinds.${type}`),
-    who: (rule: Pick<DiscountRule, 'condition'>) =>
-      studentsOf(rule).length > 0 ? k('condition.named', { count: studentsOf(rule).length }) : k('condition.long', { children: siblingsOf(rule) ?? 2 }),
   }
 }

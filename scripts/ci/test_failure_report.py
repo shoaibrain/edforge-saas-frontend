@@ -52,11 +52,11 @@ class Redact(unittest.TestCase):
             "login https://pilot.auth.ap-south-1.amazoncognito.com/oauth2",
             "pool ap-south-1_AbCdEf123",
             "jwt eyJhbGciOiJI.eyJzdWIiOiIx.sig",
-            "site https://saraswati.edforge.app/dashboard and https://www.edforge.app/",
+            "site https://alderridge.edforge.app/dashboard and https://www.edforge.app/",
             "cdn d111111abcdef8.cloudfront.net",
         ])
         out = fr.redact(text)
-        for leaked in ("3f2b9c1e", "execute-api", "amazoncognito", "ap-south-1_AbCdEf123", "eyJhbGci", "saraswati", "cloudfront"):
+        for leaked in ("3f2b9c1e", "execute-api", "amazoncognito", "ap-south-1_AbCdEf123", "eyJhbGci", "alderridge", "cloudfront"):
             self.assertNotIn(leaked, out)
         self.assertIn("www.edforge.app", out)
 

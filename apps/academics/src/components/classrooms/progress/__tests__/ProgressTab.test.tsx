@@ -45,12 +45,22 @@ vi.mock('../../../../hooks/useAttendance', async () => ({
   useAttendancePolicy: () => ({ data: policyMode ? { effectiveMode: policyMode } : undefined }),
 }))
 vi.mock('../steps/TakeAttendanceStep', () => ({
-  TakeAttendanceStep: ({ day, onBack, closed }: { day: string; onBack: () => void; closed?: boolean }) => (
+  TakeAttendanceStep: ({ day, onBack, closed, leaveOf }: { day: string; onBack: () => void; closed?: boolean; leaveOf?: (id: string) => string | undefined }) => (
     <div>
+      {leaveOf?.('away') && <p>{leaveOf('away')}</p>}
       <p>Attendance for {day}{closed ? ', read-only' : ''}</p>
       <button type="button" onClick={onBack}>Back to progress</button>
     </div>
   ),
+}))
+/** The day the leave was asked about, and who has some. */
+const leaveRead = vi.hoisted(() => ({ day: '' }))
+vi.mock('@edforge/api-client/hooks', async (orig) => ({
+  ...(await orig<object>()),
+  useStudentLeaveToday: (_school: string, day: string) => {
+    leaveRead.day = day
+    return { loading: false, certain: true, by: new Map([['away', { state: 'approved' }]]) }
+  },
 }))
 vi.mock('../steps/RecordMarksStep', () => ({
   RecordMarksStep: ({ assessment }: { assessment?: string }) => <p>Record marks step: {assessment ?? 'choose'}</p>,
@@ -77,9 +87,9 @@ vi.mock('../useProgressData', () => ({
   REGISTER_DAYS: 10,
   useProgressData: () => {
     const roster = [
-      { studentId: 's1', studentName: 'Aafrin Khatun', studentNumber: 'DPPSW-2026-00019', currentGradeLevel: 'ECD', enrolledAt: '2026-05-17' },
-      { studentId: 's2', studentName: 'Bikash Gurung', studentNumber: 'DPPSW-2026-00226', currentGradeLevel: 'ECD', enrolledAt: '2026-05-17' },
-      { studentId: 's3', studentName: 'Chandan Gurung', studentNumber: 'DPPSW-2026-00207', currentGradeLevel: 'ECD', enrolledAt: '2026-05-17' },
+      { studentId: 's1', studentName: 'Abby Kent', studentNumber: 'ARS-2026-00141', currentGradeLevel: 'ECD', enrolledAt: '2026-05-17' },
+      { studentId: 's2', studentName: 'Ben Garner', studentNumber: 'ARS-2026-00174', currentGradeLevel: 'ECD', enrolledAt: '2026-05-17' },
+      { studentId: 's3', studentName: 'Cole Garner', studentNumber: 'ARS-2026-00169', currentGradeLevel: 'ECD', enrolledAt: '2026-05-17' },
     ]
     const grades: ProgressGrade[] = [
       {
@@ -190,8 +200,8 @@ describe('ProgressTab', () => {
     again()
     expect(search).toMatchObject({ focus: 'blank' })
     expect(screen.getByText('Showing 1 of 3 · with a blank mark')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Open Bikash Gurung/ })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Open Aafrin Khatun/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Open Ben Garner/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Open Abby Kent/ })).not.toBeInTheDocument()
   })
 
   it('one heading per section (L-18): the Progress heading on wide screens, none under the phone frame title', () => {
@@ -229,8 +239,8 @@ describe('ProgressTab', () => {
     const user = userEvent.setup()
     renderTab()
     const table = screen.getByRole('table', { name: /Marks for each student/ })
-    await user.click(within(table).getByRole('button', { name: 'Bikash Gurung, Quiz 2: blank, not counted' }))
-    const input = within(table).getByRole('textbox', { name: 'Mark for Bikash Gurung, Quiz 2, out of 20' })
+    await user.click(within(table).getByRole('button', { name: 'Ben Garner, Quiz 2: blank, not counted' }))
+    const input = within(table).getByRole('textbox', { name: 'Mark for Ben Garner, Quiz 2, out of 20' })
     await user.type(input, '25{Enter}')
     expect(within(table).getByText('Higher than 20')).toBeInTheDocument()
     expect(recordGrade).not.toHaveBeenCalled()
@@ -252,10 +262,10 @@ describe('ProgressTab', () => {
     recordGrade.mockReturnValue(new Promise(() => {}))
     renderTab()
     const table = screen.getByRole('table', { name: /Marks for each student/ })
-    await user.click(within(table).getByRole('button', { name: 'Bikash Gurung, Quiz 2: blank, not counted' }))
-    await user.type(within(table).getByRole('textbox', { name: 'Mark for Bikash Gurung, Quiz 2, out of 20' }), '15{Enter}')
-    expect(within(table).getByRole('textbox', { name: 'Mark for Chandan Gurung, Quiz 2, out of 20' })).toHaveValue('16')
-    expect(within(table).getByRole('button', { name: 'Bikash Gurung, Quiz 2: 15 / 20' })).toHaveAttribute('aria-busy', 'true')
+    await user.click(within(table).getByRole('button', { name: 'Ben Garner, Quiz 2: blank, not counted' }))
+    await user.type(within(table).getByRole('textbox', { name: 'Mark for Ben Garner, Quiz 2, out of 20' }), '15{Enter}')
+    expect(within(table).getByRole('textbox', { name: 'Mark for Cole Garner, Quiz 2, out of 20' })).toHaveValue('16')
+    expect(within(table).getByRole('button', { name: 'Ben Garner, Quiz 2: 15 / 20' })).toHaveAttribute('aria-busy', 'true')
     expect(recordGrade).toHaveBeenCalledTimes(1)
   })
 
@@ -323,13 +333,13 @@ describe('ProgressTab', () => {
   it('switches to the Register lens with the last school days', async () => {
     const user = userEvent.setup()
     const { again } = renderTab()
-    await user.click(screen.getByRole('button', { name: 'Register' }))
+    await user.click(screen.getByRole('radio', { name: 'Register' }))
     again()
     expect(search).toMatchObject({ lens: 'register' })
     const table = screen.getByRole('table', { name: /Attendance in this classroom/ })
-    const bikash = within(table).getByRole('row', { name: /Bikash Gurung/ })
-    expect(within(bikash).getByText('Tardy')).toBeInTheDocument()
-    expect(within(bikash).getByText(/^80%/)).toBeInTheDocument()
+    const ben = within(table).getByRole('row', { name: /Ben Garner/ })
+    expect(within(ben).getByText('Tardy')).toBeInTheDocument()
+    expect(within(ben).getByText(/^80%/)).toBeInTheDocument()
   })
 
   it('opens Record marks and Finalize as page steps', async () => {
@@ -396,8 +406,8 @@ describe('ProgressTab', () => {
     expect(screen.getByRole('button', { name: 'Enter marks' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Actions for Quiz 1' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Finalize' })).not.toBeInTheDocument()
-    await user.click(within(table).getByRole('button', { name: 'Bikash Gurung, Quiz 2: blank, not counted' }))
-    await user.type(within(table).getByRole('textbox', { name: 'Mark for Bikash Gurung, Quiz 2, out of 20' }), '15{Enter}')
+    await user.click(within(table).getByRole('button', { name: 'Ben Garner, Quiz 2: blank, not counted' }))
+    await user.type(within(table).getByRole('textbox', { name: 'Mark for Ben Garner, Quiz 2, out of 20' }), '15{Enter}')
     await waitFor(() => expect(recordGrade).toHaveBeenCalledTimes(1))
 
     Object.assign(gradePerms, { create: true, edit: true })
@@ -440,6 +450,13 @@ describe('ProgressTab', () => {
     expect(within(table()).getAllByText('Not judged')).toHaveLength(3)
     expect(screen.queryByText(/below the 35% pass mark/)).not.toBeInTheDocument()
     expect(screen.getByText("Pre-primary isn't judged: marks show without letters, pass or fail.")).toBeInTheDocument()
+  })
+
+  it('hands the attendance step the leave for the day being marked', () => {
+    search = { mode: 'attendance' }
+    renderTab()
+    expect(leaveRead.day).toBe('2026-11-17')
+    expect(screen.getByText('Leave approved')).toBeInTheDocument()
   })
 
   it('opens a closed classroom’s day read-only, and never the marks or finalize steps', () => {

@@ -1,7 +1,8 @@
 /**
  * School switcher. "This school" in Settings is the school picked here.
  *
- * - Organization admins see every school, can find one, and can add or manage schools.
+ * - Organization admins see every school and can find one. Adding and managing
+ *   schools is on All schools and in Settings; the menu draws neither (SC-2).
  * - Staff see the schools where they work. A teacher who is also a parent sees
  *   only the schools they work at: there is no "acting as" mode.
  * - Students and parents see their school, fixed.
@@ -20,10 +21,10 @@
 import { useState, Fragment, type ReactNode } from 'react'
 import { Link, useRouterState } from '@tanstack/react-router'
 import { Menu, MenuButton, MenuItems, MenuItem, Transition } from '@headlessui/react'
-import { Search, Check, Plus, AlertCircle, Network, ChevronsUpDown, LayoutGrid } from 'lucide-react'
+import { Search, Check, Plus, AlertCircle, ChevronsUpDown, LayoutGrid } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
-import { Monogram as UiMonogram, StatusBadge, useSheetNavigation } from '@edforge/ui'
+import { Button, Monogram as UiMonogram, useSheetNavigation } from '@edforge/ui'
 import { useSchoolChoices } from '../../hooks/useSchoolChoices'
 import { cn } from '../../lib/utils'
 import { monogramOf } from '../../lib/shell-people'
@@ -32,8 +33,15 @@ import { useApiImage } from '@edforge/api-client/photos'
 import { logoOf } from '../../lib/school-logo'
 
 const SEARCH_ABOVE = 3
+/** Past this many the menu is no longer the short one, and keeps a header (SC-2). */
+const SHORT_MENU = 10
 /** Where a school opens from the hub: its Academics overview (P-6 board 2), the module's splat route. */
 const OPEN_SCHOOL: string = '/academics'
+
+/** A row's mark in the list (kit `.sw-row .mk`): a filled tile, larger in the phone's sheet. */
+const ROW_MARK = 'h-8.5 w-8.5 border-0 bg-[rgb(var(--background-tertiary))] phone:h-10 phone:w-10'
+/** The menu itself (kit `.sw`): glass, 340px, the rows inset in it. */
+const MENU = 'ef-glass z-50 w-85 overflow-hidden rounded-[20px] p-2 [--anchor-gap:8px] focus:outline-none'
 
 const MARK = 'grid h-8 w-8 flex-none place-items-center rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-xs font-bold text-[rgb(var(--text-secondary))]'
 
@@ -71,6 +79,7 @@ function useHubChoice() {
  */
 export function SchoolChoiceList({ asMenu, onDone }: { asMenu: boolean; onDone?: () => void }) {
   const { t, i18n } = useTranslation('nav')
+  const { t: tSettings } = useTranslation('settings')
   const { schools, activeSchoolId, isTenantAdmin, isTransitioning, roleLabel, choose } = useSchoolChoices()
   const { hasHub, onHub } = useHubChoice()
   const [query, setQuery] = useState('')
@@ -89,12 +98,15 @@ export function SchoolChoiceList({ asMenu, onDone }: { asMenu: boolean; onDone?:
     )
 
   const count = localDigits(schools.length, i18n.language)
+  // shrink-0: the list is a column with a height limit, and a row squeezed to its minimum runs into the next.
   const rowClass =
-    'grid min-h-13 w-full grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-2.5 px-3.5 py-1.5 text-left text-[rgb(var(--text-primary))] no-underline data-[focus]:bg-[rgb(var(--background-primary))] data-[disabled]:opacity-60 disabled:opacity-60'
+    'grid min-h-13 w-full shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border-0 bg-transparent px-2.5 py-1.5 text-left text-[rgb(var(--text-primary))] no-underline touch:min-h-15 hover:bg-[rgb(var(--text-primary)/0.06)] data-[focus]:bg-[rgb(var(--text-primary)/0.06)] data-[disabled]:opacity-60 disabled:opacity-60'
+  const nameClass = (current: boolean) => cn('block break-words text-phone-subhead leading-5 text-[rgb(var(--text-primary))]', current ? 'font-semibold' : 'font-medium')
+  const underClass = 'block break-words text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]'
 
   return (
     <>
-      {(hasHub || schools.length > SEARCH_ABOVE) && (
+      {schools.length > SEARCH_ABOVE && (
         <label className="m-2.5 flex h-11 items-center gap-2 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-2.5 text-[rgb(var(--text-tertiary))]">
           <Search className="h-4 w-4" aria-hidden="true" />
           <span className="sr-only">{t('schoolSwitcher.find')}</span>
@@ -110,7 +122,7 @@ export function SchoolChoiceList({ asMenu, onDone }: { asMenu: boolean; onDone?:
         </label>
       )}
       {hasHub && !needle && (
-        <div className="pb-1">
+        <div className={cn('mb-1 border-b-[0.5px] border-[rgb(var(--separator))] pb-0.5', !asMenu && 'mx-3')}>
           {rowWrap(
             'all',
             <Link
@@ -123,37 +135,40 @@ export function SchoolChoiceList({ asMenu, onDone }: { asMenu: boolean; onDone?:
               }}
               className={rowClass}
             >
-              <CountMark n={count} />
+              <span aria-hidden="true" className={cn(MARK, ROW_MARK)}>
+                <LayoutGrid className="h-4 w-4" />
+              </span>
               <span className="min-w-0">
-                <b className="block break-words text-sm font-semibold text-[rgb(var(--text-primary))]">{t('schoolSwitcher.allSchools')}</b>
-                <span className="block break-words text-xs text-[rgb(var(--text-secondary))]">{t('schoolSwitcher.schoolCount', { count: schools.length, n: count })}</span>
+                <b className={nameClass(onHub)}>{t('schoolSwitcher.allSchools')}</b>
+                <span className={underClass}>{t(schools.length > SHORT_MENU ? 'schoolSwitcher.schoolCount' : 'schoolSwitcher.sideBySide', { count: schools.length, n: count })}</span>
               </span>
               <span className="flex items-center">{onHub && <Check className="h-4.5 w-4.5 text-[rgb(var(--tint-ink))]" aria-label={t('schoolSwitcher.current')} />}</span>
             </Link>,
           )}
         </div>
       )}
-      {asMenu && (
-        <div className="px-3.5 pb-1 pt-1.5 text-2xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">
+      {asMenu && schools.length > SHORT_MENU && (
+        <div className="px-2.5 pb-1 pt-2.5 text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">
           {hasHub ? t('schoolSwitcher.schools') : isTenantAdmin ? t('schoolSwitcher.allSchools') : t('schoolSwitcher.yourSchools')}
         </div>
       )}
-      <div className={cn('pb-1', asMenu && 'max-h-72 overflow-y-auto')}>
+      <div className={cn('flex flex-col gap-0.5', asMenu ? 'max-h-72 overflow-y-auto' : 'px-3 pb-3')}>
         {filtered.length === 0 ? (
           <p className="px-3.5 py-5 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('schoolSwitcher.noneFound')}</p>
         ) : (
           filtered.map((school) => {
             // On the hub no single school is current: All schools is.
             const isSelected = !onHub && school.id === activeSchoolId
+            const role = isTenantAdmin ? tSettings('usersAccess.globalRole.TenantAdmin') : (roleLabel(school.id) ?? school.code)
+            const under = [school.address?.city, role, school.status === 'setup' && t('schoolSwitcher.settingUp')].filter(Boolean).join(' · ')
             const body = (
               <>
-                <Monogram name={school.name} logoUrl={logoOf(school)} />
+                <Monogram name={school.name} logoUrl={logoOf(school)} className={ROW_MARK} />
                 <span className="min-w-0">
-                  <b className="block break-words text-sm font-semibold text-[rgb(var(--text-primary))]">{school.name}</b>
-                  <span className="block break-words text-xs text-[rgb(var(--text-secondary))]">{roleLabel(school.id) ?? school.code}</span>
+                  <b className={nameClass(isSelected)}>{school.name}</b>
+                  <span className={underClass}>{under}</span>
                 </span>
-                <span className="flex items-center gap-2">
-                  {school.status === 'setup' && <StatusBadge tone="neutral">{t('schoolSwitcher.settingUp')}</StatusBadge>}
+                <span className="flex items-center">
                   {isSelected && <Check className="h-4.5 w-4.5 text-[rgb(var(--tint-ink))]" aria-label={t('schoolSwitcher.current')} />}
                 </span>
               </>
@@ -197,36 +212,30 @@ export function SchoolChoiceList({ asMenu, onDone }: { asMenu: boolean; onDone?:
           })
         )}
       </div>
-      {isTenantAdmin && (
-        <div className="border-t border-[rgb(var(--border-secondary))] py-1">
-          {rowWrap(
-            'new',
-            <Link
-              to="/settings/organization/schools/new"
-              search={{ leaId: undefined }}
-              replace={sheetNav.replace}
-              onClick={leave}
-              className="flex min-h-11 items-center gap-3 px-3.5 text-sm text-[rgb(var(--text-primary))] no-underline data-[focus]:bg-[rgb(var(--background-primary))]"
-            >
-              <Plus className="h-4.5 w-4.5 text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
-              {t('schoolSwitcher.newSchool')}
-            </Link>,
-          )}
-          {rowWrap(
-            'manage',
-            <Link
-              to="/settings/organization"
-              replace={sheetNav.replace}
-              onClick={leave}
-              className="flex min-h-11 items-center gap-3 px-3.5 text-sm text-[rgb(var(--text-primary))] no-underline data-[focus]:bg-[rgb(var(--background-primary))]"
-            >
-              <Network className="h-4.5 w-4.5 text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
-              {t('schoolSwitcher.manageSchools')}
-            </Link>,
-          )}
-        </div>
-      )}
     </>
+  )
+}
+
+/** The menu a school's name opens (tablet and desktop). */
+export function SchoolMenuPanel({ label }: { label: string }) {
+  return (
+    <Transition
+      as={Fragment}
+      enter="transition ease-out duration-150"
+      enterFrom="opacity-0 scale-95"
+      enterTo="opacity-100 scale-100"
+      leave="transition ease-in duration-100"
+      leaveFrom="opacity-100 scale-100"
+      leaveTo="opacity-0 scale-95"
+    >
+      <MenuItems
+        anchor="bottom start"
+        aria-label={label}
+        className={MENU}
+      >
+        <SchoolChoiceList asMenu />
+      </MenuItems>
+    </Transition>
   )
 }
 
@@ -234,10 +243,21 @@ export function SchoolChoiceList({ asMenu, onDone }: { asMenu: boolean; onDone?:
 export function SchoolSwitcher({ compact = false }: { compact?: boolean }) {
   const { t, i18n } = useTranslation('nav')
   const { t: tSettings } = useTranslation('settings')
-  const { user, schools, hasAnySchool, activeSchool, isTenantAdmin, isStudentOrParent, isLoading, isTransitioning, roleLabel } = useSchoolChoices()
+  const { user, schools, hasAnySchool, activeSchool, isTenantAdmin, isStudentOrParent, isLoading, loadFailed, retry, isTransitioning, roleLabel } = useSchoolChoices()
   const { onHub } = useHubChoice()
 
   if (!user) return null
+
+  if (loadFailed) {
+    return (
+      <div className="flex min-h-10 items-center gap-2 px-2" role="alert">
+        <span className="text-xs text-[color:var(--shell-text-3)]">{t('schoolSwitcher.loadFailed')}</span>
+        <Button variant="ghost" size="sm" onClick={retry}>
+          {t('schoolSwitcher.retry')}
+        </Button>
+      </div>
+    )
+  }
 
   if (!isLoading && !hasAnySchool) {
     if (isTenantAdmin) {
@@ -280,10 +300,10 @@ export function SchoolSwitcher({ compact = false }: { compact?: boolean }) {
     return (
       <div className="flex h-10 items-center gap-2 px-2" role="status" aria-live="polite">
         <span className="sr-only">{t('schoolSwitcher.loading')}</span>
-        <div aria-hidden="true" className="h-8 w-8 flex-shrink-0 animate-pulse rounded-lg bg-[rgb(var(--background-tertiary))]" />
+        <div aria-hidden="true" className="h-8 w-8 flex-shrink-0 rounded-lg bg-[rgb(var(--background-tertiary))]" />
         <div aria-hidden="true" className="space-y-1">
-          <div className="h-3 w-20 animate-pulse rounded bg-[rgb(var(--background-tertiary))]" />
-          <div className="h-2 w-12 animate-pulse rounded bg-[rgb(var(--background-tertiary))]" />
+          <div className="h-3 w-20 rounded bg-[rgb(var(--background-tertiary))]" />
+          <div className="h-2 w-12 rounded bg-[rgb(var(--background-tertiary))]" />
         </div>
       </div>
     )
@@ -305,7 +325,7 @@ export function SchoolSwitcher({ compact = false }: { compact?: boolean }) {
         aria-label={compact ? triggerLabel : undefined}
         className="flex min-h-11 min-w-11 flex-shrink-0 cursor-pointer items-center gap-2.5 rounded-lg py-1 pl-1 pr-2 text-left transition-colors hover:bg-[var(--shell-ni-hover)] data-[open]:bg-[var(--shell-ni-hover)]"
       >
-        {onHub ? <CountMark n={count} /> : <Monogram name={activeSchool?.name} logoUrl={logoOf(activeSchool)} className={cn(isTransitioning && 'animate-pulse')} />}
+        {onHub ? <CountMark n={count} /> : <Monogram name={activeSchool?.name} logoUrl={logoOf(activeSchool)} />}
         {!compact && (
           <span className="min-w-0 leading-tight">
             <b title={triggerName} className="block max-w-48 truncate text-sm font-semibold text-[color:var(--shell-school-name)]">
@@ -325,23 +345,7 @@ export function SchoolSwitcher({ compact = false }: { compact?: boolean }) {
         <ChevronsUpDown className="h-4 w-4 flex-none text-[color:var(--shell-school-code)]" aria-hidden="true" />
       </MenuButton>
 
-      <Transition
-        as={Fragment}
-        enter="transition ease-out duration-150"
-        enterFrom="opacity-0 scale-95"
-        enterTo="opacity-100 scale-100"
-        leave="transition ease-in duration-100"
-        leaveFrom="opacity-100 scale-100"
-        leaveTo="opacity-0 scale-95"
-      >
-        <MenuItems
-          anchor="bottom start"
-          aria-label={triggerLabel}
-          className="z-50 w-90 overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-elevated))] shadow-popover [--anchor-gap:8px] focus:outline-none"
-        >
-          <SchoolChoiceList asMenu />
-        </MenuItems>
-      </Transition>
+      <SchoolMenuPanel label={triggerLabel} />
     </Menu>
   )
 }
@@ -355,7 +359,7 @@ export function SchoolSwitcher({ compact = false }: { compact?: boolean }) {
 export function SidebarSchoolHead() {
   const { t, i18n } = useTranslation('nav')
   const { t: tSettings } = useTranslation('settings')
-  const { user, schools, activeSchool, isTenantAdmin, isLoading, isTransitioning, roleLabel } = useSchoolChoices()
+  const { user, schools, schoolsKnown, activeSchool, isTenantAdmin, isLoading, isTransitioning, roleLabel } = useSchoolChoices()
   const { hasHub, onHub } = useHubChoice()
   if (!user) return null
 
@@ -363,13 +367,16 @@ export function SidebarSchoolHead() {
     return (
       <div className="school-h" role="status" aria-live="polite">
         <span className="sr-only">{t('schoolSwitcher.loading')}</span>
-        <span aria-hidden="true" className="mk animate-pulse" />
+        <span aria-hidden="true" className="mk" />
         <span aria-hidden="true" className="sh-tx">
-          <span className="block h-3 w-24 animate-pulse rounded bg-[rgb(var(--background-tertiary))]" />
+          <span className="block h-3 w-24 rounded bg-[rgb(var(--background-tertiary))]" />
         </span>
       </div>
     )
   }
+
+  // With no signal the list may never arrive; say nothing rather than "No school assigned".
+  if (!schoolsKnown) return null
 
   const count = localDigits(schools.length, i18n.language)
   const role = isTenantAdmin ? tSettings('usersAccess.globalRole.TenantAdmin') : activeSchool ? roleLabel(activeSchool.id) : undefined
@@ -379,7 +386,7 @@ export function SidebarSchoolHead() {
       <LayoutGrid className="h-4 w-4" />
     </span>
   ) : (
-    <SchoolMark name={activeSchool?.name} logoUrl={logoOf(activeSchool)} pulse={isTransitioning} />
+    <SchoolMark name={activeSchool?.name} logoUrl={logoOf(activeSchool)} />
   )
   const words = (
     <span className="sh-tx">
@@ -406,7 +413,7 @@ export function SidebarSchoolHead() {
       <MenuItems
         anchor="bottom start"
         aria-label={t('schoolSwitcher.label', { school: name })}
-        className="z-50 w-90 overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-elevated))] shadow-popover [--anchor-gap:4px] focus:outline-none"
+        className={cn(MENU, '[--anchor-gap:4px]')}
       >
         <SchoolChoiceList asMenu />
       </MenuItems>
@@ -415,10 +422,10 @@ export function SidebarSchoolHead() {
 }
 
 /** The school's mark in the sidebar head: its logo, else its initials on the quiet tile. */
-function SchoolMark({ name, logoUrl, pulse }: { name?: string; logoUrl?: string; pulse?: boolean }) {
+function SchoolMark({ name, logoUrl }: { name?: string; logoUrl?: string }) {
   const logo = useApiImage(logoUrl)
   return (
-    <span className={cn('mk', pulse && 'animate-pulse')} aria-hidden="true">
+    <span className="mk" aria-hidden="true">
       {logo ? <img src={logo} alt="" /> : monogramOf(name)}
     </span>
   )

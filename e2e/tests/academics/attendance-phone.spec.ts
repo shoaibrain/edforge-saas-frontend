@@ -58,6 +58,18 @@ test.describe('Take attendance on a phone', () => {
     expect(records.find((r) => r.studentId === 'stu-chandra')).toMatchObject({ status: 'late' })
   })
 
+  // The day sheet holds a history entry; closing it must not step back over the new day's address.
+  test('yesterday chosen from the day sheet stays chosen @phone', async ({ page }) => {
+    await mockRollCall(page)
+    await page.goto(URL)
+    await expect(page.getByRole('radiogroup', { name: 'Attendance for Aarav Sharma' })).toBeVisible()
+    await page.getByRole('button', { name: /change the day/i }).click()
+    await page.getByRole('dialog').getByRole('button', { name: /Yesterday/ }).click()
+    await expect(page.getByRole('dialog')).toBeHidden()
+    await page.waitForTimeout(500)
+    await expect(page).toHaveURL(/date=\d{4}-\d{2}-\d{2}/)
+  })
+
   test('meets the phone rules: no table, no sideways scroll, 16px fields, 44px bar @phone', async ({ page }) => {
     await mockRollCall(page)
     await page.goto(URL)
@@ -81,13 +93,14 @@ test.describe('Take attendance on a phone', () => {
     await expectNoHorizontalOverflow(page)
   })
 
-  test('one bar named for the class, and a row marked in another class is locked and counted apart @phone', async ({ page }) => {
+  // Since edforge#1748 every class records its own mark: the other class's mark is a hint, nothing is held back.
+  test('one bar named for the class, and a row marked in another class says where and still takes a mark @phone', async ({ page }) => {
     await mockRollCall(page, [{ studentId: 'stu-chandra', lockedBySectionId: 'sec-other', lockedBySectionName: 'Science 9A', status: 'present' }])
     await page.goto(URL)
     await expect(page.getByRole('heading', { level: 1, name: 'Attendance' })).toBeVisible()
-    await expect(page.getByRole('radiogroup', { name: 'Attendance for Chandra Thapa' })).toHaveCount(0)
+    await expect(page.getByRole('radiogroup', { name: 'Attendance for Chandra Thapa' })).toBeVisible()
     await expect(page.getByText('present in Science 9A')).toBeVisible()
-    await expect(page.getByText('2 present · 0 absent · 0 late · 1 marked elsewhere')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Save 2 marks' }).first()).toBeVisible()
+    await expect(page.getByText('3 present · 0 absent · 0 late', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Save 3 marks' }).first()).toBeVisible()
   })
 })

@@ -1,5 +1,6 @@
 {
-  "from": "design-language/tokens.json",
-  "lastChange": "2026-12-17T19:58:00Z",
-  "sha256": "9a194de3127e79c1ad22bb5ea55bb32abac0f691e3991d1d733477d7975dc904"
+  "from": "edforge-design tokens/tokens.json",
+  "lastChange": "2026-12-23T01:10:00Z",
+  "sha256": "e08063e1cc2ea9d75a2590a27decff596348fdc7c6ba3aee73387f79c1891053",
+  "version": "1.1.0"
 }

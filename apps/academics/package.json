@@ -7,21 +7,22 @@
     "./module": {
       "types": "./module.d.ts",
       "default": "./src/bootstrap.tsx"
-    }
+    },
+    "./class-stream": "./src/components/classrooms/stream/ClassStream.tsx"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "eslint src/"
   },
   "dependencies": {
-    "@aibrains/shared-types": "~0.127.0",
+    "@aibrains/shared-types": "~0.131.0",
     "@edforge/abac": "workspace:*",
     "@edforge/api-client": "workspace:*",
-    "@edforge/archetype": "workspace:*",
     "@edforge/auth": "workspace:*",
     "@edforge/date-utils": "workspace:*",
     "@edforge/finance-services": "workspace:*",
     "@edforge/i18n": "workspace:*",
+    "@edforge/identity-services": "workspace:*",
     "@edforge/theme": "workspace:*",
     "@edforge/types": "workspace:*",
     "@edforge/ui": "workspace:*",
@@ -36,7 +37,7 @@
     "react-hook-form": "^7.54.0",
     "recharts": "^3.7.0",
     "sonner": "^1.7.1",
-    "xlsx": "0.18.5",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zod": "~3.24.4",
     "zustand": "^5.0.0"
   },

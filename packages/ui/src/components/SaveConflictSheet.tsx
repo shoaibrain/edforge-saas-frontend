@@ -56,10 +56,10 @@ export function SaveConflictSheet({
       closeDisabled={busy}
       footer={
         <div className="flex flex-col gap-2">
-          <Button type="button" variant="primary" className="min-h-12 w-full" onClick={onSaveMine} isLoading={busy}>
+          <Button type="button" variant="filled" className="min-h-12 w-full" onClick={onSaveMine} isLoading={busy}>
             {text.saveMine}
           </Button>
-          <Button type="button" variant="secondary" className="min-h-12 w-full" onClick={onUseLatest} disabled={busy}>
+          <Button type="button" variant="gray" className="min-h-12 w-full" onClick={onUseLatest} disabled={busy}>
             {text.useLatest}
           </Button>
         </div>

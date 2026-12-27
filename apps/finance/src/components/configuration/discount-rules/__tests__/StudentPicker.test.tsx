@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 const h = vi.hoisted(() => ({ search: vi.fn() }))
@@ -34,7 +34,7 @@ describe('StudentPicker', () => {
     renderPicker()
     const input = screen.getByRole('searchbox')
     fireEvent.change(input, { target: { value: 'a' } })
-    await new Promise((r) => setTimeout(r, 300))
+    await act(() => new Promise((r) => setTimeout(r, 300)))
     expect(h.search).not.toHaveBeenCalled()
   })
 

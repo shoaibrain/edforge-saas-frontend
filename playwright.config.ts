@@ -43,15 +43,9 @@ export default defineConfig({
       ? { launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } }
       : {}),
   },
-  expect: {
-    toHaveScreenshot: {
-      maxDiffPixelRatio: 0.01,
-      threshold: 0.2,
-    },
-  },
   projects: [
-    // Default project — existing invocations (test:e2e, test:e2e:visual,
-    // env-gated suites) keep working unchanged. Includes the @seed harness
+    // Default project — existing invocations (test:e2e, env-gated suites)
+    // keep working unchanged. Includes the @seed harness
     // because the test agents' planner/generator setup runs it here.
     {
       name: 'chromium',
@@ -110,7 +104,7 @@ export default defineConfig({
       timeout: 120_000,
       // A fresh dev server can leave the first page on its start loader; the report keeps the last attempt.
       retries: 1,
-      use: { ...devices['Desktop Chrome'], deviceScaleFactor: 1 },
+      use: { ...devices['Desktop Chrome'], deviceScaleFactor: 1, serviceWorkers: 'block' },
     },
     {
       name: 'design-calibrate',
@@ -118,14 +112,22 @@ export default defineConfig({
       testMatch: /calibrate\.spec\.ts$/,
       timeout: 120_000,
       retries: 0,
-      use: { ...devices['Desktop Chrome'], deviceScaleFactor: 1 },
+      use: { ...devices['Desktop Chrome'], deviceScaleFactor: 1, serviceWorkers: 'block' },
+    },
+    {
+      name: 'design-off-units',
+      testDir: './scripts/design-parity',
+      testMatch: /off-units\.spec\.ts$/,
+      timeout: 120_000,
+      retries: 1,
+      use: { ...devices['Desktop Chrome'], deviceScaleFactor: 1, serviceWorkers: 'block' },
     },
     {
       name: 'design-sweep',
       testDir: './scripts/design-parity',
       testMatch: /sweep\.spec\.ts$/,
       retries: 0,
-      use: { ...devices['Desktop Chrome'], deviceScaleFactor: 1 },
+      use: { ...devices['Desktop Chrome'], deviceScaleFactor: 1, serviceWorkers: 'block' },
     },
     // Live wave suite: real sign-in as the agent personas against the TEST tenant
     // only (e2e/live/live.ts refuses anything else). Run
@@ -158,6 +160,8 @@ export default defineConfig({
         env: {
           ...(process.env as Record<string, string>),
           PUBLIC_FINANCE_CHARGE_ADJUSTMENTS: process.env.PUBLIC_FINANCE_CHARGE_ADJUSTMENTS ?? 'true',
+          // The bus pages ship switched off (acad-flags); their specs run them.
+          VITE_ACAD_UI_FLAG_OVERRIDES: process.env.VITE_ACAD_UI_FLAG_OVERRIDES ?? '{"acadBusPages":"all"}',
         },
       }
     : undefined,

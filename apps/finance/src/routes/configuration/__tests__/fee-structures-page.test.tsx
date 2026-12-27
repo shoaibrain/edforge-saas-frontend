@@ -5,10 +5,10 @@
  * never billed; with no or a partial summary, Retire and no billed figure).
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
-import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
+import { act, render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import Page from '../fee-structures'
 
-const h = vi.hoisted(() => ({ navigate: vi.fn(), search: {} as Record<string, unknown>, update: vi.fn(), remove: vi.fn(), usage: undefined as unknown, usageArgs: [] as unknown[][] }))
+const h = vi.hoisted(() => ({ navigate: vi.fn(), search: {} as Record<string, unknown>, update: vi.fn(), remove: vi.fn(), usage: undefined as unknown, usageArgs: [] as unknown[][], yearsFailed: false, extra: [] as unknown[] }))
 const fee = (id: string, over: Record<string, unknown> = {}) => ({
   id, schoolId: 's', name: id, academicYear: '2083', academicYearId: 'y', feeType: 'tuition', amount: 1000, currency: 'NPR', taxRate: 0, taxType: 'none',
   frequency: 'monthly', gradeLevels: [], isActive: true, effectiveFrom: '2026-04-14', createdAt: '2026-04-01T00:00:00Z', updatedAt: '', ...over,
@@ -27,8 +27,8 @@ const USAGE = () => ({
 })
 
 vi.mock('@edforge/finance-services', () => ({
-  useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active' }] }),
-  useFeeStructures: () => ({ data: FEES, isSuccess: true, isError: false }),
+  useAcademicYears: () => (h.yearsFailed ? { isError: true, isSuccess: false, refetch: vi.fn() } : { data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active' }], isSuccess: true, isError: false, refetch: vi.fn() }),
+  useFeeStructures: () => ({ data: [...FEES, ...h.extra], isSuccess: true, isError: false, refetch: vi.fn() }),
   useFeeStructureUsage: (...args: unknown[]) => (h.usageArgs.push(args), { data: h.usage, isLoading: false, isError: false }),
   useFeeStructureVersions: () => ({ data: undefined }),
   useCreateFeeStructure: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -44,7 +44,7 @@ vi.mock('../../../layouts/FinanceLayout', () => ({
 }))
 vi.mock('../../../components/configuration/FeeStructureForm', () => ({ FeeStructureForm: () => <div>fee form</div> }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => h.navigate, useSearch: () => h.search }))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => h.navigate, useSearch: () => ({ view: 'list', ...h.search }) }))
 vi.mock('@edforge/i18n', () => ({
   useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k}:${JSON.stringify(o)}` : k), i18n: { language: 'en' } }),
 }))
@@ -56,6 +56,8 @@ beforeEach(() => {
   h.search = {}
   h.usage = USAGE()
   h.usageArgs = []
+  h.yearsFailed = false
+  h.extra = []
 })
 afterEach(cleanup)
 
@@ -103,7 +105,7 @@ describe('Fee structures', () => {
     fireEvent.click(screen.getByRole('button', { name: 'feesPage.dialog.retireConfirm' }))
     expect(screen.getByRole('alert')).toHaveTextContent('feesPage.dialog.reasonRequired')
     fireEvent.change(screen.getByLabelText(/feesPage\.dialog\.reason/), { target: { value: 'Replaced by the new rate card' } })
-    fireEvent.click(screen.getByRole('button', { name: 'feesPage.dialog.retireConfirm' }))
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'feesPage.dialog.retireConfirm' })) })
     await vi.waitFor(() => expect(h.update).toHaveBeenCalledWith({ id: 'pri', data: { isActive: false, reason: 'Replaced by the new rate card' } }))
   })
 
@@ -136,3 +138,77 @@ describe('Fee structures', () => {
     expect(within(panel).queryByText('feesPage.quick.thisYear')).toBeNull()
   })
 })
+
+describe('Fee setup by grade', () => {
+  it('opens on the first grade with its fees, and a fee opens its quick look', () => {
+    h.search = { view: undefined }
+    render(<Page />)
+    expect(screen.getByRole('heading', { level: 2, name: /1/ })).toBeInTheDocument()
+    expect(names_()).toEqual(['adm', 'spt', 'pri'])
+    fireEvent.click(screen.getByRole('button', { name: /Tuition · Primary/ }))
+    expect(h.navigate.mock.calls[0]![0].search({})).toEqual({ sel: 'pri' })
+  })
+
+  it('does not add an opt-in tuition to the grade’s monthly tuition', () => {
+    h.search = { view: undefined }
+    h.extra = [fee('extra', { name: 'Extra tuition', amount: 500, gradeLevels: ['1'], assignmentMode: 'opt_in' })]
+    render(<Page />)
+    expect(document.body.textContent).toContain('2,800')
+    expect(document.body.textContent).not.toContain('3,300')
+  })
+
+  it('does not add a new-students-only tuition to the grade’s monthly tuition', () => {
+    h.search = { view: undefined }
+    h.extra = [fee('join', { name: 'Joining tuition', amount: 500, gradeLevels: ['1'], enrollmentTypes: ['new_admission'] })]
+    render(<Page />)
+    expect(document.body.textContent).toContain('2,800')
+    expect(document.body.textContent).not.toContain('3,300')
+  })
+
+  it('never says "No tuition" of a grade whose tuition bills each term', () => {
+    h.search = { view: undefined, grade: '2' }
+    h.extra = [fee('termly', { name: 'Term tuition', amount: 9000, frequency: 'quarterly', gradeLevels: ['2'] })]
+    render(<Page />)
+    expect(screen.getByText('Term tuition')).toBeInTheDocument()
+    const heading = screen.getByRole('heading', { level: 2 })
+    expect(heading.parentElement!.textContent).not.toContain('noTuition')
+  })
+
+  it.each([
+    ['year', 0, '36,000'],
+    ['term', 1, '9,000'],
+    ['month', 1, '9,000'],
+  ])('on the price sheet, a %s of a quarterly fee is what the family is billed', (per, asQuarter, amount) => {
+    h.search = { view: 'sheet', per }
+    h.extra = [fee('lab', { name: 'Quarterly lab', amount: 9000, frequency: 'quarterly', feeType: 'lab', gradeLevels: ['1'] })]
+    render(<Page />)
+    const row = screen.getByRole('row', { name: /Quarterly lab/ })
+    expect(row.textContent).toContain(asQuarter ? 'sheet.perQuarter' : amount)
+    expect(row.textContent).not.toContain('12,000')
+  })
+
+  it('marks a fee only new students pay', () => {
+    h.search = { view: undefined }
+    h.extra = [fee('join', { name: 'Joining kit', gradeLevels: ['1'], enrollmentTypes: ['new_admission'] })]
+    render(<Page />)
+    expect(screen.getByRole('button', { name: /Joining kit/ }).textContent).toContain('byGrade.newOnly')
+  })
+
+  it('shows no figure when the school years cannot be read', () => {
+    h.search = { view: undefined }
+    h.yearsFailed = true
+    render(<Page />)
+    expect(screen.getByText('feesPage.empty.error')).toBeInTheDocument()
+    expect(document.body.textContent).not.toContain('2,800')
+  })
+
+  it('leaves another grade’s tuition out', () => {
+    h.search = { view: undefined, grade: '2' }
+    render(<Page />)
+    expect(names_()).toEqual(['adm', 'spt'])
+  })
+})
+
+function names_() {
+  return Array.from(document.querySelectorAll('button[data-row-id]')).map((el) => el.getAttribute('data-row-id'))
+}

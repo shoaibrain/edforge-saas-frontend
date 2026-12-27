@@ -4,9 +4,9 @@ import { ContextBar, ContextBarSep, ContextBarYear } from '../layout/ContextBar'
 
 describe('ContextBar', () => {
   it('renders meta content', () => {
-    render(<ContextBar meta={<span>Saraswati Secondary School</span>} />)
+    render(<ContextBar meta={<span>Alder Ridge School</span>} />)
 
-    expect(screen.getByText('Saraswati Secondary School')).toBeTruthy()
+    expect(screen.getByText('Alder Ridge School')).toBeTruthy()
   })
 
   it('renders optional description and actions', () => {

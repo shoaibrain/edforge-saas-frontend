@@ -27,14 +27,15 @@ const invoices = [
 vi.mock('../../../../lib/shell-context', () => ({ useSettings: () => ({}) }))
 vi.mock('@edforge/types/use-currency', () => ({ useCurrency: () => ({ format: String }) }))
 
+const figure = (label: string) => screen.getByText(label).nextElementSibling?.textContent
+
 afterEach(cleanup)
 
 describe('parent fee totals', () => {
   it('counts a credited, paid invoice as fully paid and leaves out cancelled and draft ones', () => {
     render(<FeeStatStrip invoices={invoices} formatCurrency={String} />)
-    // The tiles count up on screen; their labels state the final figure.
-    expect(screen.getByLabelText('stats.invoicesPaid: 1 / 1')).toBeInTheDocument()
-    expect(screen.getByLabelText('stats.yearProgress: 100%')).toBeInTheDocument()
+    expect(figure('stats.invoicesPaid')).toBe('1 / 1')
+    expect(figure('stats.yearProgress')).toBe('100%')
   })
 
   it('totals the year net of the credit, with no step for a cancelled or draft invoice', () => {
@@ -70,10 +71,10 @@ describe('written-off bills on the parent page', () => {
     invoice('none', { status: 'written_off', grandTotal: 100, dueDate: '2000-01-01', billingPeriod: 'Mar' }),
   ]
 
-  it('counts only what was paid, as settled', () => {
+  it('counts neither as paid nor as waiting to be paid, like the Paid tab', () => {
     render(<FeeStatStrip invoices={written} formatCurrency={String} />)
-    expect(screen.getByLabelText('stats.invoicesPaid: 2 / 2')).toBeInTheDocument()
-    expect(screen.getByLabelText('stats.yearProgress: 100%')).toBeInTheDocument()
+    expect(figure('stats.invoicesPaid')).toBe('1 / 1')
+    expect(figure('stats.yearProgress')).toBe('100%')
   })
 
   it('draws no step for one with nothing paid and never calls one overdue', () => {
@@ -81,6 +82,8 @@ describe('written-off bills on the parent page', () => {
     expect(screen.getByText('140 total')).toBeInTheDocument()
     expect(screen.queryByText('Mar')).not.toBeInTheDocument()
     expect(container.querySelector('.lucide-triangle-alert, .lucide-alert-triangle')).toBeNull()
+    // Jan was paid; Feb was written off, so it carries no paid tick.
+    expect(container.querySelectorAll('.lucide-check')).toHaveLength(1)
   })
 })
 

@@ -9,7 +9,7 @@
  * reads "Account" (#760).
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { initI18n } from '@edforge/i18n'
@@ -103,6 +103,7 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
+  cleanup()
   vi.useRealTimers()
   resetViewport()
   sessionStorage.clear()
@@ -240,6 +241,16 @@ describe('desktop year page (DeskYear)', () => {
     fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Friday' }))
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(svc.updateSchoolConfiguration).toHaveBeenCalledWith(SCHOOL, { schoolDays: [0, 1, 2, 3, 4] }))
+  })
+
+  it('offers no week change while the saved week could not be read', async () => {
+    serve({ years: [{ ...YEARS[0], status: 'planning' }] })
+    svc.getSchoolConfiguration.mockRejectedValue(new Error('down'))
+    auth.admin = true
+    renderPage()
+    const week = await screen.findByRole('region', { name: 'School week' })
+    expect(within(week).queryByRole('button', { name: 'Change' })).not.toBeInTheDocument()
+    expect(svc.updateSchoolConfiguration).not.toHaveBeenCalled()
   })
 
   it('says when the ledger is down and still shows the terms', async () => {

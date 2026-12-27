@@ -47,7 +47,8 @@ The apps used to be Module Federation remotes with their own servers and
 
 ## Quick start
 
-Prerequisites: Node.js 20 or later, pnpm 9 or later.
+Prerequisites: Node.js 22.x and pnpm 10 or later (the root `package.json`
+pins pnpm 10.33.0 through `packageManager`).
 
 ```bash
 pnpm install
@@ -72,8 +73,7 @@ edforge-saas-frontend/
 │   │   └── rsbuild.config.ts        # the one build config
 │   ├── academics/      # Students, classes, attendance, exams (no build of its own)
 │   ├── people/         # Staff, guardians, HR
-│   ├── finance/        # Fees, invoices, payments, accounts
-│   └── analytics/      # Parked
+│   └── finance/        # Fees, invoices, payments, accounts
 ├── packages/           # Shared libraries (ui, abac, auth, i18n, forms, theme, …)
 ├── e2e/                # Playwright tests
 ├── test-utils/         # Vitest setup, MSW handlers, config tests

@@ -88,7 +88,7 @@ describe('PreviewApply', () => {
 
   it('while the write runs, every action waits', () => {
     setup({ primary: { label: 'Apply now', onClick: vi.fn(), busy: true } })
-    expect(button(/Loading/).disabled).toBe(true)
+    expect(button('Apply now').getAttribute('aria-busy')).toBe('true')
     expect(button('Schedule').disabled).toBe(true)
     expect(button('Back').disabled).toBe(true)
   })

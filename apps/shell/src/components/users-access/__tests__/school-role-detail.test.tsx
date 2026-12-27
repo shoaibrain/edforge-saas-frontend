@@ -92,6 +92,23 @@ beforeEach(() => {
 })
 
 describe('SchoolRoleDetailDialog', () => {
+  it('asks before writing over an end date someone else saved, and writes nothing', async () => {
+    let reads = 0
+    serve(() => Promise.resolve(reads++ === 0 ? ROLE : { ...ROLE, expiresAt: '2027-03-01T23:59:59.000Z' }))
+    open()
+
+    const dialog = await screen.findByRole('dialog')
+    await within(dialog).findByText(/From the staff record/)
+    const resource = within(dialog).getByRole('combobox', { name: /^Resource/ })
+    await within(resource).findByRole('option', { name: 'Students' })
+    fireEvent.change(within(dialog).getByRole('combobox', { name: new RegExp('^' + t('usersAccess.drawer.roleDetail.department')) }), { target: { value: '' } })
+    fireEvent.change(document.querySelector('input[type="date"]') as HTMLInputElement, { target: { value: '2027-06-30' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByRole('button', { name: 'Save mine' })).toBeInTheDocument()
+    expect(apiPatch).not.toHaveBeenCalled()
+  })
+
   it('shows each role at the school and where it comes from', async () => {
     serve()
     open()
@@ -143,11 +160,11 @@ describe('SchoolRoleDetailDialog', () => {
 
     const dialog = await screen.findByRole('dialog')
     await within(dialog).findByText(/From the staff record/)
-    fireEvent.click(within(dialog).getByText('Choose a resource').closest('button') as HTMLElement)
-    expect(screen.queryByRole('option', { name: 'IEMIS' })).not.toBeInTheDocument()
-    fireEvent.click(await screen.findByRole('option', { name: 'Students' }))
-    fireEvent.click(within(dialog).getByText('Choose an action').closest('button') as HTMLElement)
-    fireEvent.click(await screen.findByRole('option', { name: 'Export' }))
+    const resource = within(dialog).getByRole('combobox', { name: /^Resource/ })
+    await within(resource).findByRole('option', { name: 'Students' })
+    expect(within(resource).queryByRole('option', { name: 'IEMIS' })).not.toBeInTheDocument()
+    fireEvent.change(resource, { target: { value: 'students' } })
+    fireEvent.change(within(dialog).getByRole('combobox', { name: /^Action/ }), { target: { value: 'export' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }))
     expect(within(dialog).getByText('Allowed: Export Students')).toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))

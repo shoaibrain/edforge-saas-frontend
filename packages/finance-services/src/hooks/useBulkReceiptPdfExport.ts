@@ -19,8 +19,8 @@
 import {
   bulkReceiptPdfExport,
   type BulkReceiptPdfExportAck,
-  type BulkReceiptPdfExportDto,
 } from '../services/bulk-pdf-export.service'
+import type { BulkReceiptPdfExportDto } from '@aibrains/shared-types'
 import { useMoneyMutation } from './useMoneyMutation'
 
 export function useBulkReceiptPdfExport(schoolId: string) {

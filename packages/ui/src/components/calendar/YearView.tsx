@@ -6,7 +6,7 @@
  * today. Data comes in props only; the month name opens that month.
  */
 import type { ReactNode } from 'react'
-import { adMonthShort } from '@edforge/date-utils'
+import { adMonthShort, useDualDates } from '@edforge/date-utils'
 import { cn, focusRingInset } from '../../utils'
 import { PROVISIONAL_CLASSES, useCalendarKitText, useSchoolMonths } from './kit'
 
@@ -47,6 +47,7 @@ export function YearView({ year, weekStartsOn = 0, today, marks, months, summary
   const text = useCalendarKitText()
   const cal = useSchoolMonths()
   const nepali = cal.system === 'bikram_sambat'
+  const dual = useDualDates() && nepali
   const small = text.ne ? 'text-[0.8125rem]' : 'text-xs'
   const anyProvisional = !!marks && Object.values(marks).some((m) => m.provisional)
   const legend = (fill: string, label: string) => (
@@ -93,7 +94,7 @@ export function YearView({ year, weekStartsOn = 0, today, marks, months, summary
                     {text.month(month)}
                   </button>
                 </h2>
-                {nepali && range && (
+                {dual && range && (
                   <span className="text-sm text-[rgb(var(--text-secondary))]">
                     {`${adMonthShort(Number(range.start.slice(5, 7)), text.lang)}–${adMonthShort(Number(range.end.slice(5, 7)), text.lang)}`}
                   </span>

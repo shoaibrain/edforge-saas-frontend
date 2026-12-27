@@ -63,9 +63,14 @@ jobs:
           high_risk_patterns = [
               r"^\.github/",
               r"^\.gitleaks\.toml$",
+              r"^\.goosehints$",
+              r"(^|/)AGENTS\.md$",
+              r"(^|/)CLAUDE\.md$",
               r"^vercel\.json$",
               r"^scripts/build-deploy\.sh$",
               r"^playwright\.config\.ts$",
+              r"(^|/)package\.json$",
+              r"^pnpm-lock\.yaml$",
               r"^cloudbuild\.yaml$",
           ]
           flagged = [f for f in files if any(re.search(p, f) for p in high_risk_patterns)]

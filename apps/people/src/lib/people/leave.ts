@@ -8,8 +8,7 @@
  */
 import type { LeaveRequestResponseDto, LeaveStatus, LeaveType } from '@aibrains/shared-types'
 
-export const LEAVE_SERIES = ['sick', 'casual', 'annual', 'long', 'training'] as const
-export type LeaveSeries = (typeof LEAVE_SERIES)[number] | 'other'
+export type LeaveSeries = 'sick' | 'casual' | 'annual' | 'long' | 'training' | 'other'
 
 const SERIES: Record<LeaveType, LeaveSeries> = {
   sick: 'sick',
@@ -31,18 +30,15 @@ export function leaveSeries(type: string): LeaveSeries {
   return SERIES[type as LeaveType] ?? 'other'
 }
 
-/**
- * The leave types an archetype offers, in the order its schools think of
- * them. PABSON never sees jury duty, military or FMLA. Branch on archetype,
- * never on country.
- */
-const OFFERED: Record<string, LeaveType[]> = {
-  PABSON: ['personal', 'sick', 'annual', 'maternity', 'paternity', 'bereavement', 'professional_development', 'unpaid'],
-}
-const GENERIC_OFFERED: LeaveType[] = ['annual', 'sick', 'personal', 'maternity', 'paternity', 'bereavement', 'professional_development', 'family_medical', 'sabbatical', 'unpaid', 'other']
+/** Every type the server keeps: the four a school uses most, then the rest by name. */
+const TYPES: readonly LeaveType[] = ['sick', 'personal', 'annual', 'unpaid', 'bereavement', 'family_medical', 'jury_duty', 'maternity', 'military', 'paternity', 'sabbatical', 'professional_development', 'other']
+/** What an archetype's schools don't have. PABSON has no jury duty, military or family leave. */
+const NOT_OFFERED: Record<string, readonly LeaveType[]> = { PABSON: ['family_medical', 'jury_duty', 'military', 'sabbatical', 'other'] }
 
+/** The leave types a school offers, in the order the Leave sheets list them. Branch on archetype, never on country. */
 export function offeredLeaveTypes(archetype: string | null | undefined): LeaveType[] {
-  return (archetype && OFFERED[archetype]) || GENERIC_OFFERED
+  const without = (archetype && NOT_OFFERED[archetype]) || []
+  return TYPES.filter((type) => !without.includes(type))
 }
 
 /** i18n key of a leave type's name (people.json `leaveTypes`); PABSON says Casual for `personal`, Mourning for `bereavement`, Training for PD. */
@@ -137,10 +133,8 @@ export function isSchoolClosed(
   return !!calendar && (calendar.isHoliday === true || calendar.isInstructionalDay === false)
 }
 
-/** Open days when the school says nothing: Sunday to Friday for PABSON, Monday to Friday otherwise. */
-export function defaultSchoolDays(archetype: string | null | undefined): number[] {
-  return archetype === 'PABSON' ? [0, 1, 2, 3, 4, 5] : [1, 2, 3, 4, 5]
-}
+/** Open days when the school says nothing: Monday to Friday. */
+export const DEFAULT_SCHOOL_DAYS: readonly number[] = [1, 2, 3, 4, 5]
 
 /**
  * The leave a board shows (W2-E3, S3-18): the window around today (the
@@ -152,9 +146,4 @@ export function mergeLeaves(window: readonly LeaveRequestResponseDto[] | undefin
   const byId = new Map((window ?? []).map((l) => [l.leaveId, l]))
   for (const l of month ?? []) byId.set(l.leaveId, l)
   return [...byId.values()]
-}
-
-/** Other people's approved or under-way leave overlapping this request, for "Who else is off". */
-export function othersOff(leaves: readonly LeaveRequestResponseDto[], leave: Pick<LeaveRequestResponseDto, 'leaveId' | 'staffId' | 'startDate' | 'endDate'>): LeaveRequestResponseDto[] {
-  return leaves.filter((o) => o.leaveId !== leave.leaveId && o.staffId !== leave.staffId && isTaken(o.status) && o.startDate <= leave.endDate && o.endDate >= leave.startDate)
 }

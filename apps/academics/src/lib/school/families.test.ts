@@ -10,19 +10,19 @@ const students = [
   s('a', 'Aastha', 'Gupta', '7'),
   s('b', 'Aman', 'Gupta', '5'),
   s('c', 'Aayush', 'Gupta', '10', { status: 'withdrawn' }),
-  s('d', 'Abdul', 'Ansari', 'UKG'),
+  s('d', 'Abdul', 'Ansel', 'UKG'),
   s('e', 'Ram', 'Thapa', '2', { guardians: [] }),
 ]
 const entries = [
   { familyId: 'f1', name: 'Gupta family', contact: { name: 'Anil Gupta', phone: '9841000001' }, studentIds: ['a', 'b', 'c'] },
-  { familyId: 'f2', name: 'Ansari family', contact: { name: 'Ojir Ansari' }, studentIds: ['d'] },
+  { familyId: 'f2', name: 'Ansel family', contact: { name: 'Ojir Ansel' }, studentIds: ['d'] },
   { familyId: 'f3', name: 'Gone family', contact: { name: 'X' }, studentIds: ['c'] },
 ]
 
 describe('family views', () => {
   it('keeps children still at school in grade order, drops families with none left', () => {
     const v = familyViews(entries, students)
-    expect(v.map((f) => f.name)).toEqual(['Ansari family', 'Gupta family'])
+    expect(v.map((f) => f.name)).toEqual(['Ansel family', 'Gupta family'])
     expect(v[1].children.map((c) => c.firstName)).toEqual(['Aman', 'Aastha'])
   })
   it('filters by size', () => {
@@ -75,17 +75,17 @@ describe('suggestions', () => {
     expect(sharedGuardian([students[0], students[3]])).toBeNull()
   })
   it('plans the link: create, join the existing family, or refuse two families', () => {
-    const familyOf = new Map([['a', { familyId: 'f1', name: 'Gupta family' }], ['d', { familyId: 'f2', name: 'Ansari family' }]])
+    const familyOf = new Map([['a', { familyId: 'f1', name: 'Gupta family' }], ['d', { familyId: 'f2', name: 'Ansel family' }]])
     expect(linkPlan(['x', 'y'], familyOf)).toEqual({ kind: 'create', studentIds: ['x', 'y'] })
     expect(linkPlan(['a', 'y'], familyOf)).toEqual({ kind: 'add', familyId: 'f1', familyName: 'Gupta family', studentIds: ['y'] })
-    expect(linkPlan(['a', 'd'], familyOf)).toEqual({ kind: 'conflict', families: ['Gupta family', 'Ansari family'] })
+    expect(linkPlan(['a', 'd'], familyOf)).toEqual({ kind: 'conflict', families: ['Gupta family', 'Ansel family'] })
   })
 })
 
 describe('csv', () => {
   it('writes one row per child with the contact', () => {
     const csv = familiesToCsv(familyViews(entries, students), { headers: ['Family', 'Contact', 'Phone', 'Student', 'Grade'], grade: (g) => `Grade ${g}` })
-    expect(csv.split('\n')).toEqual(['Family,Contact,Phone,Student,Grade', 'Ansari family,Ojir Ansari,,Abdul Ansari,Grade UKG', 'Gupta family,Anil Gupta,9841000001,Aman Gupta,Grade 5', 'Gupta family,Anil Gupta,9841000001,Aastha Gupta,Grade 7'])
+    expect(csv.split('\n')).toEqual(['Family,Contact,Phone,Student,Grade', 'Ansel family,Ojir Ansel,,Abdul Ansel,Grade UKG', 'Gupta family,Anil Gupta,9841000001,Aman Gupta,Grade 5', 'Gupta family,Anil Gupta,9841000001,Aastha Gupta,Grade 7'])
   })
 })
 

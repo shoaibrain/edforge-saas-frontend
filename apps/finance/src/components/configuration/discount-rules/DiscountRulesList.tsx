@@ -1,11 +1,11 @@
 import type { KeyboardEvent, ReactNode } from 'react'
 import { cn } from '@edforge/ui'
 import type { DiscountRule } from '@edforge/types'
-import { kindOf, neverUsed, overlapsOf, shapeOf, siblingsOf, studentsOf, type RuleYearGroup } from './discount-rule-model'
+import { SUPPORTED_KINDS, neverUsed, overlapsOf, shapeOf, siblingsOf, studentsOf, type RuleKind, type RuleYearGroup } from './discount-rule-model'
 import { useRuleWords } from './rule-words'
 import { useYearLabel } from '../../../hooks/useYearLabel'
 
-const TH = 'px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
+const TH = 'px-3 py-2.5 text-left text-xs font-semibold text-[rgb(var(--text-tertiary))]'
 const TD = 'px-3 py-3 align-middle'
 const TAG = 'inline-flex h-5 items-center rounded-full px-2 text-xs font-semibold'
 const WARN_TAG = cn(TAG, 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]')
@@ -68,7 +68,7 @@ export function DiscountRulesList(p: {
                 const shape = shapeOf(rule)
                 const tie = overlapsOf(shape, p.rules).some((o) => o.outcome === 'tie')
                 const on = p.selectedId === rule.id
-                const legacy = students === null && siblings === null
+                const applied = SUPPORTED_KINDS.includes(rule.condition.type as RuleKind)
                 return (
                   <tr
                     key={rule.id}
@@ -90,14 +90,15 @@ export function DiscountRulesList(p: {
                           <span className={cn(TAG, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')}>
                             {w.k('condition.short', { children: siblings })}
                           </span>
-                        ) : students !== null ? (
+                        ) : students.length > 0 ? (
                           <span className={cn(TAG, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')}>
                             {w.k('condition.named', { count: students.length })}
                           </span>
                         ) : (
-                          <span className={WARN_TAG}>{w.k('tags.notApplied', { kind: w.kind(kindOf(rule)) })}</span>
+                          <span className={WARN_TAG}>
+                            {w.k(applied ? 'tags.namesNobody' : 'tags.notApplied', { kind: w.kind(rule.condition.type) })}
+                          </span>
                         )}
-                        {legacy && <span className={WARN_TAG}>{w.k('tags.notApplied', { kind: w.kind(rule.condition.type) })}</span>}
                         {neverUsed(shape, p.rules) && <span className={WARN_TAG}>{w.k('tags.neverUsed')}</span>}
                         {tie && <span className={WARN_TAG}>{w.k('tags.tie')}</span>}
                       </span>

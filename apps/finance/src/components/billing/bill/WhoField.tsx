@@ -1,15 +1,17 @@
 /**
  * Who to bill: one field of tokens for students, families and grades.
  * Typing searches students on the server and families and grades in what is
- * loaded; arrow keys and Enter pick, Backspace on an empty field drops the
+ * loaded (the school's families are read the first time the field is used,
+ * not when the page opens); arrow keys and Enter pick, Backspace on an empty field drops the
  * last token. Quick add offers the whole school, the picked child's grade and
  * family.
  */
-import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Search, X } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { cn } from '@edforge/ui'
-import { useSearchStudents } from '@edforge/finance-services'
+import { PlainInput } from '@edforge/ui/forms'
+import { useLoadSchoolFamilies, useSchoolFamilies, useSearchStudents } from '@edforge/finance-services'
 import type { FamilyResponse } from '@edforge/types'
 import { tokenKey, type WhoToken } from '../../../lib/finance'
 import { useDebouncedValue } from '../generate-invoice/use-debounced'
@@ -21,7 +23,8 @@ export interface WhoFieldProps {
   schoolId: string
   tokens: readonly WhoToken[]
   onChange: (tokens: WhoToken[]) => void
-  families: readonly FamilyResponse[]
+  /** Left out where the field doesn't search families. */
+  families?: readonly FamilyResponse[]
   grades: readonly { grade: string; count: number }[]
   gradeLabel: (grade: string) => string
   /** Offered under the field. */
@@ -46,6 +49,21 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const [open, setOpen] = useState(false)
+  const loadFamilies = useLoadSchoolFamilies()
+  // The same cached read `families` comes from: a failed one must not pass for "no such family".
+  const familyRead = useSchoolFamilies(schoolId)
+  const familiesUnread = families !== undefined && familyRead.data === undefined && (familyRead.isError || familyRead.fetchStatus === 'paused')
+  const used = useRef(false)
+  const closing = useRef<number | undefined>(undefined)
+  const stopClosing = () => window.clearTimeout(closing.current)
+  useEffect(() => stopClosing, [])
+  const openList = () => {
+    stopClosing()
+    setOpen(true)
+    if (used.current) return
+    used.current = true
+    if (families) loadFamilies(schoolId)
+  }
   const q = query.trim().toLowerCase()
   // The server matches one word, so it is asked for the first and the full name narrows what comes back.
   const words = q.split(/\s+/).filter(Boolean)
@@ -60,7 +78,7 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
     const gradeOptions = grades
       .filter((g) => gradeLabel(g.grade).toLowerCase().includes(q) || g.grade.toLowerCase() === q)
       .map((g) => ({ token: { kind: 'grade', grade: g.grade, count: g.count } as WhoToken, label: gradeLabel(g.grade), sub: k('students', { count: g.count }) }))
-    const familyOptions = families
+    const familyOptions = (families ?? [])
       .filter((f) => f.name.toLowerCase().includes(q))
       .slice(0, 5)
       .map((f) => ({ token: { kind: 'family', familyId: f.id, name: f.name } as WhoToken, label: f.name, sub: k('family') }))
@@ -105,7 +123,8 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
   const tokenText = (token: WhoToken) => (token.kind === 'student' ? token.name : token.kind === 'family' ? token.name : gradeLabel(token.grade))
   const tokenSub = (token: WhoToken) => (token.kind === 'student' ? (token.grade ? gradeLabel(token.grade) : '') : token.kind === 'grade' ? String(token.count) : k('family'))
   const showList = open && options.length > 0
-  const showNone = open && q.length >= 2 && term === wanted && options.length === 0 && !students.isFetching
+  const studentsUnread = !!term && students.data === undefined && students.isError
+  const showNone = !familiesUnread && !studentsUnread && open && q.length >= 2 && term === wanted && options.length === 0 && !students.isFetching
 
   return (
     <div className="flex flex-col gap-2">
@@ -114,12 +133,12 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
           className={cn(
             'flex flex-wrap items-center gap-2 focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))]',
             look === 'search'
-              ? 'min-h-10 rounded-[var(--radius-md)] bg-[rgb(var(--background-tertiary))] px-3 text-[rgb(var(--text-secondary))]'
+              ? 'relative rounded-[var(--radius-md)] text-[rgb(var(--text-secondary))]'
               : 'min-h-14 rounded-2xl border-2 border-[rgb(var(--tint))] bg-[rgb(var(--background-primary))] px-3 py-2',
           )}
           onClick={() => input.current?.focus()}
         >
-          {look === 'search' && <Search className="h-4 w-4 flex-none" aria-hidden="true" />}
+          {look === 'search' && <Search className="pointer-events-none absolute start-3 h-4.5 w-4.5" aria-hidden="true" />}
           {tokens.map((token) => {
             const key = tokenKey(token)
             return (
@@ -132,7 +151,7 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
               </span>
             )
           })}
-          <input
+          <PlainInput
             ref={input}
             role="combobox"
             aria-expanded={showList}
@@ -144,14 +163,17 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
             onChange={(e) => {
               setQuery(e.target.value)
               setActive(0)
-              setOpen(true)
+              openList()
             }}
-            onFocus={() => setOpen(true)}
-            onBlur={() => window.setTimeout(() => setOpen(false), 120)}
+            onFocus={openList}
+            onBlur={() => {
+              stopClosing()
+              closing.current = window.setTimeout(() => setOpen(false), 120)
+            }}
             onKeyDown={onKeyDown}
             className={cn(
-              'h-9 flex-1 appearance-none border-0 bg-transparent p-0 text-[rgb(var(--text-primary))] shadow-none outline-none ring-0 placeholder:text-[rgb(var(--text-tertiary))] focus:border-0 focus:shadow-none focus:outline-none focus:ring-0',
-              look === 'search' ? 'min-w-0 text-phone-subhead' : 'min-w-48 text-base',
+              'flex-1 appearance-none border-0 text-[rgb(var(--text-primary))] shadow-none outline-none ring-0 focus:border-0 focus:shadow-none focus:outline-none focus:ring-0',
+              look === 'search' ? 'h-10 min-w-0 rounded-[var(--radius-md)] bg-[rgb(var(--background-tertiary))] py-0 pe-3 ps-10 text-base placeholder:text-[rgb(var(--text-secondary))]' : 'h-9 min-w-48 bg-transparent p-0 text-base placeholder:text-[rgb(var(--text-tertiary))]',
             )}
           />
         </div>
@@ -178,6 +200,18 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
           </ul>
         )}
       </div>
+      {familiesUnread && (
+        <p role="alert" className="flex flex-wrap items-center gap-x-3 px-1 text-sm text-[rgb(var(--text-secondary))]">
+          {k('familiesFailed')}
+          <button type="button" className="min-h-11 font-semibold text-[rgb(var(--text-primary))] underline" onClick={() => void familyRead.refetch()}>{k('retry')}</button>
+        </p>
+      )}
+      {studentsUnread && (
+        <p role="alert" className="flex flex-wrap items-center gap-x-3 px-1 text-sm text-[rgb(var(--text-secondary))]">
+          {t('loadFailed.students')}
+          <button type="button" className="min-h-11 font-semibold text-[rgb(var(--text-primary))] underline" onClick={() => void students.refetch()}>{k('retry')}</button>
+        </p>
+      )}
       {showNone && (
         <p role="status" className="px-1 text-sm text-[rgb(var(--text-tertiary))]">
           {k('none', { query: query.trim() })}

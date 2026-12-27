@@ -21,10 +21,10 @@ import {
   MIN_BS_YEAR,
 } from '@aibrains/shared-types'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
-import { DAY_NAMES_EN, DAY_NAMES_NE } from './calendar/names'
+import { adMonthName, DAY_NAMES_EN, DAY_NAMES_NE } from './calendar/names'
 import { nepaliClock } from './calendar/period-day'
 
-export type SchoolDateStyle = 'long' | 'medium' | 'monthDay' | 'weekday' | 'numeric'
+export type SchoolDateStyle = 'long' | 'medium' | 'monthDay' | 'monthDayLong' | 'weekday' | 'numeric'
 
 export interface SchoolDateOptions {
   /** 'bikram_sambat' or 'gregorian'. Defaults to the workspace calendar. */
@@ -35,8 +35,10 @@ export interface SchoolDateOptions {
   language?: string | null
   /** The order of a numeric Gregorian date. Defaults to the workspace format. */
   dateFormat?: string | null
-  /** Add the Gregorian date after a Bikram Sambat one. */
+  /** Add the Gregorian date after a Bikram Sambat one, where the school shows both. */
   secondary?: boolean
+  /** Whether the school shows both. Defaults to the workspace setting; a settings preview passes its own. */
+  dualDisplay?: boolean
 }
 
 export interface SchoolDateParts {
@@ -75,9 +77,15 @@ function workspace() {
   return getSchoolContext().resolvedSettings
 }
 
+/** Nothing when the settings couldn't be read: their UTC stand-in would name the wrong day, so the device's clock is used. */
+function workspaceZone() {
+  const settings = workspace()
+  return settings?.unread ? undefined : settings?.timezone
+}
+
 /** The school's date (YYYY-MM-DD). The time zone defaults to the workspace's. */
 export function schoolToday(timeZone?: string | null, now: Date = new Date()): string {
-  return isoDateInTimeZone(timeZone ?? workspace()?.timezone, now)
+  return isoDateInTimeZone(timeZone ?? workspaceZone(), now)
 }
 
 export type PartOfDay = 'morning' | 'afternoon' | 'evening'
@@ -89,7 +97,7 @@ export type PartOfDay = 'morning' | 'afternoon' | 'evening'
  */
 export function schoolPartOfDay(timeZone?: string | null, now: Date = new Date()): PartOfDay {
   let hour = now.getHours()
-  const zone = timeZone ?? workspace()?.timezone
+  const zone = timeZone ?? workspaceZone()
   if (zone) {
     try {
       hour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: zone }).format(now)) % 24
@@ -120,7 +128,7 @@ export function schoolDayOf(value: string | Date | null | undefined, timeZone?: 
   if (midnight) return midnight[1]
   const at = value instanceof Date ? value : new Date(value)
   if (Number.isNaN(at.getTime())) return null
-  return isoDateInTimeZone(timeZone ?? workspace()?.timezone, at)
+  return isoDateInTimeZone(timeZone ?? workspaceZone(), at)
 }
 
 function nepali(language: string | null | undefined): boolean {
@@ -150,12 +158,23 @@ function adText(day: string, style: SchoolDateStyle, ne: boolean, dateFormat: st
             : day
     return digits(text, ne)
   }
+  const text = ne ? neText(day, style) : enText(day, style)
+  return style === 'weekday' ? `${weekdayName(day, ne)}, ${text}` : text
+}
+
+function enText(day: string, style: SchoolDateStyle): string {
   const options: Intl.DateTimeFormatOptions =
     style === 'monthDay' ? { month: 'short', day: 'numeric' }
+      : style === 'monthDayLong' ? { month: 'long', day: 'numeric' }
       : style === 'medium' ? { year: 'numeric', month: 'short', day: 'numeric' }
         : { year: 'numeric', month: 'long', day: 'numeric' }
-  const text = new Intl.DateTimeFormat(ne ? 'ne-NP' : 'en-US', { ...options, timeZone: 'UTC' }).format(utcMidnight(day))
-  return style === 'weekday' ? `${weekdayName(day, ne)}, ${text}` : text
+  return new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' }).format(utcMidnight(day))
+}
+
+function neText(day: string, style: SchoolDateStyle): string {
+  const [y, m, d] = day.split('-').map(Number)
+  const monthDay = `${adMonthName(m, 'ne')} ${d}`
+  return digits(style === 'monthDay' ? monthDay : `${y} ${monthDay}`, true)
 }
 
 function weekdayName(day: string, ne: boolean): string {
@@ -207,14 +226,14 @@ function bsText(bs: { year: number; month: number; day: number }, day: string, s
     return digits(`${bs.year}/${String(bs.month).padStart(2, '0')}/${String(bs.day).padStart(2, '0')}`, ne)
   }
   const month = getBsMonthNames(ne ? 'ne' : 'en')[bs.month - 1]
-  const text = digits(style === 'monthDay' ? `${bs.day} ${month}` : `${bs.day} ${month} ${bs.year}`, ne)
+  const text = digits(style === 'monthDay' || style === 'monthDayLong' ? `${bs.day} ${month}` : `${bs.day} ${month} ${bs.year}`, ne)
   return style === 'weekday' ? `${weekdayName(day, ne)}, ${text}` : text
 }
 
 /** The Gregorian date shown after a Bikram Sambat one: "Nov 24" beside a day, "Nov 24, 2026" beside a full date. */
 function secondaryStyle(style: SchoolDateStyle): SchoolDateStyle {
   if (style === 'numeric') return 'numeric'
-  return style === 'monthDay' || style === 'weekday' ? 'monthDay' : 'medium'
+  return style === 'monthDay' || style === 'monthDayLong' || style === 'weekday' ? 'monthDay' : 'medium'
 }
 
 /**
@@ -228,7 +247,7 @@ export function schoolDateParts(
   options: SchoolDateOptions = {},
 ): SchoolDateParts | null {
   const settings = workspace()
-  const day = schoolDayOf(value, options.timeZone ?? settings?.timezone)
+  const day = schoolDayOf(value, options.timeZone ?? workspaceZone())
   if (!day) return null
   const calendar = options.calendar ?? settings?.calendarSystem ?? 'gregorian'
   const dateFormat = options.dateFormat ?? settings?.dateFormat
@@ -239,7 +258,7 @@ export function schoolDateParts(
   if (!bs) return { primary: `${adText(day, style, ne, dateFormat)} AD`, secondary: null }
   return {
     primary: bsText(bs, day, style, ne),
-    secondary: options.secondary ? adText(day, secondaryStyle(style), ne, dateFormat) : null,
+    secondary: options.secondary && (options.dualDisplay ?? settings?.enableDualDateDisplay ?? true) ? adText(day, secondaryStyle(style), ne, dateFormat) : null,
   }
 }
 
@@ -262,7 +281,7 @@ export function formatSchoolTime(
   if (value == null || value === '') return ''
   const at = value instanceof Date ? value : new Date(value)
   if (Number.isNaN(at.getTime())) return ''
-  const timeZone = options.timeZone ?? workspace()?.timezone ?? undefined
+  const timeZone = options.timeZone ?? workspaceZone() ?? undefined
   if (nepali(options.language)) return nepaliClock(minuteOfDayIn(at, timeZone))
   try {
     return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone }).format(at)

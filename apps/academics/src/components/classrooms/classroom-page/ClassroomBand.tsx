@@ -35,6 +35,9 @@ const BAND_STUDENTS = 3
 
 export type ClassroomGo = (search: Record<string, unknown>) => void
 
+/** A figure never breaks across lines; a sentence in its place has to, or it runs into the next column. */
+const words = (text: string) => <span className="whitespace-normal">{text}</span>
+
 export interface ClassroomBandProps {
   section: SectionResponseDto
   schoolId: string
@@ -86,14 +89,14 @@ export function ClassroomBand({ section, schoolId, glance, go, canTake, canMark,
 
   // Attendance today: none owed on a day off; Not marked (with Take attendance), or how many came.
   if (glance.dayOff) {
-    columns.push(<PulseSection key="today" tone="blue" label={k('attendance.label')} value={k('attendance.noSchool')} caption={glance.dayOff.name ?? undefined} />)
+    columns.push(<PulseSection key="today" tone="blue" label={k('attendance.label')} value={words(k('attendance.noSchool'))} caption={glance.dayOff.name ?? undefined} />)
   } else if (glance.taken === false) {
     columns.push(
       <PulseSection
         key="today"
         tone="orange"
         label={k('attendance.label')}
-        value={k('attendance.notMarked')}
+        value={words(k('attendance.notMarked'))}
         go={canTake ? { label: k('attendance.take'), onClick: () => go({ tab: 'progress', mode: 'attendance' }) } : undefined}
       />,
     )
@@ -120,7 +123,7 @@ export function ClassroomBand({ section, schoolId, glance, go, canTake, canMark,
         key="month"
         tone="teal"
         label={k('month.label')}
-        value={thin ? k('month.notMarked') : `${n(month.rate)}%`}
+        value={thin ? words(k('month.notMarked')) : `${n(month.rate)}%`}
         unit={thin ? undefined : k('month.unit')}
         caption={days && days.recorded < days.expected ? k('month.marked', { recorded: n(days.recorded), expected: n(days.expected) }) : undefined}
         go={{ label: k('month.go'), onClick: () => go({ tab: 'progress', lens: 'register' }) }}

@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { cleanup, render, screen, fireEvent } from '@testing-library/react'
 import { i18n, initI18n } from '@edforge/i18n'
 import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
 import { CursorPager, Pager, pagerSlots } from '../Pager'
@@ -51,6 +51,7 @@ describe('Pager defaults (S6-06)', () => {
     await initI18n().changeLanguage('en')
   })
   afterEach(async () => {
+    cleanup()
     resetViewport()
     await i18n.changeLanguage('en')
   })

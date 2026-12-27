@@ -7,6 +7,7 @@
  * `amount` on Take a payment).
  */
 import { parseMonthKey } from './calendar'
+import { PAYMENT_PRESETS, type PaymentPreset } from './payments-list'
 
 type Raw = Record<string, unknown>
 
@@ -92,40 +93,43 @@ export function validateInvoicesSearch(raw: Raw): InvoicesSearch {
   }
 }
 
-export const PAYMENT_METHODS = ['cash', 'bank_transfer', 'cheque', 'online'] as const
-export const PAYMENT_FLAGS = ['twice', 'refunded', 'voided'] as const
-
-export interface PaymentsSearch {
+/** /finance/accounts?view=bills. No preset is the viewer's opening one. */
+export interface BillsSearch {
+  view: 'bills'
+  preset?: (typeof BILL_PRESETS)[number]
   year?: string
-  month?: string
-  method?: (typeof PAYMENT_METHODS)[number]
   grade?: string
-  by?: string
-  sort?: 'newest' | 'largest'
-  flag?: (typeof PAYMENT_FLAGS)[number]
+  month?: string
   q?: string
   sel?: string
-  page?: number
-  size?: PageSize
-  /** The phone list's filters. */
+  /** The phone's Show sheet. */
   filters?: string
 }
+const BILL_PRESETS = ['late', 'old', 'due', 'part', 'all', 'void'] as const
 
+export function validateBillsSearch(raw: Raw): BillsSearch {
+  return { view: 'bills', preset: oneOf(raw.preset, BILL_PRESETS), year: str(raw.year), grade: str(raw.grade), month: month(raw.month), q: typed(raw.q), sel: str(raw.sel), filters: filterParam(raw.filters) }
+}
+
+export interface PaymentsSearch {
+  /** The preset, when it isn't the person's own first one. */
+  show?: PaymentPreset
+  /** The month of `show=month`, when a link names one; absent = this month. */
+  month?: string
+  /** The server's name for how it was paid. */
+  method?: string
+  /** Who took it. */
+  by?: string
+  q?: string
+  /** The open row. */
+  sel?: string
+}
+
+/** A saved link's `month=all` opens every payment, and `month=2083-08` that month. */
 export function validatePaymentsSearch(raw: Raw): PaymentsSearch {
-  return {
-    year: str(raw.year),
-    month: month(raw.month),
-    method: oneOf(raw.method, PAYMENT_METHODS),
-    grade: str(raw.grade),
-    by: str(raw.by),
-    sort: oneOf(raw.sort, ['newest', 'largest'] as const),
-    flag: oneOf(raw.flag, PAYMENT_FLAGS),
-    q: typed(raw.q),
-    sel: str(raw.sel),
-    page: pageNo(raw.page),
-    size: pageSize(raw.size),
-    filters: filterParam(raw.filters),
-  }
+  const asked = month(raw.month)
+  const show = oneOf(raw.show, PAYMENT_PRESETS) ?? (asked === 'all' ? 'all' : asked ? 'month' : undefined)
+  return { show, month: show === 'month' && asked !== 'all' ? asked : undefined, method: str(raw.method), by: str(raw.by), q: typed(raw.q), sel: str(raw.sel) }
 }
 
 /**
@@ -190,7 +194,7 @@ export function validateAgreementsSearch(raw: Raw): AgreementsSearch {
   }
 }
 
-export const ACCOUNT_CHIPS = ['owes', 'late', 'previous', 'agreement', 'clear', 'all'] as const
+export const ACCOUNT_CHIPS = ['owes', 'late', 'previous', 'agreement', 'clear', 'all', 'promised'] as const
 export const ACCOUNT_SHOWS = ['over60', 'previousDues', 'onAgreement', 'neverPaid'] as const
 export const ACCOUNT_FLAGS = ['over60', 'repeats', 'never_paid'] as const
 
@@ -205,7 +209,9 @@ export interface AccountsSearch {
   sort?: 'owed' | 'late' | 'name' | 'last'
   group?: 'family'
   /** A server-side filter of the desktop list (edforge#1768); only read when finS6Contracts is on. */
-  show?: (typeof ACCOUNT_SHOWS)[number]
+  show?: (typeof ACCOUNT_SHOWS)[number] | 'owes'
+  /** The late presets ranked by amount overdue in place of days late. */
+  order?: 'amount'
   sel?: string
   page?: number
   size?: PageSize
@@ -224,7 +230,8 @@ export function validateAccountsSearch(raw: Raw): AccountsSearch {
     status: oneOf(raw.status, ['all'] as const),
     sort: oneOf(raw.sort, ['owed', 'late', 'name', 'last'] as const),
     group: oneOf(raw.group, ['family'] as const),
-    show: oneOf(raw.show, ACCOUNT_SHOWS),
+    show: oneOf(raw.show, [...ACCOUNT_SHOWS, 'owes'] as const),
+    order: oneOf(raw.order, ['amount'] as const),
     sel: str(raw.sel),
     page: pageNo(raw.page),
     size: pageSize(raw.size),
@@ -249,7 +256,7 @@ export const FEE_FLAGS = ['copies', 'no_tuition', 'test', 'never_billed'] as con
 export interface FeesSearch {
   /** Academic year id; absent = the current year. */
   year?: string
-  view?: 'sheet'
+  view?: 'list' | 'sheet'
   q?: string
   type?: (typeof FEE_GROUPS)[number]
   /** Absent: in use. */
@@ -265,7 +272,7 @@ export interface FeesSearch {
 export function validateFeesSearch(raw: Raw): FeesSearch {
   return {
     year: str(raw.year),
-    view: oneOf(raw.view, ['sheet'] as const),
+    view: oneOf(raw.view, ['list', 'sheet'] as const),
     q: typed(raw.q),
     type: oneOf(raw.type, FEE_GROUPS),
     chip: oneOf(raw.chip, FEE_CHIPS),

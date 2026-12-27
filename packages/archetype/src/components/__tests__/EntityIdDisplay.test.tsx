@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render } from '@testing-library/react'
+import { act, cleanup, fireEvent, render } from '@testing-library/react'
 
 // Mutable holders, hoisted so the vi.mock factories can read them safely.
 const h = vi.hoisted(() => ({
@@ -16,8 +16,8 @@ import { EntityIdDisplay } from '../EntityIdDisplay'
 import { UuidBadge } from '../UuidBadge'
 
 const PABSON_STUDENT = {
-  emisStudentId: '1708400128200043',
-  studentNumber: 'SSSEB-2026-00044',
+  emisStudentId: '1000000010000043',
+  studentNumber: 'ARS-2026-00044',
   id: 'uuid-1',
 }
 
@@ -33,12 +33,12 @@ describe('<EntityIdDisplay> — PABSON student', () => {
       <EntityIdDisplay entity="student" data={PABSON_STUDENT} variant="stacked" />,
     )
     const root = getByTestId('entity-id-display')
-    expect(root.textContent).toContain('1708400128200043')
+    expect(root.textContent).toContain('1000000010000043')
     // label is looked up with the namespace prefix stripped (t is scoped to
     // `identifiers`), so the bare key reaches the translator
     expect(root.textContent).toContain('emisStudentId')
     expect(root.textContent).not.toContain('identifiers.emisStudentId')
-    expect(getByTestId('entity-id-secondary').textContent).toBe('SSSEB-2026-00044')
+    expect(getByTestId('entity-id-secondary').textContent).toBe('ARS-2026-00044')
   })
 
   it('masks the EMIS id (government PII) when masked, hiding digits + secondary leak', () => {
@@ -46,7 +46,7 @@ describe('<EntityIdDisplay> — PABSON student', () => {
       <EntityIdDisplay entity="student" data={PABSON_STUDENT} variant="stacked" masked />,
     )
     const root = getByTestId('entity-id-display')
-    expect(root.textContent).not.toContain('1708400128200043')
+    expect(root.textContent).not.toContain('1000000010000043')
     expect(root.getAttribute('aria-label')).toContain('hidden')
     // secondary is suppressed while masked so the EMIS isn't inferable
     expect(queryByTestId('entity-id-secondary')).toBeNull()
@@ -56,11 +56,11 @@ describe('<EntityIdDisplay> — PABSON student', () => {
     const { getByTestId } = render(
       <EntityIdDisplay
         entity="student"
-        data={{ studentNumber: 'SSSEB-2026-00044', id: 'uuid-1' }}
+        data={{ studentNumber: 'ARS-2026-00044', id: 'uuid-1' }}
         variant="stacked"
       />,
     )
-    expect(getByTestId('entity-id-display').textContent).toContain('SSSEB-2026-00044')
+    expect(getByTestId('entity-id-display').textContent).toContain('ARS-2026-00044')
   })
 })
 
@@ -75,8 +75,8 @@ describe('<EntityIdDisplay> — GENERIC tenant', () => {
     )
     const root = getByTestId('entity-id-display')
     // GENERIC student id is not sensitive → masking is a no-op
-    expect(root.textContent).toContain('SSSEB-2026-00044')
-    expect(root.textContent).not.toContain('1708400128200043')
+    expect(root.textContent).toContain('ARS-2026-00044')
+    expect(root.textContent).not.toContain('1000000010000043')
   })
 })
 
@@ -94,9 +94,12 @@ describe('<UuidBadge>', () => {
     expect(getByRole('button')).toBeTruthy()
   })
 
-  it('copies the FULL value to the clipboard on click', () => {
+  it('copies the FULL value to the clipboard on click', async () => {
     const { getByRole } = render(<UuidBadge value="41136dda-a0e1-7083-7cb2-985af50d8280" />)
-    fireEvent.click(getByRole('button'))
+    // the badge shows "copied" once the clipboard write settles
+    await act(async () => {
+      fireEvent.click(getByRole('button'))
+    })
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('41136dda-a0e1-7083-7cb2-985af50d8280')
   })
 

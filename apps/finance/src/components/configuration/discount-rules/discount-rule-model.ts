@@ -18,6 +18,7 @@ import { parseAmountInput } from '../../../utils/amount'
 
 export type RuleKind = 'sibling' | 'scholarship' | 'staff_child'
 export const MAX_NAMED_STUDENTS = 500
+export const SUPPORTED_KINDS: readonly RuleKind[] = ['sibling', 'scholarship', 'staff_child']
 export const SIBLING_CHOICES = [2, 3, 4, 5] as const
 const PRIORITY_MAX = 999
 const DEFAULT_MIN_SIBLINGS = 2

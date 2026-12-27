@@ -17,7 +17,7 @@ export function keepWhileSearching(key: QueryKey, termOf: (last: unknown) => str
 }
 
 const isFilters = (part: unknown): part is object => !!part && typeof part === 'object' && !Array.isArray(part)
-const withoutTerm = (key: QueryKey) => hashKey(key.map((part) => (isFilters(part) ? { ...part, search: undefined, searchTerm: undefined, namePrefix: undefined } : part)))
+const withoutTerm = (key: QueryKey) => hashKey(key.map((part) => (isFilters(part) ? { ...part, search: undefined, namePrefix: undefined } : part)))
 
 /** As above, for a key that holds the term inside a filter object anywhere in it. */
 export function keepRowsWhileSearching(key: QueryKey) {

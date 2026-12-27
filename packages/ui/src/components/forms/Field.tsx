@@ -6,6 +6,7 @@ import {
   type HTMLAttributes,
   type ReactNode,
 } from 'react'
+import { TriangleAlert } from 'lucide-react'
 import { cn } from '../../utils'
 
 type FieldDensity = 'default' | 'compact' | 'inline'
@@ -83,6 +84,8 @@ export const Field = forwardRef<HTMLDivElement, FieldProps>(
         <div
           ref={ref}
           className={cn(
+            // A field never sets its form's width: at large text a long value shortens instead.
+            'min-w-0',
             density === 'inline'
               ? 'grid gap-2 sm:grid-cols-[minmax(8rem,14rem)_1fr]'
               : density === 'compact'
@@ -101,7 +104,7 @@ export const Field = forwardRef<HTMLDivElement, FieldProps>(
               <label
                 id={labelId}
                 htmlFor={resolvedControlId}
-                className="block text-sm font-medium text-[rgb(var(--text-secondary))]"
+                className="ef-fld-label"
               >
                 {label}
                 {required ? (
@@ -109,9 +112,7 @@ export const Field = forwardRef<HTMLDivElement, FieldProps>(
                     *
                   </span>
                 ) : optionalText ? (
-                  <span className="ml-1 text-xs font-normal text-[rgb(var(--text-tertiary))]">
-                    ({optionalText})
-                  </span>
+                  <>{' '}<span className="opt">{optionalText}</span></>
                 ) : null}
               </label>
               {lockedReason ? (
@@ -125,15 +126,12 @@ export const Field = forwardRef<HTMLDivElement, FieldProps>(
           <div className={cn(density === 'inline' && 'min-w-0')}>
             {children}
             {error ? (
-              <p
-                id={errorId}
-                role="alert"
-                className="mt-1.5 text-xs font-medium text-[rgb(var(--state-danger-fg))]"
-              >
-                {error}
+              <p id={errorId} role="alert" className="ef-ferr">
+                <TriangleAlert aria-hidden="true" />
+                <span>{error}</span>
               </p>
             ) : helperText ? (
-              <p id={helperId} className="mt-1.5 text-xs text-[rgb(var(--text-tertiary))]">
+              <p id={helperId} className="ef-fhelp">
                 {helperText}
               </p>
             ) : null}

@@ -12,13 +12,14 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
 import { Loader2, Users } from 'lucide-react'
-import { Modal, ModalFooter, Button, Field, Input, Select, Checkbox, isVersionConflict } from '@edforge/ui'
+import { Modal, ModalFooter, Button, Field, Input, NativeSelect, Checkbox, isVersionConflict } from '@edforge/ui'
 import { useDiscardConfirm } from '../../common/useDiscardConfirm'
 import { useTenantContext } from '@edforge/forms'
 import { guardianRelationshipSchema, phoneFormatForArchetype } from '@aibrains/shared-types'
 import { useUpdateStudent } from '../../../hooks'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { guardiansNow } from '../../../lib/school/guardians-now'
+import { leftOutOf } from '../../../lib/school/not-saved'
 import { parseApiError } from '../../../services/academics.service'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
@@ -157,12 +158,13 @@ export function EditGuardianModal({
       // Spread the stored guardian first so guardianId, hasPortalAccess and every
       // field this form does not expose survive; the backend replaces the whole array.
       const guardians = current.map((g) => (g.guardianId === guardianId ? { ...g, ...changed } : g))
-      await updateMutation.mutateAsync({
+      const reply = await updateMutation.mutateAsync({
         studentId: student.studentId,
         data: { guardians, expectedVersion: version },
         silent: true,
       })
-      toast.success(t('studentProfile.guardian.saved'))
+      // The hook has already said what was left out.
+      if (leftOutOf(reply).length === 0) toast.success(t('studentProfile.guardian.saved'))
       onClose()
     } catch (error) {
       // The hook has already said that the record changed; saving again reads it afresh.
@@ -217,11 +219,11 @@ export function EditGuardianModal({
           name="relationship"
           control={control}
           render={({ field, fieldState }) => (
-            <Select
+            <NativeSelect
               label={t('studentProfile.guardian.relationship')}
               required
               value={field.value}
-              onChange={field.onChange}
+              onChange={(v) => field.onChange(v ?? '')}
               disabled={isSubmitting}
               error={fieldState.error?.message}
               options={RELATIONSHIP_VALUES.map((value) => ({

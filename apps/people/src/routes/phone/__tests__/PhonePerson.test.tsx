@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, within, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { initI18n } from '@edforge/i18n'
@@ -139,7 +139,7 @@ describe('One person on a phone (P3, P4)', () => {
     h.search = { tab: 'access' }
     renderPage()
     expect(await screen.findByRole('heading', { level: 1, name: 'Sign-in and roles' })).toBeInTheDocument()
-    await new Promise((r) => setTimeout(r, 30))
+    await act(() => new Promise((r) => setTimeout(r, 30)))
     expect(screen.queryByText('Two-step sign-in')).not.toBeInTheDocument()
   })
 

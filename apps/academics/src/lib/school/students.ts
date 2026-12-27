@@ -34,17 +34,26 @@ export interface GuardianContactFields {
   contactRestricted?: boolean
   /** The reader's role may not see guardian contact details (guardian directory). */
   contactMasked?: boolean
+  /** Staff reads of one student: not marked here, but this person or number is "no contact" on another record. Read only. */
+  contactRestrictedElsewhere?: boolean
+}
+
+/** Warn before anyone uses this guardian's number. Takes any guardian DTO; an absent field is false. */
+export function markedElsewhere(g: object | null | undefined): boolean {
+  const seen = g as GuardianContactFields | null | undefined
+  return !!seen?.contactRestrictedElsewhere && !seen.contactRestricted
 }
 
 /**
- * The marker a guardian's contact needs: `restricted` when the reader sees a
- * restricted guardian's contact (staff), `hidden` when the contact is masked
- * or was removed for this reader.
+ * The marker a guardian's contact needs: `restricted` for a "no contact" mark,
+ * with or without the details (the server may hold them back from this role);
+ * `elsewhere` when the mark is on another record; `hidden` when the contact is
+ * masked for this reader.
  */
-export function guardianContactMarker(g: GuardianContactFields): 'restricted' | 'hidden' | null {
+export function guardianContactMarker(g: GuardianContactFields): 'restricted' | 'hidden' | 'elsewhere' | null {
+  if (g.contactRestricted) return 'restricted'
   if (g.contactMasked) return 'hidden'
-  if (!g.contactRestricted) return null
-  return g.email || g.phone || g.alternatePhone ? 'restricted' : 'hidden'
+  return g.contactRestrictedElsewhere ? 'elsewhere' : null
 }
 
 const KNOWN_LINK_FAILURES = new Set(['NO_EMAIL', 'ACCOUNT_DISABLED'])
@@ -130,7 +139,7 @@ export function matchesStatus(status: string, filter: StatusFilter): boolean {
 // People
 // ---------------------------------------------------------------------------
 
-export function fullName(p: { firstName: string; middleName?: string; lastName: string }): string {
+function fullName(p: { firstName: string; middleName?: string; lastName: string }): string {
   return [p.firstName, p.middleName, p.lastName].filter(Boolean).join(' ')
 }
 
@@ -154,8 +163,8 @@ export function primaryGuardian(s: StudentLike): GuardianLike | null {
 }
 
 /**
- * The guardian whose name stands beside a phone number: the primary (else the
- * first), unless their contact is restricted and another guardian may be shown.
+ * The guardian to show and to call: the primary, else the first. A
+ * contact-restricted one steps aside for a guardian who may be called.
  */
 export function guardianToShow<G extends { isPrimary?: boolean; contactRestricted?: boolean; phone?: string | null }>(guardians: readonly G[] | null | undefined): G | undefined {
   const all = guardians ?? []
@@ -165,7 +174,7 @@ export function guardianToShow<G extends { isPrimary?: boolean; contactRestricte
   return open.find((g) => g.phone) ?? open[0] ?? first
 }
 
-/** A guardian's number, only when the school may contact them. */
+/** The number a Call button may dial: never a contact-restricted guardian's. */
 export function callablePhone(g: { contactRestricted?: boolean; phone?: string | null } | null | undefined): string | undefined {
   return g && !g.contactRestricted ? g.phone || undefined : undefined
 }
@@ -266,11 +275,11 @@ export function looksLikeTest(s: StudentLike): boolean {
 // ---------------------------------------------------------------------------
 
 // The app's one definition of low attendance, passed on to the Students tabs.
-export { ATTENDANCE_TREND_DAYS, LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
+export { LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
 
 export type StudentCheck = 'low_attendance' | 'no_classroom' | 'duplicate' | 'no_phone' | 'test'
 
-export const STUDENT_CHECKS: readonly StudentCheck[] = ['low_attendance', 'no_classroom', 'duplicate', 'no_phone', 'test']
+const STUDENT_CHECKS: readonly StudentCheck[] = ['low_attendance', 'no_classroom', 'duplicate', 'no_phone', 'test']
 
 export interface CheckContext {
   rates: ReadonlyMap<string, number>
@@ -351,11 +360,7 @@ export interface StudentGroup<S extends StudentLike> {
   students: S[]
 }
 
-/** The desktop list's rows a page by default (25 / 50 / 100, the list board); NET-4 / A11Y-1 keep the page small. */
-export const STUDENTS_PAGE_SIZE = 25
-
-/** The rows a page the Rows per page menu offers. */
-export const STUDENTS_PAGE_SIZES = [25, 50, 100] as const
+const STUDENTS_PAGE_SIZE = 25
 
 /**
  * Group rows only from a full page up: a list shorter than a page reads as

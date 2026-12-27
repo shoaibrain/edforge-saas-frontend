@@ -29,6 +29,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { isTransientError, readApiError } from '@edforge/api-client'
+import { isUnansweredWrite } from '@edforge/api-client/errors'
 import { notifyWaitingSaves, type WaitingSaveReason } from '@edforge/config/waiting-saves'
 import type { AttendanceStatus } from '../services/academics.service'
 import { newMutationId, sortOutcomes, hasProblems, type BulkSaveResult, type SortedOutcomes } from '../lib/attendance-outcomes'
@@ -43,7 +44,7 @@ import {
 } from '@edforge/config/user-storage'
 import { recordBulkSectionAttendance } from '../services/academics.service'
 
-export type SaveStatus = 'idle' | 'saved' | 'saving' | 'offline' | 'error'
+export type SaveStatus = 'idle' | 'saved' | 'saving' | 'offline' | 'unanswered' | 'error'
 
 interface AttendanceEntry {
   studentId: string
@@ -53,6 +54,8 @@ interface AttendanceEntry {
   excuseReason?: string
   /** The version of the mark loaded with the roll (0 = none shown), kept for every retry. */
   expectedVersion?: number
+  /** When a late student came in ("09:36", school time). */
+  checkInTime?: string
 }
 
 /** One row as sent to the bulk save. */
@@ -62,6 +65,7 @@ export interface OfflineRecord {
   notes?: string
   excuseReason?: string
   expectedVersion?: number
+  checkInTime?: string
 }
 
 interface OfflineAttendanceState {
@@ -174,11 +178,28 @@ function cleanupOldEntries() {
 
 /**
  * Sign-out sends what is kept here first (S1-10): every roll call this user
- * took and did not send, by the school, classroom and day in its key. A
- * record the server refuses stays kept; the rest are marked sent.
+ * took and did not send, by the school, classroom and day in its key. It is
+ * marked sent only when no row was changed elsewhere or refused.
  */
 export async function sendStoredRollCalls(): Promise<void> {
+  await sendKept(false)
+}
+
+/** Roll calls an open page is looking after: it sends those itself. */
+const openRolls = new Map<string, number>()
+
+/**
+ * Back online after a save made with no signal, on a page since left: the marks
+ * go out now, not at the next visit. A row changed elsewhere or refused stays
+ * queued, so the roll says so when it is next opened.
+ */
+function sendOnReconnect(): void {
+  void sendKept(true)
+}
+
+async function sendKept(reconnect: boolean): Promise<void> {
   for (const key of unsentRollCallKeys()) {
+    if (reconnect && openRolls.has(key)) continue
     const [schoolId, sectionId, date] = key.slice(STORAGE_PREFIX.length).split(':')
     const state = loadFromStorage(key)
     // A parked save waits for the teacher; sign-out counts it and asks, it never sends it again.
@@ -189,7 +210,11 @@ export async function sendStoredRollCalls(): Promise<void> {
     const records = state.mutationId && state.sent?.length ? state.sent : open
     try {
       const result = await recordBulkSectionAttendance({ schoolId, sectionId, date, records, mutationId })
-      const retry = new Set(sortOutcomes(open.map((r) => r.studentId), result).retry)
+      const sorted = sortOutcomes(open.map((r) => r.studentId), result)
+      // A row changed elsewhere or refused is never marked sent from here, where nobody is told: the roll call
+      // stays queued, so sign-out asks, and opening the roll names the students.
+      if (sorted.conflict.length + sorted.refused.length > 0 || (reconnect && hasProblems(sorted))) continue
+      const retry = new Set(sorted.retry)
       saveToStorage(key, retry.size > 0
         ? { entries: state.entries.filter((e) => retry.has(e.studentId)), lastSavedAt: Date.now(), dirty: true, mutationId, sent: records, label: state.label }
         : { entries: state.entries, lastSavedAt: Date.now(), dirty: false, label: state.label })
@@ -201,6 +226,7 @@ export async function sendStoredRollCalls(): Promise<void> {
 }
 
 registerDraftSender(sendStoredRollCalls)
+if (typeof window !== 'undefined') window.addEventListener('online', sendOnReconnect)
 
 function toRecords(entries: AttendanceEntry[]): OfflineRecord[] {
   return entries
@@ -211,6 +237,7 @@ function toRecords(entries: AttendanceEntry[]): OfflineRecord[] {
       notes: e.notes || undefined,
       excuseReason: e.excuseReason || undefined,
       expectedVersion: e.expectedVersion,
+      ...(e.checkInTime ? { checkInTime: e.checkInTime } : {}),
     }))
 }
 
@@ -262,6 +289,15 @@ export function useOfflineAttendance({
   const draftKey = rollDraftKey(storageKey)
   // A save is queued (kept here, not on the server yet): the only time the timer runs.
   const queued = pending !== null && pending.length > 0 && parked === null
+
+  useEffect(() => {
+    openRolls.set(storageKey, (openRolls.get(storageKey) ?? 0) + 1)
+    return () => {
+      const others = (openRolls.get(storageKey) ?? 1) - 1
+      if (others > 0) openRolls.set(storageKey, others)
+      else openRolls.delete(storageKey)
+    }
+  }, [storageKey])
 
   // Flush to server
   const flushToServer = useCallback(async () => {
@@ -335,7 +371,8 @@ export function useOfflineAttendance({
         setSaveStatus('error')
         return
       }
-      setSaveStatus(isOnline ? 'error' : 'offline')
+      // The send got no answer: it may be on the server, and the timer sends it again.
+      setSaveStatus(!isOnline ? 'offline' : isUnansweredWrite(error) ? 'unanswered' : 'error')
     } finally {
       inFlightRef.current = false
     }

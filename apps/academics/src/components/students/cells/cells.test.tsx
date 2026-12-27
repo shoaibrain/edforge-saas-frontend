@@ -71,7 +71,7 @@ describe('GuardianCell', () => {
     expect(within(getByRole('dialog')).getByText('Legal Guardian')).toBeTruthy()
   })
 
-  it('uses the illustrated avatar component when guardianId is a UUID (#1145)', () => {
+  it('shows initials, never a drawn face, when the guardian has no photo (I-7)', () => {
     const { container } = render(
       <GuardianCell
         guardians={[
@@ -84,9 +84,8 @@ describe('GuardianCell', () => {
         ]}
       />,
     )
-    const img = container.querySelector('img')
-    expect(img).toBeTruthy()
-    expect(img?.getAttribute('src')).toMatch(/^\/avatar\/v1\/lorelei\//)
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('[data-avatar="initials"]')).not.toBeNull()
   })
 })
 

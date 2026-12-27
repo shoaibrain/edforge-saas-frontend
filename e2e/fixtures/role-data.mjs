@@ -67,7 +67,7 @@ function buildUser(role) {
     lastName: role,
     tenantId: E2E_TENANT.tenantId,
     globalRole: isTenantAdmin ? 'TenantAdmin' : 'StandardUser',
-    // TenantAdmin mirrors the existing pabson-tenant.ts fixture: global admin
+    // TenantAdmin is a global admin
     // with a Principal assignment at the E2E school.
     assignments: { [E2E_TENANT.schoolId]: isTenantAdmin ? 'Principal' : role },
     ...(role === 'Parent' ? { childrenIds: ['stu-aarav'] } : {}),

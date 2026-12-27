@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen, within } from '@testing-library/react'
+import { cleanup, act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ExamResponseDto } from '@aibrains/shared-types'
 import { MarksTab } from '../MarksTab'
@@ -18,7 +18,7 @@ const enrollments = [
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn() }) }))
 vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), usePermission: () => true }))
-vi.mock('../../../../hooks/useExamRosterPage', () => ({ useExamRosterPage: () => ({ isLoading: false, data: { items: enrollments, next: undefined } }) }))
+vi.mock('../../../../hooks/useExamRoster', () => ({ useExamRoster: () => ({ isLoading: false, data: { items: enrollments } }) }))
 vi.mock('../../../../hooks/useExamScores', () => ({ useSaveMarks: () => ({ save, saving: false }) }))
 vi.mock('../../../../hooks/useSections', () => ({
   useSections: () => ({ data: undefined }),
@@ -89,7 +89,7 @@ describe('Exam mark entry on a phone', () => {
       expect(input).toHaveAttribute('inputmode', 'numeric')
       expect(input).toHaveAttribute('enterkeyhint', 'next')
     }
-    expect(screen.getByRole('button', { name: 'To do 3' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('radio', { name: 'To do 3' })).toHaveAttribute('aria-checked', 'true')
   })
 
   it('says the limit in plain words, moves on with Next, and keeps rows put while typing', async () => {
@@ -113,8 +113,8 @@ describe('Exam mark entry on a phone', () => {
     expect(JSON.parse(localStorage.getItem('exam-marks:x1:p1:5') ?? '{}').edits).toEqual({ e1: { text: '78', over: 0 } })
     unmount()
     render(<Harness />)
-    expect(screen.getByRole('button', { name: 'Done 1' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Done 1' }))
+    expect(screen.getByRole('radio', { name: 'Done 1' })).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Done 1' }))
     expect(field('Aarav Sharma')).toHaveValue('78')
   })
 
@@ -301,7 +301,7 @@ describe('A mark someone else saved while this page was open', () => {
     setPhone()
     const user = userEvent.setup()
     const first = render(<Harness saved={mark(50, 1)} />)
-    await user.click(screen.getByRole('button', { name: 'Done 1' }))
+    await user.click(screen.getByRole('radio', { name: 'Done 1' }))
     await user.clear(field('Aarav Sharma'))
     await user.type(field('Aarav Sharma'), '65')
     first.unmount()
@@ -336,7 +336,7 @@ describe('Not taking on a phone (EXM-3)', () => {
   it('clears a wrong saved Not taking: unticked and saved blank, it is deleted (A2)', async () => {
     const user = userEvent.setup()
     render(<Harness saved={new Map([['e2', { examScoreId: 's2', examCourseId: 'p1', enrollmentId: 'e2', rawScore: 0, notTaking: true, version: 1 }]])} />)
-    await user.click(screen.getByRole('button', { name: 'Done 1' }))
+    await user.click(screen.getByRole('radio', { name: 'Done 1' }))
     await user.click(screen.getByRole('button', { name: 'Not taking: Bina Rai' }))
     expect(field('Bina Rai')).toHaveValue('')
     expect(screen.queryByText(/waiting on EdForge/)).not.toBeInTheDocument()
@@ -346,7 +346,7 @@ describe('Not taking on a phone (EXM-3)', () => {
   it('unticking an unsaved Not taking brings back the saved mark, with nothing to save', async () => {
     const user = userEvent.setup()
     render(<Harness saved={new Map([['e2', { examScoreId: 's2', examCourseId: 'p1', enrollmentId: 'e2', rawScore: 88, version: 1 }]])} />)
-    await user.click(screen.getByRole('button', { name: 'Done 1' }))
+    await user.click(screen.getByRole('radio', { name: 'Done 1' }))
     await user.click(screen.getByRole('button', { name: 'Not taking: Bina Rai' }))
     await user.click(screen.getByRole('button', { name: 'Not taking: Bina Rai' }))
     expect(field('Bina Rai')).toHaveValue('88')
@@ -361,7 +361,7 @@ describe('Not taking on a phone (EXM-3)', () => {
     try {
       const user = userEvent.setup()
       render(<Harness saved={new Map([['e2', { examScoreId: 's2', examCourseId: 'p1', enrollmentId: 'e2', rawScore: 0, notTaking: true, version: 1 }]])} />)
-      await user.click(screen.getByRole('button', { name: 'Done 1' }))
+      await user.click(screen.getByRole('radio', { name: 'Done 1' }))
       await user.click(screen.getByRole('button', { name: 'Not taking: Bina Rai' }))
       await user.click(screen.getByRole('button', { name: /^Save 1/ }))
       expect(await screen.findByText(/Marks can't change once the exam is closed\./)).toBeInTheDocument()
@@ -371,6 +371,7 @@ describe('Not taking on a phone (EXM-3)', () => {
       })
       expect(screen.getByText(/^० सुरक्षित भए, १ भएनन्।.*परीक्षा बन्द भएपछि अंक बदल्न मिल्दैन।/)).toBeInTheDocument()
     } finally {
+      cleanup()
       await i18n.changeLanguage('en')
     }
   })

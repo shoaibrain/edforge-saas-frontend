@@ -6,19 +6,20 @@
  */
 
 import { Link } from '@tanstack/react-router'
-import { ArrowRight, Plus, ReceiptText, Wallet } from 'lucide-react'
+import { ArrowRight, Plus, Wallet } from 'lucide-react'
 import { Button, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { Invoice, Payment } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { formatDate } from '../../../utils/format-date'
-import { amountAppliedToInvoice, bsSubOf, isPayable } from './invoice-detail-utils'
+import { amountAppliedToInvoice, adSubOf, isPayable } from './invoice-detail-utils'
 import { formatPaymentGateway } from './gateway-label'
 
 export interface InvoicePaymentsCardProps {
   invoice: Invoice
   payments: Payment[]
-  onRecordPayment: () => void
+  /** Absent for people who take no payments. */
+  onRecordPayment?: () => void
   settings: ResolvedSettings
   format: (amount: number) => string
 }
@@ -31,7 +32,7 @@ export function InvoicePaymentsCard({
   format,
 }: InvoicePaymentsCardProps) {
   const { t } = useTranslation('payments')
-  const canRecord = isPayable(invoice.status)
+  const canRecord = isPayable(invoice.status) && !!onRecordPayment
 
   return (
     <section className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]">
@@ -67,16 +68,13 @@ export function InvoicePaymentsCard({
         <div className="divide-y divide-[rgb(var(--border-primary))]">
           {payments.map((payment) => {
             const paidDate = payment.paidAt ?? payment.createdAt
-            const bs = bsSubOf(paidDate, settings)
+            const ad = adSubOf(paidDate, settings)
             const note =
               typeof payment.metadata?.notes === 'string' ? payment.metadata.notes : undefined
             const applied = amountAppliedToInvoice(payment, invoice.id)
             const partOfLarger = Math.abs(payment.amount - applied) > 0.005
             return (
               <div key={payment.id} className="flex items-center gap-3 px-4 py-3">
-                <span className="grid h-9 w-9 flex-none place-items-center rounded-lg border border-[rgb(var(--state-success-border)/0.4)] bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]">
-                  <ReceiptText className="h-4 w-4" />
-                </span>
                 <div className="min-w-0 flex-1">
                   {payment.receiptNumber ? (
                     <Link
@@ -97,7 +95,7 @@ export function InvoicePaymentsCard({
                       gateway: formatPaymentGateway(payment.gateway, t),
                     })}
                     {paidDate && <> · {formatDate(paidDate, settings)}</>}
-                    {bs && <> (BS {bs})</>}
+                    {ad && <> ({ad})</>}
                   </p>
                   {note && (
                     <p className="mt-0.5 text-xs italic text-[rgb(var(--text-secondary))]">

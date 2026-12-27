@@ -202,7 +202,7 @@ export async function mockTwoSchools(page: Page): Promise<void> {
           schoolCode: s.code,
           schoolType: s.type,
           status: 'active',
-          calendarSystem: 'BS',
+          calendarSystem: 'bikram_sambat',
           currentAcademicYearId: s.yearId,
           address: E2E_SCHOOL_ADDRESSES[s.schoolId],
           enabledGradeLevels: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],

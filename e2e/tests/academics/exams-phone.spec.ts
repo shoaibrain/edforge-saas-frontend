@@ -14,17 +14,15 @@ test.describe('Exams on a phone', () => {
     await mockExamsApi(page)
   })
 
-  test('E1 groups the term by where each exam is (Ready to publish, Entering marks, Coming up, Published), with no table @phone', async ({ page }) => {
+  test('E1 lists the year on the five stages, with no table @phone', async ({ page }) => {
     await page.goto('/academics/exams')
     // The first visit compiles the lazy academics remote on a cold dev server.
-    await expect(page.getByRole('region', { name: 'Ready to publish' })).toBeVisible({ timeout: 20_000 })
-    await expect(page.getByRole('region', { name: 'Published' })).toBeVisible()
-    const needs = page.getByRole('region', { name: 'Entering marks' })
-    await expect(needs.getByRole('link', { name: /Mid-term Exam/ })).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Coming up' }).getByText('Send-up Exam')).toBeVisible()
+    const list = page.getByRole('region', { name: 'Exams', exact: true })
+    await expect(list.getByRole('link', { name: /Mid-term Exam/ })).toBeVisible({ timeout: 20_000 })
+    await expect(list.getByRole('link', { name: /Send-up Exam/ })).toBeVisible()
     await expectNoTable(page)
     await expectNoHorizontalOverflow(page)
-    await expectTapTargets(needs.getByRole('link'))
+    await expectTapTargets(list.getByRole('link'))
   })
 
   test('E2 shows the steps, marks by grade and one action @phone', async ({ page }) => {
@@ -91,4 +89,23 @@ test.describe('Exam papers on a phone', () => {
     expect(cutPlaceholders, 'placeholders cut short').toEqual([])
     await expectNoHorizontalOverflow(page)
   })
+})
+
+// uat-live F-L3: the line that says what to do about passed dates was cut off.
+test.describe('Exams with passed dates on a phone', () => {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`shows the whole "Change them" line, ${colorScheme} @phone`, async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 812 })
+      await page.emulateMedia({ colorScheme })
+      await page.clock.setFixedTime(new Date(Date.now() + 20 * 86_400_000))
+      await mockAcademicsApi(page)
+      await mockExamsApi(page)
+      await page.goto('/academics/exams')
+      const line = page.getByText(/Change them or delete the exam/).first()
+      await expect(line).toBeVisible({ timeout: 20_000 })
+      // Cut off means the box that clips the line is narrower than its words.
+      expect(await line.evaluate((el) => el.parentElement!.scrollWidth - el.parentElement!.clientWidth)).toBeLessThanOrEqual(0)
+      await expectNoHorizontalOverflow(page)
+    })
+  }
 })

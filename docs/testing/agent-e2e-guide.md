@@ -86,9 +86,9 @@ PLAYWRIGHT_START_SERVER=1 pnpm test:e2e:persona # every core route per persona (
 pnpm test:e2e                         # default chromium project (legacy-compatible)
 ```
 
-Env-gated legacy suites still opt in the old way (`VISUAL_REGRESSION=1`). `nepal-onboarding.spec.ts` requires a
-locally running AdminWeb + live backend — it is a manual journey script, not
-part of automated runs.
+`nepal-onboarding.spec.ts` walks a new Nepal school through the first-run
+wizard against a mocked API. Looks are checked by the design gate, not by
+Playwright snapshots.
 
 In sandboxed agent environments (pre-installed browsers, no downloads):
 `PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium` and **never** run
@@ -129,6 +129,16 @@ them — the auth config returns null instead of throwing outside PROD.
 
 ## Design parity (W0-7)
 
+`pnpm design:parts --screens '^<screen id>$'` is the check to run before opening a
+screen PR. It lists, by name, the parts of the drawing the page lacks (headings,
+buttons, tabs, segments, fields, columns, lists, status words) and the ones it builds
+as another control, on computer and phone, in under a minute a page. Sample people
+and numbers don't count. It reports only; it holds nothing. It reads the one state
+the map entry reaches, so a part that needs certain data or a later step is listed
+too. It needs `DESIGN_SOURCE_DIR`, as parity does. A part absent on purpose goes in
+`scripts/design-parity/parts-known.json` with its reason; take the line out when the
+part lands.
+
 `pnpm design:parity [outDir]` puts each approved design-review screen next to
 its React route — `scripts/design-parity/map.json` maps screen id → route,
 persona, devices, theme, language, state and size, and marks screens with no
@@ -159,9 +169,19 @@ the React Today with its data held (skeleton) or a blank ground `FAILED (load)`
 and < 60 when scored anyway, the approved Today with one deliberate fault (a
 serif font, a grey ground, everything shifted 12 px; phone and desktop) < 80 so
 a parameter change cannot blunt the score, and the design sweep on the approved
-HTML with 0 findings; it exits 1 when any check fails. **Faithful** is the pass
-mark for a parity score: `faithful` in `calibration.json` (90). The parity
-report labels each capture faithful (>= 90) or not faithful (< 90), and a
+HTML with 0 findings; it exits 1 when any check fails. The pixel score is
+registration, not fidelity (an approved screen shifted 20 px scores about 55),
+so it only gates as a floor (`floor`, 30: a blank or wrong page). **The pass
+mark is structural** (`structure` in `calibration.json`, scripts/design-parity/structure.mjs):
+landmarks read from each page's DOM (title, search, presets, section heads,
+columns and their fonts, row pitch, the gaps between landmarks, content edges,
+the page ground, filled buttons, cards), each check measured within its own
+section; a capture passes at `structure.pass` (90) percent with no critical
+check failing (a font, the ground, the filled-button count). The calibration
+holds it: self and shifted 100, an inserted breadcrumb exactly one failed
+check, a serif or grey ground a critical failure, the old uat Today and
+Students at least three failed checks. The report lists each failed check
+with the design and React values, and a
 verifier judging a rebuilt screen uses that mark, not its own. Change a parameter only with a
 passing calibration run. `pnpm design:sweep [outDir]` runs the design team's machine
 checks against React with their rules unchanged (`probes.mjs`: the matrix

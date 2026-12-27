@@ -33,6 +33,10 @@ export interface AttendanceRollEntry {
   arrivalTime?: string | null
   /** Off the roll tonight, with why ("Out till Sun 4 PM"): the seat is shown but cannot be marked. */
   away?: string
+  /** Under the face while marked here: "Absent yesterday", "Family note" (T-5). The full sentence goes in `notes`. */
+  note?: string
+  /** Once saved, the reason given for the mark: "Sick · excused" (T-3). */
+  reason?: string
 }
 
 export interface AttendanceMarkChange {

@@ -16,20 +16,23 @@ export interface SelectOption {
 const selectButtonVariants = cva(
   cn(
     'flex w-full items-center justify-between border bg-[rgb(var(--background-secondary))]',
-    'text-left text-[rgb(var(--text-primary))] shadow-sm transition-colors duration-fast ease-standard',
-    'hover:bg-[rgb(var(--background-tertiary))] disabled:cursor-not-allowed disabled:opacity-60',
-    focusRing
+    'text-left text-[rgb(var(--text-primary))]',
+    'disabled:cursor-not-allowed disabled:opacity-60'
   ),
   {
     variants: {
       size: {
-        sm: 'min-h-8 phone:min-h-11 rounded-lg px-3 py-1.5 text-sm',
-        md: 'min-h-10 phone:min-h-11 rounded-lg px-3 py-2.5 text-sm',
-        lg: 'min-h-12 rounded-xl px-4 py-3 text-base',
+        sm: cn('min-h-8 phone:min-h-11 rounded-lg px-3 py-1.5 text-sm shadow-sm transition-colors duration-fast ease-standard hover:bg-[rgb(var(--background-tertiary))]', focusRing),
+        // The kit's picker field (an .inp with a chevron): the field box, and in focus a 2px tint outline.
+        md: cn(
+          'min-h-10 touch:min-h-11 rounded-[var(--radius-sm)] px-3 py-2.5 text-sm leading-5.5 touch:text-base touch:leading-5.5',
+          'focus-visible:border-transparent focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[rgb(var(--tint))]'
+        ),
+        lg: cn('min-h-12 rounded-xl px-4 py-3 text-base shadow-sm transition-colors duration-fast ease-standard hover:bg-[rgb(var(--background-tertiary))]', focusRing),
       },
       invalid: {
-        true: 'border-[rgb(var(--state-danger-border))]',
-        false: 'border-[rgb(var(--border-primary))] data-[open]:border-[rgb(var(--border-focus))]',
+        true: 'border-[rgb(var(--state-danger-fg))]',
+        false: 'border-[rgb(var(--border-primary))]',
       },
     },
     defaultVariants: {
@@ -163,7 +166,7 @@ const SelectControl = forwardRef<HTMLButtonElement, SelectControlProps>(
                   <X className="h-3.5 w-3.5" />
                 </span>
               ) : null}
-              <ChevronDown className="h-4 w-4" aria-hidden="true" />
+              <ChevronDown className="h-4 w-4 text-[rgb(var(--text-secondary))]" aria-hidden="true" />
             </span>
           </ListboxButton>
 

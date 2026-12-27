@@ -44,6 +44,14 @@ const GLY = {
   attendance: { b: <rect x="4" y="3" width="16" height="18" rx="2" />, i: <path d="m7.4 8 1.3 1.3L11 7M13.2 8.2h3.6m-9.4 4.6 1.3 1.3 2.3-2.3M13.2 13h3.6M9.2 17.6h.01M13.2 17.6h3.6" /> },
   exams: { b: <rect x="4" y="3" width="12" height="17" rx="1.6" />, i: <path d="M7 7.4h6M7 10.8h6M7 14.2h2.6" />, f: <path d="m19.2 8.6 1.9 1.9-7.2 7.2-2.7.8.8-2.7Z" /> },
   settings: { b: <><circle cx="8" cy="7" r="2.3" /><circle cx="15.5" cy="12" r="2.3" /><circle cx="9.5" cy="17" r="2.3" /></>, o: <path d="M3.5 7h2.2M10.3 7h10.2M3.5 12h9.7M17.8 12h2.7M3.5 17h3.7M11.8 17h8.7" /> },
+  // Places design v2.0's navigation adds (places/nav.json), drawn the same way (kit shell.js, after GLY): the till at
+  // the counter, the made bed, the room door, the moon with the evening's tick, the school bus, its wheel.
+  'n-counter': { b: <rect x="3" y="13" width="18" height="7.4" rx="1.6" />, i: <path d="M10 16.7h4" />, o: <path d="M5.4 13 7 7.6h10l1.6 5.4M10 7.6V4.4h6.4" /> },
+  'n-care': { b: <path d="M3 17.4v-4.2a1.9 1.9 0 0 1 1.9-1.9h14.2a1.9 1.9 0 0 1 1.9 1.9v4.2Z" />, i: <path d="M3 14.4h18" />, o: <path d="M5.2 11.3V7.5A1.5 1.5 0 0 1 6.7 6h10.6a1.5 1.5 0 0 1 1.5 1.5v3.8M3 20v-2.6M21 20v-2.6" /> },
+  'n-rooms': { b: <rect x="6" y="3" width="12" height="18" rx="1.4" />, i: <><path d="M9.4 6.6h5.2v3.6H9.4Z" /><path d="M14.6 13.6h.01" /></>, o: <path d="M3 21h18" /> },
+  'n-night': { b: <path d="M20.2 13.8A8.2 8.2 0 1 1 10.2 3.8a6.5 6.5 0 0 0 10 10Z" />, i: <path d="m7.8 14.2 1.8 1.8 3.2-3.4" /> },
+  'n-trips': { b: <rect x="4" y="4" width="16" height="13.4" rx="2.2" />, i: <path d="M4 11h16M12 4v7M8 14.3h.01M16 14.3h.01" />, o: <path d="M7.4 17.4V20M16.6 17.4V20" /> },
+  'n-drive': { b: <circle cx="12" cy="12" r="8.8" />, i: <><circle cx="12" cy="12" r="2.3" /><path d="M3.6 10.4c2-.7 4-1.1 6.2-1.2M20.4 10.4c-2-.7-4-1.1-6.2-1.2M12 14.3v6.3" /></> },
 } satisfies Record<string, GlyphParts>
 
 export type PlaceGlyphId = keyof typeof GLY | 'fees'

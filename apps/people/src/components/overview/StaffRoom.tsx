@@ -245,7 +245,7 @@ export function WeekLeavePanel({ data }: { data: PeopleOverview }) {
       {data.week.map((day: WeekLeaveDay) => (
         <li key={day.date} className="relative flex min-w-0 flex-col gap-0.5 border-l-[1.5px] border-[rgb(var(--tint)/0.4)] pl-3">
           <i aria-hidden="true" className="absolute -left-1 top-0.5 block h-2 w-2 rounded-full bg-[rgb(var(--background-primary))] shadow-[inset_0_0_0_1.5px_rgb(var(--tint))]" />
-          <span className="text-2xs font-bold uppercase tracking-[0.05em] text-[rgb(var(--tint))]">{day.date === data.today ? k('today') : format(day.date, 'monthDay')}</span>
+          <span className="text-2xs font-bold text-[rgb(var(--tint))]">{day.date === data.today ? k('today') : format(day.date, 'monthDay')}</span>
           <b className="text-phone-subhead font-semibold text-[rgb(var(--text-primary))]">{day.items.map((i) => i.name).join(', ')}</b>
           <span className="text-phone-footnote text-[rgb(var(--text-secondary))]">{[...new Set(day.items.map(what).filter(Boolean))].join(' · ')}</span>
         </li>

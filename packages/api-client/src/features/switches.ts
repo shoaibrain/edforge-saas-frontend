@@ -11,7 +11,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { storageOwner, type StorageOwner } from '@edforge/config/user-storage'
 import { apiGet } from '../index'
-import { isFeatureKey, type FeatureKey } from './keys'
+import { LOCAL_DEFAULT_ON, isFeatureKey, type FeatureKey } from './keys'
 
 export type FeatureSwitches = Partial<Record<FeatureKey, boolean>>
 
@@ -32,7 +32,8 @@ function readSwitches(raw: unknown): FeatureSwitches {
 
 /**
  * Local and dev builds only: `PUBLIC_FEATURE_SWITCHES=acadLibrary,acadTransport`
- * turns those on without a server. Production builds never read it.
+ * turns those on without a server, and `-v2Frame` turns a default-on key off.
+ * Production builds never read it.
  */
 interface BuildEnv {
   DEV?: unknown
@@ -47,12 +48,23 @@ const BUILD_ENV = (): BuildEnv => ({
 
 export function buildTimeSwitches(env: BuildEnv = BUILD_ENV()): FeatureSwitches | null {
   if (!env.DEV || typeof env.PUBLIC_FEATURE_SWITCHES !== 'string') return null
+  const parts = env.PUBLIC_FEATURE_SWITCHES.split(',').map((part) => part.trim()).filter(Boolean)
+  // Only default-on keys turned off (`-v2Frame`): the school's own switches still come from the server.
+  if (parts.length > 0 && parts.every((part) => part.startsWith('-'))) return null
   const on: FeatureSwitches = {}
-  for (const part of env.PUBLIC_FEATURE_SWITCHES.split(',')) {
-    const key = part.trim()
-    if (isFeatureKey(key)) on[key] = true
-  }
+  for (const key of parts) if (isFeatureKey(key)) on[key] = true
   return on
+}
+
+/** The default-on keys a local build turns off (`-v2Frame`). */
+export function localOffKeys(env: BuildEnv = BUILD_ENV()): ReadonlySet<FeatureKey> {
+  if (!env.DEV || typeof env.PUBLIC_FEATURE_SWITCHES !== 'string') return new Set()
+  const off = new Set<FeatureKey>()
+  for (const part of env.PUBLIC_FEATURE_SWITCHES.split(',')) {
+    const key = part.trim().replace(/^-/, '')
+    if (part.trim().startsWith('-') && isFeatureKey(key) && LOCAL_DEFAULT_ON.has(key)) off.add(key)
+  }
+  return off
 }
 
 export async function fetchFeatureSwitches(): Promise<FeatureSwitches> {
@@ -66,15 +78,30 @@ export async function fetchFeatureSwitches(): Promise<FeatureSwitches> {
   return readSwitches(settings?.featureSwitches)
 }
 
+/**
+ * The server asks academics for its switches and leaves them all out when that read
+ * fails, so an answer naming none of these says nothing about them: not "off". An answer
+ * with no switches at all is a server that has none: everything off.
+ */
+const ACADEMICS_ALWAYS_NAMES: readonly FeatureKey[] = ['acadConversations', 'acadSystemMessages', 'acadLibrary']
+
+export const switchUnread = (switches: FeatureSwitches | undefined, key: FeatureKey): boolean =>
+  !LOCAL_DEFAULT_ON.has(key) && !!switches && Object.keys(switches).length > 0 && switches[key] === undefined && ACADEMICS_ALWAYS_NAMES.every((k) => switches[k] === undefined)
+
+const FRESH_SWITCHES_MS = 5 * 60 * 1000
+const PART_ANSWER_MS = 15 * 1000
+
 export const featureSwitchesQuery = (who: StorageOwner | null = storageOwner()) => ({
   queryKey: featureSwitchesKey(who),
   queryFn: fetchFeatureSwitches,
-  staleTime: 5 * 60 * 1000,
+  // A part answer is soon asked for again.
+  staleTime: (query: { state: { data?: FeatureSwitches } }) => (switchUnread(query.state.data, 'acadConversations') ? PART_ANSWER_MS : FRESH_SWITCHES_MS),
   retry: false,
   refetchOnWindowFocus: false,
 })
 
-export const switchIsOn = (switches: FeatureSwitches | undefined, key: FeatureKey): boolean => switches?.[key] === true
+export const switchIsOn = (switches: FeatureSwitches | undefined, key: FeatureKey): boolean =>
+  LOCAL_DEFAULT_ON.has(key) ? !localOffKeys().has(key) : switches?.[key] === true
 
 /**
  * For a route's `beforeLoad` and other code outside React: reads the same
@@ -83,6 +110,7 @@ export const switchIsOn = (switches: FeatureSwitches | undefined, key: FeatureKe
  *     beforeLoad: async () => { if (!(await isFeatureOn(queryClient, 'acadLibrary'))) throw notFound() }
  */
 export async function isFeatureOn(queryClient: QueryClient, key: FeatureKey): Promise<boolean> {
+  if (LOCAL_DEFAULT_ON.has(key)) return switchIsOn(undefined, key)
   try {
     return switchIsOn(await queryClient.ensureQueryData(featureSwitchesQuery()), key)
   } catch {

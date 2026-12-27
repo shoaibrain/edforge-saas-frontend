@@ -155,6 +155,30 @@ describe('useShellScroll', () => {
     expect(bar).toHaveAttribute('data-titled', 'true')
   })
 
+  it('joins a toolbar to the bar on a wide pane, where the column sits past a wide margin', () => {
+    const rect = (left: number, top: number, width: number, height: number) =>
+      ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) }) as DOMRect
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.id === 'main-content') return rect(240, 0, 1680, 1000)
+      if (this.dataset.testid === 'bar') return rect(240, 0, 1680, 56)
+      return rect(480, 56, 1200, 60)
+    })
+    // The column runs from 480 to 1680.
+    Object.defineProperty(document, 'elementFromPoint', {
+      value: (x: number) => (x >= 480 && x <= 1680 ? document.getElementById('toolbar') : document.getElementById('main-content')),
+      configurable: true,
+    })
+    render(
+      <main id="main-content">
+        <Bar />
+        <div id="toolbar" style={{ position: 'sticky', top: '56px' }} />
+      </main>,
+    )
+    scroll(300)
+    expect(document.getElementById('toolbar')).toHaveAttribute('data-ef-band')
+    delete (document as unknown as Record<string, unknown>).elementFromPoint
+  })
+
   it('hit-tests under the glass at most once per probe interval while scrolling, and once more when it stops', () => {
     vi.useFakeTimers()
     let now = 1000

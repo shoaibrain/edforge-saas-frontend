@@ -2,7 +2,7 @@
  * The calendar's reads for one or more BS months (#717 CK-05, plan §4.5): one
  * query per read, at most four in flight through one gate, keys built with
  * `rangeKey`, and the months either side prefetched so a month switch draws
- * from the cache. The Year view reads its whole BS year at once (one ledger
+ * from the cache (unless the caller has no way to step a month). The Year view reads its whole BS year at once (one ledger
  * read, plan §4.5); Day reads that same year ledger for "School day 170 of 274".
  */
 import { useEffect, useMemo } from 'react'

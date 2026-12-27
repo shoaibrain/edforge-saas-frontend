@@ -34,6 +34,7 @@ import {
   type CalendarEvent,
   type CalendarLayer,
 } from '@edforge/ui'
+import { Input } from '@edforge/ui/forms'
 import { useTranslation } from '@edforge/i18n'
 import { usePermissionCheck } from '@edforge/abac'
 import { academicYearLabel, addIsoDays, bsOf, bsToAD, useSchoolToday, weekDays, type CalendarCell } from '@edforge/date-utils'
@@ -176,20 +177,33 @@ export default function CalendarPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the months' numbers are their identity
     [view, month.year, month.month, weekKey, cal],
   )
-  // Only a step by a month reaches the months either side: Day and Week read a new month when they get there.
-  const calendar = useCalendarMonths(source, schoolId, months, shown, text.words, { rangeOf: cal.range, prefetchNeighbours: view === 'month' || view === 'schedule' })
+  // Only a step by a month reaches the months either side: Day and Week read a new month when they get there, and a
+  // phone's Term view has no previous/next control.
+  const prefetchNeighbours = view === 'month' || (view === 'schedule' && !isPhone)
+  const calendar = useCalendarMonths(source, schoolId, months, shown, text.words, { prefetchNeighbours, rangeOf: cal.range })
   const currentYear = useQuery<CurrentYear>({ queryKey: currentAcademicYearKey(schoolId ?? ''), enabled: false }).data
   const yearRead = useCalendarYear(source, schoolId, view === 'year' ? date.year : null, shown, text.words, cal.range)
   const yearLedger = useYearLedger(source, schoolId, date.year, view === 'day' && shown.includes('closures'), cal.range)
-  const leader = roles.some((role) => /principal|admin/i.test(role))
-  const dayEvents = useDayEvents(portalOnly ? null : schoolId, view === 'week' ? { start: week[0], end: week[6] } : view === 'day' ? { start: selectedAd, end: selectedAd } : view === 'month' ? (calendar.data[0]?.range ?? null) : null, { leader })
-  // The hours' events join the first range read, which every one of those views reads.
+  const listStart = calendar.data[0]?.range.start
+  const listEnd = calendar.data.at(-1)?.range.end
+  const eventRange =
+    view === 'week'
+      ? { start: week[0], end: week[6] }
+      : view === 'day'
+        ? { start: selectedAd, end: selectedAd }
+        : view === 'month'
+          ? (calendar.data[0]?.range ?? null)
+          : view === 'schedule' && listStart && listEnd
+            ? { start: listStart, end: listEnd }
+            : null
+  const dayEvents = useDayEvents(schoolId, eventRange)
+  // One list for every view: the hours' events join the first range read, which each view reads.
   const ranges = useMemo(() => {
     const own = dayEvents.events.filter((e) => shown.includes(e.layer))
     return own.length === 0 ? calendar.data : calendar.data.map((d, i) => (i === 0 ? { ...d, events: [...d.events, ...own] } : d))
   }, [calendar.data, dayEvents.events, shown])
   const first = view === 'year' ? yearRead.data : ranges[0]
-  const daysOff = first?.schoolWeek ? [0, 1, 2, 3, 4, 5, 6].filter((d) => !first.schoolWeek!.includes(d)) : [6]
+  const daysOff = first?.schoolWeek ? [0, 1, 2, 3, 4, 5, 6].filter((d) => !first.schoolWeek!.includes(d)) : [0, 6]
   const span = view === 'week' ? { start: week[0], end: week[6] } : view === 'day' ? { start: selectedAd, end: selectedAd } : first?.range
   const term = first && span ? termFor(first.terms, view === 'schedule' ? today : span.start, span) : undefined
   // Month names the terms that cover the month shown (two across a term change, none outside the terms).
@@ -377,7 +391,7 @@ export default function CalendarPage() {
     </p>
   )
   const errorBanner = failed && (
-    <div role="alert" className="mx-4 my-2 flex items-center justify-between gap-3 rounded-xl bg-[rgb(var(--state-danger-bg)/0.18)] px-4 py-2 text-sm text-[rgb(var(--state-danger-fg))]">
+    <div role="alert" className="mx-4 my-2 flex flex-wrap items-center justify-between gap-x-3 rounded-xl bg-[rgb(var(--state-danger-bg)/0.18)] px-4 py-2 text-sm text-[rgb(var(--state-danger-fg))]">
       <span>{t('error.title')}</span>
       <button
         type="button"
@@ -436,7 +450,7 @@ export default function CalendarPage() {
         />
       ) : (
         <SchedulePane
-          months={calendar.data}
+          months={ranges}
           today={today}
           query={query}
           onQuery={setQuery}
@@ -519,7 +533,7 @@ export default function CalendarPage() {
   }
 
   const searchField = (
-    <input
+    <Input
       ref={searchRef}
       type="search"
       value={query}
@@ -529,7 +543,7 @@ export default function CalendarPage() {
         setQuery(e.target.value)
         if (view !== 'schedule' && e.target.value.trim()) go({ view: 'schedule' })
       }}
-      className="h-10 w-56 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-tertiary))] px-3 text-base text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))]"
+      className="w-56 bg-[rgb(var(--background-tertiary))]"
     />
   )
 

@@ -9,9 +9,8 @@ import { useMemo, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { mfaCodeErrorOf } from '@edforge/auth'
 import { useTranslation } from '@edforge/i18n'
-import { Button, Field, InlineAlert, Input, Modal, ModalFooter } from '@edforge/ui'
+import { Button, Field, InlineAlert, Input, Modal, ModalFooter, qrModules } from '@edforge/ui'
 import { useConfirmTotp, useTotpSetup } from '@/hooks/useMfa'
-import { qrModules } from '@/lib/qr-code'
 
 type Step = 'intro' | 'scan' | 'confirm' | 'done'
 
@@ -27,9 +26,9 @@ function QrCode({ value, label }: { value: string; label: string }) {
   if (!path) return null
   // Black on white in both themes: phone cameras do not reliably read an inverted code.
   return (
-    <svg role="img" aria-label={label} viewBox={`0 0 ${path.size} ${path.size}`} className="h-48 w-48 rounded-lg" shapeRendering="crispEdges">
-      <rect width={path.size} height={path.size} fill="#ffffff" />
-      <path d={path.d} fill="#000000" />
+    <svg role="img" aria-label={label} viewBox={`0 0 ${path.size} ${path.size}`} className="ef-qr h-48 w-48 rounded-lg" shapeRendering="crispEdges">
+      <rect width={path.size} height={path.size} />
+      <path d={path.d} />
     </svg>
   )
 }

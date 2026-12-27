@@ -5,12 +5,12 @@
  * Uses types from @aibrains/shared-types (single source of truth).
  */
 
-import type { BulkRowOutcome } from '../lib/attendance-outcomes'
 import { readApiError } from '@edforge/api-client/errors'
 import { assertComponentSum } from '../lib/exams/score-errors'
 import axios from 'axios'
 import { api, apiGet, apiPost, apiPut, apiPatch, apiDelete } from '../lib/api'
 import type {
+  DashboardOverviewDto,
   AttendanceBacklogResponseDto,
   AttendanceResponseDto,
   AttendanceMetricsTotalsDto,
@@ -20,6 +20,30 @@ import type {
   MonthlyAttendanceAnomaliesDto,
   MonthlyAttendanceReportRowDto,
 } from '@aibrains/shared-types'
+import type {
+  ErrorResponse,
+  BulkAttendanceResponseDto as BulkAttendanceResponse,
+  BulkSectionAttendanceResponseDto as BulkSectionAttendanceResponse,
+  EnrollmentListResponseDto as EnrollmentListResponse,
+  EnrollmentSummaryDto as EnrollmentSummaryResponse,
+  GradingPolicyResponseDto as GradingPolicyResponse,
+  SectionGradebookResponseDto,
+  StudentGradesResponseDto,
+  GradeOverviewResponseDto as GradeOverviewResponse,
+  BulkFinalizeResponseDto as BulkFinalizeResponse,
+  AttendanceOverviewResponseDto as AttendanceOverviewResponse,
+  FamilyListResponseDto as FamilyListResponse,
+} from '@aibrains/shared-types'
+export type { BulkAttendanceResponse, BulkSectionAttendanceResponse, EnrollmentListResponse, EnrollmentSummaryResponse, GradingPolicyResponse, GradeOverviewResponse, BulkFinalizeResponse, AttendanceOverviewResponse, FamilyListResponse }
+type SectionGradebook = Omit<SectionGradebookResponseDto, 'grades'> & { grades: GradeRecord[] }
+type StudentGrades = Omit<StudentGradesResponseDto, 'grades'> & { grades: GradeRecord[] }
+export type { SectionGradebook as SectionGradebookResponse, StudentGrades as StudentGradesResponse }
+/** The published error body, with the validation detail this app also reads. */
+type ApiErrorBody = ErrorResponse & {
+  field?: string
+  errors?: Array<{ path: (string | number)[]; message: string; code?: string }>
+  details?: { validationErrors?: Array<{ path: string; message: string; code?: string }> }
+}
 import type {
   ExamResponseDto,
   ExamListResponseDto,
@@ -39,7 +63,6 @@ import type {
   GuardianDirectoryPageDto,
   GuardianDirectoryQueryDto,
   GuardianLinkResultDto,
-  AttendancePolicy,
   CalendarBlockListItemDto,
   CalendarBlockListResponseDto,
 } from '@aibrains/shared-types'
@@ -222,20 +245,6 @@ export interface ParsedApiError {
  * details.validationErrors[] → path is a dot-joined string (e.g., "guardians.0.phone")
  * errorCode → machine-readable: BAD_REQUEST, NOT_FOUND, CONFLICT, VALIDATION_ERROR, INTERNAL_SERVER_ERROR
  */
-interface ApiErrorResponse {
-  statusCode: number
-  message: string | string[]
-  error?: string
-  errorCode?: string
-  field?: string
-  timestamp?: string
-  requestId?: string
-  path?: string
-  errors?: Array<{ path: (string | number)[]; message: string; code?: string }>
-  details?: {
-    validationErrors?: Array<{ path: string; message: string; code?: string }>
-  }
-}
 
 /**
  * Build a human-friendly label from a validation error path
@@ -266,7 +275,7 @@ export function parseApiError(error: unknown): ParsedApiError {
 function parseApiErrorMessage(error: unknown): Omit<ParsedApiError, 'code' | 'payload'> {
   if (axios.isAxiosError(error)) {
     const status = error.response?.status
-    const data = error.response?.data as ApiErrorResponse | undefined
+    const data = error.response?.data as ApiErrorBody | undefined
 
     // Extract message (could be string or array)
     const getMessage = (msg: string | string[] | undefined): string => {
@@ -364,7 +373,7 @@ function parseApiErrorMessage(error: unknown): Omit<ParsedApiError, 'code' | 'pa
     // 5xx - Server errors
     if (status && status >= 500) {
       return {
-        message: 'Something went wrong on our end. Please try again.',
+        message: 'Something went wrong on the server. Please try again.',
         isRetryable: true,
         statusCode: status,
       }
@@ -421,37 +430,6 @@ export interface PaginationQuery {
 // DASHBOARD OVERVIEW (Unified endpoint)
 // ============================================================================
 
-export interface DashboardEnrollmentSummary {
-  totalEnrolled: number
-  byGradeLevel: Record<string, number>
-  byStatus: Record<string, number>
-  recentEnrollments: number
-  recentWithdrawals: number
-}
-
-export interface DashboardAttendanceSummary {
-  date: string
-  totalStudents: number
-  totalRecorded: number
-  present: number
-  absent: number
-  late: number
-  excused: number
-  halfDay: number
-  remote: number
-  attendanceRate: number | null
-}
-
-export interface DashboardOverviewResponse {
-  schoolId: string
-  academicYearId: string
-  date: string
-  enrollment: DashboardEnrollmentSummary
-  activeSectionsCount: number
-  attendance: DashboardAttendanceSummary | null
-  _cached: boolean
-}
-
 /**
  * Get unified dashboard overview (enrollment + sections + attendance)
  * GET /academics/dashboard/overview
@@ -460,9 +438,9 @@ export async function getDashboardOverview(
   schoolId: string,
   academicYearId: string,
   date: string,
-): Promise<DashboardOverviewResponse> {
+): Promise<DashboardOverviewDto> {
   if (DEBUG) console.debug('[Academics Service] getDashboardOverview', { schoolId, academicYearId, date })
-  return apiGet<DashboardOverviewResponse>('/academics/dashboard/overview', {
+  return apiGet<DashboardOverviewDto>('/academics/dashboard/overview', {
     schoolId, academicYearId, date,
   })
 }
@@ -603,10 +581,11 @@ export interface StudentDescriptorPatchInput {
 export async function updateStudentDescriptors(
   studentId: string,
   data: StudentDescriptorPatchInput,
+  schoolId: string,
   expectedVersion?: number,
 ): Promise<StudentResponseDto> {
-  const version = expectedVersion === undefined ? '' : `?expectedVersion=${expectedVersion}`
-  return apiPatch<StudentResponseDto>(`/academics/students/${studentId}/descriptors${version}`, data)
+  const version = expectedVersion === undefined ? '' : `&expectedVersion=${expectedVersion}`
+  return apiPatch<StudentResponseDto>(`/academics/students/${studentId}/descriptors?schoolId=${encodeURIComponent(schoolId)}${version}`, data)
 }
 
 /**
@@ -792,8 +771,8 @@ export async function startIemisImport(
  * Returns the full record. Frontend should call this every 2s while
  * `status` is `queued` or `running`, and stop on `succeeded` / `failed`.
  */
-export async function getIemisImportJob(jobId: string): Promise<IemisImportJob> {
-  return apiGet<IemisImportJob>(`/academics/students/import/iemis/jobs/${jobId}`)
+export async function getIemisImportJob(jobId: string, schoolId: string): Promise<IemisImportJob> {
+  return apiGet<IemisImportJob>(`/academics/students/import/iemis/jobs/${jobId}`, { schoolId })
 }
 
 // ============================================================================
@@ -1283,15 +1262,6 @@ export interface AttendanceRecord extends Pick<AttendanceResponseDto, 'legacyCon
   updatedAt?: string
 }
 
-export interface BulkAttendanceResponse {
-  success: boolean
-  date: string
-  schoolId: string
-  totalProcessed: number
-  recordsCreated: number
-  recordsUpdated: number
-  errors: Array<{ studentId: string; error: string }>
-}
 
 export interface DailyAttendanceSummary
   extends Pick<DailyAttendanceSummaryDto, 'expectedStudents' | 'recordedStudents' | 'expectedRate' | 'markedRate' | 'dayState'> {
@@ -1448,18 +1418,6 @@ export interface SectionAttendanceRecord {
   version?: number
 }
 
-export interface BulkSectionAttendanceResponse {
-  success: boolean
-  date: string
-  schoolId: string
-  sectionId: string
-  totalProcessed: number
-  recordsCreated: number
-  recordsUpdated: number
-  errors: Array<{ studentId: string; error: string }>
-  /** One per row, from servers with edforge#1659; typed here until shared-types is republished. */
-  outcomes?: BulkRowOutcome[]
-}
 
 /**
  * Record single section attendance
@@ -1634,20 +1592,7 @@ export interface EnrollmentFilterParams {
   cursor?: string
 }
 
-export interface EnrollmentListResponse {
-  items: EnrollmentResponseDto[]
-  hasMore: boolean
-  lastEvaluatedKey?: string
-  /** The server's read budget ran out before the page filled (Sprint 11 Phase 2). */
-  partial?: boolean
-  total?: number
-}
 
-export interface EnrollmentSummaryResponse {
-  totalEnrolled: number
-  byGradeLevel: Record<string, number>
-  byStatus: Record<string, number>
-}
 
 /**
  * Withdrawal params aligned with shared-types WithdrawStudentDto
@@ -1797,21 +1742,17 @@ export async function markNoShow(
 
 import type {
   AssessmentCategory,
-  GradingPolicyResponseDto,
   CreateGradingPolicyDto,
   UpdateGradingPolicyDto,
   GradingScaleEntryDto,
   CategoryWeightDto,
-  GradeOverviewResponseDto,
   BulkFinalizeParamsDto,
-  BulkFinalizeResponseDto,
 } from '@aibrains/shared-types'
 export type { AssessmentCategory } from '@aibrains/shared-types'
 
 // Backward-compatible aliases for existing consumers
 export type GradingScaleEntry = GradingScaleEntryDto
 export type CategoryWeight = CategoryWeightDto
-export type GradingPolicyResponse = GradingPolicyResponseDto
 export type CreateGradingPolicyParams = CreateGradingPolicyDto & GradingPolicySchemeFields
 export type UpdateGradingPolicyParams = UpdateGradingPolicyDto & GradingPolicySchemeFields
 
@@ -1931,21 +1872,7 @@ export interface GradeRecord {
   updatedAt: string
 }
 
-export interface SectionGradebookResponse {
-  sectionId: string
-  termId: string
-  grades: GradeRecord[]
-}
 
-export interface StudentGradesResponse {
-  studentId: string
-  grades: GradeRecord[]
-  gpa?: {
-    termGpa: number
-    cumulativeGpa: number
-    weightedGpa: number
-  }
-}
 
 /**
  * Record a single assignment grade
@@ -1978,9 +1905,9 @@ export async function recordBulkGrades(
 export async function getSectionGrades(
   sectionId: string,
   params: { schoolId: string; termId?: string }
-): Promise<SectionGradebookResponse> {
+): Promise<SectionGradebook> {
   if (DEBUG) console.debug('[Academics Service] getSectionGrades', { sectionId, termId: params.termId })
-  const response = await apiGet<GradeRecord[] | SectionGradebookResponse>(
+  const response = await apiGet<GradeRecord[] | SectionGradebook>(
     `/academics/grades/section/${sectionId}`,
     params
   )
@@ -1996,9 +1923,7 @@ export async function getSectionGrades(
 }
 
 // GradeOverviewResponse and BulkFinalize types aliased from shared-types (see imports above)
-export type GradeOverviewResponse = GradeOverviewResponseDto
 export type BulkFinalizeParams = BulkFinalizeParamsDto
-export type BulkFinalizeResponse = BulkFinalizeResponseDto
 
 /**
  * Get student's grades
@@ -2007,8 +1932,8 @@ export type BulkFinalizeResponse = BulkFinalizeResponseDto
 export async function getStudentGrades(
   studentId: string,
   params?: { schoolId?: string; academicYearId?: string; termId?: string }
-): Promise<StudentGradesResponse> {
-  return apiGet<StudentGradesResponse>(`/academics/students/${studentId}/grades`, params)
+): Promise<StudentGrades> {
+  return apiGet<StudentGrades>(`/academics/students/${studentId}/grades`, params)
 }
 
 /**
@@ -2154,54 +2079,6 @@ export interface AttendanceAlert {
   trend: 'improving' | 'declining' | 'stable'
 }
 
-export interface AttendanceOverviewResponse {
-  todaySummary: DailyAttendanceSummary & { totalRecorded: number; remote?: number }
-  sectionCompletion: {
-    totalSections: number
-    sectionsWithAttendance: number
-    sections: Array<{
-      sectionId: string
-      sectionNumber: string
-      courseName: string
-      studentCount: number
-      recordedCount: number
-      /** Students recorded as attending (any status but absent or excused). Absent on older servers. */
-      presentCount?: number
-      isComplete: boolean
-      /** Whether the classroom is due to take attendance today, by the policy in `effectiveMode`. */
-      expected?: boolean
-      /** The classroom keeps the school's daily register. */
-      keepsDailyRegister?: boolean
-    }>
-    /** The classroom reads failed: the counts are unknown, not zero. */
-    unavailable?: true
-  }
-  /** From the school calendar; absent when the calendar can't be read. */
-  isInstructionalDay?: boolean
-  /**
-   * The attendance policy in force; each classroom's `expected` follows it.
-   * Absent on older servers and when the policy cannot be resolved.
-   */
-  effectiveMode?: AttendancePolicy
-  trend: DailyAttendanceSummary[]
-  periodAverages: {
-    last7Days: number | null
-    last30Days: number | null
-    academicYear: number | null
-  }
-  atRiskStudents: AttendanceAlert[]
-  totalAtRiskCount: number
-  absenceBreakdown: {
-    unexcused: number
-    excused: number
-    late: number
-    halfDay: number
-    remote: number
-  }
-  dayOfWeekPattern: Record<string, { avgRate: number; avgAbsent: number }>
-  /** ACAD-7.B07: attendance by each student's own grade and by weekday, when the server sends it. */
-  breakdowns?: AttendanceBreakdownsDto
-}
 
 /**
  * Get students with attendance below threshold
@@ -2656,16 +2533,17 @@ export async function createExamCourse(
 export async function updateExamCourse(
   examId: string,
   examCourseId: string,
+  schoolId: string,
   data: UpdateExamCourseDto,
 ): Promise<ExamCourseWithWarnings> {
-  return apiPatch<ExamCourseWithWarnings>(`/academics/exams/${examId}/courses/${examCourseId}`, data)
+  return apiPatch<ExamCourseWithWarnings>(`/academics/exams/${examId}/courses/${examCourseId}?schoolId=${encodeURIComponent(schoolId)}`, data)
 }
 
 /**
  * Remove a subject from an exam. DELETE …/courses/{examCourseId}
  */
-export async function deleteExamCourse(examId: string, examCourseId: string): Promise<void> {
-  return apiDelete(`/academics/exams/${examId}/courses/${examCourseId}`)
+export async function deleteExamCourse(examId: string, examCourseId: string, schoolId: string): Promise<void> {
+  return apiDelete(`/academics/exams/${examId}/courses/${examCourseId}?schoolId=${encodeURIComponent(schoolId)}`)
 }
 
 // ============================================================================
@@ -2799,7 +2677,7 @@ export async function getResultCard(cardId: string, enrollmentId: string, school
 }
 
 /**
- * Update operator conduct. PATCH /academics/result-cards/{cardId}/conduct?enrollmentId=
+ * Update operator conduct. PATCH /academics/result-cards/{cardId}/conduct?enrollmentId=&schoolId=
  * `enrollmentId` is required (Invariant 3 — the entity is keyed by it).
  */
 export async function updateResultCardConduct(
@@ -2816,7 +2694,7 @@ export async function updateResultCardConduct(
 }
 
 /**
- * Update class-teacher remark. PATCH /academics/result-cards/{cardId}/remark?enrollmentId=
+ * Update class-teacher remark. PATCH /academics/result-cards/{cardId}/remark?enrollmentId=&schoolId=
  */
 export async function updateResultCardRemark(
   cardId: string,
@@ -2832,16 +2710,17 @@ export async function updateResultCardRemark(
 }
 
 /**
- * Publish a result card (terminal). PATCH /academics/result-cards/{cardId}/publish?enrollmentId=
+ * Publish a result card (terminal). PATCH /academics/result-cards/{cardId}/publish?enrollmentId=&schoolId=
  * A second publish returns 409 RESULT_ALREADY_PUBLISHED.
  */
 export async function publishResultCard(
   cardId: string,
   enrollmentId: string,
+  schoolId: string,
   notes?: string,
 ): Promise<ResultCardResponseDto> {
   return apiPatch<ResultCardResponseDto>(
-    `/academics/result-cards/${cardId}/publish?enrollmentId=${encodeURIComponent(enrollmentId)}`,
+    `/academics/result-cards/${cardId}/publish${cardQuery(enrollmentId, schoolId)}`,
     notes ? { notes } : {},
   )
 }
@@ -2853,7 +2732,7 @@ export interface PublishResultCardsResult {
   failed: Array<{ cardId: string; errorCode: string }>
 }
 
-/** Publish every draft card of an exam. POST /academics/result-cards?action=publish (edforge#1770, behind acadExamReads). */
+/** Publish every draft card of an exam. POST /academics/result-cards?action=publish (edforge#1770, behind acadExamBulkPublish). */
 export async function publishExamResultCards(schoolId: string, examId: string, notes?: string): Promise<PublishResultCardsResult> {
   return apiPost<PublishResultCardsResult>('/academics/result-cards?action=publish', { schoolId, examId, ...(notes ? { notes } : {}) })
 }
@@ -2888,11 +2767,6 @@ export type FamilyListItem = FamilyResponse & {
   guardians?: FamilySearchItem['guardians']
 }
 
-export interface FamilyListResponse {
-  items: FamilyListItem[]
-  hasMore: boolean
-  lastEvaluatedKey?: string
-}
 
 /**
  * Get the family (and siblings) a student belongs to.
@@ -3036,7 +2910,7 @@ export async function dismissSiblingSuggestion(schoolId: string, studentIds: str
 // ============================================================================
 
 import type { PromotionRuleResponseDto, CreatePromotionRuleDto, UpdatePromotionRuleDto } from '@aibrains/shared-types'
-import type { AttendanceBreakdownsDto, SectionsSummaryQueryDto, SectionsSummaryResponseDto } from '@aibrains/shared-types'
+import type { SectionsSummaryQueryDto, SectionsSummaryResponseDto } from '@aibrains/shared-types'
 
 export type PromotionRule = PromotionRuleResponseDto
 

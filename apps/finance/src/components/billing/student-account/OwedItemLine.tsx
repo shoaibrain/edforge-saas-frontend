@@ -7,7 +7,7 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { cn } from '@edforge/ui'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
-import { formatDate } from '../../../utils/format-date'
+import { formatDateMedium } from '../../../utils/format-date'
 import type { OwedItem } from './account-figures'
 
 const CHIP: Record<OwedItem['state'] | 'previous', string> = {
@@ -35,7 +35,7 @@ export function OwedItemLine({
   repeat?: boolean
 }) {
   const { t } = useTranslation('payments')
-  const date = item.dueDate ? formatDate(item.dueDate, settings) : null
+  const date = item.dueDate ? formatDateMedium(item.dueDate, settings).primary : null
 
   const chip =
     item.kind === 'previous'

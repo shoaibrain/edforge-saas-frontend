@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, within, waitFor, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
 import { getPhoneChrome } from '@edforge/config/phone-chrome'
@@ -21,6 +21,8 @@ const h = vi.hoisted(() => ({
   schoolLeave: vi.fn(),
 }))
 
+// These cover the pages the school sees where the v2 frame is off.
+vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useFeature: () => false }))
 vi.mock('@tanstack/react-router', async () => (await import('./phone')).routerMock(h.navigate, () => h.search))
 vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), useIsSchoolLead: () => h.lead, useIsTenantAdmin: () => true }))
 vi.mock('@edforge/date-utils', async () => {
@@ -71,7 +73,7 @@ describe('Staff attendance on a phone (P7): marking, the task screen', () => {
     expect(within(rajan).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
     expect(screen.queryByRole('radiogroup', { name: /Anita Gurung/ })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Save staff attendance' }))
-    expect(h.mark).toHaveBeenCalledWith({ date: TODAY, entries: [{ staffId: 'anita', status: 'on_leave' }, { staffId: 'rajan', status: 'present' }], expectedVersion: undefined })
+    expect(h.mark).toHaveBeenCalledWith({ date: TODAY, entries: [{ staffId: 'anita', status: 'on_leave' }, { staffId: 'rajan', status: 'present' }], expectedVersion: 0 })
   })
 
   it('asks the time only for Late, and a note for absent without leave', async () => {
@@ -99,8 +101,36 @@ describe('Staff attendance on a phone (P7): marking, the task screen', () => {
     const user = userEvent.setup()
     render(<AttendancePage />)
     await user.click(screen.getByRole('button', { name: 'Save staff attendance' }))
-    await vi.waitFor(() => expect(refetch).toHaveBeenCalled())
+    await waitFor(() => expect(refetch).toHaveBeenCalled())
     expect(h.navigate).not.toHaveBeenCalledWith({ to: '/attendance', search: { date: '2026-11-30' } })
+  })
+
+  it('offers no Save while the day’s saved marks cannot be read, and reads again on Try again', async () => {
+    const refetch = vi.fn()
+    h.attendance.mockReturnValue({ isPending: false, isError: true, data: undefined, refetch })
+    const user = userEvent.setup()
+    render(<AttendancePage />)
+    expect(screen.queryByRole('button', { name: 'Save staff attendance' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(refetch).toHaveBeenCalled()
+  })
+
+  it('keeps the person’s marks when the day is read again after a conflict', async () => {
+    let att = { isPending: false, isError: false, data: { enabled: true, days: [] as unknown[] }, refetch: vi.fn() }
+    h.attendance.mockImplementation(() => att)
+    h.mark.mockImplementationOnce(async () => {
+      att = { ...att, data: { enabled: true, days: [{ date: TODAY, version: 4, entries: [{ staffId: 'rajan', status: 'present' }] }] } }
+      throw { response: { status: 409, data: { code: 'STAFF_ATTENDANCE_VERSION_CONFLICT', message: 'Version conflict' } } }
+    })
+    const user = userEvent.setup()
+    const { rerender } = render(<AttendancePage />)
+    const rajan = () => screen.getByRole('radiogroup', { name: /Rajan Thapa/ })
+    await user.click(within(rajan()).getByRole('radio', { name: 'Half day' }))
+    await user.click(screen.getByRole('button', { name: 'Save staff attendance' }))
+    rerender(<AttendancePage />) // the reread day arrives
+    expect(within(rajan()).getByRole('radio', { name: 'Half day' })).toHaveAttribute('aria-checked', 'true')
+    await user.click(screen.getByRole('button', { name: 'Save staff attendance' }))
+    expect(h.mark).toHaveBeenLastCalledWith(expect.objectContaining({ expectedVersion: 4, entries: expect.arrayContaining([{ staffId: 'rajan', status: 'half_day' }]) }))
   })
 
   it('says so when the school has staff attendance off', () => {
@@ -296,6 +326,7 @@ describe('Staff attendance: the day list, a People place (D6)', () => {
       render(<AttendancePage />)
       expect(screen.getByRole('region', { name: 'आज · ५ मध्ये ३ आए' })).toBeInTheDocument()
     } finally {
+      cleanup()
       await initI18n().changeLanguage('en')
     }
   })

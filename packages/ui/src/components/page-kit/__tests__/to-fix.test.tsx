@@ -5,7 +5,7 @@
  * `flag=`), pressing it again takes it off.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { i18n, initI18n } from '@edforge/i18n'
 import { TodoCards, type FixItem } from '../TodoCards'
 import { PulseBand, PulseSection } from '../Pulse'
@@ -16,6 +16,7 @@ beforeAll(async () => {
 })
 
 afterEach(async () => {
+  cleanup()
   if (i18n.language !== 'en') await i18n.changeLanguage('en')
 })
 

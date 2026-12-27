@@ -8,6 +8,8 @@ import { initI18n } from '@edforge/i18n'
 import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import { vi } from 'vitest'
+import { ABACContext } from '@edforge/abac'
+import { I18N_RESOURCES } from '@edforge/i18n/resources'
 
 const admin = { id: 'user-admin', email: 'admin@school.example', globalRole: 'TenantAdmin', assignments: {} }
 vi.mock('../../../stores/auth.store', () => ({
@@ -18,6 +20,7 @@ vi.mock('../../../stores/app.store', () => ({
 }))
 vi.mock('../../../lib/shell-context', () => ({
   useShell: () => ({ availableSchools: [{ id: 'school-hill', name: 'Hillside School' }], activeSchoolId: 'school-hill', tenantName: 'Hillside' }),
+  useTenant: () => ({ tenant: null, tenantId: 't-hill', tenantName: 'Hillside', tenantTier: 'BASIC', archetype: 'GENERIC', country: 'USA', createdAt: null }),
 }))
 
 import UsersAccessPage from '../access'
@@ -67,7 +70,7 @@ const server = setupServer(
       ],
     }),
   ),
-  http.get('*/roles/defaults', () => HttpResponse.json({ roles: [] })),
+  http.get('*/roles/defaults', () => HttpResponse.json({ roles: [{ role: 'Teacher', permissions: [] }] })),
   http.get('*/permissions/catalog', () => HttpResponse.json({ permissions: [] })),
 )
 
@@ -102,7 +105,9 @@ function buildRouter(initialUrl: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router as never} />
+      <ABACContext.Provider value={{ user: admin as never, activeSchoolId: 'school-hill' }}>
+        <RouterProvider router={router as never} />
+      </ABACContext.Provider>
     </QueryClientProvider>,
   )
   return router
@@ -144,6 +149,8 @@ describe('People & access unified tabs & presence (#1156)', () => {
     const rolesRouter = buildRouter('/settings/organization/roles')
     await waitFor(() => expect(rolesRouter.state.location.pathname).toBe('/settings/organization/access'))
     expect((rolesRouter.state.location.search as Record<string, unknown>).tab).toBe('roles')
+    const cards = await screen.findByRole('list', { name: I18N_RESOURCES.en.settings.rolesPage.cardsLabel })
+    expect(within(cards).getAllByRole('listitem')).toHaveLength(1)
 
     const auditRouter = buildRouter('/settings/audit')
     await waitFor(() => expect(auditRouter.state.location.pathname).toBe('/settings/organization/access'))

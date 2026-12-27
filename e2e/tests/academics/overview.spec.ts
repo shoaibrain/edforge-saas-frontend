@@ -23,10 +23,9 @@ test.describe('Academics overview', () => {
     const nav = page.getByRole('complementary', { name: 'Navigation', exact: true })
     await expect(nav).toBeVisible()
     await expect(page.getByText(/could not be loaded|module error|try again/i)).toHaveCount(0)
-    // On /academics the shell sidebar switches to the academics module sub-nav
-    // (Overview / Students / Classrooms / Curriculum / Exams) — its presence
-    // confirms the remote mounted and the shell recognized the route context.
-    await expect(nav.getByRole('link', { name: 'Students' })).toBeVisible()
+    // The sidebar names Academics (the organization admin's Academics is one of its more places,
+    // design 2.0.2), so the shell recognized the route context around the mounted remote.
+    await expect(nav.getByRole('link', { name: 'Academics' })).toBeVisible()
     await expectNoConsoleErrors(errors.filter((e) => !e.includes('Failed to load resource')))
   })
 })

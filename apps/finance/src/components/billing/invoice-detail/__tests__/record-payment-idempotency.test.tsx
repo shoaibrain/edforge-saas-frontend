@@ -72,6 +72,7 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 // Values are kept in the rendered text, so the figures a message carries can be asserted.
 vi.mock('@edforge/i18n', () => ({
+  i18n: { language: 'en' },
   useTranslation: () => ({
     t: (key: string, o?: Record<string, unknown>) => (o ? `${key}${JSON.stringify(o)}` : key),
     i18n: { language: 'en' },
@@ -195,7 +196,7 @@ describe('RecordPaymentDrawer idempotency key (#501)', () => {
 describe('RecordPaymentDrawer amount field (FIN-2.0)', () => {
   beforeEach(resetAll)
 
-  it('keeps only a valid amount: 1e5 and -5 are refused, 12.345 is cut, Devanagari digits are read', () => {
+  it('keeps only a valid amount: 1e5 and -5 are refused, 12.345 is cut, Devanagari digits are read', async () => {
     renderDrawer()
     const input = screen.getByLabelText('recordPayment.drawer.amountLabel') as HTMLInputElement
     const shown = ['50', '1e5', '-5', '12.345', '१२५'].map((v) => {
@@ -203,6 +204,7 @@ describe('RecordPaymentDrawer amount field (FIN-2.0)', () => {
       return input.value
     })
     expect(shown).toEqual(['50', '50', '50', '12.34', '125'])
+    await act(async () => {})
   })
 })
 
@@ -242,30 +244,33 @@ describe('RecordPaymentDrawer paid date (FIN-3.2)', () => {
     expect(mutateAsync).not.toHaveBeenCalled()
   })
 
-  it('shows the chosen day in the tenant format; the value stays ISO (FIN-5 drawer date)', () => {
+  it('shows the chosen day in the tenant format; the value stays ISO (FIN-5 drawer date)', async () => {
     calendar = { calendarSystem: 'gregorian', enableDualDateDisplay: false, dateFormat: 'DD/MM/YYYY' }
     renderDrawer()
     const date = document.getElementById('record-payment-date') as HTMLInputElement
     fireEvent.change(date, { target: { value: '2026-01-15' } })
     expect(date.value).toBe('2026-01-15')
     expect(screen.getByTestId('record-payment-date-tenant').textContent).toBe('15/01/2026')
+    await act(async () => {})
   })
 
-  it('a Bikram Sambat tenant picks the day on the BS calendar, labelled by the field', () => {
+  it('a Bikram Sambat tenant picks the day on the BS calendar, labelled by the field', async () => {
     calendar = { calendarSystem: 'bikram_sambat', enableDualDateDisplay: true, dateFormat: 'DD/MM/YYYY' }
     renderDrawer()
     const trigger = document.getElementById('record-payment-date') as HTMLElement
     expect(trigger.tagName).toBe('BUTTON')
     expect(trigger.getAttribute('aria-haspopup')).toBe('dialog')
     expect(screen.getByLabelText('recordPayment.drawer.dateLabel')).toBe(trigger)
-    expect(screen.getByTestId('record-payment-date-tenant').textContent).toMatch(/· BS /)
+    expect(screen.getByTestId('record-payment-date-tenant').textContent).toMatch(/^\d{1,2} \w+ 208\d · \d{2}\/\d{2}\/2026$/)
+    await act(async () => {})
   })
 
-  it('a past paid date is accepted', () => {
+  it('a past paid date is accepted', async () => {
     renderDrawer()
     const date = document.getElementById('record-payment-date') as HTMLInputElement
     fireEvent.change(date, { target: { value: '2026-01-15' } })
     expect(screen.queryByRole('alert')).toBeNull()
+    await act(async () => {})
   })
 })
 

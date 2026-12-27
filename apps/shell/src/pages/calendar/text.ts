@@ -1,7 +1,7 @@
 /** Words and dates the calendar pages share (#717 CA-02, CA-05), counted the way the school counts them. */
 import { useMemo } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { adMonthShort, localDigits, schoolMonths, useSchoolSettings, weekdayName } from '@edforge/date-utils'
+import { adMonthShort, localDigits, schoolMonths, useDualDates, useSchoolSettings, weekdayName } from '@edforge/date-utils'
 import type { NonInstructionalReason, SourceWords } from '../../lib/calendar/source'
 
 export const weekdayOf = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00Z`).getUTCDay()
@@ -10,6 +10,7 @@ export function usePageText() {
   const { t, i18n } = useTranslation('calendar')
   const lang = i18n.language
   const system = useSchoolSettings()?.calendarSystem ?? 'gregorian'
+  const bothDates = useDualDates()
   return useMemo(() => {
     const ne = /^ne(\b|[-_])/i.test(lang ?? '')
     const n = (value: string | number) => localDigits(value, lang)
@@ -17,7 +18,7 @@ export function usePageText() {
     // As the grids read it: only a school that says Gregorian is one.
     const nepali = months.system === 'bikram_sambat'
     // A second, Gregorian date is written only beside a Bikram Sambat one.
-    const dual = nepali
+    const dual = nepali && bothDates
     const words: SourceWords = {
       closed: (reason: NonInstructionalReason) => t(`closed.${reason}`, { defaultValue: 'Closed' }),
       examWeek: (term: string) => t('terms.examWeek', { term }),
@@ -45,7 +46,7 @@ export function usePageText() {
       }
       return t('span.twoMonths', { from: day(start, false), to: day(end, false) })
     }
-    /** "Dec 1", or "Dec 1, 2026"; empty for a Gregorian school. */
+    /** "Dec 1", or "Dec 1, 2026"; empty when the school shows Bikram Sambat alone. */
     const adDay = (iso: string, withYear = false) => {
       if (!dual) return ''
       const text = `${adMonthShort(Number(iso.slice(5, 7)), lang)} ${n(Number(iso.slice(8, 10)))}`
@@ -90,7 +91,7 @@ export function usePageText() {
       list: (items: readonly string[]) => new Intl.ListFormat(ne ? 'ne' : 'en', { type: 'conjunction' }).format(items),
       weekday: (iso: string, form: 'long' | 'short' = 'short') => weekdayName(weekdayOf(iso), lang, form),
     }
-  }, [t, lang, system])
+  }, [t, lang, system, bothDates])
 }
 
 export type PageText = ReturnType<typeof usePageText>

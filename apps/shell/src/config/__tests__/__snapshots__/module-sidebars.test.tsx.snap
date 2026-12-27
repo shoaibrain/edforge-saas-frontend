@@ -10,7 +10,7 @@ exports[`module sidebars (S2-15) > what Accountant sees in each module sidebar 1
     "Setup: Fee structures · Discount rules",
   ],
   "people": [
-    "—: Overview · Staff · Leave",
+    "—: Overview · Staff",
   ],
 }
 `;
@@ -22,7 +22,7 @@ exports[`module sidebars (S2-15) > what Counselor sees in each module sidebar 1`
   ],
   "finance": [],
   "people": [
-    "—: Overview · Staff · Leave",
+    "—: Overview · Staff",
   ],
 }
 `;
@@ -34,7 +34,7 @@ exports[`module sidebars (S2-15) > what Nurse sees in each module sidebar 1`] = 
   ],
   "finance": [],
   "people": [
-    "—: Overview · Staff · Leave",
+    "—: Overview · Staff",
   ],
 }
 `;
@@ -74,7 +74,7 @@ exports[`module sidebars (S2-15) > what Teacher sees in each module sidebar 1`] 
   ],
   "finance": [],
   "people": [
-    "—: Overview · Staff · Leave",
+    "—: Overview · Staff",
   ],
 }
 `;

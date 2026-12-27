@@ -8,12 +8,12 @@ describe('resolveIdentifier — PABSON student (the headline case)', () => {
   it('renders the government EMIS id as primary, studentNumber as secondary', () => {
     const r = resolveIdentifier(
       'student',
-      { emisStudentId: '1708400128200043', studentNumber: 'SSSEB-2026-00044', id: 'uuid' },
+      { emisStudentId: '1000000010000043', studentNumber: 'ARS-2026-00044', id: 'uuid' },
       PABSON,
     )
     expect(r.field).toBe('emisStudentId')
-    expect(r.value).toBe('1708400128200043')
-    expect(r.secondary).toEqual({ field: 'studentNumber', value: 'SSSEB-2026-00044' })
+    expect(r.value).toBe('1000000010000043')
+    expect(r.secondary).toEqual({ field: 'studentNumber', value: 'ARS-2026-00044' })
     expect(r.format).toBe('iemis')
     expect(r.sensitive).toBe(true)
     expect(r.fallbackUsed).toBe(false)
@@ -23,11 +23,11 @@ describe('resolveIdentifier — PABSON student (the headline case)', () => {
   it('falls back to studentNumber when EMIS id missing (new admission / ECD-PPC cohort)', () => {
     const r = resolveIdentifier(
       'student',
-      { emisStudentId: '', studentNumber: 'SSSEB-2026-00044', id: 'uuid' },
+      { emisStudentId: '', studentNumber: 'ARS-2026-00044', id: 'uuid' },
       PABSON,
     )
     expect(r.field).toBe('studentNumber')
-    expect(r.value).toBe('SSSEB-2026-00044')
+    expect(r.value).toBe('ARS-2026-00044')
     expect(r.fallbackUsed).toBe(true)
     // secondary equals the fallback field → suppressed (no duplicate line)
     expect(r.secondary).toBeUndefined()
@@ -87,7 +87,7 @@ describe('resolveIdentifier — emptiness edge cases', () => {
 
 describe('serializeIdentifier — CSV/PDF parity', () => {
   it('returns the same value as on-screen, with a translated label when given a translator', () => {
-    const data = { emisStudentId: '1708400128200043', studentNumber: 'SN' }
+    const data = { emisStudentId: '1000000010000043', studentNumber: 'SN' }
     const onScreen = resolveIdentifier('student', data, PABSON)
     const serialized = serializeIdentifier('student', data, PABSON, (k) =>
       k === 'identifiers.emisStudentId' ? 'EMIS Student ID' : k,

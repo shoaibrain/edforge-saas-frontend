@@ -45,7 +45,7 @@ const TIMETABLE = {
       sectionId: 's-6a',
       sectionName: 'Class 6 A',
       courseName: 'English',
-      room: '8',
+      room: 'Lab 4',
       staff: [{ role: 'primary', staffId: 't-1', name: 'Asha Karki' }],
       cover: null,
       attendanceTaken: null,
@@ -71,13 +71,15 @@ test.describe("a teacher's Today — SET-B10", () => {
 
   test('teacher day renders the dated timetable and names an unreadable cover list @smoke', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
+    // Before Period 1, so the class is the next one.
+    await page.clock.setFixedTime(new Date(`${TODAY}T03:00:00Z`))
     await mockTeacherDay(page)
     await page.goto('/home')
-    const day = page.getByRole('region', { name: 'Your classes today' })
+    const day = page.getByRole('region', { name: 'Your day' })
     await expect(day).toBeVisible()
-    const row = day.getByRole('listitem').filter({ hasText: 'Class 6 A · English' }).first()
-    await expect(row).toContainText('10:00')
-    await expect(row).toContainText('Cover unavailable')
-    await expect(row).not.toContainText('Room 8')
+    await expect(day).toContainText('Class 6 A, English')
+    await expect(day).toContainText('10:00')
+    await expect(day).toContainText('Cover unavailable')
+    await expect(page.getByRole('main')).not.toContainText('Lab 4')
   })
 })

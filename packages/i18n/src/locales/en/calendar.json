@@ -56,7 +56,6 @@
     "more": "+{{n}} more",
     "moreLabel_one": "{{n}} more item on {{day}}",
     "moreLabel_other": "{{n}} more items on {{day}}",
-    "continues": "continues",
     "dayLabel": "{{weekday}}, {{day}} {{month}} {{year}} · {{ad}}",
     "showYear": "{{month}}, show the year",
     "showWeek": "Show the week",
@@ -64,6 +63,24 @@
     "comingUp": "Coming up"
   },
   "year": {
+    "drawn": {
+      "theYear": "The year",
+      "terms": "Terms",
+      "nextYear": "Next year",
+      "runs": "The {{year}} school year runs from {{from}} to {{to}}",
+      "has": "It has {{terms}}",
+      "daysOff": "Days off come from the calendar: {{closed}} this year, so {{school}} school days.",
+      "openCalendar": "Open Calendar",
+      "now": "now",
+      "addTerm": "Add a term",
+      "planner": "Holidays, school week and more",
+      "seePlanner": "See the whole year",
+      "notSetUp": "The next year isn’t set up yet.",
+      "setUp": "Set it up",
+      "planning": "{{year}} is being set up.",
+      "show": "Show it",
+      "readOnly": "An organization admin changes these."
+    },
     "title": "School year",
     "yearTitle": "School year {{year}}",
     "back": "Academics",
@@ -78,7 +95,6 @@
       "title": "School week",
       "range": "{{from}} to {{to}}",
       "off": "{{days}} off",
-      "readOnly": "Only organization admins change the school week.",
       "change": "Change",
       "sheetTitle": "School week",
       "foot": "The days the school is open. School days and attendance follow it.",
@@ -165,7 +181,8 @@
       "stale": "Someone else changed this holiday. Reload the page to see the latest, then make your change again.",
       "refused": "Your role can't make this change.",
       "conflict": "The server refused this change.",
-      "failed": "This change wasn't saved. Try again."
+      "failed": "This change wasn't saved. Try again.",
+      "unanswered": "No answer came back, so this may have been saved. Check before trying again."
     },
     "holidays": {
       "title": "Holidays and breaks",
@@ -487,6 +504,7 @@
         "partTitle": "{{year}} is saved, but not everything else is",
         "yearSaved": "The year {{year}} is saved.",
         "terms": "{{saved}} of {{total}} terms saved.",
+        "holidays_one": "{{added}} of {{total}} holiday or break added.",
         "holidays": "{{added}} of {{total}} holidays and breaks added.",
         "holidaysSkipped": "Holidays and breaks weren't added, because a term didn't save.",
         "notAdded": "Not added: {{names}}.",
@@ -516,6 +534,44 @@
         "holidaysSub_other": "{{n}} holidays and breaks, {{days}} days",
         "holidaysNone": "Public holidays"
       }
+    },
+    "days": {
+      "title": "School days",
+      "openOn": "Open on",
+      "holidays": "Holidays and other days off are set in the Calendar.",
+      "when": "When it starts",
+      "starts": "Starts",
+      "firstDayOf": "First day of {{term}}",
+      "past": "Today has already started. Pick tomorrow or a later day.",
+      "late": "Pick a day up to {{date}}.",
+      "stays": "What stays the same",
+      "before": "Every day before {{date}}",
+      "beforeSay": "Attendance and percentages stay as they are",
+      "kept": "Days off, and days you changed yourself",
+      "keptSay": "Stay as they are in the Calendar",
+      "changes": "What changes",
+      "noSchool": "No school or lessons",
+      "schoolDay": "School day. No lessons on the timetable yet",
+      "fewer_one": "{{n}} day fewer",
+      "fewer_other": "{{n}} fewer days",
+      "more_one": "{{n}} more day",
+      "more_other": "{{n}} more days",
+      "count_one": "{{n}} day",
+      "count_other": "{{n}} days",
+      "was_one": "Was {{n}} school day",
+      "was_other": "Was {{n}} school days",
+      "year": "The {{year}} school year",
+      "holidayStays": "A holiday already set on a day you add stays. Check those dates in the Calendar.",
+      "exams": "{{term}} exams run {{range}}, over {{day}}. Check that day in Exams.",
+      "saved": "Saved. School runs {{week}} from {{date}}.",
+      "coming": "From {{date}}: {{week}}",
+      "busy": "The school days are already being changed.",
+      "busySay": "Try again in a minute.",
+      "failed": "Couldn’t save the school days.",
+      "nothingChanged": "Nothing was changed.",
+      "finish": "Try again to finish the change.",
+      "tryAgain": "Try again",
+      "keep": "Keep {{week}}"
     }
   },
   "periods": {
@@ -523,7 +579,6 @@
     "back": "Academics",
     "lead": "School hours {{range}}, taken from the sets",
     "listLabel": "Period sets",
-    "bellSchedule": "bell schedule",
     "default": "Default",
     "classes_one": "{{n}} period",
     "classes_other": "{{n}} periods",
@@ -534,7 +589,6 @@
     "minutes_one": "{{n}} min",
     "minutes_other": "{{n}} min",
     "dayLabel": "{{set}}: {{range}}. Periods solid, breaks hatched.",
-    "tableLabel": "{{set}} periods",
     "table": {
       "period": "Period",
       "starts": "Starts",
@@ -549,7 +603,6 @@
     },
     "overlaps": {
       "title": "Possible overlaps",
-      "foot": "Worked out from the period times. A teacher in both periods would clash; the timetable will check this properly.",
       "label": "Possible overlap",
       "line": "{{a}} ({{aRange}}) and {{b}} ({{bRange}}) share time"
     },
@@ -558,30 +611,8 @@
     "empty": "This school has no periods or bell schedules yet.",
     "loadFailed": "The periods couldn't be loaded.",
     "edit": "Edit",
-    "editNamed": "Edit {{set}}",
     "bellSet": {
-      "newTitle": "Add bell set",
-      "editTitle": "Edit {{name}}",
-      "startFrom": "Start from",
-      "from": {
-        "academic": "School day",
-        "exam_day": "Exam day",
-        "blank": "Blank"
-      },
-      "name": "Name",
-      "firstPeriod": "First period",
-      "makeDefault": "Make it the default",
-      "isDefault": "Default bell set",
-      "setDefault": "Make default",
-      "save": "Save bell set",
-      "delete": "Delete bell set",
-      "confirmDelete_one": "Delete {{name}} and its {{n}} period?",
-      "confirmDelete_other": "Delete {{name}} and its {{n}} periods?",
-      "created": "{{name}} added",
-      "saved": "{{name}} saved",
-      "deleted": "{{name}} deleted",
-      "defaulted": "{{name}} is now the default",
-      "conflict": "Another bell set clashes with this one. Check the name and try again."
+      "name": "Name"
     },
     "write": {
       "cancel": "Cancel",
@@ -592,12 +623,10 @@
       "refused": "You can't change this school's periods.",
       "invalid": "That wasn't accepted: {{message}}",
       "failed": "That couldn't be saved. Try again.",
-      "bellInUse": "Classes still follow this bell set. Move them to another bell set, then delete it.",
       "periodInUse": "Classes still meet in this period. Move them to another period, then delete it."
     },
     "addPeriod": "Add period",
     "add": "Add",
-    "addTo": "Add a period to {{set}}",
     "period": {
       "newTitle": "Add period",
       "title": "Edit {{name}}",
@@ -607,10 +636,8 @@
       "rule": "Times can't overlap another period in this set. Later periods move only when you move them.",
       "overlap": "{{name}} ({{range}}) is already at that time in this set.",
       "conflict": "That clashes with another period in this set. Check the times and try again.",
-      "lastPeriod": "A bell set keeps at least one period. Delete the bell set instead.",
       "save": "Save period",
       "delete": "Delete period",
-      "confirmDelete": "Delete {{name}}?",
       "saved": "{{name}} saved",
       "deleted": "{{name}} deleted"
     }

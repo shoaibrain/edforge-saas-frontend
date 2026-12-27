@@ -3,7 +3,7 @@
  * a bottom sheet on a phone, the centred dialog from 768 px.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../../test-utils/phone'
@@ -23,7 +23,7 @@ const open = () => render(<FeeActionDialog row={row} action="delete" schoolId="s
 afterEach(() => resetViewport())
 
 describe('finance dialogs, presentation="auto"', () => {
-  it('Delete fee is a sheet on a phone and the centred dialog on a desktop', () => {
+  it('Delete fee is a sheet on a phone and the centred dialog on a desktop', async () => {
     setPhone()
     const { unmount } = open()
     expect(document.querySelector('[data-sheet]')).not.toBeNull()
@@ -32,6 +32,7 @@ describe('finance dialogs, presentation="auto"', () => {
     open()
     expect(document.querySelector('[data-sheet]')).toBeNull()
     expect(screen.getByRole('dialog')).toBeInTheDocument()
+    await act(async () => {})
   })
 
   it('every finance Modal asks for auto', () => {

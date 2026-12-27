@@ -72,8 +72,8 @@ export function AvatarStack({ people, max = 4, total, size = 'sm', on = 'surface
             name={person.name}
             src={person.src}
             alt=""
-            size={size}
-            className={cn(RING[on], i > 0 && OVERLAP[size], 'text-xs')}
+            size={size === 'sm' ? 'stack' : 'md'}
+            className={cn(RING[on], i > 0 && OVERLAP[size], size === 'md' && 'text-xs')}
           />
         )
       })}

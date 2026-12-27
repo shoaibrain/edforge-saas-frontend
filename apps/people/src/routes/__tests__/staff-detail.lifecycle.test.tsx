@@ -6,7 +6,7 @@
  * primary assignment is flagged above the tabs and fixed in one press.
  */
 import '@testing-library/jest-dom/vitest'
-import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, onTestFinished } from 'vitest'
 import { render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -130,7 +130,7 @@ describe('what the profile shows of the record (HQ QA P2)', () => {
 })
 
 describe('a colleague’s confidential details follow the hierarchy (16 Dec)', () => {
-  const PRIVATE = { ...STAFF, userId: 'user-1', accessStatus: 'active', birthDate: '1990-04-12', phone: '+977 9851020470', emergencyContacts: [{ name: 'Bikram Rai', relationship: 'husband', phone: '98510 33021' }] }
+  const PRIVATE = { ...STAFF, userId: 'user-1', accessStatus: 'active', birthDate: '1990-04-12', phone: '+977 9800001047', emergencyContacts: [{ name: 'Bikram Rai', relationship: 'husband', phone: '98510 33021' }] }
 
   it('shows a teacher on a colleague’s profile no Leave and records or Access tab, no date of birth, phone or emergency contact', async () => {
     admin.value = false
@@ -143,7 +143,7 @@ describe('a colleague’s confidential details follow the hierarchy (16 Dec)', (
     expect(screen.queryByRole('tab', { name: /Access and history/ })).not.toBeInTheDocument()
     expect(screen.queryByText('Born')).not.toBeInTheDocument()
     expect(screen.queryByText('Emergency contact')).not.toBeInTheDocument()
-    expect(screen.queryByText('+977 9851020470')).not.toBeInTheDocument()
+    expect(screen.queryByText('+977 9800001047')).not.toBeInTheDocument()
     expect(screen.queryByText('Leave this year')).not.toBeInTheDocument()
     expect(screen.getByText('asha@school.example')).toBeInTheDocument()
     expect(mock(apiGet).mock.calls.map(([url]) => url)).not.toContain('/staff/staff-1/leave')
@@ -181,7 +181,9 @@ describe('a colleague’s confidential details follow the hierarchy (16 Dec)', (
 
 describe('staff profile lifecycle', () => {
   it('gives a login from the header and refreshes the record', async () => {
-    const user = userEvent.setup()
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    onTestFinished(() => { vi.useRealTimers() })
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     mock(apiPost).mockImplementation(async () => {
       staff = { ...STAFF, userId: 'user-1', accessStatus: 'invited' }
       return { staffId: 'staff-1', userId: 'user-1', outcome: 'created', accessStatus: 'invited' }
@@ -190,8 +192,10 @@ describe('staff profile lifecycle', () => {
 
     const header = await screen.findByRole('banner')
     await user.click(within(header).getByRole('button', { name: 'Give login' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Give Asha Rai a login' })
-    await user.click(within(dialog).getByRole('button', { name: 'Send login' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Give Asha a login' })
+    await user.click(within(dialog).getByRole('button', { name: 'Send invite' }))
+    expect(apiPost).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(6000)
 
     await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/staff/staff-1/account', {}))
     expect(toast.success).toHaveBeenCalledWith('Login created for Asha Rai.', { description: 'An invite was emailed to asha@school.example.' })
@@ -202,7 +206,7 @@ describe('staff profile lifecycle', () => {
     const user = userEvent.setup()
     renderPage()
     await user.click(within(await screen.findByRole('banner')).getByRole('button', { name: 'Give login' }))
-    expect(await screen.findByRole('dialog', { name: 'Give Asha Rai a login' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Give Asha a login' })).toBeInTheDocument()
     await user.keyboard('{Escape}')
     await user.click(screen.getByRole('tab', { name: 'Leave and records' }))
     expect(route.navigate).toHaveBeenLastCalledWith(expect.objectContaining({ search: { tab: 'records' } }))

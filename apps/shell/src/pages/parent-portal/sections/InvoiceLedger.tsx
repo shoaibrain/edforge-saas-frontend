@@ -9,10 +9,10 @@
  * which navigates to the detail view via the existing PageView state machine.
  */
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { formatSchoolDate, schoolDayOf, schoolToday } from '@edforge/date-utils'
-import { ContentSection, FilterTabs, StatusWord, DashedDivider, type FilterTab, type StatusWordTone } from '@edforge/ui'
+import { billingPeriodName, formatSchoolDate, schoolDayOf, schoolToday } from '@edforge/date-utils'
+import { ContentSection, FilterTabs, Skeleton, StatusWord, DashedDivider, type FilterTab, type StatusWordTone } from '@edforge/ui'
 import { billedChargeOf, type Invoice } from '@edforge/types'
 
 export interface InvoiceLedgerProps {
@@ -23,9 +23,13 @@ export interface InvoiceLedgerProps {
   /** Omitted when the school takes no online payments: no Pay button is shown. */
   onPayInvoice?: (invoice: Invoice) => void
   staggerIndex?: number
+  /** Where the reader was: the tab shown, and the bill they opened, which takes focus again. */
+  initialTab?: TabKey
+  onTabChange?: (tab: TabKey) => void
+  focusInvoiceId?: string
 }
 
-type TabKey = 'outstanding' | 'overdue' | 'paid' | 'all'
+export type TabKey = 'outstanding' | 'overdue' | 'paid' | 'all'
 
 const PAYABLE_STATUSES = new Set<string>(['issued', 'partially_paid', 'overdue'])
 
@@ -66,12 +70,17 @@ export function InvoiceLedger({
   onSelectInvoice,
   onPayInvoice,
   staggerIndex = 3,
+  initialTab = 'all',
+  onTabChange,
+  focusInvoiceId,
 }: InvoiceLedgerProps) {
-  const { t } = useTranslation('portal')
+  const { t, i18n } = useTranslation('portal')
   const { t: tMoney } = useTranslation('payments')
   // A draft is not a bill yet: the family never sees it.
   const invoices = useMemo(() => all.filter((i) => i.status !== 'draft'), [all])
-  const [activeTab, setActiveTab] = useState<TabKey>('all')
+  const [activeTab, setActiveTab] = useState<TabKey>(initialTab)
+  const openedRow = useRef<HTMLButtonElement>(null)
+  useEffect(() => openedRow.current?.focus(), [])
 
   const todayIso = schoolToday()
 
@@ -107,7 +116,7 @@ export function InvoiceLedger({
       <ContentSection heading={t('fees.invoices')} staggerIndex={staggerIndex}>
         <div className="space-y-2 mt-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-14 rounded-xl v2-skeleton-pulse" style={{ background: 'rgb(var(--background-tertiary))' }} />
+            <Skeleton key={i} className="h-14 rounded-xl" />
           ))}
         </div>
       </ContentSection>
@@ -120,61 +129,56 @@ export function InvoiceLedger({
         <FilterTabs
           tabs={tabs}
           activeTab={activeTab}
-          onTabChange={(key) => setActiveTab(key as TabKey)}
+          onTabChange={(key) => {
+            setActiveTab(key as TabKey)
+            onTabChange?.(key as TabKey)
+          }}
         />
       </div>
 
       {filtered.length === 0 ? (
-        <p className="text-sm py-6" style={{ color: 'rgb(var(--text-tertiary))' }}>
+        <p className="text-sm py-6 text-[rgb(var(--text-tertiary))]">
           {t('empty.noData')}
         </p>
       ) : (
-        <div
-          className="rounded-xl border overflow-hidden"
-          style={{
-            background: 'rgb(var(--background-secondary))',
-            borderColor: 'rgb(var(--border-primary) / 0.35)',
-          }}
-        >
+        <div className="rounded-xl border overflow-hidden bg-[rgb(var(--background-secondary))] border-[rgb(var(--border-primary)/0.35)]">
           {filtered.map((inv, i) => (
             <div key={inv.id}>
               {i > 0 && <DashedDivider className="mx-4 my-0" />}
               <button
+                ref={inv.id === focusInvoiceId ? openedRow : undefined}
                 onClick={() => onSelectInvoice(inv)}
-                className="w-full text-left flex items-center gap-3 px-4 py-3 transition-colors"
-                style={{ background: 'transparent' }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = 'rgb(var(--background-tertiary) / 0.7)'
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = 'transparent'
-                }}
+                // The card clips anything outside the row, so the focus ring is drawn inside it.
+                style={{ outlineOffset: -2 }}
+                className="w-full text-left flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1 px-4 py-3 max-[19em]:px-2 transition-colors bg-transparent hover:bg-[rgb(var(--background-tertiary)/0.7)]"
               >
                 {/* Invoice info */}
-                <div className="flex-1 min-w-0">
+                <div className="w-full sm:w-auto sm:flex-1 min-w-0">
                   <p
-                    className="text-sm font-medium truncate"
-                    style={{ color: 'rgb(var(--text-primary))' }}
+                    className="text-sm font-medium break-words sm:truncate text-[rgb(var(--text-primary))]"
                   >
                     {inv.invoiceNumber}
                     {inv.billingPeriod && (
-                      <span style={{ color: 'rgb(var(--text-tertiary))' }}> — {inv.billingPeriod}</span>
+                      <span className="text-[rgb(var(--text-tertiary))]"> — {billingPeriodName(inv, i18n.language)}</span>
                     )}
                   </p>
                   <p
-                    className="text-xs"
-                    style={{ color: 'rgb(var(--text-tertiary))' }}
+                    className="text-xs text-[rgb(var(--text-tertiary))]"
                   >
                     {formatDate(inv.dueDate)}
                   </p>
                 </div>
 
-                {/* Amount */}
+                {/* Amount, and what is still owed once some of it has been paid or credited */}
                 <span
-                  className="text-sm font-semibold font-mono tabular-nums shrink-0"
-                  style={{ color: 'rgb(var(--text-primary))' }}
+                  className="text-sm font-semibold font-mono tabular-nums shrink-0 max-[19em]:shrink text-right text-[rgb(var(--text-primary))]"
                 >
                   {formatCurrency(billedChargeOf(inv))}
+                  {PAYABLE_STATUSES.has(inv.status) && inv.amountDue > 0 && inv.amountDue < billedChargeOf(inv) && (
+                    <span className="block text-xs font-normal text-[rgb(var(--text-secondary))]">
+                      {tMoney('summary.balanceDue')} {formatCurrency(inv.amountDue)}
+                    </span>
+                  )}
                 </span>
 
                 {/* Status pill */}
@@ -190,11 +194,7 @@ export function InvoiceLedger({
                       e.stopPropagation()
                       onPayInvoice(inv)
                     }}
-                    className="text-xs font-medium px-2.5 py-1 rounded-lg shrink-0 transition-colors"
-                    style={{
-                      background: '#1D9E75',
-                      color: '#fff',
-                    }}
+                    className="text-xs font-medium px-2.5 py-1 rounded-lg shrink-0 transition-colors bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]"
                   >
                     Pay
                   </button>

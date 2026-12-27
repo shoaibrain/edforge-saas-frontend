@@ -4,7 +4,7 @@
 
 import { test, expect } from '../../fixtures/test'
 import { collectConsoleErrors, expectNoConsoleErrors } from '../../fixtures/roles'
-import { mockAcademicsApi } from '../../fixtures/academics'
+import { mockAcademicsApi, ACADEMICS_ROSTER } from '../../fixtures/academics'
 
 test.describe('Academics students', () => {
   test.beforeEach(async ({ page }) => {
@@ -20,8 +20,7 @@ test.describe('Academics students', () => {
     await expect(page.getByText('Aarav Sharma').first()).toBeVisible()
     await expectNoConsoleErrors(errors.filter((e) => !e.includes('Failed to load resource')))
   })
-  test('25 rows a page; Rows per page and the page go in the URL and add no read (S8-02)', async ({ page }) => {
-    // Sixty students, so the pager shows. The ids are UUIDs, as `?sel=` takes only those.
+  test('the roster is read whole, 500 a read, once (S8-02)', async ({ page }) => {
     const roster = Array.from({ length: 60 }, (_, i) => {
       const n = String(i + 1).padStart(3, '0')
       const id = `00000000-0000-4000-8000-000000000${n}`
@@ -34,20 +33,9 @@ test.describe('Academics students', () => {
       if (url.pathname.endsWith('/academics/students')) limits.push(url.searchParams.get('limit') ?? '')
     })
     await page.goto('/academics/students')
-    const rows = page.locator('tr[data-student-row]')
-    await expect(rows).toHaveCount(25)
-    await expect(page.getByText('1–25 of 60 students')).toBeVisible()
-    // The roster is read whole, 500 a read, and paged on the device.
-    expect(limits).toContain('500')
-    const reads = limits.length
-
-    await page.getByRole('combobox', { name: 'Rows per page' }).selectOption('50')
-    await expect(rows).toHaveCount(50)
-    await expect(page).toHaveURL(/[?&]size=50/)
-    await page.getByRole('navigation', { name: 'Student list pages' }).getByRole('button', { name: 'Next page' }).click()
-    await expect(rows).toHaveCount(10)
-    await expect(page).toHaveURL(/[?&]page=2/)
-    expect(limits.length).toBe(reads)
+    await expect(page.getByRole('checkbox', { name: 'Select all 60 shown' })).toBeVisible()
+    await expect(page.getByRole('row', { name: /^Select Student001 Test/ })).toBeVisible()
+    expect(limits.filter((l) => l === '500')).toHaveLength(1)
   })
 
   for (const viewport of [
@@ -57,7 +45,7 @@ test.describe('Academics students', () => {
     test(`the first student row is above the fold at ${viewport.width}×${viewport.height} (S8-02)`, async ({ page }) => {
       await page.setViewportSize(viewport)
       await page.goto('/academics/students')
-      const first = page.locator('tr[data-student-row]').first()
+      const first = page.getByRole('row', { name: /^Select Aarav Sharma/ })
       await expect(first).toBeVisible()
       const box = await first.boundingBox()
       expect(box).not.toBeNull()
@@ -79,5 +67,64 @@ test.describe('Academics students — empty state', () => {
     await expect(page.getByText(/could not be loaded|module error/i)).toHaveCount(0)
     // No roster names present.
     await expect(page.getByText('Aarav Sharma')).toHaveCount(0)
+  })
+})
+
+test.describe('Academics students — admitting from Today', () => {
+  // The session is seeded: the sign-in form itself is not exercised here.
+  test('admits a student and finds them in Students', async ({ page }) => {
+    test.setTimeout(60_000)
+    await page.clock.setFixedTime(new Date('2026-02-10T04:30:00Z'))
+    const roster: Array<Record<string, unknown>> = [...ACADEMICS_ROSTER]
+    await mockAcademicsApi(page, { students: roster })
+    const admissions: Array<{ student: { firstName: string; lastName: string } & Record<string, unknown>; enrollment: Record<string, unknown> }> = []
+    await page.route('**/api/academics/schools/*/years/*/admissions**', (route) => {
+      const body = route.request().postDataJSON()
+      admissions.push(body)
+      const { firstName, lastName } = body.student
+      roster.push({ id: 'stu-new', studentId: 'stu-new', firstName, lastName, fullName: `${firstName} ${lastName}`, gradeLevel: '9', currentGradeLevel: '9', status: 'active', studentNumber: '004' })
+      return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ studentId: 'stu-new', studentNumber: '004', enrollmentId: 'enr-new', outcome: 'admitted' }) })
+    })
+
+    await page.goto('/home')
+    await page.getByRole('link', { name: 'Admit a student' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Admit a student' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Admit the child' })).toBeDisabled()
+
+    // The family comes first, found by the parent's mobile; a new number names its parents.
+    await page.getByRole('textbox', { name: 'Parent\'s mobile' }).fill('9800000000')
+    await page.getByRole('textbox', { name: 'Mother\'s name' }).fill('Maya Gurung')
+
+    await page.getByRole('textbox', { name: 'Given name' }).fill('Sunita')
+    await page.getByRole('textbox', { name: 'Family name' }).fill('Gurung')
+    // This school keeps the Bikram Sambat calendar: 21 Falgun 2068 is 4 March 2012.
+    await page.locator('button#admit-dob').click()
+    const typed = page.getByRole('textbox', { name: 'Type the date (BS)' })
+    await typed.fill('2068/11/21')
+    await typed.press('Enter')
+    await page.getByRole('radio', { name: 'Girl' }).click()
+
+    await page.getByRole('combobox', { name: 'Grade', exact: true }).selectOption('9')
+    // The button takes the child's name once it is typed.
+    await page.getByRole('button', { name: 'Admit Sunita' }).click()
+
+    await expect.poll(() => admissions.length).toBe(1)
+    // What the page sent, field by field: the mocked server accepts anything.
+    expect(admissions[0].student).toMatchObject({
+      firstName: 'Sunita',
+      lastName: 'Gurung',
+      dateOfBirth: '2012-03-04',
+      gender: 'female',
+      currentGradeLevel: '9',
+      guardians: [{ firstName: 'Maya', lastName: 'Gurung', phone: '9800000000', isPrimary: true }],
+    })
+    expect(admissions[0].enrollment).toMatchObject({ gradeLevel: '9' })
+    await expect(page.getByRole('main').getByText(/Sunita Gurung/).first()).toBeVisible()
+
+    await page.getByRole('link', { name: 'Students', exact: true }).first().click()
+    const students = page.getByRole('grid', { name: 'Students' })
+    await page.getByRole('searchbox', { name: 'Search students' }).fill('Sunita')
+    await expect(students.getByRole('gridcell', { name: /^Sunita Gurung 004/ })).toBeVisible()
+    await expect(students.getByRole('gridcell', { name: /^Aarav Sharma/ })).toHaveCount(0)
   })
 })

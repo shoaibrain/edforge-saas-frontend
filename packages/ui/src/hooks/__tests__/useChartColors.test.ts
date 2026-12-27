@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { act, renderHook } from '@testing-library/react'
+import { cleanup, act, renderHook } from '@testing-library/react'
 import { useChartColors } from '../useChartColors'
 
 const light = ['1 1 1', '2 2 2', '3 3 3', '4 4 4', '5 5 5', '6 6 6']
@@ -15,6 +15,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  cleanup()
   document.documentElement.classList.remove('dark')
   delete document.documentElement.dataset.theme
   style.remove()

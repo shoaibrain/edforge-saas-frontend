@@ -1,18 +1,19 @@
 /// <reference types="@testing-library/jest-dom" />
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
 import { CurriculumModule } from '../index'
 
 const perms = { create: true }
-const search: { tab?: string } = {}
+const search: { tab?: string } = { tab: 'courses' }
 const apiGet = vi.fn()
 const navigate = vi.fn()
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search }))
-vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: perms.create, edit: false }) }))
+vi.mock('@edforge/abac', () => ({ usePermission: () => true, useResourcePermissions: () => ({ create: perms.create, edit: false }) }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../lib/api', () => ({ api: {}, apiGet: (...a: unknown[]) => apiGet(...a) }))
+vi.mock('../../../components/school/curriculum/CourseGrid', () => ({ CourseGrid: () => <div>course grid</div> }))
 vi.mock('../../../components/school/curriculum/CoursesTab', () => ({ CoursesTab: () => <div>courses tab</div> }))
 vi.mock('../../../components/school/curriculum/GradeMapTab', () => ({ GradeMapTab: () => <div>grade map</div> }))
 vi.mock('../../../components/school/curriculum/StandardsTab', () => ({ StandardsTab: () => <div>standards</div> }))
@@ -28,6 +29,13 @@ function renderModule() {
 }
 
 describe('Curriculum module', () => {
+  it('opens on the course grid, with the list and standards behind ?tab', () => {
+    search.tab = undefined
+    renderModule()
+    expect(screen.getByText('course grid')).toBeInTheDocument()
+    search.tab = 'courses'
+  })
+
   it("counts active courses on the Courses tab from the server's total and opens on it", async () => {
     apiGet.mockResolvedValue({ items: [], hasMore: false, total: 31 })
     renderModule()
@@ -77,6 +85,7 @@ describe('Curriculum module', () => {
     perms.create = true
     renderModule()
     await vi.waitFor(() => expect(apiGet).toHaveBeenCalled())
+    await act(() => new Promise((r) => setTimeout(r, 0)))
     await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Add course' })).not.toBeInTheDocument())
     expect(screen.getByRole('tab', { name: /Courses/ })).not.toHaveTextContent(/\d/)
     expect(screen.queryByText(/0 courses/)).not.toBeInTheDocument()
@@ -88,7 +97,7 @@ describe('Curriculum module', () => {
     renderModule()
     expect(await screen.findByRole('tab', { name: /Courses/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Add course' })).not.toBeInTheDocument()
-    search.tab = undefined
+    search.tab = 'courses'
   })
 
   it.each([

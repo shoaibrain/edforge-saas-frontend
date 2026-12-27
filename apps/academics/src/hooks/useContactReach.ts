@@ -19,12 +19,11 @@ export function useContactReach(studentIds: readonly string[], schoolId?: string
   })
   const known = ids.length > 0 && reads.every((r) => !!r.data)
   const guardians = known ? reads.flatMap((r) => r.data!.guardians ?? []) : undefined
-  const readable = reads.flatMap((r) => r.data?.guardians ?? [])
+  const failed = !known && reads.some((r) => r.isError)
   return {
+    known,
+    failed,
     mayReach: (contact: ContactSnapshot) => mayReachContact(contact, guardians),
-    /** A record not read yet and not refused either: one failure counts as an answer, so retries are not waited for. */
-    reading: reads.some((r) => !r.data && !r.isError && !r.failureCount),
-    /** Marked on any record that could be read. */
-    isRestricted: (contact: ContactSnapshot) => isRestrictedContact(contact, readable),
+    isRestricted: (contact: ContactSnapshot) => isRestrictedContact(contact, guardians ?? []),
   }
 }

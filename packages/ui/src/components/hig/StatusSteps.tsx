@@ -1,7 +1,8 @@
 /**
  * StatusSteps — where a record is in its workflow (#717 F0b): done steps carry
  * a check, the current step its number on the area mark, later steps stay
- * neutral. Equal-width columns, so it never scrolls sideways on a phone.
+ * neutral. Columns share the width but none is narrower than its longest word, so
+ * a word never breaks mid-way; only very large text on a narrow phone scrolls.
  */
 import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -31,8 +32,8 @@ export function StatusSteps({ steps, current, done, tone, 'aria-label': ariaLabe
   return (
     <ol
       aria-label={ariaLabel}
-      className={cn('m-0 grid list-none p-0', className)}
-      style={{ gridTemplateColumns: `repeat(${Math.max(steps.length, 1)}, minmax(0, 1fr))` }}
+      className={cn('m-0 grid list-none overflow-x-auto p-0', className)}
+      style={{ gridTemplateColumns: `repeat(${Math.max(steps.length, 1)}, minmax(min-content, 1fr))` }}
     >
       {steps.map((step, i) => {
         const state = step.id === current ? 'current' : isDone(step.id, i) ? 'done' : 'later'
@@ -41,7 +42,7 @@ export function StatusSteps({ steps, current, done, tone, 'aria-label': ariaLabe
             key={step.id}
             aria-current={state === 'current' ? 'step' : undefined}
             data-state={state}
-            className="relative flex min-w-0 flex-col items-center gap-1.5 px-0.5 text-center"
+            className="relative flex flex-col items-center gap-1.5 px-0.5 text-center"
           >
             {i > 0 && (
               <span
@@ -55,7 +56,7 @@ export function StatusSteps({ steps, current, done, tone, 'aria-label': ariaLabe
               className={cn(
                 'relative grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-semibold',
                 state === 'done' && 'bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]',
-                state === 'current' && /* allow-hardcoded-color: white numeral on the saturated area mark */ 'text-white',
+                state === 'current' && 'text-on-badge',
                 state === 'later' && 'bg-[rgb(var(--track))] text-[rgb(var(--text-secondary))]',
               )}
               style={state === 'current' ? { backgroundColor: markColor(tone ?? 'academics') } : undefined}
@@ -64,7 +65,7 @@ export function StatusSteps({ steps, current, done, tone, 'aria-label': ariaLabe
             </span>
             <span
               className={cn(
-                'line-clamp-2 w-full break-words text-xs leading-tight',
+                'line-clamp-2 w-full text-xs leading-tight',
                 state === 'current' ? 'font-semibold text-[rgb(var(--text-primary))]' : 'text-[rgb(var(--text-secondary))]',
               )}
             >

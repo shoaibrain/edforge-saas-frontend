@@ -13,10 +13,10 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
-import { Archive, Check, Users } from 'lucide-react'
+import { Check, Users } from 'lucide-react'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
-import { Button, DateInput, InlineAlert, RadioGroup, Select } from '@edforge/ui'
+import { Button, DateInput, InlineAlert, NativeSelect, RadioGroup, Skeleton, SkeletonStatus } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { useCourse } from '../../../hooks/useCourses'
 import { useAllSchoolSections, useCloseSection, useSectionRoster } from '../../../hooks/useSections'
@@ -111,12 +111,8 @@ export function CloseClassroomPage({
         const enough = free >= inGrade.length
         return {
           value: s.sectionId,
-          label: parts.join(' · '),
-          description: Number.isFinite(free)
-            ? enough
-              ? t('classrooms.close.seatsFree', { count: free })
-              : t('classrooms.close.notEnoughSeats', { count: Math.max(0, free) })
-            : undefined,
+          // The seats are part of the label: the browser's own list shows one line per choice.
+          label: [...parts, Number.isFinite(free) ? (enough ? t('classrooms.close.seatsFree', { count: free }) : t('classrooms.close.notEnoughSeats', { count: Math.max(0, free) })) : null].filter(Boolean).join(' · '),
           disabled: !enough,
         }
       }),
@@ -154,9 +150,6 @@ export function CloseClassroomPage({
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] shadow-lg">
       <div className="flex items-center gap-3 px-6 py-5">
-        <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]" aria-hidden="true">
-          <Archive className="h-5 w-5" />
-        </span>
         <div className="min-w-0 flex-1">
           <h2 ref={headingRef} tabIndex={-1} className="text-xl font-semibold text-[rgb(var(--text-primary))] !outline-none">
             {t('classrooms.close.title', { name: title })}
@@ -174,7 +167,9 @@ export function CloseClassroomPage({
             </span>
           </InlineAlert>
         ) : !ready ? (
-          <div className="h-16 animate-pulse rounded-xl bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
+          <SkeletonStatus>
+            <Skeleton className="h-16 rounded-xl" />
+          </SkeletonStatus>
         ) : students.length === 0 ? (
           <p className="text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.close.noStudentsBody')}</p>
         ) : (
@@ -192,7 +187,7 @@ export function CloseClassroomPage({
                     <span className="text-[rgb(var(--text-tertiary))]">· {names(inGrade)}</span>
                   </p>
                   {targets.length > 0 ? (
-                    <Select
+                    <NativeSelect
                       label={t('classrooms.close.moveTo')}
                       optionalText={null}
                       value={moveChoice}

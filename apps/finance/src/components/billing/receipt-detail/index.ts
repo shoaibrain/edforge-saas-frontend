@@ -1,7 +1,0 @@
-export { ReceiptDetailHeader } from './ReceiptDetailHeader'
-export { ReceiptCoversCard } from './ReceiptCoversCard'
-export { ReceiptSharesCard } from './ReceiptSharesCard'
-export { ReceiptPartiesCard } from './ReceiptPartiesCard'
-export { ReceiptRecordedBanner } from './ReceiptRecordedBanner'
-export { PaymentStateDetail, PaymentStateBanner, PaymentRefundsCard } from './PaymentStateDetail'
-export { receiptShape, type ReceiptShape, type ReceiptShareRow } from './receipt-shape'

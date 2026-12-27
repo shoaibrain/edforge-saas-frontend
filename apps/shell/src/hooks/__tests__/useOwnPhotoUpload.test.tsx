@@ -4,7 +4,7 @@
  * school turned `features.studentSelfPhotoUpload` on. Anything unknown is no.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { renderHook, waitFor } from '@testing-library/react'
+import { renderHook, waitFor, act } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import type { UserIdentity } from '@edforge/types'
@@ -15,8 +15,18 @@ const state = vi.hoisted(() => ({
   activeSchoolId: null as string | null,
   dateOfBirth: undefined as string | undefined,
   hasRecord: true,
+  documentsOn: true,
+  listed: false,
 }))
 const getSchoolConfiguration = vi.hoisted(() => vi.fn())
+const readSwitches = vi.hoisted(() => vi.fn())
+
+vi.mock('@edforge/abac', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useAcadFlag: (flag: string) => flag === 'acadStudentDocuments' && state.documentsOn,
+  isListedSchool: () => state.listed,
+}))
+vi.mock('@edforge/api-client/features', () => ({ featureSwitchesQuery: () => ({ queryKey: ['features'], queryFn: readSwitches }) }))
 
 vi.mock('../../stores/auth.store', () => ({ useAuthStore: (select: (s: unknown) => unknown) => select({ user: state.user }) }))
 vi.mock('../../stores/app.store', () => ({ useAppStore: (select: (s: unknown) => unknown) => select({ activeSchoolId: state.activeSchoolId }) }))
@@ -26,21 +36,48 @@ vi.mock('../useStudentIdentity', () => ({
 vi.mock('../../services/tenant.service', () => ({ tenantService: { getSchoolConfiguration } }))
 vi.mock('@edforge/date-utils', async (importOriginal) => ({ ...(await importOriginal<object>()), useSchoolToday: () => '2026-12-18' }))
 
-import { useOwnPhotoUploadAllowed } from '../useOwnPhotoUpload'
+import { useOwnPhotoUploadAllowed, useStudentPhotoGate } from '../useOwnPhotoUpload'
 
-function run() {
+function withClient<T>(hook: () => T) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  return renderHook(() => useOwnPhotoUploadAllowed(), { wrapper })
+  return renderHook(hook, { wrapper })
 }
+const run = () => withClient(() => useOwnPhotoUploadAllowed())
 
-const settle = () => new Promise((r) => setTimeout(r, 20))
+const settle = () => act(() => new Promise((r) => setTimeout(r, 20)))
 
 beforeEach(() => {
   getSchoolConfiguration.mockReset()
   state.activeSchoolId = SCHOOLS.scoggins.id
   state.dateOfBirth = '2011-03-02'
   state.hasRecord = true
+  state.documentsOn = true
+  state.listed = false
+  readSwitches.mockReset()
+})
+
+describe('useStudentPhotoGate', () => {
+  it("offers a student their picture only once the school's student documents are on, as the server does", async () => {
+    state.user = PERSONAS.student
+    getSchoolConfiguration.mockResolvedValue({ schoolId: SCHOOLS.scoggins.id, features: { studentSelfPhotoUpload: true } })
+    const on = withClient(() => useStudentPhotoGate())
+    await waitFor(() => expect(on.result.current).toBe('allowed'))
+    state.documentsOn = false
+    const off = withClient(() => useStudentPhotoGate())
+    await settle()
+    expect(off.result.current).toBe('no')
+  })
+
+  it('offers nothing when the server’s switches can’t be read', async () => {
+    state.user = PERSONAS.student
+    state.listed = true
+    readSwitches.mockRejectedValue(new Error('down'))
+    getSchoolConfiguration.mockResolvedValue({ schoolId: SCHOOLS.scoggins.id, features: { studentSelfPhotoUpload: true } })
+    const { result } = withClient(() => useStudentPhotoGate())
+    await waitFor(() => expect(result.current).toBe('no'))
+    expect(readSwitches).toHaveBeenCalled()
+  })
 })
 
 describe('useOwnPhotoUploadAllowed', () => {

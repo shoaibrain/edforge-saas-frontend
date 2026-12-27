@@ -44,11 +44,16 @@ for (const role of ['TenantAdmin', 'Principal', 'VicePrincipal', 'Teacher', 'Acc
         const read = page.waitForResponse((r) => r.url().includes(`/students/${SIBLING}`))
         await page.goto(`/academics/students/${CHILD}?tab=family`)
         await read
-        const call = page.locator(`a[href="tel:${NUMBER}"]`)
-        if (sibling === 'marked') {
-          await expect(page.getByText(/^Restricted/)).toBeVisible()
-          await expect(call).toHaveCount(0)
-        } else await expect(call).toHaveCount(1)
+        const parents = page.getByRole('region', { name: 'Parents' })
+        const call = parents.getByRole('button', { name: 'Call' })
+        if (sibling === 'clear') {
+          await expect(parents).toContainText(NUMBER)
+          return expect(call).toHaveCount(1)
+        }
+        // A marked record, or one this reader may not open: no number and no call; a refused one says to ask the office.
+        await expect(parents).toContainText(sibling === 'marked' ? /do not contact/i : /ask the office/i)
+        await expect(parents).not.toContainText(NUMBER)
+        await expect(call).toHaveCount(0)
       })
     }
   })

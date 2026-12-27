@@ -1,11 +1,13 @@
-export { FEATURE_KEYS, isFeatureKey, type FeatureKey } from './keys'
+export { FEATURE_KEYS, LOCAL_DEFAULT_ON, isFeatureKey, type FeatureKey } from './keys'
 export {
   buildTimeSwitches,
   featureSwitchesKey,
   featureSwitchesQuery,
   fetchFeatureSwitches,
   isFeatureOn,
+  localOffKeys,
   switchIsOn,
+  switchUnread,
   withFeatures,
   type FeatureSwitches,
 } from './switches'

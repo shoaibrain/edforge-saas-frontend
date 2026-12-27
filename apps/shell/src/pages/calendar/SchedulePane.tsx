@@ -65,7 +65,8 @@ export function scheduleGroups(months: readonly MonthData[], today: string, quer
       group = { key, year: bs.year, month: bs.month, days: [] }
       groups.push(group)
     }
-    group.days.push({ day, items: byDay.get(day)! })
+    // All-day first, then by the hour.
+    group.days.push({ day, items: byDay.get(day)!.sort((a, b) => (a.time ?? '').localeCompare(b.time ?? '')) })
   }
   return groups
 }
@@ -80,6 +81,7 @@ function todayStatus(months: readonly MonthData[], today: string, text: PageText
 function DayRow({ group, today, text, months, onSelectEvent }: { group: DayGroup; today: string; text: PageText; months: readonly MonthData[]; onSelectEvent: (e: CalendarEvent) => void }) {
   const isToday = group.day === today
   const bs = text.months.of(group.day)
+  const ad = text.adDay(group.day)
   return (
     <li className="flex gap-3 border-t border-[rgb(var(--cal-separator))] px-4 py-3 first:border-t-0" data-day={group.day}>
       <div className="flex w-12 shrink-0 flex-col items-center">
@@ -93,6 +95,7 @@ function DayRow({ group, today, text, months, onSelectEvent }: { group: DayGroup
           {bs ? text.n(bs.day) : ''}
         </span>
         <span className={cn('text-sm text-[rgb(var(--text-secondary))]', !text.ne && 'uppercase')}>{text.weekday(group.day)}</span>
+        {ad && <span className="whitespace-nowrap text-sm text-[rgb(var(--text-secondary))]">{ad}</span>}
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
         {group.items.length === 0 && <p className="m-0 text-base text-[rgb(var(--text-secondary))]">{todayStatus(months, today, text)}</p>}

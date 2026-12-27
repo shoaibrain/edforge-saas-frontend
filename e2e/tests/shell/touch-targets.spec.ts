@@ -12,7 +12,7 @@
 import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
 import { mockAcademicsApi } from '../../fixtures/academics'
-import { mockFinanceApi, paymentShapes } from '../../fixtures/finance'
+import { mockFinanceApi, paymentShapes, pinSchoolDay } from '../../fixtures/finance'
 
 const TABLET = { width: 820, height: 1180 }
 
@@ -75,7 +75,7 @@ test.describe('Touch targets on a tablet (HQ QA P1-8)', () => {
   test.use({ viewport: TABLET })
 
   test('Students: no control in the page under 44 px', async ({ page }) => {
-    // Sixty students, so the 25-row pager shows. The ids are UUIDs, as `?sel=` takes only those.
+    // Sixty students, so the list is long enough to scroll. The ids are UUIDs, as `?sel=` takes only those.
     const roster = Array.from({ length: 60 }, (_, i) => {
       const n = String(i + 1).padStart(3, '0')
       const id = `00000000-0000-4000-8000-000000000${n}`
@@ -83,7 +83,7 @@ test.describe('Touch targets on a tablet (HQ QA P1-8)', () => {
     })
     await mockAcademicsApi(page, { students: roster })
     await page.goto('/academics/students')
-    await expect(page.locator('tr[data-student-row]')).toHaveCount(25)
+    await expect(page.getByRole('grid', { name: 'Students' }).getByRole('row', { name: /Student001/ })).toBeVisible()
     const small = await smallTargets(page, 'main')
     report('/academics/students', small)
     expect(small).toEqual([])
@@ -95,7 +95,8 @@ test.describe('Touch targets on a tablet (HQ QA P1-8)', () => {
     test('Payments: no control in the page under 44 px', async ({ page }) => {
       const s = paymentShapes()
       await mockFinanceApi(page, { payments: [s.plain, s.mixed, s.family, s.previousOnly] })
-      await page.goto('/finance/payments?month=all')
+      await pinSchoolDay(page, '2026-06-01')
+      await page.goto('/finance/payments?show=today')
       await expect(page.locator('tbody tr').filter({ hasText: /RCT-/ }).first()).toBeVisible()
       const small = await smallTargets(page, 'main')
       report('/finance/payments', small)

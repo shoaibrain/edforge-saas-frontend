@@ -8,6 +8,7 @@
  * Shell registers response interceptors (401 redirect, 403 toast) on top.
  */
 
+import { checkPageSize } from './page-limits'
 import axios, {
   type AxiosError,
   type AxiosInstance,
@@ -33,19 +34,6 @@ export interface ApiRequestMeta {
   gracefulDegradation?: boolean
   /** Sent as `X-Role-Context` on academics requests. Without it the server acts as the most senior role held. */
   roleContext?: RoleContext
-}
-
-export interface ApiResponse<T> {
-  data: T
-  message?: string
-}
-
-export interface PaginatedResponse<T> {
-  data: T[]
-  total: number
-  page: number
-  pageSize: number
-  totalPages: number
 }
 
 export interface ApiError {
@@ -96,7 +84,7 @@ installHostingGuard(api)
 // ============================================================================
 
 // Only the academics service reads X-Role-Context, and the other services' CORS preflights refuse it.
-const ACADEMICS_URL = /^\/?academics(\/|\?|$)/
+const ROLE_AWARE_URL = /^\/?(academics|messages)(\/|\?|$)/
 
 /**
  * The token and tenant go only to the API: a request whose URL, as the
@@ -114,7 +102,7 @@ api.interceptors.request.use(
     config.headers.set('X-Correlation-Id', correlationId)
 
     const roleContext = config.meta?.roleContext
-    if (roleContext && ACADEMICS_URL.test(config.url ?? '')) {
+    if (roleContext && ROLE_AWARE_URL.test(config.url ?? '')) {
       config.headers.set('X-Role-Context', roleContext)
     }
 
@@ -123,6 +111,8 @@ api.interceptors.request.use(
       config.headers.delete('X-Tenant-Id')
       return config
     }
+
+    checkPageSize(config.url ?? '', config.params)
 
     try {
       const token = await getIdToken()

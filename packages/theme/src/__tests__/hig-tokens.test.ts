@@ -25,6 +25,12 @@ describe('HIG theme contract', () => {
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.ef-dock, \.ef-dock \*, \.ef-dock-tab::before \{ transition: none !important; \}/)
   })
 
+  it('hides the other tabs’ lens by opacity alone, as the design does', () => {
+    const lens = CSS.slice(CSS.indexOf('.ef-dock-tab::before {'), CSS.indexOf('.ef-dock-tab > .ef-dg'))
+    expect(lens).toContain('opacity: 0;')
+    expect(lens).not.toContain('visibility')
+  })
+
   it('frosted glass (sheets, menus) is the kit’s material, and the near-solid fallback without backdrop-filter or under reduced transparency (R-45)', () => {
     const css = squash(CSS)
     expect(css).toMatch(/\.ef-glass \{ background-color: var\(--glass-fallback\); box-shadow: var\(--glass-highlight\), var\(--shadow-float\); border: 0\.5px solid var\(--glass-edge\); \}/)
@@ -44,6 +50,20 @@ describe('HIG theme contract', () => {
     expect(css).toContain('.ef-lens { background-color: var(--glass-clear-on);')
     expect(css).toContain('.ef-press:active { scale: 0.92; }')
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.ef-press, \.ef-bar::before \{ transition: none; \} \.ef-press:active \{ scale: none; \} \}/)
+  })
+
+  it('glass levels (A-15): tinted raises the panes and gives way to Reduce Transparency, solid is opaque', () => {
+    const css = squash(CSS)
+    const tinted = css.match(/\.ef-glass-tinted, \.ef-glass-tinted \.ef-look-light, \.ef-glass-tinted \.ef-look-dark \{([^}]*)\}/)?.[1] ?? ''
+    expect(tinted).toContain('--glass-clear-bg: color-mix(in srgb, rgb(var(--background-secondary)) 78%, transparent)')
+    expect(tinted).toContain('--glass-clear-filter: blur(20px) saturate(140%)')
+    expect(tinted).toContain('--glass-bg: color-mix(in srgb, rgb(var(--background-elevated)) 90%, transparent)')
+    expect(css).toMatch(/@media \(prefers-reduced-transparency: reduce\) \{ \.ef-glass-tinted, \.ef-glass-tinted \.ef-look-light, \.ef-glass-tinted \.ef-look-dark, \.ef-glass-tinted \.ef-frost \{ --glass-clear-bg: var\(--glass-fallback\); --glass-clear-filter: none;/)
+    const solid = css.match(/\.ef-glass-solid, \.ef-glass-solid \.ef-look-light, \.ef-glass-solid \.ef-look-dark \{([^}]*)\}/)?.[1] ?? ''
+    expect(solid).toContain('--glass-clear-bg: rgb(var(--background-elevated))')
+    expect(solid).toContain('--glass-clear-filter: none')
+    expect(solid).toContain('--scroll-edge-filter: none')
+    expect(css).toContain('.ef-glass-solid .ef-glass { background: rgb(var(--background-elevated)); -webkit-backdrop-filter: none; backdrop-filter: none; }')
   })
 
   it('bars have no band: a scroll edge rises with --edge, a stuck band joins it, and an opaque stuck head stops the fade (R-45)', () => {

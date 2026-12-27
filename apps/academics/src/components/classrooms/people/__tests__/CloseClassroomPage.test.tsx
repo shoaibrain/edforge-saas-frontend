@@ -35,7 +35,7 @@ vi.mock('../../../../hooks/useSections', async () => ({
   useAllSchoolSections: () => ({
     sections: otherClassrooms ? [
       { sectionId: 'sec-1', courseId: 'c-ecd', academicYearId: 'y-2083', sectionNumber: 'UKG Section A', primaryTeacherId: 't1', maxEnrollment: 30, currentEnrollment: 4 },
-      { sectionId: 'sec-b', courseId: 'c-ecd', academicYearId: 'y-2083', sectionNumber: 'UKG Section B', sectionName: 'UKG Section B', primaryTeacherId: 't2', primaryTeacherName: 'Sita Rai', maxEnrollment: 30, currentEnrollment: 12 },
+      { sectionId: 'sec-b', courseId: 'c-ecd', academicYearId: 'y-2083', sectionNumber: 'UKG Section B', sectionName: 'UKG Section B', primaryTeacherId: 't2', primaryTeacherName: 'Sita Reed', maxEnrollment: 30, currentEnrollment: 12 },
       { sectionId: 'sec-d', courseId: 'c-ecd', academicYearId: 'y-2083', sectionNumber: 'UKG Section D', sectionName: 'UKG Section D', primaryTeacherId: 't3', maxEnrollment: 20, currentEnrollment: 19 },
     ] : [],
     isLoading: false,
@@ -78,10 +78,10 @@ describe('CloseClassroomPage', () => {
     courseGrades = ['ECD']
     otherClassrooms = true
     students = [
-      { studentId: 'a', studentName: 'Aashiya Khatun', currentGradeLevel: 'ECD', enrolledAt: '2026-05-12' },
-      { studentId: 'b', studentName: 'Aatif Ansari', currentGradeLevel: 'ECD', enrolledAt: '2026-05-12' },
-      { studentId: 'c', studentName: 'Bikash Gurung', currentGradeLevel: '7', enrolledAt: '2026-05-12' },
-      { studentId: 'd', studentName: 'Aafrin Khatun', currentGradeLevel: '1', enrolledAt: '2026-05-12' },
+      { studentId: 'a', studentName: 'Alice Kent', currentGradeLevel: 'ECD', enrolledAt: '2026-05-12' },
+      { studentId: 'b', studentName: 'Andy Ansel', currentGradeLevel: 'ECD', enrolledAt: '2026-05-12' },
+      { studentId: 'c', studentName: 'Ben Garner', currentGradeLevel: '7', enrolledAt: '2026-05-12' },
+      { studentId: 'd', studentName: 'Abby Kent', currentGradeLevel: '1', enrolledAt: '2026-05-12' },
     ]
   })
 
@@ -90,7 +90,7 @@ describe('CloseClassroomPage', () => {
     expect(screen.getByRole('heading', { name: 'Close World Around US' })).toHaveFocus()
     expect(screen.getByRole('heading', { name: '4 students are still here. Where does each group go?' })).toBeInTheDocument()
     expect(screen.getByText('2 ECD students')).toBeInTheDocument()
-    expect(screen.getByText('· Aashiya, Aatif')).toBeInTheDocument()
+    expect(screen.getByText('· Alice, Andy')).toBeInTheDocument()
     expect(screen.getByText('2 students from other grades')).toBeInTheDocument()
     expect(screen.getByText('· Grade 1, Grade 7')).toBeInTheDocument()
     expect(screen.getByText(/ECD program isn't their grade's course/)).toBeInTheDocument()
@@ -99,15 +99,12 @@ describe('CloseClassroomPage', () => {
   it('offers classrooms of the course with enough seats, the first by default', async () => {
     const user = userEvent.setup()
     renderClose()
-    const select = screen.getByRole('button', { name: /Move them to/ })
-    expect(select).toHaveTextContent('UKG Section B · Sita Rai')
+    const select = screen.getByRole('combobox', { name: /Move them to/ })
+    expect(select).toHaveDisplayValue('UKG Section B · Sita Reed · 18 seats free')
     expect(screen.queryByText(/optional/)).toBeNull()
-    await user.click(select)
-    expect(screen.getByRole('option', { name: /UKG Section B · Sita Rai/ })).toHaveTextContent('18 seats free')
-    expect(screen.getByRole('option', { name: /UKG Section D/ })).toHaveAttribute('aria-disabled', 'true')
-    expect(screen.getByRole('option', { name: /UKG Section D/ })).toHaveTextContent('Not enough seats (1 free)')
-    await user.click(screen.getByRole('option', { name: "Don't move: end their place here" }))
-    expect(screen.getByRole('button', { name: /Move them to/ })).toHaveTextContent("Don't move: end their place here")
+    expect(screen.getByRole('option', { name: /UKG Section D.*Not enough seats \(1 free\)/ })).toBeDisabled()
+    await user.selectOptions(select, "Don't move: end their place here")
+    expect(select).toHaveDisplayValue("Don't move: end their place here")
   })
 
   it('a roster that did not load is not an empty classroom, and nothing can be closed', () => {
@@ -124,7 +121,7 @@ describe('CloseClassroomPage', () => {
     otherClassrooms = false
     renderClose()
     expect(screen.getByText('2 ECD students')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Move them to/ })).toBeNull()
+    expect(screen.queryByRole('combobox', { name: /Move them to/ })).toBeNull()
     expect(screen.getByText('There is no other classroom of this course this year, so their place here ends.')).toBeInTheDocument()
   })
 
@@ -151,8 +148,7 @@ describe('CloseClassroomPage', () => {
     apiPost.mockResolvedValue({ section, moved: 0, ended: 4 })
     const user = userEvent.setup()
     const { onCancel, onClosed } = renderClose()
-    await user.click(screen.getByRole('button', { name: /Move them to/ }))
-    await user.click(screen.getByRole('option', { name: "Don't move: end their place here" }))
+    await user.selectOptions(screen.getByRole('combobox', { name: /Move them to/ }), "Don't move: end their place here")
     await user.click(screen.getByRole('radio', { name: 'Made by mistake' }))
     await user.click(screen.getByRole('button', { name: 'Close classroom today' }))
     await waitFor(() => expect(onClosed).toHaveBeenCalled())

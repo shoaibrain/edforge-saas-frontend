@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { I18N_RESOURCES } from '@edforge/i18n/resources'
 import type { ReactNode } from 'react'
 
 const navigate = vi.fn()
@@ -10,6 +11,9 @@ const initializeAuth = vi.fn()
 const authState = { isAuthenticated: false, initializeAuth }
 const toastInfo = vi.fn()
 
+
+/** The shipped hint, read from the English locale so the test follows the copy. */
+const INVALID_EMAIL = I18N_RESOURCES.en.auth.invalidEmail
 vi.mock('sonner', () => ({ toast: { info: (...args: unknown[]) => toastInfo(...args) } }))
 
 vi.mock('@tanstack/react-router', () => ({
@@ -151,14 +155,14 @@ describe('LoginPage — email validation', () => {
     expect(signInDirect).not.toHaveBeenCalled()
   })
 
-  it.each(['a@b', 'asha@school', 'asha@@school.edu', 'asha..s@school.edu', 'asha@school,edu'])(
+  it.each(['a@b', 'asha@school', 'asha@@school.example', 'asha..s@school.example', 'asha@school,edu'])(
     'rejects %s before contacting Cognito',
     async (bad) => {
       const { user, email, password, submit } = setup()
       await user.type(email(), bad)
       await user.type(password(), 'Secret123!')
       await user.click(submit())
-      expect(await screen.findByText('Enter a valid email address, like name@school.edu.')).toBeInTheDocument()
+      expect(await screen.findByText(INVALID_EMAIL)).toBeInTheDocument()
       expect(email()).toHaveAttribute('aria-invalid', 'true')
       expect(signInDirect).not.toHaveBeenCalled()
     },
@@ -168,10 +172,10 @@ describe('LoginPage — email validation', () => {
     const { user, email, password } = setup()
     await user.type(email(), 'asha@school')
     await user.click(password())
-    expect(await screen.findByText('Enter a valid email address, like name@school.edu.')).toBeInTheDocument()
+    expect(await screen.findByText(INVALID_EMAIL)).toBeInTheDocument()
     await user.type(email(), '.edu')
     await waitFor(() =>
-      expect(screen.queryByText('Enter a valid email address, like name@school.edu.')).not.toBeInTheDocument(),
+      expect(screen.queryByText(INVALID_EMAIL)).not.toBeInTheDocument(),
     )
   })
 
@@ -190,10 +194,10 @@ describe('LoginPage — sign-in flow', () => {
   it('signs in with the trimmed email and opens /home', async () => {
     signInDirect.mockResolvedValue({ isSignedIn: true })
     const { user, email, password, submit } = setup()
-    await user.type(email(), '  Asha.Sharma@School.edu  ')
+    await user.type(email(), '  Asha.Sharma@School.example  ')
     await user.type(password(), 'Secret123!')
     await user.click(submit())
-    await waitFor(() => expect(signInDirect).toHaveBeenCalledWith('Asha.Sharma@School.edu', 'Secret123!'))
+    await waitFor(() => expect(signInDirect).toHaveBeenCalledWith('Asha.Sharma@School.example', 'Secret123!'))
     await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/home', replace: true }))
     expect(initializeAuth).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument()
@@ -202,12 +206,12 @@ describe('LoginPage — sign-in flow', () => {
   it('shows a generic credentials error, clears the password and keeps the email', async () => {
     signInDirect.mockRejectedValue(cognitoError('NotAuthorizedException', 'Incorrect username or password.'))
     const { user, email, password, submit } = setup()
-    await user.type(email(), 'asha@school.edu')
+    await user.type(email(), 'asha@school.example')
     await user.type(password(), 'wrong-pass')
     await user.click(submit())
     expect(await screen.findByRole('alert')).toHaveTextContent('Incorrect email or password.')
     expect(password()).toHaveValue('')
-    expect(email()).toHaveValue('asha@school.edu')
+    expect(email()).toHaveValue('asha@school.example')
     expect(screen.getByTestId('crayon-logo')).toHaveAttribute('data-stem', 'false')
   })
 
@@ -218,7 +222,7 @@ describe('LoginPage — sign-in flow', () => {
     })
     completeNewPassword.mockResolvedValue({ isSignedIn: true })
     const { user, email, password, submit } = setup()
-    await user.type(email(), 'asha@school.edu')
+    await user.type(email(), 'asha@school.example')
     await user.type(password(), 'TempPassword123!')
     await user.click(submit())
 
@@ -245,7 +249,7 @@ describe('LoginPage — sign-in flow', () => {
       nextStep: { signInStep: 'CONFIRM_SIGN_IN_WITH_NEW_PASSWORD_REQUIRED' },
     })
     const { user, email, password, submit } = setup()
-    await user.type(email(), 'asha@school.edu')
+    await user.type(email(), 'asha@school.example')
     await user.type(password(), 'TempPassword123!')
     await user.click(submit())
     await screen.findByRole('heading', { name: 'Set a new password' })

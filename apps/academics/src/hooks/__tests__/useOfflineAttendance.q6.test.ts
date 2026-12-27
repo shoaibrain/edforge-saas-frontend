@@ -198,7 +198,7 @@ describe('useOfflineAttendance: autosave only while a save is queued (Q6)', () =
   it('a queued save is in the shared waiting count until the server has it', async () => {
     const onSave = vi.fn().mockResolvedValue({ errors: [] })
     const { result } = mount(onSave)
-    setOnline(false)
+    act(() => setOnline(false))
     act(() => result.current.persistLocally(ENTRIES))
     expect(getWaitingSaveCounts()).toMatchObject({ waiting: 1, parked: 0 })
     await act(async () => {
@@ -376,5 +376,76 @@ describe('useOfflineAttendance: autosave only while a save is queued (Q6)', () =
       await vi.advanceTimersByTimeAsync(120_000)
     })
     expect(onSave).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('useOfflineAttendance: a save left waiting goes out on reconnect', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    vi.mocked(recordBulkSectionAttendance).mockReset()
+    Object.defineProperty(window.navigator, 'onLine', { value: true, configurable: true })
+  })
+
+  const queueOfflineAndLeave = async () => {
+    const page = mount(vi.fn())
+    act(() => setOnline(false))
+    act(() => page.result.current.persistLocally(ENTRIES))
+    page.unmount()
+  }
+
+  it('sends once, with the id it was saved under, after the page was left', async () => {
+    vi.mocked(recordBulkSectionAttendance).mockResolvedValue({ errors: [] } as never)
+    await queueOfflineAndLeave()
+    const { mutationId } = JSON.parse(localStorage.getItem(KEY) as string)
+    await act(async () => setOnline(true))
+    expect(recordBulkSectionAttendance).toHaveBeenCalledTimes(1)
+    expect(recordBulkSectionAttendance).toHaveBeenCalledWith(expect.objectContaining({ sectionId: 'sec-1', mutationId }))
+    expect(unsentRollCallKeys()).toEqual([])
+  })
+
+  it('leaves an open page to send its own, so nothing goes twice', async () => {
+    const onSave = vi.fn().mockResolvedValue({ errors: [] })
+    const page = mount(onSave)
+    act(() => setOnline(false))
+    act(() => page.result.current.persistLocally(ENTRIES))
+    await act(async () => setOnline(true))
+    expect(onSave).toHaveBeenCalledTimes(1)
+    expect(recordBulkSectionAttendance).not.toHaveBeenCalled()
+    page.unmount()
+  })
+
+  it('keeps the marks when the send fails again', async () => {
+    vi.mocked(recordBulkSectionAttendance).mockRejectedValue(new TypeError('Failed to fetch'))
+    await queueOfflineAndLeave()
+    await act(async () => setOnline(true))
+    expect(unsentRollCallKeys()).toEqual([KEY])
+  })
+})
+
+describe('useOfflineAttendance: a send with no answer is not called failed', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    Object.defineProperty(window.navigator, 'onLine', { value: true, configurable: true })
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('says no answer came back, and sends the same save again by itself', async () => {
+    const lost = Object.assign(new Error('Network Error'), { isAxiosError: true, code: 'ERR_NETWORK', config: { method: 'post' } })
+    const onSave = vi.fn().mockRejectedValueOnce(lost).mockResolvedValue({ errors: [] })
+    const { result } = mount(onSave)
+    act(() => result.current.persistLocally(ENTRIES))
+    await act(async () => {
+      await result.current.save()
+    })
+    expect(result.current.saveStatus).toBe('unanswered')
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000)
+    })
+    expect(onSave).toHaveBeenCalledTimes(2)
+    expect(onSave.mock.calls[1][1]).toBe(onSave.mock.calls[0][1])
+    expect(result.current.saveStatus).toBe('saved')
   })
 })

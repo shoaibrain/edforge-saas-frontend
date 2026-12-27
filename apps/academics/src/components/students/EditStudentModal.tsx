@@ -20,7 +20,7 @@ import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Loader2, Save, Wallet } from 'lucide-react'
-import { Modal, ModalFooter, Button, Field, Input, Select, DateInput, bsYearsBefore, isVersionConflict } from '@edforge/ui'
+import { Modal, ModalFooter, Button, Field, Input, NativeSelect, DateInput, bsYearsBefore, isVersionConflict } from '@edforge/ui'
 import {
   useStudentAccounts,
   getStudentAccounts,
@@ -35,6 +35,7 @@ import { useTranslation } from '@edforge/i18n'
 import { toast } from 'sonner'
 import { useUpdateStudent } from '../../hooks'
 import { versionOf } from '../../lib/school/guardians-now'
+import { leftOutOf } from '../../lib/school/not-saved'
 import { getStudent, parseApiError } from '../../services/academics.service'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useSchoolEnabledGradeOptions } from '@edforge/api-client/school-reads'
@@ -343,6 +344,7 @@ export function EditStudentModal({
 
     const profileChanged = PROFILE_FIELDS.some((f) => dirtyFields[f])
     let profileSaved = false
+    let leftOut = false
     try {
       if (profileChanged) {
         const changed: Record<string, unknown> = {}
@@ -367,6 +369,7 @@ export function EditStudentModal({
           data: { ...changed, expectedVersion: loadedVersion.current },
         })
         loadedVersion.current = versionOf(reply)
+        leftOut = leftOutOf(reply).length > 0
         profileSaved = true
       }
 
@@ -428,7 +431,7 @@ export function EditStudentModal({
         }
         openingKeyRef.current = null
       }
-      if (profileSaved || financialChanged) toast.success(t('studentsModule.editStudent.saved'))
+      if (!leftOut && (profileSaved || financialChanged)) toast.success(t('studentsModule.editStudent.saved'))
       onClose()
     } catch (error) {
       if (isVersionConflict(error)) {
@@ -535,7 +538,7 @@ export function EditStudentModal({
             name="gender"
             control={control}
             render={({ field, fieldState }) => (
-              <Select
+              <NativeSelect
                 label="Gender"
                 required
                 value={field.value}
@@ -553,7 +556,7 @@ export function EditStudentModal({
           name="currentGradeLevel"
           control={control}
           render={({ field, fieldState }) => (
-            <Select
+            <NativeSelect
               label="Grade Level"
               required
               value={field.value ?? ''}

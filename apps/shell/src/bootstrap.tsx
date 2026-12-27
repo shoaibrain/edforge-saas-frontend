@@ -2,7 +2,7 @@
  * EdForge Shell - Bootstrap
  *
  * The main host application that orchestrates all federated modules.
- * Loaded from main.tsx through a dynamic import (the MF async boundary).
+ * main.tsx imports it statically, so index.html names what a start needs.
  */
 
 import { StrictMode } from 'react'
@@ -13,7 +13,9 @@ import { configureAmplify } from '@edforge/auth'
 import { i18nReady, initI18n } from '@edforge/i18n'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
+import { privateAddress } from './lib/private-addresses'
 import { installChunkErrorHandlers } from './lib/chunk-error-handler'
+import { installCutTextTitles } from './lib/cut-text-titles'
 import { installHostingChallengeRecovery } from './lib/hosting-challenge'
 import { registerServiceWorker } from './sw/register'
 import { listenForInstallPrompt } from './hooks/useInstallPrompt'
@@ -23,7 +25,7 @@ import { queryClient } from './lib/query-client'
 // index.css imports @edforge/theme itself. Importing the theme again here emitted it
 // as a second stylesheet that could load after index.css and override its
 // responsive utilities (e.g. list + quick-look grids collapsed to one column).
-import '@fontsource-variable/inter/wght.css'
+import '@fontsource-variable/inter/opsz.css'
 import './index.css'
 
 // Read the device's language choice before i18n caches the browser's over it.
@@ -33,9 +35,10 @@ initI18n()
 
 // Install global chunk load error handlers (stale deployment recovery)
 installChunkErrorHandlers()
+installCutTextTitles()
 installHostingChallengeRecovery()
 // Production builds only: the app shell offline, and "New version available" (S1-17, S1-18).
-void registerServiceWorker()
+void registerServiceWorker({ onOpenNotice: (path) => router.history.push(path) })
 listenForInstallPrompt()
 
 // Initialize AWS Amplify for Cognito authentication
@@ -59,8 +62,8 @@ function render() {
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
         {/* In dev both load debug scripts from va.vercel-scripts.com, which the e2e host allowlist rejects. */}
-        {import.meta.env.PROD && <Analytics />}
-        {import.meta.env.PROD && <SpeedInsights />}
+        {import.meta.env.PROD && <Analytics beforeSend={privateAddress} />}
+        {import.meta.env.PROD && <SpeedInsights beforeSend={privateAddress} />}
       </QueryClientProvider>
     </StrictMode>
   )

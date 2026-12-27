@@ -9,12 +9,13 @@ test.describe('Staff on a phone (P3)', () => {
   test('rows show name, job and today, a row pushes the person, no table @phone', async ({ page }) => {
     await mockPeopleApi(page)
     await page.goto('/people/staff')
-    await expect(page.getByRole('searchbox')).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Who is on now' })).toBeVisible()
+    // A phone's one search is the dock's (DK-16, #1558).
+    await expect(page.locator('[data-dock] [data-dock-search]')).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Who is on now' })).toHaveCount(0)
     await expectNoTable(page)
     await expectNoHorizontalOverflow(page)
     await expectFieldFontSize(page)
-    const anita = page.getByRole('listitem').filter({ hasText: 'Anita Gurung' }).first()
+    const anita = page.getByRole('list', { name: 'Staff' }).getByRole('listitem').filter({ hasText: 'Anita Gurung' }).first()
     await expect(anita.getByText('On now')).toBeVisible()
     await expectTapTargets(anita)
     await anita.click()

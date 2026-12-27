@@ -3,7 +3,7 @@
  * the Week sheet, each event's real shape, and the states.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { i18n, initI18n } from '@edforge/i18n'
 import { I18N_RESOURCES } from '@edforge/i18n/resources'
@@ -42,6 +42,7 @@ beforeAll(async () => {
   await initI18n().changeLanguage('en')
 })
 afterEach(async () => {
+  cleanup()
   reduced.value = false
   if (i18n.language !== 'en') await i18n.changeLanguage('en')
 })
@@ -124,7 +125,7 @@ describe('Schedule pattern', () => {
 })
 
 describe('Week sheet', () => {
-  it("lists today's periods with the cover and the current one, then the courses by day", () => {
+  it("lists today's periods with the cover and the current one, then the courses by day", async () => {
     render(
       <WeekSheet
         open
@@ -148,11 +149,12 @@ describe('Week sheet', () => {
     expect(within(dialog).getByRole('columnheader', { name: 'Tue' })).toHaveAttribute('aria-current', 'date')
     expect(within(dialog).getByRole('cell', { name: '4' })).toBeInTheDocument()
     for (const header of within(dialog).getAllByRole('columnheader')) expect(header).not.toHaveAccessibleName('')
+    await act(async () => {})
   })
 })
 
 describe('Week sheet on a phone', () => {
-  it('lets the keyboard reach and scroll the week inside the sheet', () => {
+  it('lets the keyboard reach and scroll the week inside the sheet', async () => {
     const real = window.matchMedia
     window.matchMedia = ((q: string) => ({ ...real(q), matches: q.includes('max-width: 767px') })) as typeof window.matchMedia
     try {
@@ -173,6 +175,7 @@ describe('Week sheet on a phone', () => {
     } finally {
       window.matchMedia = real
     }
+    await act(async () => {})
   })
 })
 

@@ -12,6 +12,8 @@ export default [
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      // A stale or missing dependency shows old data without any error: it blocks.
+      'react-hooks/exhaustive-deps': 'error',
       'react-refresh/only-export-components': [
         'warn',
         { allowConstantExport: true },

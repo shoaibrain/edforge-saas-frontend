@@ -18,7 +18,7 @@ const h = vi.hoisted(() => ({
 }))
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
-vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => true, usePermission: () => true }))
+vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => true, usePermission: () => true, usePersonas: () => ['admin'] }))
 vi.mock('../../../../../../../packages/finance-services/src/services/invoices.service', async (importOriginal) => ({
   ...(await importOriginal<typeof InvoicesService>()),
   getInvoices: (_school: string, params: { search?: string }) =>

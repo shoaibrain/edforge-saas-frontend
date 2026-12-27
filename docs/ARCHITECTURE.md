@@ -33,7 +33,6 @@ runtime.
 - `apps/shell` — the app: entry, auth, layout, router, shell pages
 - `apps/academics`, `apps/people`, `apps/finance` — feature areas, each a
   workspace package with no build of its own
-- `apps/analytics` — parked; `/analytics/*` shows an "unavailable" page
 - `packages/` — shared libraries (`ui`, `abac`, `auth`, `i18n`, `forms`,
   `theme`, `types`, `date-utils`, `api-client`, …)
 
@@ -126,8 +125,8 @@ npx serve output -s -l 5000
 `scripts/build-deploy.sh` runs
 `pnpm turbo build --concurrency=1 --filter=@edforge/shell...` (the shell and
 the packages it depends on), copies `apps/shell/dist/` to `output/`, and fails
-if `index.html` is missing or any Module Federation output (`remoteEntry.js`,
-`remotes/`) appears.
+if `index.html` or `sw.js` is missing, or any Module Federation output
+(`remoteEntry.js`, `remotes/`) appears.
 
 ```
 output/

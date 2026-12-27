@@ -4,6 +4,7 @@
  * Scoped to activeChild and styled exclusively for Family Portal prototypes.
  */
 
+import { PortalLoadFailed } from '../portal-shared/PortalLoadFailed'
 import { useState, useMemo } from 'react'
 import { WidgetErrorBoundaryV2, AttendanceMonthHeat } from '@edforge/ui'
 import { AlertCircle } from 'lucide-react'
@@ -17,8 +18,7 @@ import { NoActiveChild } from '../portal-shared/NoActiveChild'
 import { PortalAttendanceHero } from '../portal-shared/PortalAttendanceHero'
 import { AttendanceRecordsList } from '../portal-shared/AttendanceRecordsList'
 import { AttendancePatterns } from './sections/AttendancePatterns'
-import { buildHeatmapDays } from '../portal-shared/heatmap'
-import { weekendDays } from '../portal-shared/insights'
+import { buildHeatmapDays, weeklyDaysOff } from '../portal-shared/heatmap'
 import { adToBS, bsMonthName, formatSchoolDate, useSchoolToday } from '@edforge/date-utils'
 
 // ============================================================================
@@ -81,9 +81,9 @@ function ParentAttendanceContent({
     return { startDate: first, endDate: last, monthLabel: bsLabel ? `${adLabel} · ${bsLabel}` : adLabel }
   }, [heatmapMonth, settings?.calendarSystem])
 
-  const { data: summary, isLoading: summaryLoading } =
+  const { data: summary, isLoading: summaryLoading, isError: summaryError, refetch: refetchSummary } =
     usePortalAttendanceSummary(studentId, schoolId, { academicYearId: yearId })
-  const { data: records, isLoading: recordsLoading } =
+  const { data: records, isLoading: recordsLoading, isError: recordsError, refetch: refetchRecords } =
     usePortalStudentAttendance(studentId, schoolId, startDate, endDate)
   const { data: calendarData } =
     usePortalCalendarDates(schoolId, yearId, { from: startDate, to: endDate })
@@ -92,9 +92,8 @@ function ParentAttendanceContent({
     return buildHeatmapDays(heatmapMonth, records, calendarData?.items, {
       today,
       timeZone: settings?.timezone,
-      calendarSystem: settings?.calendarSystem,
     })
-  }, [heatmapMonth, records, calendarData, today, settings?.timezone, settings?.calendarSystem])
+  }, [heatmapMonth, records, calendarData, today, settings?.timezone])
 
   // Look for any absences missing notes to trigger the unexplained action banner
   const unexplainedRecord = useMemo(() => {
@@ -102,12 +101,27 @@ function ParentAttendanceContent({
     return records.find((r) => r.status === 'absent' && !r.notes)
   }, [records])
 
+  if ((recordsError && !records) || (summaryError && !summary)) {
+    return (
+      <div className="fp-content">
+        <div className="mb-10">
+          <h1 className="fp-page-title">
+            {childName}'s <em>attendance.</em>
+          </h1>
+        </div>
+        <PortalLoadFailed onRetry={() => { void refetchRecords(); void refetchSummary() }} />
+      </div>
+    )
+  }
+
   return (
     <div className="fp-content">
       {/* Editorial Page Head */}
-      <h1 className="fp-page-title mb-10">
-        {childName}'s <em>attendance.</em>
-      </h1>
+      <div className="mb-10">
+        <h1 className="fp-page-title">
+          {childName}'s <em>attendance.</em>
+        </h1>
+      </div>
       
       {/* Action Banner (Dynamic parsing of unexplained absences) */}
       {unexplainedRecord && (
@@ -115,12 +129,7 @@ function ParentAttendanceContent({
           <div className="fp-icon"><AlertCircle strokeWidth={2} /></div>
           <div style={{ flex: 1 }}>
             <h3>{formatSchoolDate(unexplainedRecord.date, 'weekday')}'s absence is <em>unexplained.</em></h3>
-            <p>The front office marked {childName} absent on {formatSchoolDate(unexplainedRecord.date, 'monthDay')} but no reason is on file. A quick note closes the loop and keeps the record clean.</p>
-          </div>
-          <div>
-            <button className="fp-t-btn primary" style={{ background: 'var(--fp-ink)', color: 'var(--fp-paper)', padding: '12px 24px', fontSize: '13px' }} disabled>
-              Add a reason
-            </button>
+            <p>The front office marked {childName} absent on {formatSchoolDate(unexplainedRecord.date, 'monthDay')} but no reason is on file. Please tell the school office why.</p>
           </div>
         </div>
       )}
@@ -141,7 +150,7 @@ function ParentAttendanceContent({
           days={heatmapDays}
           onMonthChange={setHeatmapMonth}
           monthLabel={monthLabel}
-          daysOff={weekendDays(settings?.calendarSystem)}
+          daysOff={weeklyDaysOff(calendarData?.items, records)}
         />
       </WidgetErrorBoundaryV2>
 

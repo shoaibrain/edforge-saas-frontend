@@ -1,6 +1,6 @@
 /** Archived schools are listed on Organization for an admin to restore, and only when there is one (R4B-8). */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, act } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { initSchoolPagesI18n } from '@/pages/settings/school/__tests__/school-pages-i18n'
@@ -40,17 +40,17 @@ describe('ArchivedSchools', () => {
   it('draws nothing with none, on a failed read, or for someone who is not an organization admin', async () => {
     svc.getArchivedSchools.mockResolvedValue([])
     const { container, unmount } = show()
-    await new Promise((r) => setTimeout(r, 20))
+    await act(() => new Promise((r) => setTimeout(r, 20)))
     expect(container).toBeEmptyDOMElement()
     unmount()
     svc.getArchivedSchools.mockRejectedValue(new Error('500'))
     const failed = show()
-    await new Promise((r) => setTimeout(r, 20))
+    await act(() => new Promise((r) => setTimeout(r, 20)))
     expect(failed.container).toBeEmptyDOMElement()
     failed.unmount()
     svc.getArchivedSchools.mockClear()
     show(false)
-    await new Promise((r) => setTimeout(r, 20))
+    await act(() => new Promise((r) => setTimeout(r, 20)))
     expect(svc.getArchivedSchools).not.toHaveBeenCalled()
   })
 })

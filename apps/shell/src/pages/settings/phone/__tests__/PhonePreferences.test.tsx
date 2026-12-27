@@ -73,7 +73,9 @@ afterEach(() => {
 describe('Preferences — phone', () => {
   it('renders the phone screen with its own back bar, not the desktop card', async () => {
     renderPage()
-    expect(await screen.findByRole('group', { name: 'Appearance' })).toBeInTheDocument()
+    expect(await screen.findByRole('radiogroup', { name: 'Language' })).toBeInTheDocument()
+    expect(screen.queryByRole('radiogroup', { name: 'Appearance' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('radiogroup', { name: 'Contrast' })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'Preferences' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings')
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
@@ -82,7 +84,7 @@ describe('Preferences — phone', () => {
 
   it('date order and clock are plain rows; the organization sets them', async () => {
     renderPage()
-    await screen.findByRole('group', { name: 'Appearance' })
+    await screen.findByRole('radiogroup', { name: 'Language' })
     const dates = screen.getByRole('heading', { name: 'Dates and school' }).closest('section')!
     expect(within(dates).queryByRole('link', { name: /Date order/ })).not.toBeInTheDocument()
     expect(within(dates).getByText(/24-hour/)).toBeInTheDocument()
@@ -91,7 +93,7 @@ describe('Preferences — phone', () => {
 
   it('Start in opens a picker and saves the school picked', async () => {
     renderPage()
-    await screen.findByRole('group', { name: 'Appearance' })
+    await screen.findByRole('radiogroup', { name: 'Language' })
     fireEvent.click(screen.getByRole('button', { name: /Start in/ }))
     fireEvent.click(await screen.findByRole('radio', { name: /Himalayan/ }))
     await waitFor(() => expect(updatePreferences).toHaveBeenCalledWith(PERSONAS.principalOfTwo.id, { defaultSchoolId: expect.any(String) }))
@@ -99,8 +101,8 @@ describe('Preferences — phone', () => {
 
   it('email is a segmented control and "Tell me about" summarises the topics', async () => {
     renderPage()
-    const email = await screen.findByRole('group', { name: 'Email' })
-    expect(within(email).getByRole('button', { name: 'Daily summary' })).toHaveAttribute('aria-pressed', 'true')
+    const email = await screen.findByRole('radiogroup', { name: 'Email' })
+    expect(within(email).getByRole('radio', { name: 'Daily summary' })).toHaveAttribute('aria-checked', 'true')
     const topics = screen.getByRole('link', { name: /Tell me about/ })
     expect(topics).toHaveTextContent('Attendance and 2 more')
     fireEvent.click(topics)
@@ -122,10 +124,10 @@ describe('Preferences — phone', () => {
 
   it('moves the language selection at once, before the strings have loaded (L-15)', async () => {
     renderPage()
-    const group = await screen.findByRole('group', { name: 'Language' })
-    fireEvent.click(within(group).getByRole('button', { name: 'नेपाली' }))
-    expect(within(group).getByRole('button', { name: 'नेपाली' })).toHaveAttribute('aria-pressed', 'true')
-    expect(within(group).getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'false')
+    const group = await screen.findByRole('radiogroup', { name: 'Language' })
+    fireEvent.click(within(group).getByRole('radio', { name: 'नेपाली' }))
+    expect(within(group).getByRole('radio', { name: 'नेपाली' })).toHaveAttribute('aria-checked', 'true')
+    expect(within(group).getByRole('radio', { name: 'English' })).toHaveAttribute('aria-checked', 'false')
     expect(saveLanguage).toHaveBeenCalledWith('ne', expect.any(Function))
     expect(i18n.language).toBe('en')
   })

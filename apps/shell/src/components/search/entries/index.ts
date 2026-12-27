@@ -1,0 +1,1 @@
+export { useSearchIndex } from './useSearchIndex'

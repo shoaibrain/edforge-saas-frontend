@@ -1,381 +1,547 @@
 /**
- * Finance Receipt Page
+ * A receipt (design 2.0.2, finance/payments/receipt). Route:
+ * /finance/payments/:paymentId/receipt.
  *
- * Route: /finance/payments/:paymentId/receipt
- * (resolves through Finance MFE's `basepath: '/finance'` from the
- * router-local path `/payments/$paymentId/receipt`)
- *
- * Laid out as the receipt board (S8-11): one line with the receipt number
- * and the date paid in BS and AD, the amount large, "Void or refund" behind
- * its own menu beside "Print or share" (the server-rendered PDF); on the
- * left the child, method, who received it and the school with its PAN; on
- * the right what it paid against and what each invoice still owes.
- *
- * Voided and refunded payments keep their receipt (Sprint 11 Phase 2): the
- * page shows it under a banner saying what happened, with the refunds.
- * Pending and failed payments have no receipt; the page shows the payment
- * record instead, as it does when a voided or refunded receipt fails to load.
- *
- * Loads the JSON receipt and the payment record. The payment says what the
- * money was applied to (its invoice, or each share of a spread payment), so
- * every invoice on the page links to it. Search params: `invoiceId` (opened
- * from that invoice — the back link returns there) and `recorded` (opened
- * straight after Record Payment — shows the "Payment recorded" banner).
- * Phones get PhoneReceipt, with the share sheet in its bottom bar.
+ * It proves the payment happened and undoes it safely: the amount, who paid for
+ * whom, what it settled and the paper as the family got it. Refund and void sit
+ * apart under "Something wrong?", only for people who may reverse money. A
+ * request that waits for the principal is shown on the receipt it belongs to.
+ * Asking and deciding follow `lib/money/rights.ts`: they show only while the
+ * server holds money requests (`finMoneyApprovals`).
  */
-
-import { useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
+import { useNavigate, useParams } from '@tanstack/react-router'
 import { toast } from 'sonner'
-import { showErrorToast } from '../../../lib/requestIdToast'
-import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
+import { AlertCircle, Check, Printer, Share, Undo2, WifiOff, type LucideProps } from 'lucide-react'
+import { usePersonas, useFinanceFlag } from '@edforge/abac'
+import { useDockPlace, useFramePage, type DockJobAction } from '@edforge/config/dock-place'
+import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { useTranslation } from '@edforge/i18n'
-import { usePermission } from '@edforge/abac'
-import { useCreateRefund, useInvoice, usePayment, usePaymentReceipt, useVoidPayment } from '@edforge/finance-services'
-import { Skeleton, useIsPhone } from '@edforge/ui'
+import { Avatar, ErrorState, NoAccess, Skeleton, shellScroll, useIsPhone, useOnlineStatus } from '@edforge/ui'
+import { formatSchoolTime, weekdayName, schoolDayOf } from '@edforge/date-utils'
+import {
+  useApproveRefund,
+  useAskForMoneyChange,
+  useAskForRefund,
+  useCreateRefund,
+  useDeclineRefund,
+  useDownloadReceiptPdf,
+  useInvoice,
+  useMoneyApprovals,
+  useMoneyRequests,
+  usePaperDelivery,
+  usePayment,
+  usePaymentReceipt,
+  useRefundRequests,
+  useUserDisplayNames,
+  useVoidPayment,
+  useWithdrawRefund,
+} from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
-import { readPaymentTargets, type CreateRefundDto, type Payment } from '@edforge/types'
-import { AlertTriangle, ArrowLeft } from 'lucide-react'
+import type { CreateRefundDto, Payment, Receipt } from '@edforge/types'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
+import { usePrincipalName } from '../../../hooks/usePrincipalName'
+import { useSchoolTimeZone, useSchoolToday } from '../../../hooks/useSchoolToday'
+import { calendarKind, dayLabel, refundReason } from '../../../lib/finance'
+import { billedFor } from '../../../lib/billed-for'
+import { moneyRight, decides, type MoneyAction, isFinancePersona, reversalRight } from '../../../lib/money/rights'
+import { useShareReceipt } from '../../../lib/share-receipt'
+import { amountInWords, dollarsInWords } from '../../../utils/amount-in-words'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
-import { hasReceiptStatus } from '../../../lib/receipt-availability'
-import { AuditTrailCard } from '../../../components/billing/audit/AuditTrailCard'
-import { VoidReceiptAlert } from '../../../components/billing/payments/VoidReceiptAlert'
+import { showErrorToast } from '../../../lib/requestIdToast'
+import { formatPaymentGateway } from '../../../components/billing/invoice-detail/gateway-label'
 import { RefundPaymentDialog } from '../../../components/billing/payments/RefundPaymentDialog'
-import { canRefund } from '../../../components/billing/payments-month/usePaymentActions'
-import { timeOf } from '../../../components/billing/payments-month/payments-list-spec'
-import { bsSubOf } from '../../../components/billing/invoice-detail/invoice-detail-utils'
-import { formatDate } from '../../../utils/format-date'
-import { amountInWords } from '../../../utils/amount-in-words'
-import {
-  PaymentRefundsCard,
-  PaymentStateBanner,
-  PaymentStateDetail,
-  ReceiptCoversCard,
-  ReceiptDetailHeader,
-  ReceiptPartiesCard,
-  ReceiptRecordedBanner,
-  ReceiptSharesCard,
-  receiptShape,
-} from '../../../components/billing/receipt-detail'
-import { PhoneReceipt } from '../../../components/billing/receipt-detail/PhoneReceipt'
+import { VoidReceiptAlert } from '../../../components/billing/payments/VoidReceiptAlert'
+import { canRefund } from '../../../components/billing/payments/usePaymentReversals'
+import { ReceiptPaper } from '../../../components/billing/receipt/ReceiptPaper'
+import { DeclineSheet, RefundWaiting } from '../../../components/billing/receipt/RefundWaiting'
+import { WhatHappened } from '../../../components/billing/receipt/WhatHappened'
+import { DangerRow, Fact, Row, Section } from '../../../components/billing/receipt/sections'
+import { paymentShareRows } from '../../../components/billing/receipt/receipt-shares'
+import { ReadFailed, asRead } from '../../../components/shared/ReadFailed'
+
+// The drawn receipt dock carries the full 20px glyphs; the frame's group rule would shrink them on an iPad.
+const DOCK_GLYPH = { width: 20, height: 20 }
+const PrintGlyph = (props: LucideProps) => <Printer {...props} style={DOCK_GLYPH} />
+const ShareGlyph = (props: LucideProps) => <Share {...props} style={DOCK_GLYPH} />
 
 export default function FinanceReceiptPage() {
-  const { t, i18n } = useTranslation('payments')
-  const isPhone = useIsPhone()
-  const navigate = useNavigate()
   const { paymentId } = useParams({ strict: false }) as { paymentId: string }
-  const { invoiceId: fromInvoiceId, recorded } = useSearch({ strict: false }) as {
-    invoiceId?: string
-    recorded?: boolean
-  }
-  const activeSchoolId = useAppStore((s) => s.activeSchoolId)
-  const settings = useFinanceSettings()
-  const { format, formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
-  // Void and refund undo money already taken: the roles that may delete
-  // billing records (not a Vice Principal, who can only view, create, edit).
-  const canReverse = usePermission('delete', 'billing', activeSchoolId ?? undefined)
-  const [voidOpen, setVoidOpen] = useState(false)
-  const [refundOpen, setRefundOpen] = useState(false)
+  const schoolId = useAppStore((s) => s.activeSchoolId)
+  const receipt = usePaymentReceipt(paymentId, schoolId)
+  const payment = usePayment(paymentId, schoolId)
+  useFramePage()
+  usePushedPhoneScreen()
 
-  const { data: receipt, isLoading, isPending, error, refetch } = usePaymentReceipt(
-    paymentId,
-    activeSchoolId,
-  )
-  // Best effort: without it the page still renders, just without links.
-  const { data: payment, isLoading: paymentLoading } = usePayment(paymentId, activeSchoolId)
+  if (receipt.isLoading || receipt.isPending || payment.isLoading) return <Loading />
+  if (!receipt.data || !payment.data) return <Failed error={receipt.error ?? payment.error} onRetry={() => void Promise.all([receipt.refetch(), payment.refetch()])} />
+  return <ReceiptView schoolId={schoolId ?? ''} receipt={receipt.data} payment={payment.data} readAt={receipt.dataUpdatedAt} />
+}
 
-  const shape = receipt ? receiptShape(payment, fromInvoiceId ?? null) : null
-  const singleInvoiceId = shape?.kind === 'invoice' ? shape.invoiceId : null
-  const { data: invoice } = useInvoice(activeSchoolId ?? '', singleInvoiceId ?? '')
-  const voidMutation = useVoidPayment(activeSchoolId ?? '')
-  const knownStudents: Record<string, string> = {}
-  for (const target of (payment && readPaymentTargets(payment)) ?? []) {
-    if (target.studentId && target.studentName) knownStudents[target.studentId] = target.studentName
-  }
-  if (receipt?.studentId && receipt.studentName) knownStudents[receipt.studentId] ??= receipt.studentName
+/** A receipt is one level down: on a phone the shell draws no bar above it, and the dock carries the way back. */
+function usePushedPhoneScreen() {
+  const { t } = useTranslation('payments')
+  const title = t('receiptPage.theReceipt')
+  useLayoutEffect(() => publishPhoneChrome({ chrome: 'pushed', title, hideTabBar: false }).release, [title])
+}
 
-  const handleVoidConfirm = async (reason: string) => {
-    if (!payment) return
-    try {
-      await voidMutation.mutateAsync({ paymentId: payment.id, data: { reason } })
-      toast.success(t('paymentsList.voidSuccess'))
-      setVoidOpen(false)
-    } catch (err) {
-      showErrorToast(financeErrorMessage(err, t) ?? t('paymentsList.voidFailed'), err)
-    }
-  }
-
-  // Loading covers BOTH in-flight fetch AND the idle pre-resolution
-  // window when activeSchoolId hasn't hydrated yet (same pattern as
-  // the M1.5-FU.1 CodeRabbit fix on the shell receipt page).
-  if (isLoading || isPending || paymentLoading) {
-    return <ReceiptDetailSkeleton />
-  }
-
-  const backLink = fromInvoiceId ? (
-    <Link
-      to="/invoices/$invoiceId"
-      params={{ invoiceId: fromInvoiceId }}
-      className="hidden items-center gap-1.5 text-sm text-[rgb(var(--text-secondary))] transition-colors hover:text-[rgb(var(--text-primary))] phone:inline-flex print:hidden"
-    >
-      <ArrowLeft className="h-4 w-4" />
-      {t('receiptDetail.backToInvoice')}
-    </Link>
-  ) : (
-    <Link
-      to="/payments"
-      className="hidden items-center gap-1.5 text-sm text-[rgb(var(--text-secondary))] transition-colors hover:text-[rgb(var(--text-primary))] phone:inline-flex print:hidden"
-    >
-      <ArrowLeft className="h-4 w-4" />
-      {t('receiptDetail.backToPayments')}
-    </Link>
-  )
-
-  // Pending or failed: no receipt. Voided or refunded: a receipt with its
-  // state, but when it does not load the payment record still says what
-  // happened.
-  const receiptMissing = error || !receipt || !shape
-  if (payment && (!hasReceiptStatus(payment.status) || (payment.status !== 'completed' && receiptMissing))) {
-    return (
-      <div className="mx-auto max-w-7xl space-y-4 p-6">
-        {backLink}
-        <PaymentStateDetail
-          payment={payment}
-          schoolId={activeSchoolId ?? ''}
-          settings={settings}
-          format={format}
-          notice={hasReceiptStatus(payment.status) ? t('receiptDetail.state.receiptUnavailable') : undefined}
-        />
-        {activeSchoolId && (
-          <AuditTrailCard
-            schoolId={activeSchoolId}
-            entityType="PAYMENT"
-            entityId={payment.id}
-            settings={settings}
-            format={format}
-          />
-        )}
-      </div>
-    )
-  }
-
-  if (receiptMissing) {
-    // M1.5-FU.7.3 — differentiate by HTTP status so operators can
-    // self-diagnose without re-reading the receipt list. The backend
-    // returns descriptive 400 / 403 / 404 separately:
-    //   400 — the payment has no receipt (pending / failed). Reached
-    //         only when the payment record did not load either.
-    //   403 — caller lacks billing:view on this school
-    //   404 — payment id does not exist on this school
-    //   else (incl. 5xx + network) — generic `failedToLoad`
-    // axios-shape errors carry `response.status`; the runtime guard
-    // tolerates either shape (or none) without TS pain.
-    const status =
-      (error as { response?: { status?: number } } | undefined)?.response?.status
-    const messageKey =
-      status === 400
-        ? 'error.receiptNotAvailable'
-        : status === 403
-          ? 'error.receiptForbidden'
-          : status === 404
-            ? 'error.receiptNotFound'
-            : 'error.failedToLoad'
-    return (
-      <div className="text-center py-16">
-        <AlertTriangle className="w-10 h-10 mx-auto mb-3 text-[rgb(var(--state-danger-fg))]" />
-        <p className="text-sm font-medium text-[rgb(var(--text-primary))]">
-          {t(messageKey)}
-        </p>
-        <p className="mt-2 font-mono text-xs text-[rgb(var(--text-tertiary))]">{paymentId}</p>
-        <div className="mt-4 flex items-center justify-center gap-2">
-          <button
-            type="button"
-            onClick={() => navigate({ to: '/payments' })}
-            className="px-4 py-2 rounded-lg text-sm font-medium border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))] transition-colors"
-          >
-            {t('flow.returnToPayments')}
-          </button>
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            className="px-4 py-2 rounded-lg text-sm font-medium bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-hover))] transition-colors"
-          >
-            {t('actions.retry')}
-          </button>
-        </div>
-      </div>
-    )
-  }
-
-  const status = payment?.status ?? receipt.status ?? 'completed'
-
-  const canVoidPayment = canReverse && !!payment && payment.status === 'completed'
-  // BS first, then AD, as a printed receipt carries both; the time only
-  // when the payment record says when it was taken.
-  const paidAd = formatDate(receipt.paidDate, settings)
-  const paidBs = bsSubOf(receipt.paidDate, settings)
-  const paidTime = payment?.paidAt && payment.paidAt.includes('T') ? timeOf(payment.paidAt, settings.timezone) : null
-  const paidWhen = [paidBs ? `BS ${paidBs} (${paidAd})` : paidAd, paidTime].filter(Boolean).join(', ')
-  const voidAlert = (
-    <VoidReceiptAlert
-      payment={voidOpen && payment ? payment : null}
-      receiptNumber={payment?.receiptNumber ?? receipt.receiptNumber}
-      studentName={receipt.studentName}
-      busy={voidMutation.isPending}
-      format={(n) => (Number.isInteger(n) ? formatWhole(n) : format(n))}
-      onConfirm={(reason) => void handleVoidConfirm(reason)}
-      onCancel={() => setVoidOpen(false)}
-    />
-  )
-
-  if (isPhone) {
-    return (
-      <>
-      <PhoneReceipt
-        receipt={receipt}
-        shape={shape}
-        status={status}
-        schoolId={activeSchoolId ?? ''}
-        format={format}
-        back={
-          fromInvoiceId
-            ? { label: t('receiptDetail.phone.backInvoice'), onPress: () => void navigate({ to: '/invoices/$invoiceId', params: { invoiceId: fromInvoiceId } }) }
-            : { label: t('receiptDetail.phone.backPayments'), onPress: () => void navigate({ to: '/payments' }) }
-        }
-        onVoid={canVoidPayment ? () => setVoidOpen(true) : undefined}
-      />
-      {voidAlert}
-      </>
-    )
-  }
-
+function Loading() {
+  const { t } = useTranslation('payments')
+  useDockPlace({ shape: 'record', kind: 'Payment', back: { label: t('receiptPage.payments'), href: '/finance/payments' } })
   return (
-    <div className="mx-auto max-w-7xl space-y-4 p-6">
-      {recorded && (
-        <ReceiptRecordedBanner
-          receiptNumber={receipt.receiptNumber}
-          onDismiss={() =>
-            void navigate({
-              to: '/payments/$paymentId/receipt',
-              params: { paymentId },
-              search: { invoiceId: fromInvoiceId },
-              replace: true,
-            })
-          }
-        />
-      )}
-
-      {backLink}
-
-      {payment && status !== 'completed' && (
-        <PaymentStateBanner payment={payment} receipt={receipt} settings={settings} format={format} />
-      )}
-
-      <ReceiptDetailHeader
-        receipt={receipt}
-        status={status}
-        clearance={payment?.clearance}
-        schoolId={activeSchoolId ?? ''}
-        when={paidWhen}
-        amount={formatWhole(receipt.amount)}
-        words={amountInWords(receipt.amount, i18n.language?.startsWith('ne') ? 'ne' : 'en')}
-        invoice={
-          shape.kind === 'invoice'
-            ? { id: singleInvoiceId, number: invoice?.invoiceNumber ?? receipt.invoiceNumber }
-            : null
-        }
-        shareCount={shape.kind === 'allocation' ? shape.rows.length : null}
-        onVoid={canVoidPayment ? () => setVoidOpen(true) : undefined}
-        onRefund={canReverse && payment && canRefund(payment) ? () => setRefundOpen(true) : undefined}
-      />
-
-      <div className="grid items-start gap-4 md:grid-cols-2">
-        <ReceiptPartiesCard
-          receipt={receipt}
-          showAccountLink={shape.kind === 'invoice' || !payment?.familyId}
-        />
-        <div className="min-w-0 space-y-4">
-          {shape.kind === 'invoice' ? (
-            <ReceiptCoversCard
-              receipt={receipt}
-              invoiceId={singleInvoiceId}
-              invoice={invoice}
-              format={format}
-            />
-          ) : (
-            <ReceiptSharesCard
-              rows={shape.rows}
-              total={receipt.amount}
-              schoolId={activeSchoolId ?? ''}
-              settings={settings}
-              format={format}
-            />
-          )}
-          {payment && status !== 'completed' && (
-            <PaymentRefundsCard payment={payment} settings={settings} format={format} />
-          )}
-          {activeSchoolId && payment && (
-            <AuditTrailCard
-              schoolId={activeSchoolId}
-              entityType="PAYMENT"
-              entityId={payment.id}
-              settings={settings}
-              format={format}
-              knownStudents={knownStudents}
-            />
-          )}
-        </div>
-      </div>
-
-      {voidAlert}
-      {refundOpen && payment && (
-        <ReceiptRefund payment={payment} schoolId={activeSchoolId ?? ''} onClose={() => setRefundOpen(false)} />
-      )}
+    <div aria-busy="true" className="mt-2 flex flex-col">
+      <Skeleton className="h-5.5 w-[30%]" />
+      <Skeleton className="mt-3 h-11 w-1/2" />
+      <Skeleton className="mt-6 h-14 w-full" />
+      <Skeleton className="mt-2 h-14 w-full" />
+      <Skeleton className="mt-2 h-14 w-full" />
     </div>
   )
 }
 
-/** The refund dialog, mounted only while open: the refund mutation lives with it. */
-function ReceiptRefund({ payment, schoolId, onClose }: { payment: Payment; schoolId: string; onClose: () => void }) {
+function Failed({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   const { t } = useTranslation('payments')
-  const refundMutation = useCreateRefund(schoolId)
-  const confirm = async (data: CreateRefundDto) => {
-    // A refusal is explained inside the dialog, which stays open.
-    await refundMutation.mutateAsync({ paymentId: payment.id, data })
-    toast.success(t('paymentsList.refundSuccess'))
-    onClose()
-  }
-  return (
-    <RefundPaymentDialog
-      payment={payment}
-      schoolId={schoolId}
-      isPending={refundMutation.isPending}
-      onConfirm={confirm}
-      onCancel={onClose}
-    />
-  )
+  const status = (error as { response?: { status?: number } } | null)?.response?.status
+  useDockPlace({ shape: 'record', kind: 'Payment', asks: true, back: { label: t('receiptPage.payments'), href: '/finance/payments' } })
+  if (status === 403) return <NoAccess />
+  const key = status === 400 ? 'error.receiptNotAvailable' : status === 404 ? 'error.receiptNotFound' : 'error.failedToLoad'
+  return <ErrorState title={t(key)} onRetry={onRetry} />
 }
 
-function ReceiptDetailSkeleton() {
+function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string; receipt: Receipt; payment: Payment; readAt: number }) {
+  const { t, i18n } = useTranslation('payments')
+  const k = (key: string, o?: Record<string, unknown>) => t(`receiptPage.${key}`, o)
+  const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
+  const navigate = useNavigate()
+  const isPhone = useIsPhone()
+  const online = useOnlineStatus()
+  const settings = useFinanceSettings()
+  const zone = useSchoolTimeZone()
+  const calendar = calendarKind(settings.calendarSystem)
+  const { format, formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
+  const money = (n: number) => (Number.isInteger(n) ? formatWhole(n) : format(n))
+  const today = useSchoolToday()
+
+  const personas = usePersonas(undefined, schoolId).filter(isFinancePersona)
+  const right = (action: MoneyAction) => moneyRight(personas, action)
+  const flag = useFinanceFlag('finMoneyApprovals')
+  const moneyRequests = useMoneyRequests(flag ? schoolId : undefined)
+  const askLive = flag && moneyRequests.state === 'ready'
+
+  const singleInvoice = paymentShareRows(payment)
+  const invoiceId = singleInvoice.length === 1 ? singleInvoice[0].invoiceId : undefined
+  const invoiceRead = useInvoice(schoolId, invoiceId ?? '')
+  const invoice = invoiceRead.data
+  const principal = usePrincipalName(schoolId)
+  const approver = principal || k('thePrincipal')
+
+  const delivery = usePaperDelivery(schoolId, 'receipt', [payment.id])
+  const undelivered = delivery.data?.find((d) => d.deliveryKnown && d.state === 'failed')
+
+  const requests = useRefundRequests(askLive ? schoolId : undefined, { status: 'pending_approval' })
+  const waiting = requests.rows.find((r) => r.paymentId === payment.id)
+  const asker = useUserDisplayNames(waiting ? [waiting.requestedBy] : [])[waiting?.requestedBy ?? ''] ?? k('someone')
+  // The drawing names why the message failed; the server gives no reason yet, so only the capture build says it.
+  const bounceKnown = useFinanceFlag('finDeliveryReason')
+  const approvals = useMoneyApprovals(waiting ? schoolId : undefined)
+  const canWithdraw = !!approvals.data?.items.find((a) => a.id === waiting?.id)?.canWithdraw
+
+  // A request that may already wait could not be checked, so no second refund or void is offered.
+  const unchecked = flag && (moneyRequests.state === 'failed' || requests.state === 'failed')
+  const approve = useApproveRefund(schoolId)
+  const decline = useDeclineRefund(schoolId)
+  const withdraw = useWithdrawRefund(schoolId)
+  const voidNow = useVoidPayment(schoolId)
+  const refundNow = useCreateRefund(schoolId)
+  const askRefund = useAskForRefund(schoolId)
+  const askChange = useAskForMoneyChange(schoolId)
+  const share = useShareReceipt()
+  const download = useDownloadReceiptPdf()
+
+  const [voiding, setVoiding] = useState<'do' | 'ask' | null>(null)
+  const [refunding, setRefunding] = useState<'do' | 'ask' | null>(null)
+  const [declining, setDeclining] = useState(false)
+
+  // The shell reads what lies under its dock before the paper has settled, and keeps that answer until a
+  // scroll: have it read again whenever the page changes height.
+  const [page, setPage] = useState<HTMLDivElement | null>(null)
+  useEffect(() => {
+    if (!page || typeof ResizeObserver === 'undefined') return
+    const watch = new ResizeObserver(() => shellScroll.reset())
+    watch.observe(page)
+    return () => watch.disconnect()
+  }, [page])
+
+  const fail = (err: unknown, fallback: string) => showErrorToast(financeErrorMessage(err, t) ?? fallback, err)
+  const print = () => download.mutate({ schoolId, paymentId: payment.id, receiptNumber: receipt.receiptNumber })
+  const sharePdf = () =>
+    share.mutate(
+      { paymentId: payment.id, schoolId, receiptNumber: receipt.receiptNumber, title: k('shareTitle', { number: receipt.receiptNumber, name: receipt.studentName }) },
+      { onSuccess: (outcome) => outcome === 'downloaded' && toast.success(k('downloaded')) },
+    )
+
+  // A decision button is off with no connection; this also holds one already under way, such as an open dialog.
+  const whenOnline = (act: () => void) => () => (online ? act() : void toast(k('offlineDetail')))
+  const approveWaiting = whenOnline(
+    () =>
+      void approve.mutateAsync({ refundId: waiting!.id }).then(
+        () => toast.success(k('goesBack', { amount: money(waiting!.amount) })),
+        (err) => fail(err, k('approveFailed')),
+      ),
+  )
+  const declineWaiting = whenOnline(() => setDeclining(true))
+  const withdrawWaiting = whenOnline(() => void withdraw.mutateAsync({ refundId: waiting!.id }).then(() => toast.success(k('withdrawn')), (err) => fail(err, k('withdrawFailed'))))
+  const shortDate = (iso: string) =>
+    calendar === 'bs' ? dayLabel(schoolDayOf(iso, zone) ?? iso, calendar, lang) : new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(schoolDayOf(iso, zone) ?? iso))
+  const mine = !!waiting && canWithdraw
+  const deciding = !!waiting && decides(right('refund')) && !mine
+
+  const askedWhen = !waiting
+    ? ''
+    : zone
+      ? k('askedWhen', {
+          date: shortDate(waiting.createdAt),
+          time: new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { timeZone: zone, hour: 'numeric', minute: '2-digit' }).format(new Date(waiting.createdAt)),
+        })
+      : k('askedOn', { date: shortDate(waiting.createdAt) })
+
+  // The paper is a PDF the server makes, so printing and sharing need a connection too.
+  const printJob: DockJobAction = { onPress: print, icon: PrintGlyph, style: 'quiet', enabled: online }
+  useDockPlace({
+    shape: 'record',
+    kind: 'Payment',
+    back: { label: k('payments'), href: '/finance/payments' },
+    values: deciding ? { amount: money(waiting!.amount) } : undefined,
+    jobs: deciding
+      ? { [k('decline')]: { onPress: declineWaiting, style: 'quiet', enabled: online }, [k('approveAmount', { amount: money(waiting!.amount) })]: { onPress: approveWaiting, style: 'filled', enabled: online } }
+      : { [k('print')]: printJob, [k('share')]: { onPress: sharePdf, icon: ShareGlyph, style: 'filled', enabled: online } },
+    more: deciding && online ? [{ label: k('printReceipt'), icon: Printer, onPress: print }, { label: k('shareReceipt'), icon: Share, onPress: sharePdf }] : undefined,
+  })
+
+  const status = payment.status
+  const reversed = status === 'refunded' || status === 'cancelled'
+  // A cheque the bank has not cleared is not yet "Paid".
+  const uncleared = status === 'completed' && payment.gateway === 'cheque' && payment.clearance === 'pending'
+  const statusWord = uncleared ? t('words.payment.chequeNotCleared') : k(`status.${status}`, { defaultValue: status })
+  const number = receipt.receiptNumber
+  const paidAt = payment.paidAt?.includes('T') ? new Date(payment.paidAt) : null
+  /* No clock time while the school's zone is unknown. Browsers carry no Nepali date data, so the school-date helpers write both. */
+  const time = paidAt && zone ? formatSchoolTime(paidAt, { timeZone: zone, language: lang }) : null
+  const weekday = paidAt && zone ? weekdayName(new Date(`${schoolDayOf(paidAt, zone)}T00:00:00Z`).getUTCDay(), lang) : null
+  // A date entered by hand stays; a recorded moment is the school's day.
+  const paidOn = schoolDayOf(receipt.paidDate, zone) ?? receipt.paidDate.slice(0, 10)
+  const shortDay = shortDate(paidOn)
+  const longDay = calendar === 'bs' ? shortDay : `${shortDay}, ${paidOn.slice(0, 4)}`
+  const word = formatPaymentGateway(receipt.gateway, t)
+  const method = ['bank_transfer', 'card', 'cash', 'cheque', 'stripe'].includes(receipt.gateway) ? word.toLocaleLowerCase(lang) : word
+  const reference = receipt.transactionId && receipt.transactionId !== receipt.paymentId ? receipt.transactionId : undefined
+  // Only a recorded payer is named as one: the receipt's `paidBy` is who entered the payment.
+  const payer = payment.payerName
+  const grade = payment.gradeLevel ? k('grade', { grade: payment.gradeLevel }) : undefined
+  const words = settings.currency === 'NPR' || settings.currency === 'INR' ? amountInWords(receipt.amount, lang) : dollarsInWords(receipt.amount)
+  // At the desk that person is who received the money. The server puts the student's name there when it has none.
+  const atDesk = ['cash', 'cheque', 'bank_transfer'].includes(receipt.gateway)
+  const receivedBy = payment.createdByName || (atDesk && receipt.paidBy !== receipt.studentName ? receipt.paidBy : undefined)
+  // A figure in a column drops the currency sign, never the minus.
+  const plain = (n: number) => `${n < 0 ? '−' : ''}${money(Math.abs(n)).replace(/^\D+/, '')}`
+  const refunds = (payment.refunds ?? []).filter((r) => r.status !== 'failed')
+  const refunded = Math.max(receipt.refundedAmount ?? 0, Math.round(refunds.reduce((sum, r) => sum + r.amount, 0) * 100) / 100)
+  const linesTotal = Math.round(receipt.lineItems.reduce((sum, l) => sum + l.total, 0) * 100) / 100
+  const tax = receipt.taxBreakdown?.taxAmount ?? 0
+  // What had come off the bill when this receipt was issued; later credits never change it.
+  const issuedAt = payment.paidAt && payment.gatewaySessionId ? payment.paidAt : payment.createdAt
+  const credited = Math.round((invoice?.adjustments ?? []).filter((a) => a.createdAt <= issuedAt).reduce((sum, a) => sum + a.amount, 0) * 100) / 100
+  const pan = receipt.taxBreakdown?.panNumber
+  const balance = invoice?.amountDue === undefined ? undefined : k(invoice.amountDue > 0 ? 'owedNow' : 'balance', { amount: money(invoice.amountDue) })
+  const lastRefund = payment.refunds?.filter((r) => r.status === 'completed').at(-1)
+
+  // Same day: the person who takes money may void it. After the day closes the principal does, and the office asks.
+  const sameDay = paidOn === today
+  const voidRight = reversalRight(personas, sameDay ? 'void-payment-same-day' : 'void-payment-after-close', flag)
+  const voidMode = status !== 'completed' || waiting || unchecked ? null : voidRight === 'do' || decides(voidRight) ? 'do' : voidRight === 'ask' && askLive ? 'ask' : null
+  const refundRight = reversalRight(personas, 'refund', flag)
+  const refundMode = !canRefund(payment) || waiting || unchecked ? null : refundRight === 'do' || decides(refundRight) ? 'do' : refundRight === 'ask' && askLive ? 'ask' : null
+
+  const paper = (
+    <ReceiptPaper
+      label={k('theReceipt')}
+      school={receipt.schoolName}
+      schoolLine={[pan ? t('receiptDetail.card.pan', { pan }) : null, receipt.schoolAddress, receipt.schoolPhone].filter(Boolean).join(' · ') || undefined}
+      stamp={{ word: status === 'cancelled' ? k('stampVoid') : statusWord, tone: status === 'cancelled' ? 'void' : status === 'refunded' || uncleared ? 'refunded' : 'paid' }}
+      numberLabel={k('receipt')}
+      number={number}
+      dateLabel={k('date')}
+      date={longDay}
+      time={time ? `${weekday} · ${time}` : undefined}
+      fromLabel={k(payer ? 'receivedFrom' : 'paperFor')}
+      from={
+        <>
+          {payer && (
+            <>
+              <b>{payer}</b> {k('for')}{' '}
+            </>
+          )}
+          <b>{receipt.studentName}</b>
+          {grade && `, ${grade}`}
+        </>
+      }
+      lines={[
+        ...receipt.lineItems.map((l) => ({ label: l.discount ? k('discounted', { item: l.description, amount: money(l.discount) }) : l.description, amount: plain(l.total) })),
+        // A part payment: the lines are the bill's, so their sum is named before what this receipt took.
+        ...(linesTotal !== receipt.amount ? [{ label: k('invoiceTotal'), amount: plain(linesTotal) }] : []),
+        ...(credited > 0 ? [{ label: k('credited'), amount: plain(-credited) }] : []),
+      ]}
+      totalLabel={k('total')}
+      total={money(receipt.amount).replace(/^\$\s/, '$')}
+      words={[words, reference ? k('methodNo', { method, number: reference }) : method, tax > 0 ? k('includesTax', { amount: money(tax) }) : null].filter(Boolean).join(' · ')}
+      receivedBy={receivedBy ? k('receivedBy', { name: receivedBy }) : undefined}
+      balance={balance}
+    />
+  )
+
+  const rows = paymentShareRows(payment)
+  const figure = money(receipt.amount)
+  const symbol = /^\D+/.exec(figure)?.[0] ?? ''
+  const main = (
+    <div className="min-w-0">
+      <div className="mt-1 flex items-center gap-2.5">
+        <span className="rcp-badge" data-tone={reversed || uncleared ? undefined : 'paid'}>
+          {status === 'completed' && !uncleared && <Check aria-hidden="true" size={14} strokeWidth={2.25} />}
+          {status === 'refunded' && <Undo2 aria-hidden="true" size={14} strokeWidth={2.25} />}
+          {statusWord}
+        </span>
+        <span className="rcp-sub">{[number, shortDay, time].filter(Boolean).join(' · ')}</span>
+      </div>
+      <div className="rcp-sub mt-2.5">
+        {status === 'refunded' && lastRefund
+          ? [k('refundedBy', { method, date: shortDate(lastRefund.refundedAt ?? lastRefund.createdAt) }), refundReason(lastRefund.reason)].filter(Boolean).join(' · ')
+          : status === 'cancelled'
+            ? receipt.voidReason
+              ? k('voidedWhy', { reason: receipt.voidReason })
+              : k('voided')
+            : k('receivedByMethod', { method })}
+      </div>
+      <span className="rcp-hero rcp-display">
+        <small>{symbol}</small>
+        {figure.slice(symbol.length)}
+      </span>
+
+      {!online && (
+        <div className="rcp-note" role="status" data-page-offline="">
+          <WifiOff aria-hidden="true" size={20} strokeWidth={1.75} />
+          <span>
+            <b>{k('offline')}</b> {k('offlineDetail')}
+            {readAt && settings.timezone ? ` ${k('offlineAsOf', { time: new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: settings.timezone }).format(new Date(readAt)) })}` : ''}
+          </span>
+        </div>
+      )}
+      <ReadFailed reads={[asRead(moneyRequests), asRead(requests), asRead(approvals)]} title={t('loadFailed.requests')} />
+      <ReadFailed reads={invoiceId ? [invoiceRead] : []} title={t('loadFailed.bill')} />
+      <ReadFailed reads={[asRead(delivery)]} title={t('loadFailed.delivery')} />
+      {status === 'partially_refunded' && (
+        <div className="rcp-note" role="status">
+          <Undo2 aria-hidden="true" size={20} strokeWidth={1.75} />
+          <span>{k('partlyRefunded', { refunded: money(refunded), held: money(Math.round((receipt.amount - refunded) * 100) / 100) })}</span>
+        </div>
+      )}
+      {undelivered && (
+        <div className="rcp-note" data-tone="error" role="alert">
+          <AlertCircle aria-hidden="true" size={20} strokeWidth={1.75} />
+          <div>
+            <b>{k('undelivered')}</b>
+            <p>{payer ? k(bounceKnown ? 'emailBounced' : 'undeliveredDetail', { name: payer }) : k(bounceKnown ? 'familyEmailBounced' : 'familyUndeliveredDetail')}</p>
+          </div>
+        </div>
+      )}
+      {waiting && (
+        <RefundWaiting
+          title={deciding ? k('waitsForYou') : k('waitsFor', { name: approver })}
+          what={
+            <>
+              <b>{k('amountBack', { amount: money(waiting.amount).replace(/^\$\s/, '$') })}</b> {k(payer ? 'waitingWhat' : 'waitingWhatUnnamed', { name: payer, method, why: waiting.reason })}
+            </>
+          }
+          note={deciding ? k(payer ? 'approveNote' : 'approveNoteUnnamed', { asker, name: payer, when: askedWhen }) : k('waitingNote', { asker: mine ? k('you') : asker, name: approver, when: askedWhen })}
+          approveLabel={k('approveAmount', { amount: money(waiting.amount) })}
+          onApprove={deciding ? approveWaiting : undefined}
+          onDecline={deciding ? declineWaiting : undefined}
+          onWithdraw={mine ? withdrawWaiting : undefined}
+          busy={!online || approve.isPending || decline.isPending || withdraw.isPending}
+        />
+      )}
+
+      <Section heading={k('from')}>
+        <Row
+          lead={<Avatar name={receipt.studentName} personKind="student" decorative className="h-10 w-10" />}
+          title={receipt.studentName}
+          sub={[grade, payer ? k('paidBy', { name: payer }) : null].filter(Boolean).join(' · ')}
+          href={`/finance/accounts/${receipt.studentId}`}
+          onPress={() => void navigate({ to: '/accounts/$studentId', params: { studentId: receipt.studentId }, search: {} as never })}
+        />
+      </Section>
+
+      <Section heading={k('paid')}>
+        {rows.map((share) => {
+          const single = rows.length === 1 && share.kind === 'invoice'
+          const settled = single && invoice?.amountDue === 0
+          return (
+            <Row
+              key={share.invoiceId ?? `previous-${share.studentId}`}
+              title={share.kind === 'previous' ? k('previousDues') : (single && invoice?.invoiceNumber) || share.invoiceNumber || receipt.invoiceNumber}
+              sub={single ? [billedFor(receipt.lineItems.map((l) => l.description), lang), settled ? k('nowPaid') : null].filter(Boolean).join(' · ') : [share.studentName, share.asOf ? k('asOf', { date: calendar === 'bs' ? shortDate(share.asOf) : `${shortDate(share.asOf)}, ${share.asOf.slice(0, 4)}` }) : null].filter(Boolean).join(' · ')}
+              value={plain(share.amount)}
+              href={share.invoiceId ? `/finance/invoices/${share.invoiceId}` : `/finance/accounts/${share.studentId}`}
+              onPress={() =>
+                void (share.invoiceId
+                  ? navigate({ to: '/invoices/$invoiceId', params: { invoiceId: share.invoiceId } })
+                  : navigate({ to: '/accounts/$studentId', params: { studentId: share.studentId ?? receipt.studentId }, search: {} as never }))
+              }
+            />
+          )
+        })}
+      </Section>
+
+      {!!receipt.discounts?.length && (
+        <Section heading={k('discounts')}>
+          {receipt.discounts.map((d) => (
+            <Fact key={`${d.invoiceId}-${d.lineItemId}`} title={d.description} sub={[d.reason, k(status === 'cancelled' ? 'discountReversed' : 'notReceived')].filter(Boolean).join(' · ')} value={plain(-d.reduction)} />
+          ))}
+        </Section>
+      )}
+
+      {personas.some((p) => p !== 'parent') && (
+        <WhatHappened
+          schoolId={schoolId}
+          payment={payment}
+          method={method}
+          voidReason={receipt.voidReason ?? undefined}
+          paidOn={paidOn}
+          waiting={waiting}
+          approver={approver}
+          asks={askLive}
+          money={money}
+          day={shortDate}
+          timeZone={settings.timezone}
+        />
+      )}
+
+      {(refundMode || voidMode) && (
+        <Section heading={k('wrong')}>
+          {refundMode && (
+            <DangerRow
+              title={refundMode === 'ask' ? k('askRefund') : k('refund')}
+              sub={refundMode === 'ask' ? k('askRefundDetail', { name: approver }) : k('refundDetail')}
+              disabled={!online}
+              onPress={() => setRefunding(refundMode)}
+            />
+          )}
+          {voidMode && (
+            <DangerRow
+              title={voidMode === 'ask' ? k('askVoid') : k('void')}
+              sub={voidMode === 'ask' ? k('askVoidDetail', { name: approver }) : k('voidDetail')}
+              disabled={!online}
+              onPress={() => setVoiding(voidMode)}
+            />
+          )}
+        </Section>
+      )}
+    </div>
+  )
+
   return (
-    <div className="mx-auto max-w-7xl space-y-4 p-6" aria-busy="true">
-      <Skeleton className="h-4 w-32" />
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-2">
-          <Skeleton className="h-8 w-64" />
-          <Skeleton className="h-4 w-56" />
+    <div className="rcp" ref={setPage}>
+      {!isPhone && (
+        <div className="pointer-coarse:hidden">
+          <div className="rcp-head">
+          <div className="min-w-0 flex-1">
+            <h1 className="rcp-title" data-head-at-rest="">{k('title', { number })}</h1>
+            <p>{k('payments')}</p>
+          </div>
+          <button type="button" className="rcp-headbtn" disabled={!online} onClick={sharePdf}>
+            <Share aria-hidden="true" size={18} strokeWidth={1.75} />
+            {k('share')}
+          </button>
+          <button type="button" className="rcp-headbtn" disabled={!online} onClick={print}>
+            <Printer aria-hidden="true" size={18} strokeWidth={1.75} />
+            {k('print')}
+          </button>
         </div>
-        <Skeleton className="h-10 w-80" />
-      </div>
-      <Skeleton className="h-28 w-full" />
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <Skeleton className="h-72 w-full" />
-        <div className="space-y-4">
-          <Skeleton className="h-64 w-full" />
-          <Skeleton className="h-36 w-full" />
+          </div>
+      )}
+      {/* A phone has no head band: the page holds the title where the frame draws it. An iPad's head holds it. */}
+      {isPhone && (
+        <div role="heading" aria-level={1} className="mb-5 mt-3.5 text-center text-phone-body font-semibold leading-5.5 text-text-primary">
+          {k('title', { number })}
         </div>
-      </div>
+      )}
+
+      {isPhone ? (
+        <>
+          {main}
+          <h2 className="rcp-gh">{k('theReceipt')}</h2>
+          {paper}
+        </>
+      ) : (
+        <div className="rcp-cols">
+          {main}
+          <div className="sticky top-18">
+            <div className="rcp-label">{payer ? k('asReceived', { name: payer }) : k('theReceipt')}</div>
+            {paper}
+          </div>
+        </div>
+      )}
+
+      <DeclineSheet
+        open={declining && !!waiting}
+        title={waiting ? k('declineTitle', { amount: money(waiting.amount) }) : ''}
+        asker={asker}
+        busy={decline.isPending}
+        onCancel={() => setDeclining(false)}
+        onConfirm={(reason) =>
+          void decline.mutateAsync({ refundId: waiting!.id, reason }).then(
+            () => {
+              setDeclining(false)
+              toast.success(k('declined', { name: asker }))
+            },
+            (err) => fail(err, k('declineFailed')),
+          )
+        }
+      />
+      <VoidReceiptAlert
+        payment={voiding ? payment : null}
+        receiptNumber={number}
+        studentName={receipt.studentName}
+        ask={voiding === 'ask' ? approver : undefined}
+        busy={voidNow.isPending || askChange.isPending}
+        format={money}
+        onCancel={() => setVoiding(null)}
+        onConfirm={(reason) =>
+          void (voiding === 'ask' ? askChange.mutateAsync({ kind: 'payment_void', paymentId: payment.id, reason }) : voidNow.mutateAsync({ paymentId: payment.id, data: { reason } })).then(
+            () => {
+              setVoiding(null)
+              toast.success(voiding === 'ask' ? k('sent', { name: approver }) : t('paymentsList.voidSuccess'))
+            },
+            (err) => fail(err, t('paymentsList.voidFailed')),
+          )
+        }
+      />
+      {refunding && (
+        <RefundPaymentDialog
+          payment={payment}
+          schoolId={schoolId}
+          ask={refunding === 'ask'}
+          isPending={refundNow.isPending || askRefund.isPending}
+          onCancel={() => setRefunding(null)}
+          onConfirm={async (data: CreateRefundDto) => {
+            // A refusal is explained inside the dialog, which stays open.
+            if (refunding === 'ask') await askRefund.mutateAsync({ paymentId: payment.id, invoiceId: invoiceId ?? '', amount: data.amount, reason: data.reason })
+            else await refundNow.mutateAsync({ paymentId: payment.id, data })
+            toast.success(refunding === 'ask' ? k('sent', { name: approver }) : t('paymentsList.refundSuccess'))
+            setRefunding(null)
+          }}
+        />
+      )}
     </div>
   )
 }

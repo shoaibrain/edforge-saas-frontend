@@ -15,13 +15,11 @@ import {
   useQueryClient,
   type InfiniteData,
 } from '@tanstack/react-query'
-import { keepRowsWhileSearching, keepWhileSearching } from '@edforge/api-client/keep-while-searching'
 import { toast } from 'sonner'
 import { showErrorToast } from '../lib/requestIdToast'
 import { duplicateGroupsOf } from '../lib/school/students'
 import {
   getStudents,
-  getContacts,
   type ContactListQuery,
   type StudentListView,
   type StudentPhoneReadFilters,
@@ -49,21 +47,14 @@ import {
   getStudentAtSchool,
   getDuplicateCandidates,
   mergeStudents,
-  setStudentTestRecord,
   admitStudent,
   parseApiError,
   type StudentDescriptorPatchInput,
-  type StudentFilterDto,
-  type StudentResponseDto,
-  type StudentListResponseDto,
-  type StudentProfileResponseDto,
-  type CreateStudentDto,
-  type UpdateStudentDto,
-  type CreateEnrollmentDto,
-  type EnrollmentResponseDto,
   type DuplicateCheckParams,
   type DuplicateCheckResult,
 } from '../services/academics.service'
+import type { StudentFilterDto, StudentResponseDto, StudentListResponseDto, StudentProfileResponseDto, CreateStudentDto, UpdateStudentDto, CreateEnrollmentDto, EnrollmentResponseDto } from '@aibrains/shared-types'
+import { useActiveSchoolId } from '../stores/app.store'
 import type {
   AdmissionBody,
   AdmissionResponse,
@@ -75,7 +66,6 @@ import type {
   StudentLoginResult,
   StudentMergeBody,
   StudentMergeResult,
-  StudentTestRecordBody,
   StudentWave1,
   GenericImportJob,
   GenericImportJobAck,
@@ -86,9 +76,8 @@ import type {
   SharedContact,
   SharedContactMember,
 } from '../types/wave1'
-import type { ContactListPageDto, GuardianDirectoryQueryDto, GuardianLinkResultDto } from '@aibrains/shared-types'
+import type { GuardianDirectoryQueryDto, GuardianLinkResultDto } from '@aibrains/shared-types'
 import { enrollmentKeys } from './useEnrollments'
-import { overviewKeys } from './useAcademicsOverview'
 import { familyKeys } from './useFamily'
 
 // ============================================================================
@@ -144,11 +133,8 @@ export function useStudents({
   staleTime = 2 * 60 * 1000,
   view,
 }: UseStudentsOptions) {
-  const queryKey = [...studentKeys.list({ schoolId, ...filters }), view ? { limit, sort, view } : { limit, sort }]
   return useInfiniteQuery<StudentListResponseDto, Error>({
-    queryKey,
-    // The rows stay while a new search loads.
-    placeholderData: keepRowsWhileSearching(queryKey),
+    queryKey: [...studentKeys.list({ schoolId, ...filters }), view ? { limit, sort, view } : { limit, sort }],
     // The signal cancels a page still in flight once nobody shows the list (NET-5).
     queryFn: async ({ pageParam, signal }) => {
       const params = { schoolId, ...filters, limit, cursor: pageParam as string | undefined, total: true, sort, ...view }
@@ -208,7 +194,6 @@ export function useStudentTotal(schoolId: string, filters: Omit<StudentFilterDto
 
 interface UseStudentOptions {
   studentId: string
-  /** A school-scoped role is refused the record unless the read names the school. */
   schoolId?: string
   enabled?: boolean
 }
@@ -218,7 +203,8 @@ interface UseStudentOptions {
  */
 export function useStudent({ studentId, schoolId, enabled = true }: UseStudentOptions) {
   return useQuery<StudentResponseDto, Error>({
-    queryKey: schoolId ? [...studentKeys.detail(studentId), 'in', schoolId] : studentKeys.detail(studentId),
+    queryKey: schoolId ? [...studentKeys.detail(studentId), schoolId] : studentKeys.detail(studentId),
+    // The server refuses a school-scoped reader who names no school.
     queryFn: () => getStudent(studentId, schoolId),
     enabled: enabled && !!studentId,
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -236,27 +222,11 @@ export function useStudentAtSchool(studentId: string, schoolId: string | null | 
   })
 }
 
-/**
- * The ids of students the server matches for a search, guardian phones
- * included (the list carries no phones). Asked only when the term has at
- * least three digits; null otherwise or until the answer arrives.
- */
-export function useStudentSearchIds(schoolId: string, term: string): ReadonlySet<string> | null {
-  const asks = term.replace(/\D/g, '').length >= 3
-  const query = useQuery<StudentListResponseDto, Error>({
-    queryKey: studentKeys.search(schoolId, term),
-    queryFn: () => getStudents({ schoolId, searchTerm: term, limit: 200 }),
-    enabled: !!schoolId && asks,
-    staleTime: 60 * 1000,
-  })
-  return useMemo(() => (asks && query.data ? new Set(query.data.items.map((s) => s.studentId)) : null), [asks, query.data])
-}
-
 // ============================================================================
 // DUPLICATE CANDIDATES AND MERGE
 // ============================================================================
 
-/** Every group of the school's records that may be the same child (every page). Empty for a reader who can't add students. */
+/** Every group of the school's records that may be the same child (every page). Empty for a reader who can't edit students. */
 export function useDuplicateCandidates(schoolId: string, enabled = true) {
   const query = useInfiniteQuery<DuplicateCandidatesResponse, Error>({
     queryKey: studentKeys.duplicates(schoolId),
@@ -270,7 +240,7 @@ export function useDuplicateCandidates(schoolId: string, enabled = true) {
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = query
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage, query.data?.pages.length])
   const groups = useMemo<DuplicateCandidateGroup[]>(() => duplicateGroupsOf(query.data?.pages), [query.data])
   return { groups, isLoading: query.isLoading || !!hasNextPage, isError: query.isError, error: query.error, refetch: query.refetch }
 }
@@ -292,19 +262,6 @@ export function useMergeStudents() {
       queryClient.invalidateQueries({ queryKey: familyKeys.all })
       queryClient.invalidateQueries({ queryKey: ['sections'] })
       queryClient.removeQueries({ queryKey: studentKeys.detail(result.duplicateStudentId) })
-    },
-  })
-}
-
-/** Marks or unmarks a test record, which changes the enrolled counts. Refusals are the caller's to show. */
-export function useSetTestRecord() {
-  const queryClient = useQueryClient()
-  return useMutation<StudentWave1, Error, { studentId: string; body: StudentTestRecordBody }>({
-    mutationFn: ({ studentId, body }) => setStudentTestRecord(studentId, body),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: studentKeys.all })
-      queryClient.invalidateQueries({ queryKey: enrollmentKeys.all })
-      queryClient.invalidateQueries({ queryKey: overviewKeys.all })
     },
   })
 }
@@ -362,6 +319,7 @@ export function useStudentProfile({
  */
 export function useUpdateStudent() {
   const queryClient = useQueryClient()
+  const schoolId = useActiveSchoolId()
 
   return useMutation<
     StudentResponseDto,
@@ -369,7 +327,7 @@ export function useUpdateStudent() {
     /** `silent`: the caller reports the outcome itself (it saves more than the profile). */
     { studentId: string; data: UpdateStudentDto & { expectedVersion?: number }; silent?: boolean }
   >({
-    mutationFn: ({ studentId, data }) => updateStudent(studentId, data),
+    mutationFn: ({ studentId, data }) => updateStudent(studentId, data, schoolId ?? undefined),
     onSuccess: (data, variables) => {
       // Invalidate student lists
       queryClient.invalidateQueries({ queryKey: studentKeys.lists() })
@@ -382,7 +340,7 @@ export function useUpdateStudent() {
         queryKey: studentKeys.profile(variables.studentId),
       })
 
-      if (!variables.silent) toast.success('Student updated successfully')
+      if (!reportNotSaved(data) && !variables.silent) toast.success('Student updated successfully')
     },
     onError: (error, variables) => {
       if (isVersionConflict(error)) {
@@ -410,20 +368,21 @@ export function useUpdateStudent() {
  */
 export function useUpdateStudentDescriptors() {
   const queryClient = useQueryClient()
+  const schoolId = useActiveSchoolId()
 
   return useMutation<
     StudentResponseDto,
     Error,
     { studentId: string; data: StudentDescriptorPatchInput; expectedVersion?: number }
   >({
-    mutationFn: ({ studentId, data, expectedVersion }) => updateStudentDescriptors(studentId, data, expectedVersion),
+    mutationFn: ({ studentId, data, expectedVersion }) => updateStudentDescriptors(studentId, data, schoolId ?? '', expectedVersion),
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: studentKeys.lists() })
       queryClient.setQueryData(studentKeys.detail(variables.studentId), data)
       queryClient.invalidateQueries({
         queryKey: studentKeys.profile(variables.studentId),
       })
-      toast.success('Demographics updated')
+      if (!reportNotSaved(data)) toast.success('Demographics updated')
     },
     onError: (error, variables) => {
       if (isVersionConflict(error)) {
@@ -499,9 +458,10 @@ export function useCreateEnrollment() {
  */
 export function useDeleteStudent() {
   const queryClient = useQueryClient()
+  const schoolId = useActiveSchoolId()
 
   return useMutation<void, Error, string>({
-    mutationFn: (studentId) => deleteStudent(studentId),
+    mutationFn: (studentId) => deleteStudent(studentId, schoolId ?? undefined),
     onSuccess: (_, studentId) => {
       // Invalidate student lists, enrollments, and enrolled-this-year overview counts
       queryClient.invalidateQueries({ queryKey: studentKeys.lists() })
@@ -548,6 +508,7 @@ import type {
   IemisImportAsyncAck,
   IemisImportJob,
 } from '../components/students/iemis/iemis-import.types'
+import { reportNotSaved } from '../lib/school/not-saved'
 
 /**
  * Mutation hook for the IEMIS dry-run preview. Synchronous; backend
@@ -597,10 +558,11 @@ export function useStartIemisImport() {
  */
 export function useIemisImportJob(jobId: string | null | undefined) {
   const queryClient = useQueryClient()
+  const schoolId = useActiveSchoolId()
   return useQuery<IemisImportJob, Error>({
     queryKey: ['iemis-import-job', jobId],
-    queryFn: () => getIemisImportJob(jobId as string),
-    enabled: !!jobId,
+    queryFn: () => getIemisImportJob(jobId as string, schoolId as string),
+    enabled: !!jobId && !!schoolId,
     refetchInterval: (query) => {
       const status = query.state.data?.status
       return status === 'succeeded' || status === 'failed' ? false : 2000
@@ -691,33 +653,6 @@ export function useSaveImportMapping(schoolId: string) {
 // ============================================================================
 // GUARDIANS: directory, portal link repair, shared contacts
 // ============================================================================
-
-const GUARDIAN_PAGE_SIZE = 50
-
-/** The school's contacts (Ed-Fi Contact), 50 a page; projection rows included. */
-export function useContacts(schoolId: string, query: Omit<ContactListQuery, 'cursor' | 'limit'>, enabled = true) {
-  return useInfiniteQuery<ContactListPageDto, Error>({
-    queryKey: studentKeys.contacts(schoolId, query),
-    placeholderData: keepWhileSearching(studentKeys.contacts(schoolId, query)),
-    queryFn: ({ pageParam }) => getContacts(schoolId, { ...query, limit: GUARDIAN_PAGE_SIZE, ...(pageParam ? { cursor: pageParam as string } : {}) }),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (last) => (last.hasMore ? last.lastEvaluatedKey : undefined),
-    enabled: enabled && !!schoolId,
-    staleTime: 60 * 1000,
-    retry: false,
-  })
-}
-
-/** How many contacts match, from the server's total. */
-export function useContactTotal(schoolId: string, query: Pick<ContactListQuery, 'missingPhone' | 'portalLink'>, enabled = true) {
-  return useQuery({
-    queryKey: [...studentKeys.contacts(schoolId, query), 'total'],
-    queryFn: () => getContacts(schoolId, { ...query, limit: 1 }).then((p) => p.total),
-    enabled: enabled && !!schoolId,
-    staleTime: 60 * 1000,
-    retry: false,
-  })
-}
 
 /** Link (or make and invite) a guardian's portal account, then reload the student. Refusals are the caller's to show. */
 export function useRepairGuardianLink() {

@@ -9,7 +9,7 @@ const filled = (over: Partial<AddStaffForm> = {}): AddStaffForm => ({
   staffUniqueId: 'SR2047',
   job: 'teacher',
   subjects: ['English'],
-  email: 'sunita.rai@school.np',
+  email: 'sunita.rai@school.example',
   phone: '98510 20470',
   ...over,
 })
@@ -77,8 +77,8 @@ describe('edit staff', () => {
       employmentType: 'part_time',
       employmentStatus: 'active',
       hireDate: '2024-04-14',
-      email: 'sunita.rai@school.np',
-      phone: '+977 9851020470',
+      email: 'sunita.rai@school.example',
+      phone: '+977 9800001047',
       departmentId: '7f1c2a90-3b4d-4e5f-8a6b-1c2d3e4f5a6b',
       addresses: [{ addressTypeDescriptor: 'home', province: 'Bagmati', municipality: 'Lalitpur', streetNumberName: 'Pulchowk', wardNumber: '9', country: 'NPL' }],
       emergencyContacts: [
@@ -104,8 +104,8 @@ describe('edit staff', () => {
       title: 'Head of English',
       employmentType: 'part_time',
       hireDate: '2024-04-14',
-      email: 'sunita.rai@school.np',
-      phone: '9851020470',
+      email: 'sunita.rai@school.example',
+      phone: '9800001047',
       province: 'Bagmati',
       municipality: 'Lalitpur',
       street: 'Pulchowk',
@@ -126,7 +126,7 @@ describe('edit staff', () => {
     expect(formFromStaff(record({ title: 'English, Maths' }), { subjects: SUBJECTS }).subjects).toEqual(['English', 'Maths'])
     expect(formFromStaff(record({ title: 'Head of English' }), { subjects: SUBJECTS })).toMatchObject({ subjects: [], title: 'Head of English' })
     expect(formFromStaff(record({ role: 'admin_staff', title: 'English · Accounts' }), { subjects: SUBJECTS })).toMatchObject({ subjects: [], title: 'English · Accounts' })
-    expect(formFromStaff(record(), { isPabson: false }).phone).toBe('+977 9851020470')
+    expect(formFromStaff(record(), { isPabson: false }).phone).toBe('+977 9800001047')
   })
 
   it('sends nothing when nothing changed', () => {

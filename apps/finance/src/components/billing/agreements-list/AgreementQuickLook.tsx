@@ -22,8 +22,8 @@ export interface AgreementQuickLookProps {
   onClose: () => void
   returnFocus?: () => void
   onOpen: () => void
-  onPay: () => void
-  onBill: () => void
+  onPay?: () => void
+  onBill?: () => void
 }
 
 export function AgreementQuickLook({ schoolId, row, calendar, lang, money, approverName, onClose, returnFocus, onOpen, onPay, onBill }: AgreementQuickLookProps) {
@@ -74,8 +74,8 @@ export function AgreementQuickLook({ schoolId, row, calendar, lang, money, appro
       actions={
         <div className="flex flex-wrap gap-2">
           <Button onClick={onOpen} className="flex-1">{k('quick.open')}</Button>
-          {live && row.outstanding > 0 && <Button variant="secondary" onClick={onPay}>{k('quick.pay')}</Button>}
-          {s.notBilledYet && <Button variant="secondary" onClick={onBill}>{k('quick.bill')}</Button>}
+          {onPay && live && row.outstanding > 0 && <Button variant="secondary" onClick={onPay}>{k('quick.pay')}</Button>}
+          {onBill && s.notBilledYet && <Button variant="secondary" onClick={onBill}>{k('quick.bill')}</Button>}
         </div>
       }
     >
@@ -85,7 +85,7 @@ export function AgreementQuickLook({ schoolId, row, calendar, lang, money, appro
         </div>
       )}
       <div>
-        <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{k('quick.eachChild')}</p>
+        <p className="mb-1.5 text-xs font-semibold text-[rgb(var(--text-secondary))]">{k('quick.eachChild')}</p>
         <ul className="flex flex-col gap-1.5 text-sm">
           {row.kids.map((kid) => (
             <li key={kid.studentId} className="flex justify-between gap-3">

@@ -42,7 +42,8 @@ function markReload(): void {
 }
 
 export function handleChunkLoadError(error: unknown): boolean {
-  if (!isChunkLoadError(error)) return false
+  // Offline, a file that will not load is a lost connection, and a reload cannot fetch it.
+  if (!isChunkLoadError(error) || !navigator.onLine) return false
   if (!canReload()) {
     console.error('[EdForge] Chunk load error detected but reload cooldown active. Please hard-refresh.')
     return false

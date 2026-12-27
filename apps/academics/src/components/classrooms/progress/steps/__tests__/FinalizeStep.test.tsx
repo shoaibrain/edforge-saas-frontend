@@ -17,9 +17,9 @@ vi.mock('../../../../../services/academics.service', async () => ({
 
 const row = (id: string, name: string, over: Partial<MarkRow>): MarkRow => ({ studentId: id, name, number: '', cells: {}, term: { percent: 80, letter: 'A' }, belowPass: false, blanks: 0, isFinal: false, left: false, ...over })
 const rows = [
-  row('s1', 'Aafrin Khatun', {}),
-  row('s2', 'Aaisha Khatun', { term: { percent: 30, letter: 'E' }, belowPass: true, blanks: 1 }),
-  row('s3', 'Bikash Gurung', { term: null }),
+  row('s1', 'Abby Kent', {}),
+  row('s2', 'Aaisha Kent', { term: { percent: 30, letter: 'E' }, belowPass: true, blanks: 1 }),
+  row('s3', 'Ben Garner', { term: null }),
 ]
 
 function Harness({ today = '2026-12-30', canRecord = true }: { today?: string; canRecord?: boolean }) {
@@ -43,7 +43,7 @@ describe('FinalizeStep', () => {
     expect(screen.getByRole('heading', { name: 'Finalize Term 3' })).toBeInTheDocument()
     expect(screen.getByText('ready to finalize').previousSibling).toHaveTextContent('2')
     expect(screen.getByText('with no marks yet, left out').previousSibling).toHaveTextContent('1')
-    expect(screen.getByText('1 student has a blank mark: Aaisha Khatun.')).toBeInTheDocument()
+    expect(screen.getByText('1 student has a blank mark: Aaisha Kent.')).toBeInTheDocument()
     expect(screen.getByText("1 of 2 are below the 35% pass mark set in the school's grading policy.")).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Record them, or mark them Missing' }))
     expect(onRecordMarks).toHaveBeenCalled()
@@ -51,7 +51,7 @@ describe('FinalizeStep', () => {
 
   it('names the blanks without offering to record them to someone who may not', () => {
     renderStep(undefined, false)
-    expect(screen.getByText('1 student has a blank mark: Aaisha Khatun.')).toBeInTheDocument()
+    expect(screen.getByText('1 student has a blank mark: Aaisha Kent.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Record them, or mark them Missing' })).not.toBeInTheDocument()
   })
 
@@ -65,7 +65,7 @@ describe('FinalizeStep', () => {
     await user.click(go)
     await waitFor(() => expect(bulkFinalizeGrades).toHaveBeenCalledWith({ sectionId: 'sec-1', termId: 't3', schoolId: 'sch' }))
     expect(await screen.findByRole('heading', { name: 'Finalized Term 3 for 1 student' })).toBeInTheDocument()
-    expect(screen.getByText('Aaisha Khatun: Conflict')).toBeInTheDocument()
+    expect(screen.getByText('Aaisha Kent: Conflict')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
   })
 

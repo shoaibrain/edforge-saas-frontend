@@ -8,6 +8,7 @@
 import { useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { keepRowsAcrossTerms, keepWhileSearching } from '@edforge/api-client/keep-while-searching'
+import { useSettledQuery, useSettledTerm } from '@edforge/api-client/settled-term'
 import { useInvoicesInfinite } from './useInvoicesInfinite'
 import { useSchoolPaymentsInfinite } from './useSchoolPaymentsInfinite'
 import { useStudentAccountsInfinite } from './useStudentAccountsInfinite'
@@ -82,6 +83,7 @@ import type { PaymentsSummaryPeriod } from '../services/payments.service'
 import { searchStudents, listAllStudents, getStudent, getStudentFamily, getGradeCounts } from '../services/students.service'
 import { usePdfErrorToast } from './usePdfErrorToast'
 import { drainPages } from '../utils/drain-pages'
+import { downloadBlob } from '../utils/download-blob'
 import {
   trackPdfDownloadStarted,
   trackPdfDownloadSucceeded,
@@ -163,7 +165,7 @@ export function useInvoices(schoolId: string, filters?: InvoiceFilterDto) {
   const paginated = useInvoicesInfinite(schoolId, filters)
   return {
     data:
-      paginated.isLoading && paginated.items.length === 0
+      (paginated.isLoading || paginated.error) && paginated.items.length === 0
         ? undefined
         : { items: paginated.items, hasMore: paginated.hasMore },
     isLoading: paginated.isLoading,
@@ -390,6 +392,12 @@ export function useRereadInvoice(schoolId: string) {
   )
 }
 
+/** The server answers `failed` while the gateway is still deciding; only the payment's own status tells. */
+export function isPaymentUnconfirmed(verified: { payment?: { status?: string } } | undefined): boolean {
+  const status = verified?.payment?.status
+  return status === 'pending' || status === 'processing'
+}
+
 /**
  * Family-billing (FB) — open invoices across every student of a family plus
  * a suggested allocation, powering the multi-target manual-payment flow.
@@ -441,6 +449,9 @@ export function useVerifyPayment(
     enabled: !!sessionId,
     retry: 2,
     staleTime: Infinity,
+    // A payment the gateway hasn't confirmed stays pending until it is asked about again.
+    refetchInterval: (query) =>
+      isPaymentUnconfirmed(query.state.data) && query.state.dataUpdateCount < 5 ? 15_000 : false,
   })
 }
 
@@ -526,13 +537,14 @@ export function useStudentAccountSummary(schoolId: string, filters?: { enrollmen
  * read): count, billed, collected and owed, by status, open, late and by
  * month in the school's calendar. `truncated` means every figure is partial.
  */
-export function useInvoiceTotals(schoolId: string, params: InvoiceTotalsParams, options: { enabled?: boolean } = {}) {
+export function useInvoiceTotals(schoolId: string, typed: InvoiceTotalsParams, options: { enabled?: boolean } = {}) {
+  const { query: params, hold } = useSettledQuery(typed)
   const queryKey = paymentKeys.invoiceTotals(schoolId, params)
   return useQuery({
     queryKey,
     placeholderData: keepWhileSearching(queryKey),
     queryFn: () => getInvoiceTotals(schoolId, params),
-    enabled: !!schoolId && (options.enabled ?? true),
+    enabled: !!schoolId && !hold && (options.enabled ?? true),
     staleTime: 60_000,
   })
 }
@@ -607,17 +619,7 @@ export function useDownloadStatementPdf() {
         : vars.accountId.slice(0, 8)
       const filename = `statement-${who}${vars.to ? `-${vars.to}` : ''}.pdf`
       const pdfBlob = new Blob([blob], { type: 'application/pdf' })
-      const url = URL.createObjectURL(pdfBlob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = filename
-      a.style.display = 'none'
-      document.body.appendChild(a)
-      a.click()
-      setTimeout(() => {
-        document.body.removeChild(a)
-        URL.revokeObjectURL(url)
-      }, 100)
+      downloadBlob(pdfBlob, filename)
     },
     onError: (error, vars) => {
       trackPdfDownloadFailed({ docType: 'statement', schoolId: vars.schoolId, error })
@@ -974,6 +976,10 @@ export type DashboardSummaryFilters = {
   academicYearId?: string
   /** `YYYY-MM` (BS on a BS school); edforge#1768. */
   month?: string
+  /** `overview` also asks for the Finance overview's lists, where the school has that switch. */
+  include?: 'overview'
+  termFrom?: string
+  termTo?: string
 }
 
 export function useDashboardSummary(
@@ -1038,16 +1044,19 @@ export const studentKeys = {
     [...studentKeys.all, 'studentFamily', schoolId, studentId] as const,
 }
 
-export function useSearchStudents(schoolId: string, search: string) {
-  const queryKey = studentKeys.search(schoolId, search)
-  return useQuery({
+export function useSearchStudents(schoolId: string, typed: string) {
+  const { term, pending } = useSettledTerm(typed)
+  const queryKey = studentKeys.search(schoolId, term)
+  const query = useQuery({
     queryKey,
-    placeholderData: search.length >= 2 ? keepRowsAcrossTerms(queryKey) : undefined,
     // A newer search cancels the read it replaces (S13-14).
-    queryFn: ({ signal }) => searchStudents(schoolId, search, undefined, signal),
-    enabled: !!schoolId && search.length >= 2,
+    queryFn: ({ signal }) => searchStudents(schoolId, term, undefined, signal),
+    enabled: !!schoolId && !!term,
     staleTime: 60 * 1000,
+    placeholderData: keepRowsAcrossTerms(queryKey),
   })
+  const waiting = pending && query.data === undefined
+  return { ...query, isLoading: query.isLoading || waiting, isPending: query.isPending || waiting, isFetching: query.isFetching || pending }
 }
 
 /**
@@ -1109,18 +1118,7 @@ export function useExportInvoicesCsv() {
       const dateStr = new Date().toISOString().slice(0, 10)
       const filename = `invoices-${schoolId}-${dateStr}.csv`
       const csvBlob = new Blob([blob], { type: 'text/csv;charset=utf-8' })
-      const url = URL.createObjectURL(csvBlob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = filename
-      a.style.display = 'none'
-      document.body.appendChild(a)
-      a.click()
-      // Clean up after a short delay to ensure download starts
-      setTimeout(() => {
-        document.body.removeChild(a)
-        URL.revokeObjectURL(url)
-      }, 100)
+      downloadBlob(csvBlob, filename)
     },
     onError: (error) => {
       throw error instanceof Error
@@ -1141,17 +1139,7 @@ export function useExportPaymentsCsv() {
       const dateStr = new Date().toISOString().slice(0, 10)
       const filename = `payments-${schoolId}-${dateStr}.csv`
       const csvBlob = new Blob([blob], { type: 'text/csv;charset=utf-8' })
-      const url = URL.createObjectURL(csvBlob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = filename
-      a.style.display = 'none'
-      document.body.appendChild(a)
-      a.click()
-      setTimeout(() => {
-        document.body.removeChild(a)
-        URL.revokeObjectURL(url)
-      }, 100)
+      downloadBlob(csvBlob, filename)
     },
     onError: (error) => {
       throw error instanceof Error
@@ -1176,9 +1164,8 @@ export function useExportPaymentsCsv() {
  * none of which the raster approach could produce.
  *
  * Mirrors `useExportInvoicesCsv` blob-anchor pattern: mutationFn fetches
- * the Blob, onSuccess creates a temporary `<a download>` and clicks it,
- * cleanup after 100ms. Print button on the receipt stays as a fallback
- * through C.5.
+ * the Blob, onSuccess hands it to `downloadBlob`. Print button on the receipt
+ * stays as a fallback through C.5.
  *
  * @example
  *   const downloadReceipt = useDownloadReceiptPdf()
@@ -1210,18 +1197,7 @@ export function useDownloadReceiptPdf() {
       // Content-Type: application/pdf but the Blob constructor here
       // controls the client-side download MIME independent of network.
       const pdfBlob = new Blob([blob], { type: 'application/pdf' })
-      const url = URL.createObjectURL(pdfBlob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = filename
-      a.style.display = 'none'
-      document.body.appendChild(a)
-      a.click()
-      // Same cleanup window as the CSV export hooks above.
-      setTimeout(() => {
-        document.body.removeChild(a)
-        URL.revokeObjectURL(url)
-      }, 100)
+      downloadBlob(pdfBlob, filename)
     },
     onError: (error, vars) => {
       trackPdfDownloadFailed({ docType: 'receipt', schoolId: vars.schoolId, error })
@@ -1284,22 +1260,7 @@ export function useDownloadInvoicePdf() {
       // the .pdf extension on save — same reasoning as the receipt
       // hook above.
       const pdfBlob = new Blob([blob], { type: 'application/pdf' })
-      const url = URL.createObjectURL(pdfBlob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = filename
-      a.style.display = 'none'
-      document.body.appendChild(a)
-      a.click()
-      // Mirror the receipt hook's cleanup window. Revoking immediately
-      // races Safari's download-initiation; 100ms is the documented
-      // safe window across browsers.
-      setTimeout(() => {
-        if (typeof document !== 'undefined' && document.body.contains(a)) {
-          document.body.removeChild(a)
-        }
-        URL.revokeObjectURL(url)
-      }, 100)
+      downloadBlob(pdfBlob, filename)
     },
     onError: (error, vars) => {
       trackPdfDownloadFailed({ docType: 'invoice', schoolId: vars.schoolId, error })

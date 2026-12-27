@@ -15,9 +15,10 @@ vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (key: string) => k
 
 vi.mock('../../../../hooks/usePresenceSummary', () => ({ usePresenceSummary: () => ({ data: undefined }) }))
 
-// Own-record marks only here; FamilyTab.sibling-marks holds the brothers' and sisters' rule.
-vi.mock('../../../../hooks/useSiblingMarks', () => ({ useSiblingMarks: () => () => 'clear' }))
+// Own-record marks only here; FamilyTab.sibling-restriction holds the brothers' and sisters' rule.
+vi.mock('../../../../hooks/useGuardianReach', () => ({ useGuardianReach: () => (g: { contactRestricted?: boolean }) => (g.contactRestricted ? 'restricted' : 'allowed') }))
 
+import { ABACContext } from '@edforge/abac'
 import { FamilyTab } from '../FamilyTab'
 
 type Guardian = NonNullable<StudentProfileResponseDto['guardians']>[number]
@@ -52,14 +53,31 @@ describe('FamilyTab guardian contact marker', () => {
     expect(container.textContent).not.toMatch(/9779800000001|9779800000003|bina@example/)
   })
 
-  it('says the contact is hidden when it was removed for this reader', () => {
+  it('still says restricted to staff whom the server sends no details', () => {
     render(<FamilyTab student={student([guardian({ contactRestricted: true })])} canEdit={false} />)
-    expect(screen.getByText('guardian.contactHidden')).toBeInTheDocument()
+    expect(screen.getByText('guardian.contactRestricted')).toBeInTheDocument()
+    expect(screen.queryByText('guardian.contactHidden')).not.toBeInTheDocument()
   })
 
   it('shows no marker for an unrestricted guardian', () => {
     render(<FamilyTab student={student([guardian({ phone: '+9779800000001' })])} canEdit={false} />)
     expect(screen.queryByText('guardian.contactRestricted')).not.toBeInTheDocument()
     expect(screen.queryByText('guardian.contactHidden')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    { phone: '+9779800000001', contactRestricted: true },
+    { contactRestricted: true },
+    { phone: '+9779800000001', contactRestrictedElsewhere: true },
+  ])('never tells a family that an adult is restricted: %o', (marks) => {
+    const own = student([guardian(marks)])
+    render(
+      <ABACContext.Provider value={{ user: { globalRole: 'Parent' } } as never}>
+        <FamilyTab student={own} canEdit={false} />
+      </ABACContext.Provider>,
+    )
+    expect(screen.queryByText('guardian.contactRestricted')).not.toBeInTheDocument()
+    expect(screen.queryByText('guardian.contactElsewhere')).not.toBeInTheDocument()
+    if ('contactRestricted' in marks) expect(screen.queryByText(/9779800000001/)).not.toBeInTheDocument()
   })
 })

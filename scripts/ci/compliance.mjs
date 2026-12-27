@@ -12,7 +12,7 @@
  *               so the diff shows a reviewer exactly what moved
  *   audit       `pnpm audit --prod`: fails on a critical advisory in a production dependency
  *               unless scripts/ci/audit-exceptions.json covers it with a reason and an end date
- *               (high and below are reported). Never `audit fix --force`.
+ *               (high and below are reported; a listed high shows as reviewed). Never `audit fix --force`.
  *   licences    every production dependency's licence is on the allowlist below
  * Exit 1 when any check fails.
  */
@@ -104,7 +104,7 @@ if (!skip.has('audit')) {
     for (const a of Object.values(report.advisories ?? {})) {
       if (!['critical', 'high'].includes(a.severity)) continue
       const id = String(a.github_advisory_id ?? a.url ?? '').split('/').pop()
-      const ex = a.severity === 'critical' ? excepted.get(id) : null
+      const ex = excepted.get(id)
       if (a.severity === 'critical' && !ex) blocking++
       lines.push(`  ${a.severity}${ex ? ` (reviewed exception until ${ex.until})` : ''} ${a.module_name}: ${a.title} (${a.url})`)
     }

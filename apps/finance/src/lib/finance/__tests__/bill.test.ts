@@ -46,7 +46,7 @@ describe('resolveWho', () => {
   })
 
   it('a family waits for its members, then counts each child once', () => {
-    const family: WhoToken = { kind: 'family', familyId: 'f', name: 'Ansari' }
+    const family: WhoToken = { kind: 'family', familyId: 'f', name: 'Ansel' }
     expect(resolveWho([family], new Map(), roster).pending).toBe(true)
     const members = new Map([['f', [{ studentId: 'a', name: 'Aashik' }, { studentId: 'c', name: 'Chitra' }]]])
     const who = resolveWho([family, aashik], members, roster)

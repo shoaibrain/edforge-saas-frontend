@@ -20,7 +20,7 @@ interface Props {
   students: string[]
   onShow?: (studentId: string) => void
   onSettled?: () => void
-  /** Keys the form beside it is still sending: it shows those itself. */
+  /** Keys this screen sent itself and is still dealing with. */
   skip?: ReadonlySet<string>
 }
 

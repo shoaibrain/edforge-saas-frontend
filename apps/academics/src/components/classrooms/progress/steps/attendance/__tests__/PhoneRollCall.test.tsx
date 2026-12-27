@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
 import type { SectionResponseDto } from '@aibrains/shared-types'
@@ -22,10 +22,10 @@ vi.mock('../../../../../../hooks/useSections', () => ({
     isLoading: false,
     data: {
       students: [
-        { studentId: 's3', studentName: 'Chandan Gurung', studentNumber: 'S-207', rollNumber: '3' },
-        { studentId: 's1', studentName: 'Aafrin Khatun', studentNumber: 'S-019', rollNumber: '1' },
-        { studentId: 's2', studentName: 'Bikash Gurung', studentNumber: 'S-226', rollNumber: '2' },
-        { studentId: 's4', studentName: 'Dipa Rai', studentNumber: 'S-301', rollNumber: '4' },
+        { studentId: 's3', studentName: 'Cole Garner', studentNumber: 'S-169', rollNumber: '3' },
+        { studentId: 's1', studentName: 'Abby Kent', studentNumber: 'S-141', rollNumber: '1' },
+        { studentId: 's2', studentName: 'Ben Garner', studentNumber: 'S-174', rollNumber: '2' },
+        { studentId: 's4', studentName: 'Dipa Reed', studentNumber: 'S-186', rollNumber: '4' },
       ],
     },
   }),
@@ -78,6 +78,7 @@ describe('Take attendance on a phone', () => {
     recordsFailed = false
   })
   afterEach(async () => {
+    cleanup()
     const i18n = initI18n()
     if (i18n.language !== 'en') await i18n.changeLanguage('en')
   })
@@ -100,7 +101,7 @@ describe('Take attendance on a phone', () => {
     expect(screen.getByText('Everyone starts present.')).toBeInTheDocument()
     expect(screen.getByText("Tap A or L for anyone who isn't; ⋯ has Excused and Remote.", { exact: false })).toBeInTheDocument()
     const names = screen.getAllByRole('radiogroup').map((g) => g.getAttribute('aria-label'))
-    expect(names).toEqual(['Attendance for Aafrin Khatun', 'Attendance for Bikash Gurung', 'Attendance for Chandan Gurung', 'Attendance for Dipa Rai'])
+    expect(names).toEqual(['Attendance for Abby Kent', 'Attendance for Ben Garner', 'Attendance for Cole Garner', 'Attendance for Dipa Reed'])
     for (const g of screen.getAllByRole('radiogroup')) expect(within(g).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByText('4 present · 0 absent · 0 late')).toBeInTheDocument()
     expect(screen.getByText('Not saved yet')).toBeInTheDocument()
@@ -108,22 +109,40 @@ describe('Take attendance on a phone', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
-  it('asks every absence reason once at save, then sends one bulk save', async () => {
+  it('goes to the day chosen without stepping back over it', async () => {
+    const user = userEvent.setup()
+    const onDay = vi.fn()
+    const back = vi.spyOn(window.history, 'back')
+    function Days() {
+      const { t } = useAcademicsI18n()
+      return <TakeAttendanceStep section={section} schoolId={SCHOOL} day="2026-11-18" today="2026-11-18" calendar="gregorian" canTake onBack={vi.fn()} onDay={onDay} t={t} />
+    }
+    render(<Days />)
+    await user.click(screen.getByRole('button', { name: /change the day/i }))
+    await waitFor(() => expect(window.history.state?.efSheet).toBeTruthy())
+    await user.click(screen.getByRole('button', { name: /Yesterday/ }))
+    expect(onDay).toHaveBeenCalledWith('2026-11-17')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(back).not.toHaveBeenCalled()
+    back.mockRestore()
+  })
+
+  it('offers absence reasons once at save, then sends one bulk save', async () => {
     const user = userEvent.setup()
     render(<Harness />)
-    await user.click(within(row('Bikash Gurung')).getByRole('radio', { name: 'Absent' }))
-    await user.click(within(row('Dipa Rai')).getByRole('radio', { name: 'Absent' }))
-    await user.click(within(row('Chandan Gurung')).getByRole('radio', { name: 'Late' }))
+    await user.click(within(row('Ben Garner')).getByRole('radio', { name: 'Absent' }))
+    await user.click(within(row('Dipa Reed')).getByRole('radio', { name: 'Absent' }))
+    await user.click(within(row('Cole Garner')).getByRole('radio', { name: 'Late' }))
     expect(screen.getByText('1 present · 2 absent · 1 late')).toBeInTheDocument()
 
     await user.click(saveBar())
     expect(persistLocally).not.toHaveBeenCalled()
     const sheet = await screen.findByRole('dialog', { name: 'Reason for absence' })
-    expect(within(sheet).getByText('Choose a reason for 2 students before saving.')).toBeInTheDocument()
-    expect(within(sheet).getByRole('button', { name: '2 still need a reason' })).toBeDisabled()
+    expect(within(sheet).getByText('You can save without a reason.')).toBeInTheDocument()
+    expect(within(sheet).getByRole('button', { name: 'Save without a reason' })).toBeEnabled()
 
-    await user.click(within(within(sheet).getByRole('radiogroup', { name: 'Reason for Bikash Gurung' })).getByRole('radio', { name: 'Medical' }))
-    await user.click(within(within(sheet).getByRole('radiogroup', { name: 'Reason for Dipa Rai' })).getByRole('radio', { name: 'Other' }))
+    await user.click(within(within(sheet).getByRole('radiogroup', { name: 'Reason for Ben Garner' })).getByRole('radio', { name: 'Medical' }))
+    await user.click(within(within(sheet).getByRole('radiogroup', { name: 'Reason for Dipa Reed' })).getByRole('radio', { name: 'Other' }))
     await user.click(within(sheet).getByRole('button', { name: 'Save 4 marks' }))
 
     expect(persistLocally).toHaveBeenCalledTimes(1)
@@ -136,25 +155,50 @@ describe('Take attendance on a phone', () => {
     expect(save).toHaveBeenCalledTimes(1)
   })
 
+  it('saves an absence without a reason when the teacher says so', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(within(row('Ben Garner')).getByRole('radio', { name: 'Absent' }))
+    await user.click(saveBar())
+    await user.click(within(await screen.findByRole('dialog', { name: 'Reason for absence' })).getByRole('button', { name: 'Save without a reason' }))
+    expect(persistLocally).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ studentId: 's2', status: 'absent', excuseReason: undefined })]))
+  })
+
+  it('does not ask again about an absence already saved without a reason', async () => {
+    records = [
+      { studentId: 's1', status: 'present' },
+      { studentId: 's2', status: 'absent' },
+      { studentId: 's3', status: 'present' },
+      { studentId: 's4', status: 'present' },
+    ]
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: "Change this day's attendance" }))
+    await user.click(within(row('Cole Garner')).getByRole('radio', { name: 'Late' }))
+    await user.click(saveBar())
+    expect(screen.queryByRole('dialog', { name: 'Reason for absence' })).not.toBeInTheDocument()
+    expect(persistLocally).toHaveBeenCalledTimes(1)
+  })
+
   it('holds Save until it knows which students another classroom already marked', () => {
     locksLoading = true
     render(<Harness />)
-    expect(within(row('Aafrin Khatun')).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
+    expect(within(row('Abby Kent')).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
     expect(saveBar()).toBeDisabled()
   })
 
   it('never clears a mark when the chosen segment is tapped again', async () => {
     const user = userEvent.setup()
     render(<Harness />)
-    await user.click(within(row('Aafrin Khatun')).getByRole('radio', { name: 'Present' }))
-    expect(within(row('Aafrin Khatun')).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
+    await user.click(within(row('Abby Kent')).getByRole('radio', { name: 'Present' }))
+    expect(within(row('Abby Kent')).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
   })
 
   it('a row another class marked says where, and still takes this class\'s own mark (edforge#1748)', () => {
     locks = [{ studentId: 's2', lockedBySectionId: 'other', lockedBySectionName: 'Science 7A', status: 'present' }]
     render(<Harness />)
     expect(screen.getByText('Roll 2 · present in Science 7A')).toBeInTheDocument()
-    expect(screen.getByRole('radiogroup', { name: 'Attendance for Bikash Gurung' })).toBeInTheDocument()
+    expect(screen.getByRole('radiogroup', { name: 'Attendance for Ben Garner' })).toBeInTheDocument()
     expect(screen.getByText('4 present · 0 absent · 0 late')).toBeInTheDocument()
     expect(saveBar()).toHaveTextContent('Save 4 marks')
   })
@@ -185,7 +229,7 @@ describe('Take attendance on a phone', () => {
     const user = userEvent.setup()
     render(<Harness />)
     await user.click(screen.getByRole('button', { name: "Change this day's attendance" }))
-    expect(within(row('Bikash Gurung')).getByRole('radio', { name: 'Absent' })).toHaveAttribute('aria-checked', 'true')
+    expect(within(row('Ben Garner')).getByRole('radio', { name: 'Absent' })).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByText('This day is saved. Change a mark, then save again.')).toBeInTheDocument()
     expect(saveBar()).toBeDisabled()
   })
@@ -203,7 +247,7 @@ describe('Take attendance on a phone', () => {
     }
     render(<Harness />)
     expect(screen.getByRole('heading', { name: 'Attendance not sent yet' })).toBeInTheDocument()
-    expect(screen.getByText('Bikash Gurung')).toBeInTheDocument()
+    expect(screen.getByText('Ben Garner')).toBeInTheDocument()
     expect(screen.getByText('Absent · Medical')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Try sending now' })).toBeEnabled()
   })
@@ -211,7 +255,7 @@ describe('Take attendance on a phone', () => {
   it('reads in Nepali with Devanagari letters', async () => {
     await initI18n().changeLanguage('ne')
     render(<Harness />)
-    const g = screen.getByRole('radiogroup', { name: 'Aafrin Khatun को हाजिरी' })
+    const g = screen.getByRole('radiogroup', { name: 'Abby Kent को हाजिरी' })
     expect(within(g).getAllByRole('radio').map((r) => r.textContent)).toEqual(['उ', 'अ', 'ढि'])
   })
 })

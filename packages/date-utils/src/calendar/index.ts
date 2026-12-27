@@ -28,6 +28,7 @@ export {
   DAY_NAMES_EN,
   DAY_NAMES_NE,
   adMonthShort,
+  adMonthName,
   bsMonthName,
   weekdayName,
   type NameForm,

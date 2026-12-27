@@ -228,7 +228,8 @@
       "voided",
       "loading",
       "error",
-      "offline"
+      "offline",
+      "void-asked"
     ],
     "sizes": [
       "one",

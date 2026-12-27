@@ -15,7 +15,8 @@ export interface AgreementChildrenProps {
   students?: AgreementStudentRef[]
   money: (n: number) => string
   showProgress: boolean
-  onTake: (studentId: string, name: string) => void
+  /** Absent for people who take no payments. */
+  onTake?: (studentId: string, name: string) => void
 }
 
 export function AgreementChildren({ standard, students, money, showProgress, onTake }: AgreementChildrenProps) {
@@ -59,7 +60,7 @@ export function AgreementChildren({ standard, students, money, showProgress, onT
                 )}
               </span>
               <span className="flex justify-end gap-2">
-                {c.owed > 0 && <Button size="sm" onClick={() => onTake(c.studentId, c.name)}>{k('kids.take', { amount: money(c.owed) })}</Button>}
+                {c.owed > 0 && onTake && <Button size="sm" onClick={() => onTake(c.studentId, c.name)}>{k('kids.take', { amount: money(c.owed) })}</Button>}
               </span>
             </li>
           )

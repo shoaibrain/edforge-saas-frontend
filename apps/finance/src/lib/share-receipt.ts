@@ -4,7 +4,7 @@
  * Bluetooth on Android). Where the browser cannot share files, the same PDF
  * downloads instead.
  */
-import { paymentsService, usePdfErrorToast } from '@edforge/finance-services'
+import { downloadInvoicePdf, paymentsService, usePdfErrorToast } from '@edforge/finance-services'
 import { useMoneyMutation } from '@edforge/finance-services'
 
 export type ShareOutcome = 'shared' | 'downloaded' | 'cancelled'
@@ -60,5 +60,14 @@ export function useShareReceipt() {
       return shareOrDownloadPdf(blob, receiptFileName(vars.paymentId, vars.receiptNumber), vars.title)
     },
     onError: (error) => showPdfError(error, 'receipt'),
+  })
+}
+
+export function useShareInvoice() {
+  const showPdfError = usePdfErrorToast()
+  return useMoneyMutation({
+    mutationFn: async (vars: { schoolId: string; invoiceId: string; invoiceNumber: string; title: string }) =>
+      shareOrDownloadPdf(await downloadInvoicePdf(vars.schoolId, vars.invoiceId), `${vars.invoiceNumber || 'invoice'}.pdf`, vars.title),
+    onError: (error) => showPdfError(error, 'invoice'),
   })
 }

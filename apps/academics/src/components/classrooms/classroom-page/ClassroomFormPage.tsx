@@ -21,7 +21,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent }
 import { useNavigate } from '@tanstack/react-router'
 import {
   FormProvider,
-  SelectField,
+  NativeSelectField,
   TextField,
   ToggleField,
   useFieldArray,
@@ -491,8 +491,11 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
   }
   const focusReady = staffLoaded && periodsLoaded
   useEffect(() => {
-    if (!guide?.focus || !focusReady) return
-    const step = document.getElementById(`classroom-step-${guide.focus}`)
+    // "Add a co-teacher" on the class's People tab names the field it came for.
+    const asked = window.location.hash === '#coTeachers' ? 'coTeachers' : null
+    const at = guide?.focus ? `classroom-step-${guide.focus}` : asked
+    if (!at || !focusReady) return
+    const step = document.getElementById(at)
     if (!step) return
     step.scrollIntoView({ block: 'start' })
     step.querySelector<HTMLElement>('input, select, button, [tabindex]:not([tabindex="-1"])')?.focus({ preventScroll: true })
@@ -608,9 +611,10 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
     const included = new Set(opts.map((o) => o.value))
     for (const id of initialTeacherIds) {
       if (included.has(id)) continue
+      // "Left" only for a record that says so: one missing from the list is named, not judged.
       const found = staff.find((s) => s.staffId === id)
-      const name = found ? getStaffDisplayName(found) : (id === section?.primaryTeacherId ? section.primaryTeacherName : undefined) ?? id
-      opts.unshift({ value: id, label: tp('fields.leftTeacher', { name }) })
+      const name = (id === section?.primaryTeacherId ? section.primaryTeacherName : undefined) ?? tp('fields.unlistedTeacher')
+      opts.unshift({ value: id, label: found ? tp('fields.leftTeacher', { name: getStaffDisplayName(found) }) : name })
     }
     return opts
   }, [staff, initialTeacherIds, section, tp])
@@ -798,7 +802,7 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
                 </>
               ) : (
                 <>
-                <SelectField
+                <NativeSelectField
                   name="courseId"
                   label={tp('fields.course')}
                   placeholder={tp('fields.coursePlaceholder')}
@@ -829,13 +833,13 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
                   </button>
                 )}
                 <div className="grid gap-4 md:grid-cols-2">
-                  <SelectField
+                  <NativeSelectField
                     name="academicYearId"
                     label={tp('fields.year')}
                     options={years.map((y) => ({ value: y.yearId, label: y.isCurrent ? tp('fields.currentYear', { name: yearLabel(y) }) : yearLabel(y) }))}
                     required
                   />
-                  <SelectField
+                  <NativeSelectField
                     name="termId"
                     label={tp('fields.term')}
                     placeholder={tp('fields.fullYear')}
@@ -952,12 +956,12 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
                   helperText={room?.capacity ? tp('fields.capacityRoom', { seats: room.capacity }) : tp('fields.capacityHelp')}
                   required
                 />
-                <SelectField
+                <NativeSelectField
                   name="educationalEnvironment"
                   label={tp('fields.environment')}
                   options={EDUCATIONAL_ENVIRONMENTS.map((e) => ({ value: e, label: tp(`environments.${ENVIRONMENT_KEY[e]}`) }))}
                 />
-                <SelectField
+                <NativeSelectField
                   name="instructionLanguage"
                   label={tp('fields.language')}
                   placeholder={tp('fields.languagePlaceholder')}
@@ -981,7 +985,7 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
               stateLabels={stateLabels}
             >
               <div>
-                <SelectField
+                <NativeSelectField
                   name="primaryTeacherId"
                   label={tp('fields.teacherOfRecord')}
                   placeholder={tp('fields.teacherPlaceholder')}
@@ -1004,7 +1008,7 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
                 {coTeacherRows.fields.map((row, index) => (
                   <div key={row.id} className="grid items-start gap-3 md:grid-cols-[minmax(0,1fr)_12rem_auto]">
                     <div>
-                      <SelectField
+                      <NativeSelectField
                         name={`coTeachers.${index}.staffId`}
                         label={tp('fields.coTeacher', { number: index + 1 })}
                         placeholder={tp('fields.teacherPlaceholder')}
@@ -1014,7 +1018,7 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
                         <LoadLine periods={loadOf(values.coTeachers[index].staffId)} tp={tp} />
                       )}
                     </div>
-                    <SelectField
+                    <NativeSelectField
                       name={`coTeachers.${index}.role`}
                       label={tp('fields.role')}
                       options={CO_TEACHER_ROLES.map((r) => ({ value: r, label: tp(`roles.${r}`) }))}
@@ -1058,7 +1062,7 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
             >
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
-                  <SelectField
+                  <NativeSelectField
                     name="locationId"
                     label={tp('fields.room')}
                     placeholder={tp('fields.roomPlaceholder')}

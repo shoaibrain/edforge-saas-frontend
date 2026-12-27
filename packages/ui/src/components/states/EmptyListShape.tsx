@@ -12,7 +12,7 @@ export interface EmptyListShapeProps {
   columns: string[]
   /** Accessible name of the region; "Nothing here yet" by default. */
   label?: string
-  /** Words in the first column of the three faint rows ("Nursery", "Grade 1", "Grade 2"); faint bars when absent. */
+  /** Words in the first column of the faint rows, three or one per name ("Nursery", "Grade 1", "Grade 2"); faint bars when absent. */
   leads?: string[]
   /** The EmptyState (size="inline"). */
   children: ReactNode
@@ -42,8 +42,8 @@ export function EmptyListShape({ columns, label, leads, children, className }: E
         ))}
       </div>
       <div aria-hidden="true" className="hidden sm:block">
-        {FAINT.map((w, i) => (
-          <div key={w} className="grid min-h-13 items-center gap-4 border-b-[0.5px] border-[rgb(var(--separator))] px-5" style={template}>
+        {Array.from({ length: Math.max(FAINT.length, leads?.length ?? 0) }, (_, i) => FAINT[i % FAINT.length]).map((w, i) => (
+          <div key={i} className="grid min-h-13 items-center gap-4 border-b-[0.5px] border-[rgb(var(--separator))] px-5" style={template}>
             {leads?.[i] ? (
               <span className="truncate text-phone-subhead leading-5 text-[rgb(var(--text-secondary))]">{leads[i]}</span>
             ) : (

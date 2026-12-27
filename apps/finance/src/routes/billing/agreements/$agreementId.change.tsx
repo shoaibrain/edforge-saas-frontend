@@ -33,6 +33,9 @@ import { WhoField } from '../../../components/billing/bill/WhoField'
 import { standardRate } from '../../../components/billing/agreements/fee-rates'
 import { cellKey } from '../../../components/billing/agreements/wizard-types'
 import { MIN_CHANGE_REASON, changeDto, changeView, draftOf, termsVersionOf, type ChangeDraft } from '../../../components/billing/agreement-change/change-model'
+import { NoAccess } from '@edforge/ui'
+import { useCanMoney } from '../../../lib/money/useCanMoney'
+import { ReadFailed, readFailed } from '../../../components/shared/ReadFailed'
 
 const PENDING = 'PATCH /finance/schools/:s/agreements/:id · version 2 from a chosen day, or saved for approval (edforge#1489, edforge#1492)' as const
 
@@ -40,7 +43,9 @@ export default function ChangeTermsPage() {
   const { agreementId } = useParams({ strict: false }) as { agreementId: string }
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
   const { t } = useTranslation('payments')
+  const can = useCanMoney(schoolId)
   const { data, isLoading } = useAgreement(schoolId, agreementId)
+  if (!can('bill-students')) return <NoAccess />
   if (isLoading || !data) {
     return <div className="mx-auto max-w-7xl space-y-4 p-6" aria-busy="true"><Skeleton className="h-8 w-80" /><Skeleton className="h-64 w-full" /></div>
   }
@@ -68,7 +73,8 @@ function ChangeTerms({ detail, schoolId }: { detail: AgreementDetail; schoolId: 
   const day = (iso: string) => dayLabel(iso, kind, lang)
   const today = useSchoolToday()
   const isTenantAdmin = useIsTenantAdmin()
-  const structures = useFeeStructures(schoolId).data ?? []
+  const feesRead = useFeeStructures(schoolId)
+  const structures = feesRead.data ?? []
   const update = useUpdateAgreement(schoolId)
   const isDraft = detail.status === 'draft'
   const fixed = detail.terms.agreementType === 'fixed_total'
@@ -102,7 +108,8 @@ function ChangeTerms({ detail, schoolId }: { detail: AgreementDetail; schoolId: 
 
   const save = async () => {
     setTried(true)
-    if (view.blocks.length > 0) return
+    // Standard fees decide the split and which fees are taxed.
+    if (readFailed(feesRead) || view.blocks.length > 0) return
     if (view.action === 'pending' || (!isDraft && !isTenantAdmin)) {
       backendPending(c('pending'), [PENDING], { everyClick: true })
       return
@@ -186,6 +193,7 @@ function ChangeTerms({ detail, schoolId }: { detail: AgreementDetail; schoolId: 
             <h2 id="change-what" className="text-base font-semibold text-[rgb(var(--text-primary))]">
               {c('what.title')} <span className="text-sm font-medium text-[rgb(var(--text-secondary))]">{c('what.sub')}</span>
             </h2>
+            <ReadFailed reads={[feesRead]} title={t('loadFailed.fees')} />
             <div role="group" aria-label={c('what.fees')} className="flex flex-wrap gap-2">
               {FEE_TYPES.filter((ft) => draft.feeTypes.includes(ft) || !standardRate(structures, ft, []).taxed).map((ft) => {
                 const on = draft.feeTypes.includes(ft)
@@ -241,7 +249,7 @@ function ChangeTerms({ detail, schoolId }: { detail: AgreementDetail; schoolId: 
               </table>
             </div>
             {!fixed && view.children.some((r) => r.billed > 0) && <p className="text-xs text-[rgb(var(--state-warning-fg))]">{c('what.perStudentBilled')}</p>}
-            <WhoField schoolId={schoolId} tokens={[]} onChange={addChild} families={[]} grades={[]} gradeLabel={(g) => gradeLabelOf(g, t)} quick={[]} placeholder={c('what.add')} />
+            <WhoField schoolId={schoolId} tokens={[]} onChange={addChild} grades={[]} gradeLabel={(g) => gradeLabelOf(g, t)} quick={[]} placeholder={c('what.add')} />
             {fixed && (
               <div className="max-w-72">
                 <label htmlFor="change-rest" className="mb-1 block text-sm font-semibold text-[rgb(var(--text-primary))]">{c('what.rest')}</label>
@@ -291,7 +299,7 @@ function ChangeTerms({ detail, schoolId }: { detail: AgreementDetail; schoolId: 
             <div className="flex justify-between gap-3"><dt className="text-[rgb(var(--text-tertiary))]">{c('against')}</dt><dd className="tabular-nums">{view.offV2.percent === null || !(view.standardRest > 0) ? '—' : view.offV2.off > 0 ? t('agreementNew.price.off', { amount: money(view.offV2.off), percent: view.offV2.percent }) : t('agreementNew.price.atStandard')}</dd></div>
           </dl>
           <p className="text-sm text-[rgb(var(--text-tertiary))]" role="status">{blockLine}</p>
-          <Button onClick={() => void save()} disabled={update.isPending || (tried && view.blocks.length > 0)}>
+          <Button onClick={() => void save()} disabled={update.isPending || readFailed(feesRead) || (tried && view.blocks.length > 0)}>
             {update.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />}
             {isDraft ? c('saveDraft') : isTenantAdmin ? c('approve', { version: next }) : c('askApprove')}
           </Button>

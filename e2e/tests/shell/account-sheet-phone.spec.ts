@@ -3,9 +3,9 @@
 //
 // Phones: from inside every module, each account sheet row lands on its own
 // Settings page (never the module's "Page not found"), and one Back returns to
-// the module page the sheet was opened on. The MFE 404 warning never fires.
-// Runs on every phone project: inside a module an admin finds you at the end
-// of the top bar (DK-10), upright and on its side alike.
+// Today, where the sheet was opened. The MFE 404 warning never fires.
+// Runs on every phone project. A phone's top bar holds no account button inside
+// a module (DK-16, #1558): the way there is the dock's Today, then you.
 
 import type { Locator } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
@@ -23,7 +23,7 @@ test.describe('Account sheet from a module — organization admin', () => {
 
   for (const module of MODULES) {
     for (const { row, path, link } of ROWS) {
-      test(`${module} → ${row} lands on ${path}, and Back returns to the module @phone`, async ({ page }) => {
+      test(`${module} → Today → ${row} lands on ${path}, and Back returns to Today @phone`, async ({ page }) => {
         const notFound: string[] = []
         page.on('console', (message) => {
           if (message.text().includes('[MfeNotFoundBoundary]')) notFound.push(message.text())
@@ -32,7 +32,8 @@ test.describe('Account sheet from a module — organization admin', () => {
         await page.goto(module)
         await expect(page.locator('#main-content')).toBeVisible()
         await page.waitForLoadState('networkidle')
-        const start = new URL(page.url()).pathname
+        await page.locator('[data-dock]').getByRole('button', { name: /^Today/ }).or(page.locator('[data-dock]').getByRole('link', { name: /^Today/ })).click()
+        await expect.poll(() => new URL(page.url()).pathname).toBe('/home')
 
         await page.getByRole('button', { name: /^Your account/ }).click()
         const sheet = page.getByRole('dialog', { name: /^Your account/ })
@@ -46,7 +47,7 @@ test.describe('Account sheet from a module — organization admin', () => {
         await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
 
         await page.goBack()
-        await expect.poll(() => new URL(page.url()).pathname).toBe(start)
+        await expect.poll(() => new URL(page.url()).pathname).toBe('/home')
         await expect(page.getByTestId('mfe-not-found-boundary')).toHaveCount(0)
         expect(notFound).toEqual([])
       })

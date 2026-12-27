@@ -13,7 +13,10 @@
  * The home module is dynamically selected based on the user's role in their active school.
  */
 
+import type { FeatureKey } from '@edforge/api-client/features'
 import {
+  Bus,
+  Camera,
   GraduationCap,
   GalleryVerticalEnd,
   Users,
@@ -42,8 +45,10 @@ import {
   UserCheck,
   FileSignature,
 } from 'lucide-react'
+import { v2FrameOn } from './nav-v2'
 import type { PlaceGlyphId } from '@edforge/ui'
 import type { Action, Resource } from '@edforge/abac'
+import { opensLeave } from '@/lib/opens-leave'
 import type { GlobalRole, SchoolRole, UserIdentity } from '@edforge/types'
 import { schoolsWithRole } from '../lib/school-roles'
 
@@ -83,6 +88,11 @@ export interface NavItem {
 
   // Shown only while the active school has this module switch on (`features.<name>`)
   requiresSchoolFeature?: 'staffAttendance'
+  /** Drawn only while the server says one of these is on for the school. */
+  requiresAnySwitch?: readonly FeatureKey[]
+
+  // Shown only while this frontend flag is on for the school
+  requiresAcadFlag?: 'acadTransportRules' | 'acadResidential' | 'acadBusPages'
 
   // Badge for notifications/counts
   badge?: number | string
@@ -301,27 +311,25 @@ const settingsModule: ModuleConfig = {
     {
       id: 'you',
       label: 'You',
+      // A person's own pages need no settings right.
       items: [
         {
           id: 'my-account',
           label: 'Your profile',
           icon: CircleUser,
           href: '/settings/account',
-          permission: { action: 'view', resource: 'settings' },
         },
         {
           id: 'preferences',
           label: 'Preferences',
           icon: SlidersHorizontal,
           href: '/settings/preferences',
-          permission: { action: 'view', resource: 'settings' },
         },
         {
           id: 'security',
           label: 'Sign-in & security',
           icon: KeyRound,
           href: '/settings/security',
-          permission: { action: 'view', resource: 'settings' },
         },
       ],
     },
@@ -336,6 +344,35 @@ const settingsModule: ModuleConfig = {
           href: '/settings/school',
           permission: { action: 'view', resource: 'settings:school' },
           requiresActiveSchool: true,
+        },
+        {
+          id: 'student-photos',
+          label: 'Student photos',
+          icon: Camera,
+          href: '/settings?view=student-photos',
+          permission: { action: 'view', resource: 'settings' },
+          visibleTo: canSeeActivity,
+          requiresActiveSchool: true,
+        },
+        {
+          id: 'transport-rules',
+          label: 'Transport rules',
+          icon: Bus,
+          href: '/settings?view=transport-rules',
+          permission: { action: 'view', resource: 'settings' },
+          visibleTo: canSeeActivity,
+          requiresActiveSchool: true,
+          requiresAcadFlag: 'acadTransportRules',
+        },
+        {
+          // The new frame's Academics places carry no Setup, so it is reached from Settings there.
+          id: 'school-setup',
+          label: 'School setup',
+          icon: ListChecks,
+          href: '/academics/setup',
+          permission: { action: 'edit', resource: 'scheduling' },
+          requiresActiveSchool: true,
+          visibleTo: () => v2FrameOn(),
         },
       ],
     },
@@ -534,12 +571,13 @@ const peopleModule: ModuleConfig = {
           requiresActiveSchool: true,
         },
         {
-          // Leave: the school's month of leave and the requests to answer (People redesign P4)
+          // Leave: the school's leave for its leaders, their own for office staff
           id: 'people-leave',
           label: 'Leave',
           icon: Calendar,
           href: '/people/leave',
           permission: { action: 'view', resource: 'staff' },
+          visibleTo: opensLeave,
           requiresActiveSchool: true,
         },
         // HR Admin nav intentionally omitted — HR administration (payroll,

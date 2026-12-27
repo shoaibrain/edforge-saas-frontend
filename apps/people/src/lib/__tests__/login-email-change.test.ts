@@ -25,7 +25,7 @@ describe('isPlaceholderEmail', () => {
     expect(isPlaceholderEmail('asha@example.com')).toBe(false)
     expect(isPlaceholderEmail('invalid')).toBe(false)
     expect(isPlaceholderEmail(undefined)).toBe(false)
-    expect(normalizedEmail('  A@B.Org ')).toBe('a@b.org')
+    expect(normalizedEmail('  A@B.Example ')).toBe('a@b.example')
   })
 })
 

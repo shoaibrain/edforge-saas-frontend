@@ -15,10 +15,10 @@ let locksLoading = false
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() }) }))
 const FOUR = [
-  { studentId: 's3', studentName: 'Chandan Gurung', studentNumber: 'S-207', rollNumber: '3' },
-  { studentId: 's1', studentName: 'Aafrin Khatun', studentNumber: 'S-019', rollNumber: '1' },
-  { studentId: 's2', studentName: 'Bikash Gurung', studentNumber: 'S-226', rollNumber: '2' },
-  { studentId: 's4', studentName: 'Dipa Rai', studentNumber: 'S-301', rollNumber: '4' },
+  { studentId: 's3', studentName: 'Cole Garner', studentNumber: 'S-169', rollNumber: '3' },
+  { studentId: 's1', studentName: 'Abby Kent', studentNumber: 'S-141', rollNumber: '1' },
+  { studentId: 's2', studentName: 'Ben Garner', studentNumber: 'S-174', rollNumber: '2' },
+  { studentId: 's4', studentName: 'Dipa Reed', studentNumber: 'S-186', rollNumber: '4' },
 ]
 let roster = FOUR
 vi.mock('../../../../../../hooks/useSections', () => ({
@@ -77,13 +77,13 @@ describe('Roll call writes only on Save (Q6, S11-05)', () => {
   it('a tapped mark is kept on this device and back after a reload, never sent', async () => {
     const user = userEvent.setup()
     const first = render(<Harness />)
-    await user.click(within(row('Bikash Gurung')).getByRole('radio', { name: 'Absent' }))
+    await user.click(within(row('Ben Garner')).getByRole('radio', { name: 'Absent' }))
     expect(localStorage.getItem(`${QUEUE}:draft`)).toContain('s2')
     first.unmount()
 
     render(<Harness />)
-    expect(within(row('Bikash Gurung')).getByRole('radio', { name: 'Absent' })).toHaveAttribute('aria-checked', 'true')
-    expect(within(row('Aafrin Khatun')).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
+    expect(within(row('Ben Garner')).getByRole('radio', { name: 'Absent' })).toHaveAttribute('aria-checked', 'true')
+    expect(within(row('Abby Kent')).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
     expect(bulk).not.toHaveBeenCalled()
   })
 
@@ -106,7 +106,7 @@ describe('Roll call writes only on Save (Q6, S11-05)', () => {
   it('Save sends one bulk write', async () => {
     const user = userEvent.setup()
     render(<Harness />)
-    await user.click(within(row('Chandan Gurung')).getByRole('radio', { name: 'Late' }))
+    await user.click(within(row('Cole Garner')).getByRole('radio', { name: 'Late' }))
     expect(localStorage.getItem(`${QUEUE}:draft`)).not.toBeNull()
     await user.click(screen.getByRole('button', { name: 'Save attendance' }))
     await waitFor(() => expect(bulk).toHaveBeenCalledTimes(1))

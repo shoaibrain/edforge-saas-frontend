@@ -43,10 +43,20 @@ async function mockClasses(page: Page) {
 test.describe('Grades and classes — principal', () => {
   test.use({ role: 'Principal' })
 
+  test('the settings page opens a grade and comes back @smoke', async ({ page }) => {
+    await mockClasses(page)
+    await page.goto('/academics/setup/classes')
+    await page.getByRole('link', { name: /Nursery/ }).first().click()
+    await expect(page).toHaveURL(/grade=NUR/)
+    await page.goBack()
+    await expect(page.getByText(/The school teaches/)).toBeVisible()
+    await page.screenshot({ path: '/tmp/grades-desk.png', fullPage: true })
+  })
+
   test('classes page lists grades @smoke', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await mockClasses(page)
-    await page.goto('/academics/setup/classes')
+    await page.goto('/academics/setup/classes?manage=true')
     await expect(page.getByRole('heading', { level: 1, name: 'Grades and classes' })).toBeVisible()
     await expect(page.getByRole('heading', { level: 2, name: /Early years/ })).toBeVisible()
     await expect(page.getByRole('heading', { level: 2, name: /Primary/ })).toBeVisible()

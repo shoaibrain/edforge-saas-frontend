@@ -13,7 +13,7 @@ import { PAYABLE_INVOICE_STATUSES } from '@edforge/finance-services'
 import { FinanceWordMark } from '../../shared'
 import { invoiceWord } from '../../../lib/finance-words'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
-import { formatDate } from '../../../utils/format-date'
+import { formatDateMedium } from '../../../utils/format-date'
 import { invoiceLabel } from './account-figures'
 
 const STEP = 20
@@ -110,7 +110,7 @@ export function AccountInvoices({
               <th
                 key={col}
                 scope="col"
-                className={`px-4 py-2.5 text-2xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))] ${
+                className={`px-4 py-2.5 text-xs font-semibold text-[rgb(var(--text-tertiary))] ${
                   col === 'total' || col === 'stillDue' ? 'text-right' : 'text-left'
                 }`}
               >
@@ -140,7 +140,7 @@ export function AccountInvoices({
                   <FinanceWordMark word={invoiceWord(invoice, today, t)} />
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">
-                  {invoice.dueDate ? formatDate(invoice.dueDate, settings) : '—'}
+                  {formatDateMedium(invoice.dueDate, settings).primary}
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 text-right text-sm tabular-nums text-[rgb(var(--text-primary))]">
                   {format(invoice.grandTotal)}

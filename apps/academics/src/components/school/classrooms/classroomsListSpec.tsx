@@ -8,6 +8,7 @@
  *   tablet drops it, and so does Quick look. Classroom, Class teacher and
  *   Today stay beside Quick look.
  */
+import { roomText } from '../../../lib/room-text'
 import type { FieldSpec, ListSpec } from '@edforge/ui'
 import { cn, Avatar } from '@edforge/ui'
 import { TodayChip } from '../Chips'
@@ -33,7 +34,7 @@ export interface ClassroomsSpecContext {
 
 /** "Room 6", else "Social Studies · SOC045". */
 function classroomSubText(r: ClassroomRow, t: Translate): string {
-  if (r.room) return t('phoneLists.classes.room', { room: r.room })
+  if (r.room) return roomText(r.room, (room) => t('phoneLists.classes.room', { room }))
   return [r.courseName, r.courseCode].filter(Boolean).join(' · ')
 }
 

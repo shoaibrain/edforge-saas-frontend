@@ -24,6 +24,7 @@
  *    it (lib/held-payment.ts): opening again checks the invoice first.
  */
 
+import { schoolDayOf } from '@edforge/date-utils'
 import { carryName } from '@edforge/config/carried-name'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
@@ -43,7 +44,7 @@ import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { useCurrentUserName } from '../../../hooks/useCurrentUserName'
 import { formatDate } from '../../../utils/format-date'
 import { FinanceDrawerShell } from '../../shared'
-import { bsSubOf } from './invoice-detail-utils'
+import { adSubOf } from './invoice-detail-utils'
 import {
   MANUAL_PAYMENT_MAX,
   validateRecordPayment,
@@ -188,12 +189,12 @@ export function RecordPaymentDrawer({
   // Money taken at the counter for this student may already be on this invoice.
   const atCounter = useHeldPayments(schoolId).some((h) => h.from === 'counter' && h.students.includes(invoice.studentId))
   const online = useOnlineStatus()
-  const bsHint = bsSubOf(paidDate, settings)
+  const adHint = adSubOf(paidDate, settings)
 
   const resultFrom = (payment: Payment, remainingAfter: number | null, recovered: boolean): RecordedResult => ({
     amount: typeof payment.amount === 'number' ? payment.amount : attempted.current?.amount ?? amount,
     gateway: isManualGateway(payment.gateway) ? payment.gateway : gateway,
-    paidDate: payment.paidAt?.slice(0, 10) || paidDate,
+    paidDate: schoolDayOf(payment.paidAt) ?? paidDate,
     receiptNumber: payment.receiptNumber,
     paymentId: payment.id,
     remainingAfter,
@@ -495,7 +496,7 @@ export function RecordPaymentDrawer({
                 type="button"
                 onClick={() =>
                   navigate({
-                    to: '/payments/record',
+                    to: '/counter',
                     search: { studentId: invoice.studentId },
                     state: carryName(invoice.studentName),
                   })
@@ -609,7 +610,7 @@ export function RecordPaymentDrawer({
               {paidDate && (
                 <p className="mt-1 text-xs text-[rgb(var(--text-tertiary))]" data-testid="record-payment-date-tenant">
                   {formatDate(paidDate, settings)}
-                  {bsHint && ` · BS ${bsHint}`}
+                  {adHint && ` · ${adHint}`}
                 </p>
               )}
               {validationError === 'paid_date_required' && (

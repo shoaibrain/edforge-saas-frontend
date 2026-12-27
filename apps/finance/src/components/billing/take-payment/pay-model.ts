@@ -125,6 +125,18 @@ export function requestsFor(lines: readonly OwedLine[], paying: ReadonlyMap<stri
     .map((req) => withDiscountLines(req, discounts))
 }
 
+/** Line key → what these requests put on it. */
+export function paidByLine(requests: readonly PaymentRequest[]): Map<string, number> {
+  const paid = new Map<string, number>()
+  for (const req of requests) {
+    for (const a of 'applications' in req ? req.applications : [req]) {
+      const key = 'invoiceId' in a ? a.invoiceId : openingKey(a.studentId)
+      paid.set(key, roundMoney((paid.get(key) ?? 0) + a.amount))
+    }
+  }
+  return paid
+}
+
 function withDiscountLines(req: PaymentRequest, discounts: Discounts): PaymentRequest {
   if ('invoiceId' in req) {
     const d = discountPayload(discounts.get(req.invoiceId))

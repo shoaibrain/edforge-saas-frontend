@@ -153,7 +153,8 @@ for (const area of AREAS) {
   }
 }
 for (const [id, m] of Object.entries(map)) {
-  if (seen.has(id)) continue
+  // A golden capture (map-check holds its fields to its frame's) counts as its frame, not a new screen.
+  if (seen.has(id) || seen.has(/^(.+)@golden-[a-z0-9-]+$/.exec(id)?.[1])) continue
   const path = m.route?.split('?')[0]
   if (!path?.startsWith('/dev/')) {
     problems.push(`map.json lists ${id}, which no manifest has`)

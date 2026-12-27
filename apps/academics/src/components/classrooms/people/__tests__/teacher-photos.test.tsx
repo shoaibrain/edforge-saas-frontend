@@ -10,7 +10,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { initI18n } from '@edforge/i18n'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { usePeopleData } from '../usePeopleData'
 import { TeachersStrip } from '../PeopleViews'
 
@@ -63,13 +62,14 @@ describe('classroom teachers', () => {
     ])
   })
 
-  it('show the 96px copy of a photo, and the generated picture without one', () => {
+  it('show the 96px copy of a photo, and initials without one (I-7)', () => {
     const { teachers } = renderHook(() => usePeopleData(section, 'school-1'), { wrapper }).result.current
     const { container } = render(<TeachersStrip teachers={teachers} t={(k) => k} />)
     expect(read).toHaveBeenCalledWith(`/staff/${LEAD}/photo?v=2&size=96`)
     expect(read).toHaveBeenCalledTimes(1)
     const srcs = Array.from(container.querySelectorAll('img')).map((img) => img.getAttribute('src'))
     expect(srcs).toContain(`blob:/staff/${LEAD}/photo?v=2&size=96`)
-    expect(srcs).toContain(avatarUrl('staff', CO))
+    expect(srcs).toHaveLength(1)
+    expect(container.querySelectorAll('[data-avatar="initials"]')).toHaveLength(1)
   })
 })

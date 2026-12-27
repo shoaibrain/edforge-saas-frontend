@@ -18,11 +18,12 @@
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetViewport, setDesktop, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { useState } from 'react'
+import { cleanup, act, fireEvent, render, screen, within } from '@testing-library/react'
+import { useState, type ReactNode } from 'react'
 import { Check, ClipboardCheck, Coins, GraduationCap } from 'lucide-react'
 import { i18n, initI18n } from '@edforge/i18n'
 import { getPhoneChrome } from '@edforge/config/phone-chrome'
+import { setDockOwnsBack } from '@edforge/config/dock-place'
 import {
   AvatarStack,
   FilterSheet,
@@ -53,6 +54,7 @@ beforeAll(async () => {
 beforeEach(() => setPhone())
 
 afterEach(async () => {
+  cleanup()
   resetViewport()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
@@ -107,6 +109,21 @@ describe('MobilePageFrame, upright (#756 §5)', () => {
     expect(title.parentElement?.parentElement).toHaveClass('px-4', 'pb-2')
   })
 
+  it('offers a place for the school line right under the large title, before its line, only when asked', () => {
+    const view = (schoolLine: boolean) => (
+      <MobilePageFrame title="Students" subtitle="272 active" schoolLine={schoolLine}>
+        <p>list</p>
+      </MobilePageFrame>
+    )
+    const { container, rerender } = render(view(false))
+    expect(container.querySelector('[data-page-school-line]')).toBeNull()
+    rerender(view(true))
+    const title = screen.getByRole('heading', { level: 1, name: 'Students' })
+    const place = title.nextElementSibling
+    expect(place).toHaveAttribute('data-page-school-line')
+    expect(place?.nextElementSibling).toHaveTextContent('272 active')
+  })
+
   it('keeps the top bar clear at rest, raises its scroll edge over 28 and shows the title once the large title is under it (D3, R-45)', () => {
     const { scrollTo } = scroller()
     const { container } = render(
@@ -159,6 +176,29 @@ describe('MobilePageFrame, upright (#756 §5)', () => {
     expect(line).toHaveClass('text-phone-footnote', 'font-semibold')
     expect(line.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(compact.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('while the dock holds Back, a pushed screen’s title takes the bar’s place with its line under it (DK-16)', () => {
+    setDockOwnsBack(true)
+    const pushedPage = (trailing?: ReactNode) => (
+      <MobilePageFrame title="Fee setup" subtitle="2026–27 · billed monthly" back={{ label: 'Settings', href: '/settings' }} trailing={trailing}>
+        <p>rows</p>
+      </MobilePageFrame>
+    )
+    const { container, rerender } = render(pushedPage())
+    const compact = bar(container)
+    expect(compact).toHaveClass('-mb-[calc(var(--safe-top)+52px)]')
+    expect(within(compact).queryByRole('link')).not.toBeInTheDocument()
+    const title = screen.getByRole('heading', { level: 1, name: 'Fee setup' })
+    expect(title).toHaveClass('ef-ltitle')
+    const line = screen.getByText('2026–27 · billed monthly')
+    expect(title.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    // A bar with a button keeps its place, and the title stays under it.
+    rerender(pushedPage(<button type="button">More</button>))
+    expect(bar(container)).not.toHaveClass('-mb-[calc(var(--safe-top)+52px)]')
+    expect(screen.getByRole('heading', { level: 1, name: 'Fee setup' })).toHaveClass('text-phone-title2')
+    act(() => setDockOwnsBack(false))
   })
 
   it('a pushed screen shows the frame and title at once with skeleton rows while loading (SH-5)', () => {
@@ -263,7 +303,7 @@ describe('ListToolbar (#756 §6.5)', () => {
     expect(onOpenFilters).toHaveBeenCalledTimes(1)
   })
 
-  it('desktop (S8-13): the 40-high search pill at up to 320 px, its own accessible name and length cap, then controls and end', () => {
+  it('desktop (S8-13): the drawn 40-high search box at up to 320 px, its own accessible name and length cap, then controls and end', () => {
     render(
       <ListToolbar
         layout="desktop"
@@ -282,8 +322,8 @@ describe('ListToolbar (#756 §6.5)', () => {
     const search = screen.getByRole('searchbox', { name: 'Search classes' })
     expect(search).toHaveAttribute('placeholder', 'Class or room')
     expect(search).toHaveAttribute('maxLength', '100')
-    expect(search).toHaveClass('h-10', 'text-sm')
-    expect(search.parentElement).toHaveClass('h-10', 'rounded-full', 'border')
+    expect(search).toHaveClass('text-phone-subhead')
+    expect(search.parentElement).toHaveClass('h-10', 'touch:h-11', 'rounded-xl', 'bg-background-tertiary')
     expect(search.closest('[role="search"]')).toHaveClass('max-w-80')
     expect(screen.getByRole('button', { name: 'Teacher' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Export' })).toBeInTheDocument()
@@ -397,7 +437,7 @@ describe('FilterSheet (#756 §6.5, L1)', () => {
     )
   }
 
-  it('reads Reset · Filters · Done over labelled groups of chips; a selected chip is tint-soft with a ring and a check', () => {
+  it('reads Reset · Filters · Done over labelled groups of chips; a selected chip is tint-soft with a ring and a check', async () => {
     render(<Harness />)
     const dialog = screen.getByRole('dialog', { name: 'Filters' })
     expect(within(dialog).getByRole('heading', { level: 2, name: 'Filters' })).toHaveClass('text-phone-body', 'font-semibold')
@@ -417,9 +457,10 @@ describe('FilterSheet (#756 §6.5, L1)', () => {
       'phone:shadow-[inset_0_0_0_0.5px_rgb(var(--border-primary)/0.15)]',
     )
     expect(off.querySelector('svg')).toBeNull()
+    await act(async () => {})
   })
 
-  it('counts "Show N results" live as chips change, OR within a group and AND across', () => {
+  it('counts "Show N results" live as chips change, OR within a group and AND across', async () => {
     render(<Harness />)
     const show = () => screen.getByRole('button', { name: /^Show \d+ results?$/ })
     expect(show()).toHaveTextContent('Show 2 results')
@@ -430,6 +471,7 @@ describe('FilterSheet (#756 §6.5, L1)', () => {
     expect(show()).toHaveTextContent('Show 1 result')
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
     expect(show()).toHaveTextContent('Show 4 results')
+    await act(async () => {})
   })
 
   it('applies once, with Done or Show, and closes', () => {
@@ -604,7 +646,7 @@ describe('rows and tiles (#756 §3.3)', () => {
     const list = screen.getByRole('list')
     expect(list).toHaveClass('rounded-xl', 'phone:rounded-2xl', 'phone:divide-y-[0.5px]')
     const [needs, person] = within(list).getAllByRole('link')
-    expect(needs).toHaveClass('min-h-12', 'phone:min-h-13', 'phone:px-3.5', 'py-2')
+    expect(needs).toHaveClass('min-h-12', 'phone:min-h-13', 'phone:px-fixed-14', 'py-2')
     expect(person).toHaveClass('phone:min-h-14')
     const chip = needs.querySelector('[data-tone="violet"]') as HTMLElement
     expect(chip).toHaveClass('h-7.5', 'w-7.5', 'rounded-lg', 'bg-[rgb(var(--crayon-violet))]', /* allow-hardcoded-color: the crayon chip's white icon */ 'text-white')
@@ -707,5 +749,6 @@ describe('Nepali', () => {
     expect(screen.getByRole('button', { name: 'फिल्टर हटाउनुहोस्' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'भयो' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '४ नतिजा देखाउनुहोस्' })).toBeInTheDocument()
+    await act(async () => {})
   })
 })

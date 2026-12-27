@@ -29,8 +29,8 @@ import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { usePresenceSummary } from '../../../hooks/usePresenceSummary'
 import { FamilyGroupPanel } from './FamilyGroupPanel'
 import { GuardianContactMarker } from './GuardianContactMarker'
-import { callablePhone } from '../../../lib/school/students'
-import { useSiblingMarks, type SiblingMark } from '../../../hooks/useSiblingMarks'
+import { callablePhone, markedElsewhere } from '../../../lib/school/students'
+import { useGuardianReach, type GuardianReach as Reach } from '../../../hooks/useGuardianReach'
 import { GuardianLinkBadge } from './GuardianLinkBadge'
 
 // ============================================================================
@@ -92,9 +92,12 @@ function GuardianRow({
   onRepairLink,
   repairing,
   canEdit,
-  mark,
+  may,
+  family,
 }: {
-  mark: SiblingMark
+  may: Reach
+  /** A parent's or student's own view, which is never told which adult is restricted. */
+  family: boolean
   guardian: Guardian
   relationships: string[]
   presence?: PresenceSummaryItem
@@ -117,7 +120,7 @@ function GuardianRow({
   const coarseBand = presence ? presenceBandOf(presence) : null
   const guardianName = `${guardian.firstName} ${guardian.lastName}`.trim()
   // A contact-restricted guardian is a name and the mark: no link, and no number a phone would turn into one.
-  const shown = guardian.contactRestricted || mark !== 'clear' ? undefined : guardian
+  const shown = may === 'allowed' ? guardian : undefined
   const callPhone = callablePhone(shown)
 
   return (
@@ -171,7 +174,10 @@ function GuardianRow({
                 {t('guardian.pickupAuth')}
               </span>
             )}
-            <GuardianContactMarker guardian={mark === 'marked' ? { ...guardian, contactRestricted: true } : guardian} />
+            {!(family && (may === 'restricted' || markedElsewhere(guardian))) && (
+              <GuardianContactMarker guardian={may === 'restricted' ? { ...guardian, contactRestricted: true } : guardian} />
+            )}
+            {may === 'unchecked' && <span className="text-xs text-text-secondary">{t('guardian.askOffice')}</span>}
           </div>
           </div>
         </div>
@@ -212,7 +218,7 @@ function GuardianRow({
         <div className="mt-3 ml-0 pl-0 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 text-sm">
           {shown?.phone && (
             <div>
-              <span className="text-xs text-text-tertiary uppercase tracking-wide">{t('fields.phone')}</span>
+              <span className="text-xs text-text-tertiary">{t('fields.phone')}</span>
               <p className="text-text-primary mt-0.5">
                 {shown.phone}
                 {shown.phoneType && (
@@ -223,19 +229,19 @@ function GuardianRow({
           )}
           {shown?.alternatePhone && (
             <div>
-              <span className="text-xs text-text-tertiary uppercase tracking-wide">{t('fields.altPhone')}</span>
+              <span className="text-xs text-text-tertiary">{t('fields.altPhone')}</span>
               <p className="text-text-primary mt-0.5">{shown.alternatePhone}</p>
             </div>
           )}
           {shown?.email && (
             <div>
-              <span className="text-xs text-text-tertiary uppercase tracking-wide">{t('fields.email')}</span>
+              <span className="text-xs text-text-tertiary">{t('fields.email')}</span>
               <p className="text-text-primary mt-0.5 truncate">{shown.email}</p>
             </div>
           )}
           {(guardian.occupation || guardian.employer) && (
             <div>
-              <span className="text-xs text-text-tertiary uppercase tracking-wide">{t('fields.occupation')}</span>
+              <span className="text-xs text-text-tertiary">{t('fields.occupation')}</span>
               <p className="text-text-primary mt-0.5 flex items-center gap-1.5">
                 <Briefcase className="w-3.5 h-3.5 text-text-tertiary" />
                 {guardian.occupation}
@@ -264,7 +270,7 @@ function GuardianRow({
 // EMERGENCY CONTACT ROW
 // ============================================================================
 
-function EmergencyContactRow({ contact, index, mark }: { contact: EmergencyContact; index: number; mark: SiblingMark }) {
+function EmergencyContactRow({ contact, index, may }: { contact: EmergencyContact; index: number; may: Reach }) {
   const { t } = useTranslation('academics')
   return (
     <div className="flex items-center gap-4 py-3 border-b border-border-tertiary last:border-0">
@@ -275,7 +281,7 @@ function EmergencyContactRow({ contact, index, mark }: { contact: EmergencyConta
         <p className="text-sm font-medium text-text-primary">{contact.name}</p>
         <p className="text-xs text-text-secondary">{contact.relationship}</p>
       </div>
-      {mark === 'clear' ? (
+      {may === 'allowed' ? (
         <a
           href={`tel:${contact.phone}`}
           className="text-sm text-text-secondary hover:text-text-primary transition-colors flex items-center gap-1.5"
@@ -283,9 +289,9 @@ function EmergencyContactRow({ contact, index, mark }: { contact: EmergencyConta
           <Phone className="w-3.5 h-3.5" />
           {contact.phone}
         </a>
-      ) : mark === 'marked' ? (
-        <span className="text-sm text-text-secondary">{t('guardian.contactRestricted')}</span>
-      ) : null}
+      ) : may === 'unknown' ? null : (
+        <span className="text-sm text-text-secondary">{t(may === 'restricted' ? 'guardian.contactRestricted' : 'guardian.askOffice')}</span>
+      )}
     </div>
   )
 }
@@ -312,7 +318,7 @@ export function FamilyTab({
   const canSeePresence = !!user && !isParentOrStudent
   const presence = usePresenceSummary(canSeePresence)
   const studentName = [student.firstName, student.lastName].filter(Boolean).join(' ')
-  const markOf = useSiblingMarks({ studentId: student.studentId, schoolId, guardians: student.guardians }, { enabled: !isParentOrStudent })
+  const reach = useGuardianReach({ studentId: student.studentId, schoolId: schoolId ?? student.schoolId }, { enabled: !isParentOrStudent })
   const guardians = student.guardians || []
   const emergencyContacts = student.emergencyContacts || []
   // Giving access may email the guardian an invitation, so it is confirmed first.
@@ -369,7 +375,8 @@ export function FamilyTab({
             {sortedGuardians.map(({ guardian, relationships }, index) => (
               <GuardianRow
                 key={guardian.guardianId || index}
-                mark={markOf({ name: `${guardian.firstName} ${guardian.lastName}`, phone: guardian.phone, email: guardian.email, contactId: guardian.guardianId })}
+                may={reach(guardian)}
+                family={isParentOrStudent}
                 guardian={guardian}
                 relationships={relationships}
                 presence={canSeePresence && guardian.guardianId ? presence.data?.[guardian.guardianId] : undefined}
@@ -423,7 +430,7 @@ export function FamilyTab({
         ) : (
           <div>
             {sortedEmergencyContacts.map((contact, index) => (
-              <EmergencyContactRow key={index} contact={contact} index={index} mark={markOf({ name: contact.name, phone: contact.phone })} />
+              <EmergencyContactRow key={index} contact={contact} index={index} may={reach({ name: contact.name, phone: contact.phone }, { anyone: true })} />
             ))}
           </div>
         )}

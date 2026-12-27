@@ -18,6 +18,7 @@ import type { StaffResponseDto } from '@aibrains/shared-types'
 
 vi.mock('../../../lib/api', () => ({ apiGet: vi.fn(), apiPost: vi.fn(), apiPatch: vi.fn(), apiDelete: vi.fn() }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn(), info: vi.fn() } }))
+vi.mock('../../../stores/app.store', async (orig) => ({ ...(await orig<object>()), useActiveSchoolId: () => 'school-hill' }))
 
 import { toast } from 'sonner'
 import { apiDelete, apiGet, apiPatch, apiPost } from '../../../lib/api'
@@ -117,6 +118,18 @@ describe('EmploymentStatusDialog', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
+  it('says so when the open classes did not load, instead of showing no warning', async () => {
+    const user = userEvent.setup()
+    mock(apiGet).mockImplementation(async (url: string) => {
+      if (url === '/academics/sections') throw new Error('500')
+      return url === '/schools' ? { items: [] } : {}
+    })
+    mock(apiPatch).mockImplementation(async (...args: unknown[]) => (isDryRun(args) ? { outcome: 'planned', plan: plan() } : STAFF))
+    wrap(<EmploymentStatusDialog staff={STAFF} onClose={vi.fn()} />)
+    await choose(user, 'Resigned')
+        expect(await screen.findByText(/open classes didn’t load/)).toBeInTheDocument()
+  })
+
   it('warns, without blocking, that the open classes Asha leads (every page) keep her until the school picks someone else (#1736)', async () => {
     const user = userEvent.setup()
     mock(apiGet).mockImplementation(async (url: string, params?: Record<string, unknown>) => {
@@ -141,6 +154,8 @@ describe('EmploymentStatusDialog', () => {
     const dialog = await choose(user, 'Resigned')
     expect(await within(dialog).findByText(/Asha is the main teacher of 2 open classes: Science 7 7A, Science 8 Grade 8 B\./)).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: 'Asha resigns' })).toBeEnabled()
+    // The server refuses a read of someone's classes with no school to everyone but the tenant admin.
+    for (const [url, params] of mock(apiGet).mock.calls) if (url === '/academics/sections') expect(params).toHaveProperty('schoolId', 'school-hill')
   })
 
   it('schedules a change the plan dates later, with the date on the button and a gold note', async () => {
@@ -354,15 +369,15 @@ describe('GiveLoginDialog', () => {
   it('creates and invites, or links an existing account, in different words', async () => {
     const user = userEvent.setup()
     mock(apiPost).mockResolvedValueOnce({ staffId: 'staff-1', userId: 'u-1', outcome: 'created', accessStatus: 'invited' })
-    const { unmount } = wrap(<GiveLoginDialog staff={STAFF} onClose={vi.fn()} />)
-    await user.click(within(await screen.findByRole('dialog', { name: 'Give Asha Rai a login' })).getByRole('button', { name: 'Send login' }))
+    const { unmount } = wrap(<GiveLoginDialog staff={STAFF} onClose={vi.fn()} delayMs={0} />)
+    await user.click(within(await screen.findByRole('dialog', { name: 'Give Asha a login' })).getByRole('button', { name: 'Send invite' }))
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Login created for Asha Rai.', { description: 'An invite was emailed to asha@school.example.' }))
     expect(apiPost).toHaveBeenCalledWith('/staff/staff-1/account', {})
     unmount()
 
     mock(apiPost).mockResolvedValueOnce({ staffId: 'staff-1', userId: 'u-1', outcome: 'linked', accessStatus: 'active' })
-    wrap(<GiveLoginDialog staff={STAFF} onClose={vi.fn()} />)
-    await user.click(within(await screen.findByRole('dialog', { name: 'Give Asha Rai a login' })).getByRole('button', { name: 'Send login' }))
+    wrap(<GiveLoginDialog staff={STAFF} onClose={vi.fn()} delayMs={0} />)
+    await user.click(within(await screen.findByRole('dialog', { name: 'Give Asha a login' })).getByRole('button', { name: 'Send invite' }))
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Asha Rai is linked to their existing account.', { description: 'They sign in as before, now with their staff roles.' }))
   })
 
@@ -373,9 +388,9 @@ describe('GiveLoginDialog', () => {
   ])('shows %s in place', async (code, words) => {
     const user = userEvent.setup()
     mock(apiPost).mockRejectedValue(refused(409, code, '/staff/staff-1/account'))
-    wrap(<GiveLoginDialog staff={STAFF} onClose={vi.fn()} />)
-    const dialog = await screen.findByRole('dialog', { name: 'Give Asha Rai a login' })
-    await user.click(within(dialog).getByRole('button', { name: 'Send login' }))
+    wrap(<GiveLoginDialog staff={STAFF} onClose={vi.fn()} delayMs={0} />)
+    const dialog = await screen.findByRole('dialog', { name: 'Give Asha a login' })
+    await user.click(within(dialog).getByRole('button', { name: 'Send invite' }))
     expect(await within(dialog).findByText(words)).toBeInTheDocument()
   })
 
@@ -383,10 +398,60 @@ describe('GiveLoginDialog', () => {
     const user = userEvent.setup()
     const onClose = vi.fn()
     mock(apiPost).mockRejectedValue(refused(409, 'STAFF_ALREADY_HAS_LOGIN', '/staff/staff-1/account'))
-    wrap(<GiveLoginDialog staff={STAFF} onClose={onClose} />)
-    await user.click(within(await screen.findByRole('dialog', { name: 'Give Asha Rai a login' })).getByRole('button', { name: 'Send login' }))
+    wrap(<GiveLoginDialog staff={STAFF} onClose={onClose} delayMs={0} />)
+    await user.click(within(await screen.findByRole('dialog', { name: 'Give Asha a login' })).getByRole('button', { name: 'Send invite' }))
     await waitFor(() => expect(toast.info).toHaveBeenCalledWith('Asha already has a login. Their record has been reloaded.', { id: 'version-conflict' }))
     expect(onClose).toHaveBeenCalled()
+  })
+
+  it('sends nothing until the Undo window ends, and Undo brings the sheet back', async () => {
+    const user = userEvent.setup()
+    wrap(<GiveLoginDialog staff={STAFF} onClose={vi.fn()} delayMs={60_000} />)
+    await user.click(within(await screen.findByRole('dialog', { name: 'Give Asha a login' })).getByRole('button', { name: 'Send invite' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Give Asha a login' })).toBeNull())
+    await user.click(await screen.findByRole('button', { name: 'Undo' }))
+    expect(await screen.findByRole('dialog', { name: 'Give Asha a login' })).toBeInTheDocument()
+    expect(apiPost).not.toHaveBeenCalled()
+  })
+
+  const lostAnswer = () => Object.assign(new Error('Network Error'), { isAxiosError: true, config: { method: 'post' } })
+  const MAYBE = 'No answer came back, so the invite to Asha Rai may have been sent. Check before trying again.'
+
+  it.each([
+    ['a dropped connection', lostAnswer()],
+    ['a gateway timeout', refused(504, 'TIMEOUT', '/staff/staff-1/account')],
+  ])('says the invite may have been sent after %s', async (_, error) => {
+    const user = userEvent.setup()
+    mock(apiPost).mockRejectedValue(error)
+    wrap(<GiveLoginDialog staff={STAFF} onClose={vi.fn()} delayMs={0} />)
+    await user.click(within(await screen.findByRole('dialog', { name: 'Give Asha a login' })).getByRole('button', { name: 'Send invite' }))
+    expect(await screen.findByText(MAYBE)).toBeInTheDocument()
+    expect(screen.queryByText('Network Error')).toBeNull()
+  })
+
+  it('says the same in a toast when the page was left during the Undo window', async () => {
+    const user = userEvent.setup()
+    mock(apiPost).mockRejectedValue(lostAnswer())
+    const { unmount } = wrap(<GiveLoginDialog staff={STAFF} onClose={vi.fn()} delayMs={1_000} />)
+    await user.click(within(await screen.findByRole('dialog', { name: 'Give Asha a login' })).getByRole('button', { name: 'Send invite' }))
+    unmount()
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(MAYBE), { timeout: 5_000 })
+  })
+
+  it('sends nothing when the connection drops during the Undo window', async () => {
+    const user = userEvent.setup()
+    wrap(<GiveLoginDialog staff={STAFF} onClose={vi.fn()} delayMs={60_000} />)
+    await user.click(within(await screen.findByRole('dialog', { name: 'Give Asha a login' })).getByRole('button', { name: 'Send invite' }))
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    try {
+      window.dispatchEvent(new Event('offline'))
+      expect(await screen.findByText('No internet. Send the invite when you are back online.')).toBeInTheDocument()
+      expect(apiPost).not.toHaveBeenCalled()
+    } finally {
+      // Left offline, every later test in the file fails.
+      online.mockRestore()
+      window.dispatchEvent(new Event('online'))
+    }
   })
 })
 

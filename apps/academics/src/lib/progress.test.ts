@@ -5,7 +5,6 @@ import {
   buildRegisterDays,
   classRate,
   dayLabel,
-  fallbackWeekend,
   lastSchoolDays,
   parseMark,
   pickTerm,
@@ -49,7 +48,7 @@ describe('pickTerm', () => {
 const grades: ProgressGrade[] = [
   {
     studentId: 'a',
-    studentName: 'Aafrin Khatun',
+    studentName: 'Abby Kent',
     numericGrade: 100,
     letterGrade: 'A+',
     isFinal: false,
@@ -61,7 +60,7 @@ const grades: ProgressGrade[] = [
   },
   {
     studentId: 'b',
-    studentName: 'Bikash Gurung',
+    studentName: 'Ben Garner',
     numericGrade: 10,
     letterGrade: 'E',
     isFinal: false,
@@ -82,9 +81,9 @@ const grades: ProgressGrade[] = [
   },
 ]
 const roster = [
-  { studentId: 'a', studentName: 'Aafrin Khatun', studentNumber: '00019' },
-  { studentId: 'b', studentName: 'Bikash Gurung', studentNumber: '00226' },
-  { studentId: 'c', studentName: 'Chandan Gurung', studentNumber: '00207' },
+  { studentId: 'a', studentName: 'Abby Kent', studentNumber: '00141' },
+  { studentId: 'b', studentName: 'Ben Garner', studentNumber: '00174' },
+  { studentId: 'c', studentName: 'Cole Garner', studentNumber: '00169' },
 ]
 
 describe('buildColumns', () => {
@@ -153,8 +152,8 @@ describe('school days', () => {
 
   it('leaves out the weekend when the calendar is empty', () => {
     // 2026-11-17 is a Tuesday; a Sunday–Friday week drops Saturday 2026-11-14.
-    expect(lastSchoolDays('2026-11-17', [], 4, fallbackWeekend('bikram_sambat'))).toEqual(['2026-11-13', '2026-11-15', '2026-11-16', '2026-11-17'])
-    expect(lastSchoolDays('2026-11-17', null, 3, fallbackWeekend('gregorian'))).toEqual(['2026-11-13', '2026-11-16', '2026-11-17'])
+    expect(lastSchoolDays('2026-11-17', [], 4, [6])).toEqual(['2026-11-13', '2026-11-15', '2026-11-16', '2026-11-17'])
+    expect(lastSchoolDays('2026-11-17', null, 3, [0, 6])).toEqual(['2026-11-13', '2026-11-16', '2026-11-17'])
   })
 
   it('labels a day in the school calendar', () => {

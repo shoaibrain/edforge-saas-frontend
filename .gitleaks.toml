@@ -12,3 +12,10 @@ paths = [
   '''^design/approved/screens/''',
   '''^FRONTEND_INTEGRATION_GUIDE\.md$''',
 ]
+
+[[allowlists]]
+description = "sha256 file hashes in the design lock (design.lock.json holds only hashes, never design files or keys)"
+condition = "AND"
+paths = ['''^design\.lock\.json$''']
+regexTarget = "secret"
+regexes = ['''^[0-9a-f]{64}$''']

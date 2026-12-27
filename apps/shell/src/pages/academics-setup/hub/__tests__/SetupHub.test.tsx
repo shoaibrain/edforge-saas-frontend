@@ -7,7 +7,7 @@
  */
 import type { ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { initI18n } from '@edforge/i18n'
 import { getPhoneChrome } from '@edforge/config/phone-chrome'
@@ -95,6 +95,7 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
+  cleanup()
   resetViewport()
   await initI18n().changeLanguage('en')
 })

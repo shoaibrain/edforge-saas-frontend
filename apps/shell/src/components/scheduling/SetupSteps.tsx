@@ -46,7 +46,7 @@ function StepDot({ n, state }: { n: string; state: SetupStepState | undefined })
 export function SetupSteps({ active, status, className }: SetupStepsProps) {
   const { t, i18n } = useTranslation('scheduling')
   return (
-    <nav aria-label={t('setup.stepsLabel')} className={cn('flex gap-1 rounded-xl bg-[rgb(var(--background-tertiary))] p-1', className)}>
+    <nav aria-label={t('setup.stepsLabel')} className={cn('flex flex-wrap gap-1 rounded-xl bg-[rgb(var(--background-tertiary))] p-1', className)}>
       {SETUP_STEPS.map((step, i) => {
         const current = step.id === active
         const state = status[step.id]
@@ -56,13 +56,13 @@ export function SetupSteps({ active, status, className }: SetupStepsProps) {
             to={step.href}
             aria-current={current ? 'step' : undefined}
             className={cn(
-              'flex min-h-10 min-w-0 flex-auto items-center gap-2 rounded-[9px] px-3 py-1 text-sm text-[rgb(var(--text-primary))]',
+              'flex min-h-10 min-w-0 flex-[1_1_9rem] items-center gap-2 rounded-[9px] px-3 py-1 text-sm text-[rgb(var(--text-primary))]',
               focusRing,
               current && 'bg-[rgb(var(--background-secondary))] font-semibold shadow-sm',
             )}
           >
             <StepDot n={localDigits(String(i + 1), i18n.language)} state={state} />
-            <span className="line-clamp-2 leading-tight">{t(`setup.steps.${step.id}`)}</span>
+            <span className="min-w-0 leading-tight">{t(`setup.steps.${step.id}`)}</span>
             {state && <span className="sr-only">{`, ${t(`setup.state.${state}`)}`}</span>}
           </Link>
         )

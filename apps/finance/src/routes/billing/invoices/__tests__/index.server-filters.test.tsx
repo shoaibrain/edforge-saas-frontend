@@ -17,7 +17,7 @@ import { state, reset, invoice, loadMore, serverList, serverTotals } from './inv
 import { paritySummary } from '../../../../../../../test-utils/fixtures/parity-school'
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
-vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => true, usePermission: () => true }))
+vi.mock('@edforge/abac', () => ({ usePersonas: () => ['accountant'], useIsConcessionApprover: () => true, usePermission: () => true }))
 
 vi.mock('@edforge/finance-services', async (importOriginal) => {
   const actual = await importOriginal<typeof FinanceServices>()
@@ -140,6 +140,16 @@ describe('Invoices list: the list API filters (S4-08)', () => {
     state.search = { term: 'First Term' }
     renderPage()
     expect(screen.getByText('invoicesMonth.phone.filteredLoaded {"loaded":3}')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /invoicesMonth\.phone\.loadMore/ }))
+    expect(loadMore).toHaveBeenCalled()
+  })
+
+  it('never says nothing matches while there are pages left to read', () => {
+    state.invoices = []
+    state.hasMore = true
+    renderPage()
+    expect(screen.getByText(/invoicesMonth\.empty\.soFar/)).toBeTruthy()
+    expect(screen.queryByText(/invoicesMonth\.empty\.(month|filters)/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /invoicesMonth\.phone\.loadMore/ }))
     expect(loadMore).toHaveBeenCalled()
   })

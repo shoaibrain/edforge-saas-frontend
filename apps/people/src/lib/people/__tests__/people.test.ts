@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { cantSignIn } from '@edforge/types'
-import type { LeaveRequestResponseDto, StaffResponseDto } from '@aibrains/shared-types'
+import { leaveTypeSchema, type LeaveRequestResponseDto, type StaffResponseDto } from '@aibrains/shared-types'
 import {
   buildRoster,
-  defaultSchoolDays,
+  DEFAULT_SCHOOL_DAYS,
   leaveSeries,
-  leaveTypeKey,
   offeredLeaveTypes,
+  leaveTypeKey,
   personLeave,
   personRow,
   rosterCounts,
@@ -81,20 +81,26 @@ describe('leave helpers', () => {
   })
 
   it('offers PABSON its own types with its own words, and keeps FMLA away from it', () => {
-    expect(offeredLeaveTypes('PABSON')).not.toContain('family_medical')
-    expect(offeredLeaveTypes('PABSON')[0]).toBe('personal')
+    expect(offeredLeaveTypes('PABSON')).toEqual(['sick', 'personal', 'annual', 'unpaid', 'bereavement', 'maternity', 'paternity', 'professional_development'])
     expect(leaveTypeKey('personal', 'PABSON')).toBe('leaveTypes.pabson.personal')
     expect(leaveTypeKey('personal', 'GENERIC')).toBe('leaveTypes.personal')
     expect(leaveTypeKey('sick', 'PABSON')).toBe('leaveTypes.sick')
   })
 
+  it('offers every other school all the types the server keeps, the four common ones first', () => {
+    const all = offeredLeaveTypes('GENERIC')
+    expect(all.slice(0, 4)).toEqual(['sick', 'personal', 'annual', 'unpaid'])
+    expect([...all].sort()).toEqual([...leaveTypeSchema.options].sort())
+    expect(offeredLeaveTypes(null)).toEqual(all)
+  })
+
   it('counts working days only, a half day as 0.5, and clips to the range', () => {
-    const sunFri = defaultSchoolDays('PABSON')
+    const sunFri = [0, 1, 2, 3, 4, 5]
     // Thu 2026-11-26 to Sun 2026-11-29: Thu, Fri, (Sat off), Sun.
     expect(workingDaysOff({ startDate: '2026-11-26', endDate: '2026-11-29' }, sunFri)).toBe(3)
     expect(workingDaysOff({ startDate: '2026-11-27', endDate: '2026-11-27', durationType: 'half_day_pm' }, sunFri)).toBe(0.5)
     expect(workingDaysOff({ startDate: '2026-11-20', endDate: '2026-12-10' }, sunFri, '2026-12-01', '2026-12-31')).toBe(9)
-    expect(defaultSchoolDays('GENERIC')).toEqual([1, 2, 3, 4, 5])
+    expect(DEFAULT_SCHOOL_DAYS).toEqual([1, 2, 3, 4, 5])
   })
 
   it('counts a leave on the weekly day off as no working day', () => {
@@ -109,7 +115,7 @@ describe('leave helpers', () => {
   })
 
   it('is closed on the weekly day off, a holiday or a non-instructional day', () => {
-    const sunFri = defaultSchoolDays('PABSON')
+    const sunFri = [0, 1, 2, 3, 4, 5]
     expect(isSchoolClosed('2026-11-28', sunFri)).toBe(true)
     expect(isSchoolClosed('2026-11-27', sunFri)).toBe(false)
     expect(isSchoolClosed('2026-11-27', sunFri, { isHoliday: true })).toBe(true)
@@ -278,7 +284,7 @@ describe('URL state', () => {
     expect(validateProfileSearch({ tab: 'access' })).toEqual({ tab: 'access' })
     expect(validateProfileSearch({ tab: 'security' })).toEqual({ tab: 'access' })
     expect(validateProfileSearch({ tab: 'bogus' })).toEqual({ tab: undefined })
-    expect(validateLeaveSearch({ f: 'exam', day: '2026-12-09', month: 'nope', rec: '1', who: 'st-1' })).toMatchObject({ f: undefined, day: '2026-12-09', month: undefined, rec: true, who: 'st-1' })
+    expect(validateLeaveSearch({ f: 'exam', view: 'grid', dept: 'd-1', day: '2026-12-09', month: 'nope', rec: '1', who: 'st-1' })).toEqual({ month: undefined, view: undefined, dept: 'd-1', day: '2026-12-09', rec: true, who: 'st-1' })
     // Marking staff attendance is its own mode (D6); anything else is the day list.
     expect(validateAttendanceSearch({ mode: 'mark', date: '2026-12-01', filters: 'status:in' })).toEqual({ mode: 'mark', date: '2026-12-01', q: undefined, filters: 'status:in' })
     expect(validateAttendanceSearch({ mode: 'edit', date: 'soon' })).toMatchObject({ mode: undefined, date: undefined })

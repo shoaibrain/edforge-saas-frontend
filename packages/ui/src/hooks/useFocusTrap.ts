@@ -11,12 +11,14 @@ const FOCUSABLE_SELECTOR = [
 
 /**
  * Traps focus within the referenced element while `active` is true.
- * On activation, focuses the first focusable child.
+ * On activation, focuses `initialFocus` (a selector inside the container)
+ * when given, else the first focusable child.
  * On deactivation, restores focus to the previously focused element.
  */
 export function useFocusTrap(
   containerRef: RefObject<HTMLElement | null>,
-  active: boolean
+  active: boolean,
+  initialFocus?: string
 ) {
   const previouslyFocused = useRef<HTMLElement | null>(null)
 
@@ -31,7 +33,7 @@ export function useFocusTrap(
 
     // Focus the first focusable element inside the container
     const focusFirst = () => {
-      const first = container.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)
+      const first = (initialFocus && container.querySelector<HTMLElement>(initialFocus)) || container.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)
       if (first) {
         first.focus()
       } else {
@@ -80,5 +82,5 @@ export function useFocusTrap(
       }
       previouslyFocused.current = null
     }
-  }, [active, containerRef])
+  }, [active, containerRef, initialFocus])
 }

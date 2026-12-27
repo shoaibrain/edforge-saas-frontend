@@ -3,7 +3,8 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { initI18n } from '@edforge/i18n'
 import { axeViolations } from '../../../__tests__/axe'
-import { MonthRibbon, TermBars, splitYear, type MonthRibbonProps, type TermSpan } from '..'
+import { splitYear, type TermSpan } from '..'
+import { MonthRibbon, TermBars, type MonthRibbonProps } from '../MonthRibbon'
 
 beforeAll(async () => {
   await initI18n().changeLanguage('en')

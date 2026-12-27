@@ -45,14 +45,19 @@ describe('Breadcrumbs', () => {
     who.user = null
   })
 
-  it('leaves the payment id out of the receipt trail (no /finance/payments/:id page)', () => {
+  it('draws no trail on a receipt, as its approved frame does', () => {
     pathname = `/finance/payments/${PAYMENT_ID}/receipt`
-    render(<Breadcrumbs />)
+    const { container } = render(<Breadcrumbs />)
 
-    const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
-    expect(hrefs).toEqual(['/finance', '/finance/payments'])
-    expect(screen.queryByText('Details')).toBeNull()
-    expect(screen.getByText('Receipt')).toHaveAttribute('aria-current', 'page')
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it.each(['Parent', 'Student'])('draws no staff trail on the class page for a %s', (role) => {
+    who.user = { globalRole: 'User', assignments: { 'school-1': role } }
+    pathname = `/academics/classrooms/${INVOICE_ID}`
+    const { container } = render(<Breadcrumbs />)
+
+    expect(container).toBeEmptyDOMElement()
   })
 
   it('keeps id crumbs whose path is a real page', () => {
@@ -98,25 +103,46 @@ describe('Breadcrumbs', () => {
   describe('staff trails follow the persona (P-4, S7-07), never from Today', () => {
     const at = (role: string) => ({ globalRole: 'StandardUser', assignments: { 'school-1': role } })
     const crumbs = () => screen.getByRole('navigation', { name: 'Breadcrumb navigation' }).querySelectorAll('li')
-    const words = () => Array.from(crumbs()).map((li) => li.textContent)
+    const words = () => Array.from(crumbs()).map((li) => li.textContent?.replace('›', ''))
     // The classroom page names its segment, as academics' classroom-title does.
     const nameClassroom = () => act(() => void window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: INVOICE_ID, label: 'Grade 7 A' } })))
 
-    it('an admin reads Academics › Classrooms › the classroom, with no Today crumb', () => {
+    it('an admin reads Classes › the classroom: no module crumb, no Today crumb (design 2.0.2)', () => {
       who.user = { globalRole: 'TenantAdmin', assignments: {} }
       pathname = `/academics/classrooms/${INVOICE_ID}`
       render(<Breadcrumbs />)
       nameClassroom()
-      expect(words()).toEqual(['Academics', 'Classrooms', 'Grade 7 A'])
+      expect(words()).toEqual(['Classes', 'Grade 7 A'])
       expect(screen.queryByRole('link', { name: 'Today' })).toBeNull()
     })
 
-    it('a teacher has no module crumb; the classroom list takes the place name', () => {
+    it('names the page open under a record that has no address of its own', () => {
+      who.user = { globalRole: 'TenantAdmin', assignments: {} }
+      pathname = `/academics/classrooms/${INVOICE_ID}`
+      render(<Breadcrumbs />)
+      act(() => void window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: INVOICE_ID, label: 'Grade 7 A', page: 'Details' } })))
+      expect(words()).toEqual(['Classes', 'Grade 7 A', 'Details'])
+      expect(screen.getByRole('link', { name: 'Grade 7 A' })).toBeTruthy()
+      nameClassroom()
+      expect(words()).toEqual(['Classes', 'Grade 7 A'])
+    })
+
+    it("weights the last crumb on every page but a record's", () => {
+      who.user = { globalRole: 'TenantAdmin', assignments: {} }
+      pathname = `/academics/classrooms/${INVOICE_ID}`
+      render(<Breadcrumbs />)
+      nameClassroom()
+      expect(screen.getByText('Grade 7 A')).toHaveClass('font-semibold')
+      act(() => void window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: INVOICE_ID, label: 'Grade 7 A', page: 'Details', record: true } })))
+      expect(screen.getByText('Details')).not.toHaveClass('font-semibold')
+    })
+
+    it('a teacher reads the same trail; the class list takes the place word', () => {
       who.user = at('Teacher')
       pathname = `/academics/classrooms/${INVOICE_ID}`
       render(<Breadcrumbs />)
       nameClassroom()
-      expect(words()).toEqual(['Classrooms', 'Grade 7 A'])
+      expect(words()).toEqual(['Classes', 'Grade 7 A'])
       expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/academics/classrooms'])
     })
 
@@ -134,6 +160,13 @@ describe('Breadcrumbs', () => {
       expect(words()).toEqual(['Settings', 'School profile'])
     })
 
+    it('an invoice has no trail, as drawn', () => {
+      who.user = at('Principal')
+      pathname = `/finance/invoices/${INVOICE_ID}`
+      render(<Breadcrumbs />)
+      expect(screen.queryByRole('navigation', { name: 'Breadcrumb navigation' })).toBeNull()
+    })
+
     it('the calendar has no trail', () => {
       who.user = at('Teacher')
       pathname = '/calendar'
@@ -141,11 +174,38 @@ describe('Breadcrumbs', () => {
       expect(screen.queryByRole('navigation', { name: 'Breadcrumb navigation' })).toBeNull()
     })
 
-    it('a principal keeps the module crumb on a deeper Finance page', () => {
-      who.user = at('Principal')
-      pathname = `/finance/invoices/${INVOICE_ID}`
+    it('an admin reads Academics first on Timetable, as its frame draws it', () => {
+      who.user = { globalRole: 'TenantAdmin', assignments: {} }
+      pathname = '/academics/timetable'
       render(<Breadcrumbs />)
-      expect(words()[0]).toBe('Finance')
+      expect(words()).toEqual(['Academics', 'Timetable'])
+      expect(screen.getByRole('link', { name: 'Academics' })).toHaveAttribute('href', '/academics')
+    })
+
+    it('a teacher, who has no module level, reads no trail on Timetable', () => {
+      who.user = at('Teacher')
+      pathname = '/academics/timetable'
+      render(<Breadcrumbs />)
+      expect(screen.queryByRole('navigation', { name: 'Breadcrumb navigation' })).toBeNull()
+    })
+
+    it('a deeper Finance page draws no module crumb', () => {
+      who.user = at('Principal')
+      pathname = `/finance/accounts/${INVOICE_ID}`
+      render(<Breadcrumbs />)
+      expect(words()).not.toContain('Finance')
+    })
+
+    it.each([
+      ['an admin on Buses', { globalRole: 'TenantAdmin', assignments: {} }, '/people/transport/buses'],
+      ['an admin on the day\u2019s trips', { globalRole: 'TenantAdmin', assignments: {} }, '/people/transport'],
+      ['a driver on Drive', { globalRole: 'StandardUser', assignments: { 'school-1': 'Staff' } }, '/people/transport/drive'],
+      ['a helper on Trip', { globalRole: 'StandardUser', assignments: { 'school-1': 'Staff' } }, '/people/transport/trip'],
+    ])('a place page has no trail: %s', (_, user, path) => {
+      who.user = user
+      pathname = path
+      render(<Breadcrumbs />)
+      expect(screen.queryByRole('navigation', { name: 'Breadcrumb navigation' })).toBeNull()
     })
 
     it("a parent's top-level portal page has no trail", () => {

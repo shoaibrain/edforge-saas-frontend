@@ -391,7 +391,7 @@ export function MarksLens({
           <caption className="sr-only">{t('classrooms.progress.lens.marksCaption')}</caption>
           <thead>
             <tr className="bg-[rgb(var(--background-primary))] text-left text-xs font-semibold text-[rgb(var(--text-tertiary))]">
-              <th scope="col" className={cn(STICKY, 'bg-[rgb(var(--background-primary))] px-4 py-2.5 uppercase tracking-wide')}>{t('classrooms.people.col.student')}</th>
+              <th scope="col" className={cn(STICKY, 'bg-[rgb(var(--background-primary))] px-4 py-2.5')}>{t('classrooms.people.col.student')}</th>
               {columns.map((c) => (
                 <th key={c.id} scope="col" className="min-w-28 border-r border-[rgb(var(--border-secondary))] px-2 py-2 text-center align-bottom">
                   <span className="flex flex-col items-center gap-0.5">
@@ -420,8 +420,8 @@ export function MarksLens({
                   </span>
                 </th>
               ))}
-              <th scope="col" className="px-3 py-2.5 text-center uppercase tracking-wide">{t('classrooms.progress.lens.term')}</th>
-              <th scope="col" className="px-3 py-2.5 text-center uppercase tracking-wide">{t('classrooms.progress.lens.letter')}</th>
+              <th scope="col" className="px-3 py-2.5 text-center">{t('classrooms.progress.lens.term')}</th>
+              <th scope="col" className="px-3 py-2.5 text-center">{t('classrooms.progress.lens.letter')}</th>
               {onAddAssessment && (
                 <th scope="col" className="px-2 py-2.5 text-center">
                   <button type="button" onClick={onAddAssessment} className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold normal-case text-[rgb(var(--tint-ink))] hover:bg-[rgb(var(--tint-soft))]">
@@ -507,8 +507,8 @@ export function RegisterLens({
           <caption className="sr-only">{t('classrooms.progress.lens.registerCaption')}</caption>
           <thead>
             <tr className="bg-[rgb(var(--background-primary))] text-xs font-semibold text-[rgb(var(--text-tertiary))]">
-              <th scope="col" className={cn(STICKY, 'bg-[rgb(var(--background-primary))] px-4 py-2.5 text-left uppercase tracking-wide')}>{t('classrooms.people.col.student')}</th>
-              <th scope="col" className="px-3 py-2.5 text-left uppercase tracking-wide">{t('classrooms.progress.attendance.atSchool30')}</th>
+              <th scope="col" className={cn(STICKY, 'bg-[rgb(var(--background-primary))] px-4 py-2.5 text-left')}>{t('classrooms.people.col.student')}</th>
+              <th scope="col" className="px-3 py-2.5 text-left">{t('classrooms.progress.attendance.atSchool30')}</th>
               {days.map((d) => {
                 const { n, w } = dayLabel(d.date, calendar, locale)
                 const full = longDate(d.date, calendar)

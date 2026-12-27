@@ -8,7 +8,7 @@
  * The time is never earlier than the newest row the block shows: pass those
  * rows' times as `newest`.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatSchoolTime, localDigits } from '@edforge/date-utils'
 import { useWaitingSaveCounts } from '@edforge/config/waiting-saves'
@@ -27,10 +27,14 @@ export interface FreshLineProps {
   offline?: boolean
   /** Saves waiting to send; the shared waiting-saves count by default. */
   waiting?: number
+  /** Said last: what the page keeps while the signal is gone. */
+  note?: string
+  /** A small mark before the words (the no-signal glyph). */
+  glyph?: ReactNode
   className?: string
 }
 
-export function FreshLine({ asOf, newest, timeZone, offline, waiting, className }: FreshLineProps) {
+export function FreshLine({ asOf, newest, timeZone, offline, waiting, note, glyph, className }: FreshLineProps) {
   const { t, i18n } = useTranslation('common')
   const online = useOnlineStatus()
   const counts = useWaitingSaveCounts()
@@ -54,12 +58,14 @@ export function FreshLine({ asOf, newest, timeZone, offline, waiting, className 
     const parts = [justNow ? t('fresh.justNow', { defaultValue: 'Just now' }) : t('fresh.asOf', { time: formatSchoolTime(new Date(at), { timeZone, language: i18n.language }), defaultValue: 'As of {{time}}' })]
     if (isOffline) parts.push(t('fresh.offline', { defaultValue: 'offline' }))
     if (count > 0) parts.push(t('fresh.waiting', { count, n: localDigits(count, i18n.language), defaultValue: '{{n}} waiting to send' }))
+    if (note) parts.push(note)
     return parts.join(' · ')
-  }, [at, justNow, isOffline, count, t, timeZone, i18n.language])
+  }, [at, justNow, isOffline, count, note, t, timeZone, i18n.language])
 
   if (text === null || at === null) return null
   return (
     <p className={cn('ef-fresh text-phone-footnote leading-4.5 tabular-nums text-[rgb(var(--text-secondary))]', className)}>
+      {glyph}
       <time dateTime={new Date(at).toISOString()}>{text}</time>
     </p>
   )

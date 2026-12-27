@@ -10,6 +10,8 @@ export { cn, focusRing, focusRingInset } from './utils'
 
 // Components
 export { Button, buttonVariants, type ButtonProps } from './components/Button'
+export { JobChip, type JobChipProps } from './components/JobChip'
+export { Segmented, type SegmentedProps, type SegmentedOption } from './components/Segmented'
 export { IconButton, type IconButtonProps } from './components/IconButton'
 export {
   FileMark,
@@ -20,8 +22,6 @@ export {
   type FileMarkState,
   type PdfActionProps,
 } from './components/PdfAction'
-export * from './components/import-kit'
-export * from './components/stream-kit'
 export {
   Card,
   CardHeader,
@@ -39,7 +39,7 @@ export {
   type AvatarProps,
   type AvatarGroupProps,
 } from './components/Avatar'
-export { Monogram, initialsOf, type MonogramProps } from './components/Monogram'
+export { Monogram, initialsOf, personInitialsOf, type MonogramProps } from './components/Monogram'
 export {
   IdentityCell,
   type IdentityCellProps,
@@ -65,7 +65,7 @@ export {
   TableRow,
   TableHead,
   TableCell,
-} from './components/Table'
+} from './components/table/primitives'
 export { Dropdown, type DropdownOption } from './components/Dropdown'
 export {
   StatusBadge,
@@ -99,9 +99,11 @@ export {
   FormField,
   Checkbox,
   CheckboxField,
+  ChoiceChips,
   Combobox,
   GradeRangeField,
   Input,
+  NativeSelect,
   RadioGroup,
   RadioGroupField,
   Select,
@@ -118,11 +120,14 @@ export {
   useFieldContext,
   type CheckboxFieldProps,
   type CheckboxProps,
+  type ChoiceChip,
+  type ChoiceChipsProps,
   type ComboboxProps,
   type FieldContextValue,
   type FieldProps,
   type GradeRangeFieldProps,
   type InputProps,
+  type NativeSelectProps,
   type RadioGroupFieldProps,
   type RadioGroupProps,
   type RadioOption,
@@ -137,6 +142,9 @@ export {
   EmptyLine,
   EmptyListShape,
   ErrorState,
+  ReadState,
+  type Read,
+  type ReadStateProps,
   RouteError,
   NoAccess,
   InlineAlert,
@@ -153,10 +161,20 @@ export {
   type InlineAlertVariant,
   type LoadingStateProps,
 } from './components/states'
+export {
+  OfflineLine,
+  ReadOnlyValue,
+  ReadOnlyLine,
+  SaveBar,
+  SaveBarRoom,
+  type OfflineLineProps,
+  type ReadOnlyLineProps,
+  type SaveBarProps,
+  type SaveBarState,
+  FootError,
+  type FootErrorProps,
+} from './components/states'
 export { Tabs, SegmentedControl, type TabItem, type TabsProps } from './components/Tabs'
-
-// The table kit (FS-13, R-48): one DataTable for every list, filled by a table sheet (DT-6)
-export * from './components/table'
 
 // Lists: the URL, the ListSpec, selection and states the table kit and the hand-drawn lists share
 export {
@@ -326,9 +344,6 @@ export {
   type HeatState,
 } from './components/calendar'
 
-// Scheduling: the bell ribbon (SET-A6)
-export * from './components/scheduling'
-
 // Portal Primitives
 export { ContentSection, type ContentSectionProps } from './components/ContentSection'
 export { DashedDivider, type DashedDividerProps } from './components/DashedDivider'
@@ -397,7 +412,6 @@ export {
 export { StatCard, type StatCardProps } from './components/StatCard'
 export { AnimatedProgressBar, type AnimatedProgressBarProps } from './components/AnimatedProgressBar'
 export { WidgetErrorBoundaryV2 } from './components/SectionErrorBoundary'
-export { V2AlertItem, type V2AlertItemProps } from './components/V2AlertItem'
 
 // Dashboard recipes (⑤ WidgetCard — ④ AlertLane retired in favor of the
 // Header Zone AttentionCorner; DashboardLayout deleted with it)
@@ -411,8 +425,8 @@ export {
 
 // V2 Hooks
 export { useCountUp, parseFormattedValue, formatAnimatedValue } from './hooks/useCountUp'
-export { useV2ChartColors } from './hooks/useV2ChartColors'
 export { useMediaQuery } from './hooks/useMediaQuery'
+export { useKeyboardInset } from './hooks/useKeyboardInset'
 export { useBreakpoint, useIsPhone, type Breakpoint } from './hooks/useBreakpoint'
 export {
   useShellScroll,
@@ -464,19 +478,7 @@ export {
   type SelectionAction,
 } from './components/header-zone'
 
-// Page kit: hero band, month strip, pill filters, quick look, backend-pending
-export * from './components/page-kit'
-
-// Apple HIG phone primitives (#717 PR-A): page frame, grouped lists, card rows,
-// search and filter sheets, forms and save bar, status choice, Today card.
-export * from './components/hig'
-
-// FR-1..FR-3 (FS-12): how fresh a block's figures are, and a save waiting in place.
-export * from './components/fresh'
 export type { StatusTone as HigStatusTone } from './components/hig/tones'
-
-// Attendance by faces (RollCall RC-1..RC-8)
-export * from './components/attendance'
 
 // Hooks
 export { useFocusTrap } from './hooks/useFocusTrap'
@@ -499,7 +501,27 @@ export {
   type PresenceSummaryItem,
 } from './components/PresenceDot'
 
-// Two-person request (owner's decision, 17 Dec): one proposes, another decides
-export * from './components/two-person-request'
-// School paper (SP-1..SP-6): what a school hands out, in the school's brand
+// Kits exported whole, sorted by path. Add a kit's line in its sorted place, never at the end.
+// RollCall and the search surface are large and used by one lazy page each: import them from their
+// own paths, or every page pays for them in the first chunk.
+export * from './components/attendance/roll-call-model'
+export type { AttendanceMarkWords, AttendanceOnLeave, AttendanceView, RollCallProps } from './components/attendance/RollCall'
+export * from './components/calendar/engine'
+export * from './components/calendar/views'
+export * from './components/fresh'
+export * from './components/hig'
+export * from './components/icons'
+export * from './components/import-kit'
+export * from './components/page-kit'
+export * from './components/page-kit/conversation'
+export * from './components/page-kit/live'
+export * from './components/page-kit/overview-kit'
+export * from './components/page-kit/queue'
+export type { SearchSurfaceProps, SearchFieldProps, SearchOptionProps, SearchList } from './components/page-kit/search'
+export * from './components/page-kit/time'
+export * from './components/papers'
+export * from './components/scheduling'
 export * from './components/school-paper'
+export * from './components/stream-kit'
+export * from './components/table'
+export * from './components/two-person-request'

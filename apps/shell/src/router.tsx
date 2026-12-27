@@ -5,7 +5,7 @@
  * Uses proper layout routes with Outlet for nested routing.
  */
 
-import { Suspense, useState, useEffect } from 'react'
+import { Suspense, useState, useCallback, useEffect } from 'react'
 import {
   createRootRoute,
   createRoute,
@@ -14,34 +14,39 @@ import {
   Outlet,
   Navigate,
   redirect,
-  useNavigate,
+  useNavigate, useRouter,
   useRouterState,
   type AnyRoute,
 } from '@tanstack/react-router'
 import { legacyPaths, legacyTarget } from './router/legacy-redirects'
-import { Toaster } from 'sonner'
+import { ShellToaster } from './components/layout/ShellToaster'
+import { MotionConfig } from 'framer-motion'
+import { defaultTransition } from '@edforge/ui/motion'
 import { ShellProvider, useShell } from './lib/shell-context'
+import { isTransportCrew } from './lib/shell-people'
 import { LoadingScreen } from './components/layout/LoadingScreen'
 import { ModuleLoading } from './components/layout/ModuleLoading'
 import { AppStartLoader, isAppStarting, settleAppStart } from './components/layout/AppStartLoader'
 import { NotFound } from './components/layout/NotFound'
+import { placePage } from './components/layout/PlacePage'
+import { todayRedirect, v2FrameOn, v2Role } from './config/nav-v2'
 import { RouteErrorBoundary } from './components/RouteErrorBoundary'
 import { RoutePending } from './components/RoutePending'
 import { AccessFallback } from './components/layout/AccessFallback'
 import { RequirePermission } from './components/secure/RequirePermission'
 // Pages
 import { LoginPage } from './components/layout/LoginPage'
-import { ForgotPasswordPage } from './components/layout/ForgotPasswordPage'
 import { useThemeStore } from './stores/theme.store'
 import { useAuthStore } from './stores/auth.store'
+import { useRenewPush } from './lib/push-renew'
 import { useAppStore } from './stores/app.store'
 import { phonePersona, phoneRedirect } from './lib/phone-persona'
 import { isAuthenticated } from '@edforge/auth'
-import { loadNamespaces, useLocaleEffect } from '@edforge/i18n'
+import { loadNamespaces, loadSettingsWords, useLocaleEffect } from '@edforge/i18n'
 import { useOnboardingRequired } from './hooks/useOnboardingRequired'
+import { useInAppLinks } from './hooks/useInAppLinks'
 import { useSessionLifecycle } from './hooks/useSessionLifecycle'
 import { usePresenceHeartbeat } from './hooks/usePresence'
-import { toasterPlacement } from './lib/toaster'
 import { LOADING_DELAY_MS, useBreakpoint } from '@edforge/ui'
 import { useSignInLanguage } from './hooks/useLanguagePreference'
 
@@ -62,33 +67,47 @@ import { keepAccountTripOn } from '@edforge/config/account-sheet'
 // Only /login and /forgot-password are in the entry chunk; every other page
 // loads on demand so the sign-in page's critical path stays small.
 const AppShell = lazy(() => import('./components/layout/AppShell').then((m) => ({ default: m.AppShell })))
+const ForgotPasswordPage = lazyRouteComponent(() => import('./components/layout/ForgotPasswordPage'), 'ForgotPasswordPage')
 const PublicLayout = lazyRouteComponent(() => import('./components/public/PublicLayout'), 'PublicLayout')
 const PrivacyPage = lazyRouteComponent(() => import('./components/public/pages/PrivacyPage'))
+const VerifyPaperRoute = lazyRouteComponent(() => import('./components/public/verify/VerifyPaperRoute'))
 const TermsPage = lazyRouteComponent(() => import('./components/public/pages/TermsPage'))
 const SecurityLandingPage = lazyRouteComponent(() => import('./components/public/pages/SecurityPage'))
 const HomePage = lazyRouteComponent(() => import('./pages/HomePage'))
+const MissingBoarders = lazy(() => import('./components/today/MissingBoarders'))
+const ChildBusPage = lazyRouteComponent(() => import('./pages/family/ChildBusPage'))
 const SchoolsPage = lazyRouteComponent(() => import('./pages/SchoolsPage'))
-const SettingsPage = lazyRouteComponent(() => import('./pages/SettingsPage'))
+/** A page that shows the words Settings keeps out of the first load. */
+const withSettingsWords = <T,>(load: () => Promise<T>) => () => loadSettingsWords().then(load)
+
+const SettingsPage = lazyRouteComponent(withSettingsWords(() => import('./pages/SettingsPage')))
 const AccountPage = lazyRouteComponent(() => import('./pages/settings/account'))
 const SecurityPage = lazyRouteComponent(() => import('./pages/settings/security'))
-const PreferencesPage = lazyRouteComponent(() => import('./pages/settings/preferences'))
+const PreferencesPage = lazyRouteComponent(() => import('./pages/settings/preferences-route'))
 const WorkspaceSettingsPage = lazyRouteComponent(() => import('./pages/settings/workspace'))
 const SchoolLegacyLink = lazyRouteComponent(() => import('./pages/settings/school/legacy-link'))
 const SchoolOverviewPage = lazyRouteComponent(() => import('./pages/settings/school/overview'))
-const SetupHubPage = lazyRouteComponent(() => loadNamespaces('scheduling', 'calendar').then(() => import('./pages/academics-setup/hub')))
-const SchoolYearPlannerPage = lazyRouteComponent(() => loadNamespaces('calendar', 'scheduling').then(() => import('./pages/academics-setup/year')))
-const GradesAndClassesPage = lazyRouteComponent(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/classes')))
-const SchoolDayPage = lazyRouteComponent(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/day')))
-const SchoolRoomsPage = lazyRouteComponent(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/rooms')))
-const SchoolTimetablePage = lazyRouteComponent(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/timetable')))
-const SchoolCreatePage = lazyRouteComponent(() => import('./pages/settings/school-create'))
-const RolesPage = lazyRouteComponent(() => import('./pages/people/roles'))
+const SetupHubPage = lazyRouteComponent(withSettingsWords(() => loadNamespaces('scheduling', 'calendar').then(() => import('./pages/academics-setup/hub'))))
+const SchoolYearPlannerPage = lazyRouteComponent(withSettingsWords(() => loadNamespaces('calendar', 'scheduling').then(() => import('./pages/academics-setup/year/route'))))
+const GradesAndClassesPage = lazyRouteComponent(withSettingsWords(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/classes'))))
+const SchoolDayPage = lazyRouteComponent(withSettingsWords(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/day'))))
+const SchoolRoomsPage = lazyRouteComponent(withSettingsWords(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/rooms'))))
+const SchoolTimetablePage = lazyRouteComponent(withSettingsWords(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/timetable'))))
+const SchoolCreatePage = lazyRouteComponent(withSettingsWords(() => import('./pages/settings/school-create')))
+const RolesPage = lazyRouteComponent(withSettingsWords(() => import('./pages/people/roles')))
 const OrganizationSettingsPage = lazyRouteComponent(() => import('./pages/settings/organization'))
 const EducationOrgDetailPage = lazyRouteComponent(() => import('./pages/settings/education-org-detail'))
-const UsersAccessPage = lazyRouteComponent(() => import('./pages/people/access'))
+const UsersAccessPage = lazyRouteComponent(withSettingsWords(() => import('./pages/people/access')))
 const AuditTrailPage = lazyRouteComponent(() => import('./pages/settings/audit'))
 const StudentPortalLayout = lazyRouteComponent(() => import('./pages/student-portal/StudentPortalLayout'))
+const FamilyClassroomPage = lazyRouteComponent(() => import('./pages/portal-shared/FamilyClassroomPage'))
 const StudentHomePage = lazyRouteComponent(() => import('./pages/student-portal/StudentHomePage'))
+const FamilyExamPage = lazyRouteComponent(() => import('./pages/portal-shared/FamilyExamPage'))
+const ParentScoresPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentScoresPage'))
+function ParentGradesOrScores() {
+  const view = useRouterState({ select: (state) => (state.location.search as { view?: string }).view })
+  return view === 'scores' ? <ParentScoresPage /> : <ParentGradesPage />
+}
 const ParentPortalLayout = lazyRouteComponent(() => import('./pages/parent-portal/ParentPortalLayout'))
 const ParentOverviewPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentOverviewPage'))
 const ParentGradesPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentGradesPage'))
@@ -101,7 +120,9 @@ const PaymentCallbackPage = lazyRouteComponent(() => loadNamespaces('payments').
 // so the page and its chunk never reach the bundle and no route is registered.
 const DesignSystemDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/design-system')) : null
 const StatesDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/states')) : null
-const TableDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/table')) : null
+// In the e2e build too, like the golden pages: table-sticky.spec drives its long list in the full suite.
+const TableDevPage =
+  import.meta.env.DEV || import.meta.env.VITE_COGNITO_DOMAIN === 'e2e.auth.local' ? lazyRouteComponent(() => import('./pages/dev/table')) : null
 const StreamKitDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/stream')) : null
 const FreshDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/fresh')) : null
 const AttendanceDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/attendance')) : null
@@ -109,6 +130,11 @@ const TwoPersonRequestDevPage = import.meta.env.DEV ? lazyRouteComponent(() => i
 const ImportKitDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/import')) : null
 const SchoolPaperDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/paper')) : null
 const StatusWordDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/status-word')) : null
+// S1 golden pages: pages/_golden/<name>/index.tsx, found by GoldenPage itself. Also in the e2e build
+// (its sign-in is the fake e2e pool, so no real user ever reaches them), where the design gate scores
+// a kit's golden capture against its frame.
+const GoldenDevPage =
+  import.meta.env.DEV || import.meta.env.VITE_COGNITO_DOMAIN === 'e2e.auth.local' ? lazyRouteComponent(() => import('./pages/_golden/GoldenPage')) : null
 
 async function loadModuleWithRetry(name: AppModuleName, maxRetries = 1): Promise<{ default: React.ComponentType }> {
   let lastError: unknown
@@ -147,28 +173,13 @@ const PeopleModule = React.lazy(() =>
 // ============================================================================
 
 function ThemeSync() {
-  const { theme, setTheme } = useThemeStore()
-
   useEffect(() => {
-    // Re-apply theme on mount to ensure it's synced
+    // Re-apply the stored theme once on mount so the document matches it.
+    const { theme, setTheme } = useThemeStore.getState()
     setTheme(theme)
   }, [])
 
   return null
-}
-
-// ============================================================================
-// TOASTER
-// ============================================================================
-
-/**
- * The app's one toaster, at the top so a toast never covers a Save button or
- * a drawer's footer: top right on a tablet or desktop, top centre on a phone
- * (`toasterPlacement`, #976 QA P2).
- */
-function ShellToaster() {
-  const placement = toasterPlacement(useBreakpoint())
-  return <Toaster {...placement} richColors closeButton toastOptions={{ duration: 4000, className: 'font-sans' }} />
 }
 
 // ============================================================================
@@ -179,14 +190,17 @@ function RootLayout() {
   // Sync <html lang> attribute and Devanagari font loading with i18n locale
   useLocaleEffect()
 
+  // M-4: one Reduce Motion switch for every Framer Motion animation in every module.
   return (
-    <ShellProvider>
-      <ThemeSync />
-      <ShellToaster />
-      <Suspense fallback={isAppStarting() ? <AppStartLoader /> : <LoadingScreen />}>
-        <Outlet />
-      </Suspense>
-    </ShellProvider>
+    <MotionConfig reducedMotion="user" transition={defaultTransition}>
+      <ShellProvider>
+        <ThemeSync />
+        <ShellToaster />
+        <Suspense fallback={isAppStarting() ? <AppStartLoader /> : <LoadingScreen />}>
+          <Outlet />
+        </Suspense>
+      </ShellProvider>
+    </MotionConfig>
   )
 }
 
@@ -199,11 +213,15 @@ function ProtectedLayout() {
   const isAuthLoading = useAuthStore((s) => s.isLoading)
   const { onboardingRequired, isLoading: onboardingLoading } = useOnboardingRequired()
   const navigate = useNavigate()
+  const router = useRouter()
+  useInAppLinks(useCallback((href: string) => router.history.push(href), [router]))
 
   // Register + heartbeat the caller's session (SR.1/SR.3) while authenticated.
   useSessionLifecycle()
   usePresenceHeartbeat(isAuthenticated)
   useSignInLanguage()
+  const userId = useAuthStore((s) => s.user?.id)
+  useRenewPush(isAuthenticated && !isAuthLoading && !isBootstrapping ? userId : undefined)
 
   // The persisted isAuthenticated:true passes beforeLoad at t0;
   // if the async Cognito check then fails, this is the recovery path.
@@ -401,6 +419,23 @@ const securityLandingRoute = createRoute({
   component: SecurityLandingPage,
 })
 
+// A printed paper's QR code opens this: public, outside every layout.
+const verifyPaperRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/verify/$token',
+  component: VerifyPaperRoute,
+  errorComponent: PublicErrorBoundary,
+})
+
+// A school's public inquiry link: outside the app frame, no sign-in.
+const publicInquiryRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  // The approved route (`/inquire/$schoolSlug`); what stands there is the school's link token.
+  path: '/inquire/$token',
+  component: lazyRouteComponent(() => import('./pages/inquiry/InquiryPage')),
+  errorComponent: PublicErrorBoundary,
+})
+
 // Keep the /auth/callback route as a fallback
 const authCallbackRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -412,6 +447,8 @@ const authCallbackRoute = createRoute({
 // ONBOARDING ROUTE — child of rootRoute (no AppShell wrapper)
 // ============================================================================
 
+const ChildLeave = lazy(() => import('./pages/v2/leave/ChildLeave'))
+const ChildResidence = lazy(() => import('./pages/v2/residence/ChildResidence'))
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'))
 
 const onboardingRoute = createRoute({
@@ -490,10 +527,66 @@ const protectedRoute = createRoute({
 // HOME ROUTE
 // ============================================================================
 
+const TodayPlace = placePage('today', HomePage)
+
+// A parent's Today is another page on uat (config/nav-v2), so /home sends them there.
+const homeRedirect = (user: Parameters<typeof v2Role>[0], schoolId: Parameters<typeof v2Role>[1]) =>
+  todayRedirect(v2FrameOn() ? v2Role(user, schoolId) : null)
+
+function HomeRoute() {
+  const user = useAuthStore((s) => s.user)
+  const schoolId = useAppStore((s) => s.activeSchoolId)
+  const { leave, residence } = homeRoute.useSearch()
+  const navigate = useNavigate()
+  // A parent answers a child's ask to go home here (today/child-residence).
+  if (residence !== undefined && v2FrameOn()) {
+    return (
+      <Suspense fallback={<LoadingScreen />}>
+        <ChildResidence childId={residence} />
+      </Suspense>
+    )
+  }
+  // A parent asks for a child's leave here (place today/ask-child-leave).
+  if (leave !== undefined && v2FrameOn()) {
+    return (
+      <Suspense fallback={<LoadingScreen />}>
+        <ChildLeave childId={leave || undefined} onChild={(id) => void navigate({ to: '/home', search: { leave: id }, replace: true })} />
+      </Suspense>
+    )
+  }
+  const to = homeRedirect(user, schoolId)
+  if (to) return <Navigate to={to} replace />
+  return (
+    <>
+      <Suspense fallback={null}>
+        <MissingBoarders />
+      </Suspense>
+      <TodayPlace />
+    </>
+  )
+}
+
 const homeRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/home',
-  component: HomePage,
+  validateSearch: (search: Record<string, unknown>): { leave?: string; residence?: string } => ({
+    ...(typeof search.leave === 'string' && { leave: search.leave }),
+    ...(typeof search.residence === 'string' && { residence: search.residence }),
+  }),
+  // Someone sent elsewhere never sees a Today page, so none is fetched for them.
+  component: Object.assign(HomeRoute, {
+    preload: async () => {
+      if (!homeRedirect(useAuthStore.getState().user, useAppStore.getState().activeSchoolId)) await TodayPlace.preload?.()
+    },
+  }),
+})
+
+const childBusRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/home/bus/$studentId',
+  component: ChildBusPage,
+  // "Someone else collects" is drawn as a sheet over this address.
+  validateSearch: (search: Record<string, unknown>): { collect?: boolean } => (search.collect ? { collect: true } : {}),
 })
 
 const schoolsRoute = createRoute({
@@ -506,6 +599,7 @@ const devRoutes = [
   ...(AttendanceDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/attendance', component: AttendanceDevPage })] : []),
   ...(DesignSystemDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/design-system', component: DesignSystemDevPage })] : []),
   ...(FreshDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/fresh', component: FreshDevPage })] : []),
+  ...(GoldenDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/golden/$name', component: GoldenDevPage })] : []),
   ...(ImportKitDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/import', component: ImportKitDevPage })] : []),
   ...(SchoolPaperDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/paper', component: SchoolPaperDevPage })] : []),
   ...(StatesDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/states', component: StatesDevPage })] : []),
@@ -535,6 +629,7 @@ const settingsIndexRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/',
   component: () => null, // SettingsPage renders the phone list or opens Your profile
+  validateSearch: (search: Record<string, unknown>): { view?: 'student-photos' | 'transport-rules' } => (search.view === 'student-photos' ? { view: 'student-photos' } : {}),
 })
 
 const settingsAccountRoute = createRoute({
@@ -548,7 +643,7 @@ const settingsPreferencesRoute = createRoute({
   path: '/preferences',
   component: PreferencesPage,
   // Phones push the notification topics as their own screen (G2).
-  validateSearch: (search: Record<string, unknown>): { view?: 'topics' } => (search.view === 'topics' ? { view: 'topics' } : {}),
+  validateSearch: (search: Record<string, unknown>): { view?: 'topics' | 'notifications' } => (search.view === 'topics' || search.view === 'notifications' ? { view: search.view } : {}),
 })
 
 const settingsSecurityRoute = createRoute({
@@ -670,6 +765,13 @@ const academicsDayRoute = createRoute({
   component: SchoolDayPage,
   validateSearch: validateDaySearch,
 })
+// The design's Timetable place (pages/v2/timetable).
+const timetablePlaceRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/timetable',
+  component: placePage('timetable', NotFound),
+})
+
 const academicsTimetableRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/academics/setup/timetable',
@@ -687,9 +789,13 @@ const academicsYearRoute = createRoute({
 // Academics is staff-only (PB-edforge-002 AC-4): Parent and Student hold
 // students:view for their own portals, so gate on staff:view to block direct
 // URL navigation to /academics/* without flashing protected UI.
+// The one exception: a student's record, which a family opens for their own. The server answers for whose.
+const STUDENT_RECORD = /^\/academics\/students\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\/?$/i
+
 function AcademicsRemote() {
+  const record = useRouterState({ select: (s) => STUDENT_RECORD.test(s.location.pathname) })
   return (
-    <RequirePermission action="view" resource="staff" fallback={<AccessFallback area="academics" />}>
+    <RequirePermission action="view" resource={record ? 'students' : 'staff'} fallback={<AccessFallback area="academics" />}>
       <Suspense fallback={<LoadingScreen />}>
         <AcademicsModule />
       </Suspense>
@@ -704,12 +810,68 @@ const academicsRoute = createRoute({
   component: AcademicsRemote,
 })
 
+// Today's absence notes is a shell page on the v2 design; roles without it keep the academics module's answer.
+const absenceNotesRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/absence-notes',
+  component: placePage('absence-notes', AcademicsRemote),
+})
+
+// One classroom, one address: staff get the academics app, a family gets its own view of the class.
+const academicsClassroomRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/classrooms/$sectionId',
+  errorComponent: RouteErrorBoundary,
+  component: () => (
+    <RequirePermission action="view" resource="staff" fallback={<FamilyClassroomPage />}>
+      <Suspense fallback={<LoadingScreen />}>
+        <AcademicsModule />
+      </Suspense>
+    </RequirePermission>
+  ),
+})
+
+// One exam address: staff get the exam; a student gets their own scores (design academics-exams-my-scores).
+const academicsExamRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/exams/$examId',
+  errorComponent: RouteErrorBoundary,
+  component: () => (
+    <RequirePermission action="view" resource="staff" fallback={<FamilyExamPage />}>
+      <Suspense fallback={<LoadingScreen />}>
+        <AcademicsModule />
+      </Suspense>
+    </RequirePermission>
+  ),
+})
+
 // The school calendar (#717 CA-01): a shell page every module links to.
 const calendarRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/calendar',
-  component: CalendarRoute,
+  component: placePage('calendar', CalendarRoute),
   validateSearch: validateCalendarSearch,
+})
+
+// Messages (design v2): every role writes and reads here.
+const messagesRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/messages',
+  component: placePage('messages', NotFound),
+  validateSearch: (search: Record<string, unknown>): { view?: string; c?: string; about?: string } => ({
+    ...(typeof search.view === 'string' ? { view: search.view } : {}),
+    ...(typeof search.c === 'string' ? { c: search.c } : {}),
+    ...(typeof search.about === 'string' ? { about: search.about } : {}),
+  }),
+})
+
+// The design's address for a parent's Fees. A role with no v2 page goes to the old one's address.
+const OldFees = () => <Navigate to="/parent-portal/fees" replace />
+const feesRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/fees',
+  component: placePage('family-fees', OldFees),
+  errorComponent: RouteErrorBoundary,
 })
 
 // Finance is staff-only (FIN-1.11): the sidebar already hides it from other
@@ -744,17 +906,31 @@ const financeRoute = createRoute({
 
 // People is staff-only (PB-edforge-002 AC-4): mirrors the sidebar staff:view
 // permission so Parent and Student roles cannot load /people/* by URL.
+const CREW_PAGES = ['/people/transport/drive', '/people/transport/trip']
+
+function PeopleRemote() {
+  const user = useAuthStore((s) => s.user)
+  const schoolId = useAppStore((s) => s.activeSchoolId)
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const module = (
+    <Suspense fallback={<LoadingScreen />}>
+      <PeopleModule />
+    </Suspense>
+  )
+  // Bus crew hold no staff rights, only their own bus's trip, which the server binds to them.
+  if (CREW_PAGES.includes(pathname) && isTransportCrew(user, schoolId)) return module
+  return (
+    <RequirePermission action="view" resource="staff" fallback={<AccessFallback area="people" />}>
+      {module}
+    </RequirePermission>
+  )
+}
+
 const peopleRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/people/$',
   errorComponent: RouteErrorBoundary,
-  component: () => (
-    <RequirePermission action="view" resource="staff" fallback={<AccessFallback area="people" />}>
-      <Suspense fallback={<LoadingScreen />}>
-        <PeopleModule />
-      </Suspense>
-    </RequirePermission>
-  ),
+  component: PeopleRemote,
 })
 
 
@@ -775,11 +951,12 @@ const studentPortalIndexRoute = createRoute({
   errorComponent: RouteErrorBoundary,
 })
 
+// "Your scores" moved to its place in the design, /academics/exams/$examId.
 const studentPortalGradesRoute = createRoute({
   getParentRoute: () => studentPortalRoute,
   path: '/grades',
   beforeLoad: () => {
-    throw redirect({ to: '/student-portal', replace: true })
+    throw redirect({ to: '/academics/exams/$examId', params: { examId: 'mine' }, replace: true })
   },
 })
 
@@ -813,10 +990,11 @@ const parentPortalIndexRoute = createRoute({
   errorComponent: RouteErrorBoundary,
 })
 
+// The child's scores are a view of the grades address: ?view=scores.
 const parentPortalGradesRoute = createRoute({
   getParentRoute: () => parentPortalRoute,
   path: '/grades',
-  component: ParentGradesPage,
+  component: ParentGradesOrScores,
   errorComponent: RouteErrorBoundary,
 })
 
@@ -837,7 +1015,7 @@ const parentPortalScheduleRoute = createRoute({
 const parentPortalFeesRoute = createRoute({
   getParentRoute: () => parentPortalRoute,
   path: '/fees',
-  component: FeePaymentPage,
+  component: placePage('family-fees', FeePaymentPage),
   errorComponent: RouteErrorBoundary,
 })
 
@@ -897,7 +1075,9 @@ const routeTree = rootRoute.addChildren([
   loginRoute,
   forgotPasswordRoute,
   authCallbackRoute,
+  verifyPaperRoute,
   onboardingRoute,
+  publicInquiryRoute,
   publicRoute.addChildren([
     privacyRoute,
     termsRoute,
@@ -905,6 +1085,7 @@ const routeTree = rootRoute.addChildren([
   ]),
   protectedRoute.addChildren([
     homeRoute,
+    childBusRoute,
     schoolsRoute,
     ...devRoutes,
     settingsRoute.addChildren([
@@ -927,11 +1108,17 @@ const routeTree = rootRoute.addChildren([
     academicsClassesRoute,
     academicsDayRoute,
     academicsTimetableRoute,
+    timetablePlaceRoute,
     academicsRoomsRoute,
     academicsSetupRoute,
     academicsYearRoute,
+    academicsClassroomRoute,
+    academicsExamRoute,
+    absenceNotesRoute,
     academicsRoute,
     calendarRoute,
+    messagesRoute,
+    feesRoute,
     financeRoute,
     ...shellLegacyRoutes,
     peopleRoute,

@@ -5,13 +5,12 @@
  * account ID is copied rather than shown, and two-step comes from Cognito.
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { i18n, initI18n } from '@edforge/i18n'
 import type { UserIdentity } from '@edforge/types'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { PERSONAS, SCHOOLS, schoolRow } from '@/test/personas'
 import type { UserResponseDto } from '@/services/users.service'
 
@@ -312,19 +311,19 @@ describe('Your profile', () => {
   it('shows a student their picture with no photo control while the school keeps self-photos off (A-1)', async () => {
     renderPage(PERSONAS.student)
     await waitFor(() => expect(getSchoolConfiguration).toHaveBeenCalledWith(SCHOOLS.scoggins.id))
-    await new Promise((r) => setTimeout(r, 20))
+    await act(() => new Promise((r) => setTimeout(r, 20)))
     expect(screen.queryByRole('button', { name: /photo/i })).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/photo/i, { selector: 'input' })).not.toBeInTheDocument()
     expect(screen.queryByText(/not allowed|can't|cannot|turned off|ask your school/i)).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Name' })).toBeInTheDocument()
   })
 
-  it('shows a student without a photo the generated picture of their student record, as others see them (R-63)', () => {
+  it('shows a student without a photo their initials, as others see them (I-7)', () => {
     const { container } = renderPage(PERSONAS.student)
     const avatar = container.querySelector('[data-avatar]')
-    expect(avatar).toHaveAttribute('data-avatar', 'generated')
-    expect(avatar?.querySelector('img')).toHaveAttribute('src', avatarUrl('student', STUDENT_ID))
-    expect(container.querySelector('[data-initials]')).toBeNull()
+    expect(avatar).toHaveAttribute('data-avatar', 'initials')
+    expect(avatar?.querySelector('img')).toBeNull()
+    expect(container.querySelector('[data-initials]')).not.toBeNull()
   })
 
   it('reads the 96px copy of a photo the person has (FS-10)', () => {
@@ -346,7 +345,7 @@ describe('Your profile', () => {
     student.dateOfBirth = '2015-04-10'
     renderPage(PERSONAS.student)
     await waitFor(() => expect(getSchoolConfiguration).toHaveBeenCalled())
-    await new Promise((r) => setTimeout(r, 20))
+    await act(() => new Promise((r) => setTimeout(r, 20)))
     expect(screen.queryByRole('button', { name: 'Add photo' })).not.toBeInTheDocument()
   })
 

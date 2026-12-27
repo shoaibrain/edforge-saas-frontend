@@ -38,6 +38,16 @@ describe('boot-gate.js — the stored appearance before first paint', () => {
     expect(root.style.colorScheme).toBe('dark')
   })
 
+  it('paints the installed app’s status bar with the ground of the appearance', () => {
+    document.head.innerHTML = '<meta name="theme-color" content="">'
+    const bar = () => document.querySelector('meta[name="theme-color"]')!.getAttribute('content')
+    boot('dark', false)
+    expect(bar()).toBe('#131210')
+    boot('light', true)
+    expect(bar()).toBe('#f2efe9')
+    document.head.innerHTML = ''
+  })
+
   it('Light stays light even when the device is dark', () => {
     const root = boot('light', true)
     expect(root.classList.contains('dark')).toBe(false)
@@ -60,6 +70,15 @@ describe('boot-gate.js — the stored appearance before first paint', () => {
     document.documentElement.removeAttribute('data-theme')
     localStorage.clear()
     expect(boot('light', true, { contrast: 'standard', systemMore: true }).dataset.theme).toBe('light')
+  })
+
+  it('applies the stored glass as its root class; Clear adds none', () => {
+    localStorage.setItem('edforge-theme', JSON.stringify({ state: { theme: 'light', contrast: 'standard', glass: 'tinted' }, version: 2 }))
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: false, media: q }))
+    new Function(SCRIPT)()
+    expect(document.documentElement).toHaveClass('ef-glass-tinted')
+    document.documentElement.className = ''
+    expect(boot('light', false, { contrast: 'standard' }).className).not.toMatch(/ef-glass/)
   })
 
   it('Automatic contrast (and nothing stored) follows prefers-contrast', () => {

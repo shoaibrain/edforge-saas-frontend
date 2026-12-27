@@ -15,6 +15,7 @@ export const FEATURE_KEYS = [
   'acadEnrollGradeCheck',
   'acadEnrollRosterChecks',
   'acadExamScoreEnrollment',
+  'acadScoreSheets',
   'acadStandardIds',
   'acadExitReasonCatalog',
   'acadImportRepeatedRows',
@@ -40,18 +41,25 @@ export const FEATURE_KEYS = [
   'acadMessagePrefs',
   'acadSmsWallet',
   'acadStudentLeave',
+  'acadHealthAlert',
   'acadDayState',
+  'acadHealthRoom',
   'acadGuardianForms',
   'acadResidential',
   'acadHostelFees',
   'acadRollCall',
   'acadDining',
   'acadWardens',
+  'acadWardenDecides',
+  'acadResidentialFamily',
   'acadRollCallAlerts',
   'acadInquiries',
   'acadGuardianLinkGrant',
   'acadTransport',
+  'acadTransportGateBoarding',
   'acadBusTracking',
+  'acadCollectors',
+  'acadTransportPlanChanges',
   'acadQrScan',
   'acadDevices',
   'acadLibrary',
@@ -80,6 +88,59 @@ export const FEATURE_KEYS = [
   'acadResultPapers',
   'acadSeatPlans',
   'acadWhatsappQueue',
+  'acadTransportFees',
+  'acadInquiryPublicLink',
+  'acadInquiryReminders',
+  'acadMessageAttachments',
+  // From open shoaibrain/edforge PRs 2407 and 2412; dark until the server answers them.
+  'acadFamilyCount',
+  'acadCounselorFollowUps',
+  // From open shoaibrain/edforge draft PRs for backend release 1 (2409 to 2475); dark until the server answers them.
+  'acadStaffSelfLeave',
+  'acadClassTeacherRead',
+  'acadRolloverOfferings',
+  'acadBusAides',
+  'acadTransportRules',
+  'acadTransportHandovers',
+  'acadLessonPlan',
+  'acadClassroomStream',
+  // shoaibrain/edforge PR 2650; dark until the server answers it.
+  'acadScoreSharing',
+  'acadDuplicateDismiss',
+  'acadVehicleDocuments',
+  'acadExamRoutinePdf',
+  'acadPaperExpiryWarnings',
+  'acadAttendanceNudge',
+  'acadCalendarEventDetail',
+  // From open shoaibrain/edforge PR 2529 (backend release 2); dark until the server answers it.
+  'acadCalendarAddEvent',
+  // edforge: a whole-school event can be kept from families; off per school group.
+  'acadCalendarFamilyVisibility',
+  'acadCoarseActivity',
+  'acadResidenceRoomRules',
+  'acadTransportRiderDays',
+  'acadNoticeReaders',
+  'acadOfficeAssign',
+  'acadFirstMessageFiles',
+  'acadImageThumbnails',
+  'acadAbsenceQueueRoles',
+  'acadFeeReminders',
+  // Backend release 2 (edforge 4491d229).
+  'acadCalendarAddEvent',
+  // From open shoaibrain/edforge PR 2461 (#2392, backend release 2); dark until the server answers it.
+  'acadCoverOffers',
+  // Proposed for backend release 2, not built yet: the UI follows the proposed schema in
+  // hooks/kinds/proposed.ts and stays dark until the server answers them.
+  'acadBusAideGaps',
+  'acadExamWriters',
+  'acadLeaveReturnTime',
+  'acadEventAgenda',
+  'acadProctorDuties',
+  // The v2 frame (dock, top bar, task bar) while old and new pages coexist on uat. Not a server
+  // switch: on by default, off only in a local build (PUBLIC_FEATURE_SWITCHES=-v2Frame). It comes
+  // out before the final uat to main pull request.
+  'v2Frame',
+  'acadAddClass',
 ] as const
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number]
@@ -87,3 +148,6 @@ export type FeatureKey = (typeof FEATURE_KEYS)[number]
 const KNOWN: ReadonlySet<string> = new Set(FEATURE_KEYS)
 
 export const isFeatureKey = (value: string): value is FeatureKey => KNOWN.has(value)
+
+/** Keys the server is never asked about: on unless a local build turns them off. */
+export const LOCAL_DEFAULT_ON: ReadonlySet<FeatureKey> = new Set<FeatureKey>(['v2Frame'])

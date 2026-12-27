@@ -82,6 +82,7 @@ export function AgendaRow({ day, text, today, selected, off, allDay = [], timed,
           {bs ? text.n(bs.day) : ''}
         </span>
         <span aria-hidden="true" className={cn('text-sm text-[rgb(var(--text-secondary))]', !text.ne && 'uppercase')}>{text.weekday(weekday)}</span>
+        {text.adDay(day) && <span aria-hidden="true" className="whitespace-nowrap text-sm text-[rgb(var(--text-secondary))]">{text.adDay(day)}</span>}
       </button>
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
         {line && <p className="m-0 text-base text-[rgb(var(--text-primary))]">{line}</p>}

@@ -176,6 +176,7 @@ export interface TrendLike {
   absentDays: number
   expectedDays?: number
   recordedDays?: number
+  coveragePct?: number | null
 }
 
 /** Below this share of the window's school days marked, the class's rate says too little to show on its own. */
@@ -199,7 +200,8 @@ export function monthAttendance(
   for (const id of studentIds) {
     const trend = trends[id]
     if (!trend) continue
-    recorded = Math.max(recorded, trend.recordedDays ?? 0)
+    // The server sends the share of expected days that are marked, not their count.
+    recorded = Math.max(recorded, trend.recordedDays ?? Math.round(((trend.coveragePct ?? 0) / 100) * (trend.expectedDays ?? 0)))
     expected = Math.max(expected, trend.expectedDays ?? 0)
     if (trend.totalDays > 0) rates.push(trend.rate)
     if (trend.absentDays >= 3) absent3 += 1

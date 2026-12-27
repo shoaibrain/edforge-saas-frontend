@@ -112,6 +112,8 @@ export interface QuickLookCardProps {
   sub?: ReactNode
   /** The close button's name. */
   closeLabel?: string
+  /** Finance's frames draw the close as a 36px circle with a thin cross. */
+  roomyClose?: boolean
   onClose: () => void
   /** The facts (`QuickLookFacts`), or the card's own blocks. */
   children?: ReactNode
@@ -123,7 +125,7 @@ export interface QuickLookCardProps {
 }
 
 /** The quick-look card beside the grid (`.ql`, DT-3). */
-export function QuickLookCard({ recordId, label, face, title, sub, closeLabel, onClose, children, record, actions, className }: QuickLookCardProps) {
+export function QuickLookCard({ recordId, label, face, title, sub, closeLabel, onClose, roomyClose, children, record, actions, className }: QuickLookCardProps) {
   const labels = useTableLabels()
   const sideBySide = useBeside()
   // The card slides in on its first open; a new record only cross-fades.
@@ -151,10 +153,10 @@ export function QuickLookCard({ recordId, label, face, title, sub, closeLabel, o
         <div className="mb-4 flex items-center gap-3">
           {face}
           <div className="min-w-0 flex-1">
-            <h2 className="m-0 truncate text-lg font-semibold leading-6 text-text-primary">{title}</h2>
-            {sub && <p className="m-0 truncate text-phone-footnote leading-4.5 tabular-nums text-text-secondary">{sub}</p>}
+            <h3 className="m-0 truncate text-lg font-semibold leading-6 tracking-normal text-text-primary">{title}</h3>
+            {sub && <p className="m-0 truncate text-phone-footnote leading-5.5 tabular-nums text-text-secondary">{sub}</p>}
           </div>
-          <CloseButton label={closeLabel ?? labels.close} onPress={onClose} />
+          <CloseButton label={closeLabel ?? labels.close} onPress={onClose} roomy={roomyClose} />
         </div>
         {children}
         {(record || actions) && (
@@ -187,7 +189,7 @@ export function Quiet({ children }: { children: ReactNode }) {
   return <span className="tabular-nums text-text-secondary">{children}</span>
 }
 
-function CloseButton({ label, onPress }: { label: string; onPress: () => void }) {
+function CloseButton({ label, onPress, roomy }: { label: string; onPress: () => void; roomy?: boolean }) {
   return (
     <button
       type="button"
@@ -195,11 +197,12 @@ function CloseButton({ label, onPress }: { label: string; onPress: () => void })
       aria-label={label}
       data-close=""
       className={cn(
-        'relative grid h-8 w-8 flex-none place-items-center rounded-full bg-background-tertiary text-text-secondary after:absolute after:-inset-1.5',
+        'relative grid flex-none place-items-center rounded-full bg-background-tertiary text-text-secondary after:absolute after:-inset-1.5',
+        roomy ? 'h-9 w-9' : 'h-8 w-8',
         focusRing,
       )}
     >
-      <X className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
+      <X className={roomy ? 'h-4.5 w-4.5' : 'h-4 w-4'} strokeWidth={roomy ? 1.75 : 2.25} aria-hidden="true" />
     </button>
   )
 }
@@ -207,7 +210,7 @@ function CloseButton({ label, onPress }: { label: string; onPress: () => void })
 /** The way to the whole record: a gray button in the quick look ("Open profile"). */
 function RecordLink({ label, href, onOpen }: { label: string; href?: string; onOpen?: () => void }) {
   const cls = cn(
-    'inline-flex min-h-10 touch:min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-background-tertiary px-4 text-sm font-semibold text-text-primary no-underline hover:brightness-[.97] active:scale-[.96]',
+    'inline-flex min-h-10 touch:min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-background-tertiary px-4 text-sm touch:text-base font-semibold leading-5.5 text-text-primary no-underline hover:brightness-[.97] active:scale-[.96]',
     focusRing,
   )
   if (href)
@@ -236,12 +239,16 @@ function RecordLink({ label, href, onOpen }: { label: string; href?: string; onO
 }
 
 /** A plain action in the quick look's foot or the record's action row: tint words, an icon before them. */
-export function SideAction({ icon, children, onPress, href, tone = 'plain' }: { icon?: ReactNode; children: ReactNode; onPress?: () => void; href?: string; tone?: 'plain' | 'tonal' }) {
+export function SideAction({ icon, children, onPress, href, tone = 'plain' }: { icon?: ReactNode; children: ReactNode; onPress?: () => void; href?: string; tone?: 'plain' | 'tonal' | 'job' | 'gray' }) {
   const cls = cn(
-    'inline-flex items-center justify-center gap-1.5 whitespace-nowrap text-sm font-semibold no-underline transition-colors duration-150',
+    'inline-flex flex-none items-center justify-center gap-1.5 whitespace-nowrap text-sm font-semibold leading-5.5 no-underline transition-colors duration-150 [&_svg]:h-5 [&_svg]:w-5',
     tone === 'tonal'
       ? 'h-9 touch:h-11 rounded-full bg-tint-soft px-3.5 text-tint-ink touch:px-4.5 touch:text-phone-subhead'
-      : 'min-h-10 touch:min-h-11 rounded-xl px-4 text-tint hover:bg-tint-soft hover:text-tint-ink',
+      : tone === 'job'
+        ? 'h-9 touch:h-11 gap-2 rounded-full bg-background-tertiary pe-3.5 ps-3 font-medium text-text-primary hover:brightness-[.97] active:scale-[.96] [&_svg]:h-4 [&_svg]:w-4'
+        : tone === 'gray'
+          ? 'min-h-10 touch:min-h-11 gap-2 rounded-xl bg-background-tertiary px-4 text-text-primary touch:text-base hover:brightness-[.97] active:scale-[.96]'
+          : 'min-h-10 touch:min-h-11 rounded-xl px-4 text-tint hover:bg-tint-soft hover:text-tint-ink touch:text-base',
     focusRing,
   )
   const inner = (

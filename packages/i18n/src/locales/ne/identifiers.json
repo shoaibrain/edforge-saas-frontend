@@ -1,10 +1,9 @@
 {
   "emisStudentId": "EMIS विद्यार्थी आईडी",
   "studentNumber": "विद्यार्थी नम्बर",
-  "stateStudentId": "राज्य विद्यार्थी आईडी",
   "receiptNumber": "रसिद नम्बर",
-  "invoiceNumber": "बिजक नम्बर",
-  "invoiceId": "बिजक आईडी",
+  "invoiceNumber": "बीजक नम्बर",
+  "invoiceId": "बीजक आईडी",
   "accountNumber": "खाता नम्बर",
   "transactionId": "कारोबार आईडी",
   "paymentId": "भुक्तानी आईडी",
