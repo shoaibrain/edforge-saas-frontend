@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SETUP_STEPS, newSchoolView, thenSentence, type SetupStep } from '../new-school'
+import { SETUP_STEPS, newSchoolView, setupCopy, thenSentence, type SetupStep } from '../new-school'
 
 const having = (...done: SetupStep[]) => Object.fromEntries(SETUP_STEPS.map((s) => [s, done.includes(s)])) as Record<SetupStep, boolean>
 const all = having(...SETUP_STEPS)
@@ -27,5 +27,14 @@ describe('newSchoolView', () => {
   it('gives way to the ordinary Today from the next day, and for a school that ran before', () => {
     expect(newSchoolView({ ...facts, today: '2026-08-25', has: all })).toBeNull()
     expect(newSchoolView({ ...facts, ranBefore: true, has: having('details') })).toBeNull()
+  })
+})
+
+describe('setupCopy', () => {
+  it.each([
+    [3, 'All 3 classes have a homeroom teacher, and no students yet.'],
+    [1, '1 of 3 classes have a homeroom teacher, and there are no students yet.'],
+  ])('with %i homeroom teachers for 3 classes, says only that', (homerooms, line) => {
+    expect(setupCopy('students', [], 'admin', 'Alder Ridge', 3, homerooms)?.line).toBe(line)
   })
 })

@@ -18,8 +18,7 @@ import { NoActiveChild } from '../portal-shared/NoActiveChild'
 import { PortalAttendanceHero } from '../portal-shared/PortalAttendanceHero'
 import { AttendanceRecordsList } from '../portal-shared/AttendanceRecordsList'
 import { AttendancePatterns } from './sections/AttendancePatterns'
-import { buildHeatmapDays } from '../portal-shared/heatmap'
-import { weekendDays } from '../portal-shared/insights'
+import { buildHeatmapDays, weeklyDaysOff } from '../portal-shared/heatmap'
 import { adToBS, bsMonthName, formatSchoolDate, useSchoolToday } from '@edforge/date-utils'
 
 // ============================================================================
@@ -93,9 +92,8 @@ function ParentAttendanceContent({
     return buildHeatmapDays(heatmapMonth, records, calendarData?.items, {
       today,
       timeZone: settings?.timezone,
-      calendarSystem: settings?.calendarSystem,
     })
-  }, [heatmapMonth, records, calendarData, today, settings?.timezone, settings?.calendarSystem])
+  }, [heatmapMonth, records, calendarData, today, settings?.timezone])
 
   // Look for any absences missing notes to trigger the unexplained action banner
   const unexplainedRecord = useMemo(() => {
@@ -106,9 +104,11 @@ function ParentAttendanceContent({
   if ((recordsError && !records) || (summaryError && !summary)) {
     return (
       <div className="fp-content">
-        <h1 className="fp-page-title mb-10">
-          {childName}'s <em>attendance.</em>
-        </h1>
+        <div className="mb-10">
+          <h1 className="fp-page-title">
+            {childName}'s <em>attendance.</em>
+          </h1>
+        </div>
         <PortalLoadFailed onRetry={() => { void refetchRecords(); void refetchSummary() }} />
       </div>
     )
@@ -117,9 +117,11 @@ function ParentAttendanceContent({
   return (
     <div className="fp-content">
       {/* Editorial Page Head */}
-      <h1 className="fp-page-title mb-10">
-        {childName}'s <em>attendance.</em>
-      </h1>
+      <div className="mb-10">
+        <h1 className="fp-page-title">
+          {childName}'s <em>attendance.</em>
+        </h1>
+      </div>
       
       {/* Action Banner (Dynamic parsing of unexplained absences) */}
       {unexplainedRecord && (
@@ -148,7 +150,7 @@ function ParentAttendanceContent({
           days={heatmapDays}
           onMonthChange={setHeatmapMonth}
           monthLabel={monthLabel}
-          daysOff={weekendDays(settings?.calendarSystem)}
+          daysOff={weeklyDaysOff(calendarData?.items, records)}
         />
       </WidgetErrorBoundaryV2>
 

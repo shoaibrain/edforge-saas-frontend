@@ -104,7 +104,7 @@ export default function FeeStructuresPage() {
       grades: gradeCodes,
       gradeLabel,
       money,
-      labels: { fee: k('table.fee'), perYear: (a) => k('sheet.perYear', { amount: a }), none: k('sheet.none'), total: k(`sheet.total.${per}`), optIn: k('sheet.optIn'), group: (g) => k(`groups.${g}`), note: k('sheet.note') },
+      labels: { fee: k('table.fee'), perYear: (a) => k('sheet.perYear', { amount: a }), perQuarter: (a) => k('sheet.perQuarter', { amount: a }), none: k('sheet.none'), total: k(`sheet.total.${per}`), optIn: k('sheet.optIn'), group: (g) => k(`groups.${g}`), note: k('sheet.note') },
     })
     if (!opened) toast.error(k('sheet.popup'))
   }

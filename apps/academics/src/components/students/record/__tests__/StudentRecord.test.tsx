@@ -211,6 +211,12 @@ describe('student record', () => {
     expect(screen.queryByText(/555-0101/)).not.toBeInTheDocument()
   })
 
+  it.each(['teacher', 'principal'] as const)('warns a %s before a number that is "no contact" on another record', (persona) => {
+    const marked = { ...(student as { guardians: object[] }), guardians: [{ guardianId: 'g1', firstName: 'Sarah', lastName: 'Carter', relationship: 'mother', phone: '555-0100', isPrimary: true, contactRestrictedElsewhere: true }] }
+    const { container } = show(persona, persona === 'teacher' ? null : 'family', { ...(student as object), ...marked } as never)
+    expect(container.textContent).toContain('studentRecord.contactElsewhere')
+  })
+
   it('offers the homeroom teacher a reason for an unexplained absence, and saves the one chosen', () => {
     const missed = term([{ date: '2027-01-20', status: 'absent' }])
     const teacher = () => render(<StudentRecord student={student} data={{ ...data('teacher'), term: missed }} page={null} actions={[]} canEdit={false} />)

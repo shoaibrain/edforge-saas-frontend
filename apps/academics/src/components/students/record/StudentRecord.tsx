@@ -20,7 +20,7 @@ import { useCurrency } from '@edforge/types/use-currency'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { schoolDayOf, useSchoolSettings, useSchoolDate } from '@edforge/date-utils'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import { statusGroup } from '../../../lib/school/students'
+import { markedElsewhere, statusGroup } from '../../../lib/school/students'
 import { homeClassroom, relationshipLabel } from '../../../lib/school/studentRecord'
 import { unexplained, type RecordPageId } from '../../../lib/school/record'
 import { isOmitted } from '../../../lib/school/optional-fields'
@@ -232,7 +232,7 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit, on
             {part}
           </Fragment>
         ))}
-        line={!sees.family && primary ? [k('familyLine', { name: primaryName, relationship: relationshipLabel(primary.relationship, t).toLocaleLowerCase() }), askOffice ? k('askOffice') : ''].filter(Boolean).join(' · ') : undefined}
+        line={!sees.family && primary ? [k('familyLine', { name: primaryName, relationship: relationshipLabel(primary.relationship, t).toLocaleLowerCase() }), askOffice ? k('askOffice') : '', markedElsewhere(primary) ? k('contactElsewhere') : ''].filter(Boolean).join(' · ') : undefined}
         contactLabel={primary ? k('contact', { name: primaryName }) : undefined}
         contact={!sees.family && callable?.phone ? [{ label: k('call'), icon: <Phone aria-hidden="true" />, href: `tel:${callable.phone}` }] : undefined}
         actions={

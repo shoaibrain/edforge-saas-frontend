@@ -245,12 +245,9 @@ function weekday(isoDate: string): number {
   return new Date(`${isoDate.slice(0, 10)}T00:00:00Z`).getUTCDay()
 }
 
-/**
- * Days off when the school calendar has no rows: Saturday in a Bikram Sambat
- * school (a Sunday–Friday week), Saturday and Sunday otherwise.
- */
-export function fallbackWeekend(calendarSystem: string | undefined): number[] {
-  return calendarSystem === 'bikram_sambat' ? [6] : [0, 6]
+/** The weekly holiday for a day the calendar has no row for, where the school's own week isn't read: Saturday and Sunday. */
+export function fallbackWeekend(_calendarSystem?: string): number[] {
+  return [0, 6]
 }
 
 export interface CalendarDay {

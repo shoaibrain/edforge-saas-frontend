@@ -150,7 +150,7 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
           description={leader ? 'Set the school day’s periods, then give each class its periods and teachers.' : 'It shows here once the school has made it.'}
           action={
             leader && (
-              <Link to={plan.periods.length ? '/academics/setup/classes' : '/academics/setup/day'} className={buttonVariants()}>
+              <Link to={plan.periods.length ? '/academics/setup/classes' : '/academics/setup/day'} className={buttonVariants({ variant: 'filled', className: 'touch:text-base phone:text-base' })}>
                 {plan.periods.length ? 'Set up classes' : 'Add periods'}
               </Link>
             )
@@ -172,7 +172,7 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
     return (
       <>
         {!mine && (
-          <div className="mb-4 flex flex-wrap items-center gap-3 print:hidden">
+          <div className="mb-4 flex flex-wrap items-center gap-3 phone:mt-1 print:hidden">
             <Tabs
               variant="segmented"
               aria-label="Day of the week"
@@ -193,7 +193,7 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
                 onChange={setFind}
                 placeholder="Class, teacher or room"
                 label="Find a class, teacher or room"
-                className="w-60 rounded-lg border-transparent bg-[rgb(var(--background-tertiary))]"
+                className="w-60 rounded-xl border-transparent bg-[rgb(var(--background-tertiary))]"
               />
             )}
           </div>
@@ -201,7 +201,7 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
         {mine ? (
           phone || !ranged ? (
             <>
-              <p className="mx-1 mb-3 mt-0 text-phone-footnote text-text-secondary">{`${dayName}: ${plural(myDay.length, 'class', 'classes')}${first_ ? `, the first with ${className(first_.sectionName)}${first_.startTime ? ` at ${clock(first_.startTime)}` : ''}` : ''}.`}</p>
+              <p className="mx-1 mb-3 mt-0 text-phone-footnote leading-4.5 text-text-secondary">{`${dayName}: ${plural(myDay.length, 'class', 'classes')}${first_ ? `, the first with ${className(first_.sectionName)}${first_.startTime ? ` at ${clock(first_.startTime)}` : ''}` : ''}.`}</p>
               <DayList
                 plan={plan}
                 row={(i) => {
@@ -278,7 +278,7 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
               <PageTitle title={cls ?? 'Timetable'} line={cls ? ['Timetable', term].filter(Boolean).join(' · ') : line || undefined} />
             </div>
             {printable && !tablet && (
-              <Button variant="plain" className="mb-4 flex-none gap-2 print:hidden" onClick={() => window.print()}>
+              <Button variant="plain" className="mb-5 flex-none gap-2 print:hidden" onClick={() => window.print()}>
                 <Printer aria-hidden="true" className="h-4.5 w-4.5" />
                 Print
               </Button>

@@ -113,4 +113,11 @@ describe('StudentQuickLook parent number', () => {
     expect(parentLine().textContent).toBe(relation)
     expect(call()).toBeNull()
   })
+
+  it('warns beside a number that is "no contact" on another record', () => {
+    detail.value = { data: row({ guardians: [{ ...mother, phone: '(970) 555-0199', contactRestrictedElsewhere: true }] }).student }
+    show(row(hers), 'principal')
+    expect(screen.getByText('guardian.contactElsewhere')).toBeInTheDocument()
+    expect(screen.queryByText('guardian.contactRestricted')).toBeNull()
+  })
 })
