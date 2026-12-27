@@ -328,7 +328,7 @@ describe('CoursesTab list', () => {
     expect(within(ql).getByText('Opt. Math, Grade 9/10 Split')).toBeInTheDocument()
     expect(within(ql).getByText('John Smith · Period 3')).toBeInTheDocument()
     expect(within(ql).getByText('29 / 30')).toBeInTheDocument()
-    expect(within(ql).getByText('Optional Mathematics')).toBeInTheDocument()
+    expect(within(ql).getByText('Optional mathematics')).toBeInTheDocument()
     expect(within(ql).getByText('4 credit hours')).toBeInTheDocument()
   })
 
