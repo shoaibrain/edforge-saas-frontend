@@ -293,6 +293,19 @@
     }
   },
   "classes": {
+    "drawn": {
+      "noClass": "No class yet",
+      "grades": "Grades",
+      "classes": "Classes",
+      "teaches": "The school teaches {{first}} to {{last}}: {{grades}}",
+      "teachesOne": "The school teaches {{first}}: {{grades}}",
+      "called": "Screens call them {{names}}",
+      "noTeacher": "No class teacher yet",
+      "each": "{{classes}} each, {{names}}",
+      "named": "{{classes}}, {{names}}",
+      "planner": "Shifts, names, classes and more",
+      "seePlanner": "See the whole list"
+    },
     "title": "Grades and classes",
     "yearCaption": "School year {{year}}",
     "gradesCount_one": "{{n}} grade",
@@ -450,6 +463,26 @@
     }
   },
   "day": {
+    "drawn": {
+      "bell": "The bell",
+      "shifts": "Shifts",
+      "range": "{{from}} to {{to}}",
+      "runs": "School runs [[days]], from [[from]] to [[to]]",
+      "runsHours": "School runs from [[from]] to [[to]]",
+      "has": "The day has [[periods]] of [[minutes]]",
+      "periods_one": "{{n}} period",
+      "periods_other": "{{n}} periods",
+      "minutes_one": "{{n}} minute",
+      "minutes_other": "{{n}} minutes",
+      "lunch": "Lunch is [[time]]",
+      "lunchAfter": "Lunch is [[time]], after {{period}}",
+      "emptyTitle": "No school day is set yet",
+      "add": "Set the school day",
+      "planner": "Hours, routines, special days and more",
+      "seePlanner": "See the whole day",
+      "readOnly": "A principal or an organization admin can change these.",
+      "loadFailed": "Couldn't load the school day"
+    },
     "title": "School day",
     "show": "Show",
     "kinds": {
@@ -738,7 +771,8 @@
       "problem": {
         "order": "The day must end after it starts.",
         "empty": "Give both a start and an end time."
-      }
+      },
+      "unread": "The school's hours couldn't be read"
     },
     "fallbackNamed": "{{name}} (fallback)",
     "fallbackLabel": "School day (fallback)",

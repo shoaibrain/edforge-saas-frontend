@@ -17,13 +17,15 @@ export interface CreditNotesBandProps {
   loading: boolean
   /** The read stopped at its budget with notes unread: the figures are a floor. */
   partial: boolean
+  /** A note's quick look offers Apply to this person. */
+  applies: boolean
   /** Absent when the user may not create one. */
   onNew?: () => void
   /** The totals did not load: no count or amount is drawn. */
   failed?: boolean
 }
 
-export function CreditNotesBand({ band: b, todayLabel, money, loading, partial, onNew, failed }: CreditNotesBandProps) {
+export function CreditNotesBand({ band: b, todayLabel, money, loading, partial, applies, onNew, failed }: CreditNotesBandProps) {
   const { t } = useTranslation('payments')
   const { num, vals } = useLocalNumbers()
   const k = (key: string, o?: Record<string, unknown>) => t(`creditNotes.band.${key}`, vals(o))
@@ -68,7 +70,7 @@ export function CreditNotesBand({ band: b, todayLabel, money, loading, partial, 
         label={k('left.label')}
         value={loading ? '—' : money(b.left)}
         unit={failed ? undefined : `${k('left.unit', { granted: money(b.granted) })}${soFar}`}
-        caption={!loading && b.left > 0 ? k('left.nudge', { amount: money(b.left) }) : undefined}
+        caption={!loading && b.left > 0 ? k(applies ? 'left.nudge' : 'left.unapplied', { amount: money(b.left) }) : undefined}
       >
         <StackBar label={k('left.bar', { applied: money(applied), left: money(b.left) })} parts={[{ value: applied, tone: 'done' }, { value: b.left, tone: 'part' }]} />
       </PulseSection>

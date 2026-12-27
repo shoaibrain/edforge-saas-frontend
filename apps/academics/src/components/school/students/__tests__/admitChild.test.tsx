@@ -23,7 +23,7 @@ beforeAll(async () => {
 
 describe('the child step', () => {
   it('names the birthday box', () => {
-    render(<ChildStep form={form} today="2026-12-25" grades={['1']} onReEnroll={() => {}} />)
+    render(<ChildStep form={form} today="2026-12-25" ageDay="2026-12-25" grades={['1']} onReEnroll={() => {}} />)
     expect(screen.getByLabelText('Date of birth')).toBeTruthy()
   })
 })

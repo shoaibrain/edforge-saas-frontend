@@ -20,6 +20,8 @@ export interface DocumentsTabProps {
   studentId: string
   schoolId?: string
   canEdit: boolean
+  /** A parent or the student: the words about who may open the papers are for them. */
+  family?: boolean
 }
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
@@ -50,7 +52,7 @@ function statusOf(doc: Paper, t: Translate): DocStatus | undefined {
   return doc.legalHold ? { text: t('school.students.documents.onHold'), tone: 'warning' } : undefined
 }
 
-export function DocumentsTab({ studentId, schoolId = '', canEdit }: DocumentsTabProps) {
+export function DocumentsTab({ studentId, schoolId = '', canEdit, family }: DocumentsTabProps) {
   const { t } = useAcademicsI18n()
   const { format } = useSchoolDate()
   const writable = useAcadFlag('acadStudentDocuments') && canEdit && !!schoolId
@@ -155,7 +157,7 @@ export function DocumentsTab({ studentId, schoolId = '', canEdit }: DocumentsTab
       ) : docs.length === 0 ? (
         <div className="flex flex-col items-start gap-3">
           <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">
-            {t(writable ? 'school.students.documents.emptyBody' : 'school.students.documents.emptyReadBody')}
+            {t(writable ? 'school.students.documents.emptyBody' : family ? 'school.students.documents.familyEmptyBody' : 'school.students.documents.emptyReadBody')}
           </p>
           {add}
         </div>
