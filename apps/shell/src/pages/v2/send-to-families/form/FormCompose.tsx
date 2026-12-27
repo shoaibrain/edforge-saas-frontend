@@ -493,6 +493,7 @@ function Editor({ schoolId, role, form }: { schoolId: string; role: V2Role; form
           <Preview draft={draft} school={school.data?.name ?? 'Your school'} />
         </Sheet>
       )}
+      {school.isError && !school.data && <ErrorState title="Couldn’t load the school’s name" onRetry={() => void school.refetch()} />}
       <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-[minmax(0,1fr)_--spacing(85)] lg:grid-cols-[minmax(0,1fr)_--spacing(93)] md:gap-8">
         <div className="min-w-0">{steps}</div>
         {!phone && (
