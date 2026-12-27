@@ -6,14 +6,14 @@ import { brandFromSchool, monogramOf, type SchoolBrandSource } from '@edforge/ui
 
 type SchoolProfile = SchoolBrandSource & { name: string; branding?: { formalName?: string; tagline?: string } }
 
-/** The school as its papers name and colour it; null until the profile is read. */
+/** The school as its papers name and colour it; `brand` is null until the profile is read. */
 export function useBrand(schoolId: string) {
-  const { data } = useQuery({
+  const { data, isError, refetch } = useQuery({
     queryKey: schoolProfileKey(schoolId),
     queryFn: () => apiGet<SchoolProfile>(`/schools/${schoolId}`),
     staleTime: 5 * 60 * 1000,
   })
-  return useMemo(() => {
+  const brand = useMemo(() => {
     if (!data) return null
     const brand = brandFromSchool(data, '')
     return {
@@ -25,4 +25,5 @@ export function useBrand(schoolId: string) {
       },
     }
   }, [data])
+  return { brand, failed: isError && !data, retry: () => void refetch() }
 }
