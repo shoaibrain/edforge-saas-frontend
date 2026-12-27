@@ -46,7 +46,6 @@ import {
   type ListStateKind,
 } from '@edforge/ui'
 import { useDockPlace } from '@edforge/config/dock-place'
-import { navigateApp } from '@edforge/config/school-context-channel'
 import { useActiveSchoolId } from '../stores/app.store'
 import { useMarkStaffAttendance, usePeopleRoster, useSchoolClosedDays, useSchoolConfig, useSchoolDays, useStaffAttendance } from '../hooks/usePeopleData'
 import { usePresenceSummary } from '../hooks/usePresenceSummary'
@@ -111,7 +110,6 @@ function LineLink({ onPress, children }: { onPress: () => void; children: ReactN
 
 export default function StaffPage() {
   const { t, i18n } = useTranslation('people')
-  const { t: tNav } = useTranslation('nav')
   const navigate = useNavigate()
   const push = usePush()
   const qc = useQueryClient()
@@ -433,8 +431,6 @@ export default function StaffPage() {
       // Offered when the chosen preset hides every match, named by that preset.
       wider: preset ? { label: presetName(preset), onPress: () => url.setPreset(undefined) } : undefined,
     },
-    // Only the school's leads have Staff among their places; anyone else came from Today.
-    back: leader ? undefined : { label: tNav('phoneTabs.today'), href: '/home', onPress: () => navigateApp('/home') },
     jobs: canAddStaff ? { [t('staffList.add')]: { onPress: addStaff, icon: UserPlus } } : {},
   })
   const typed = inDock ? url.query.q : undefined
