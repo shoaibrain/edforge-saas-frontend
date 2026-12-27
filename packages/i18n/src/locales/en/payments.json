@@ -2027,8 +2027,8 @@
       "noRiders": "riders per route are not recorded yet",
       "group": {
         "due": "Due for {{period}}",
-        "inside": "Shorter cycles inside {{period}}, not billed yet",
-        "once": "Once a year or once ever, not billed yet",
+        "inside": "Shorter cycles inside {{period}}",
+        "once": "Once a year or once ever",
         "other_cycle": "Billed on another cycle",
         "billed": "Already billed",
         "not_applicable": "Doesn't apply to {{who}}"
