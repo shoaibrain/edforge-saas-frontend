@@ -139,9 +139,12 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
   // The reasons sheet: opened from a row's chip, or by Save when an excuse has none yet.
   const [askIds, setAskIds] = useState<string[] | null>(null)
   const [askedMine, setAskedMine] = useState(false)
+  const [fromRow, setFromRow] = useState(false)
   const save = (keepMine = false) => {
     setAskedMine(keepMine)
-    if (roll.requestSave(keepMine) === 'needsReason') setAskIds(roll.needReasonIds)
+    if (roll.requestSave(keepMine) !== 'needsReason') return
+    setFromRow(false)
+    setAskIds(roll.needReasonIds)
   }
 
   const go = (target: { to: 'back' } | { to: 'day'; day: string }) => {
@@ -302,7 +305,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
                     saved={saved}
                     readOnly={readOnly}
                     onChoose={(status) => roll.choose(s.studentId, status)}
-                    onAskReason={() => setAskIds([s.studentId])}
+                    onAskReason={() => { setFromRow(true); setAskIds([s.studentId]) }}
                     onNote={(note) => roll.update(s.studentId, (e) => ({ ...e, note }))}
                     onKeyDown={(e) => onRowKey(e, index, s.studentId)}
                     t={t}
@@ -321,7 +324,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
           summary={<span className="tabular-nums">{summary}</span>}
           status={saveState?.text}
           statusTone={saveState?.tone}
-          secondary={firstNeedsReason && !readOnly ? { label: t('classrooms.progress.roll.needReasonCount', { count: counts.needReason }), onPress: () => setAskIds(roll.needReasonIds) } : undefined}
+          secondary={firstNeedsReason && !readOnly ? { label: t('classrooms.progress.roll.needReasonCount', { count: counts.needReason }), onPress: () => { setFromRow(false); setAskIds(roll.needReasonIds) } } : undefined}
           primary={{
             label: saveLabel,
             onPress: () => save(),
@@ -338,6 +341,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
         roll={roll}
         summary={summary}
         saveLabel={saveLabel}
+        doneLabel={fromRow ? t('attendance.phone.student.done') : undefined}
         conflict={conflicts.length > 0 && !askedMine ? <ConflictNotice roll={roll} onSaveMine={() => setAskedMine(true)} t={t} /> : null}
         onSave={() => {
           setAskIds(null)

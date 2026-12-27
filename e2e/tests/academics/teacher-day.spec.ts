@@ -89,7 +89,10 @@ test.describe("A teacher's day", () => {
     await page.getByRole('radiogroup', { name: 'Attendance for Bhavna Poudel' }).getByRole('radio', { name: 'Absent' }).click()
     await expect(page.getByText('2 present · 1 absent · 0 late')).toBeVisible()
     // An absence is saved only once it has a reason.
-    await page.getByRole('combobox', { name: 'Reason for Bhavna Poudel' }).selectOption('medical')
+    await page.getByRole('button', { name: 'Reason for Bhavna Poudel' }).click()
+    await page.getByRole('dialog').getByRole('radio', { name: 'Medical' }).click()
+    // Done closes the sheet; a reason from one row never saves the whole class.
+    await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
     await page.getByRole('button', { name: 'Save attendance' }).click()
 
     await expect.poll(() => rolls.length).toBe(1)
