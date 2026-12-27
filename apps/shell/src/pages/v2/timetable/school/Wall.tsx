@@ -27,7 +27,8 @@ export function gridOf(plan: DayPlan) {
 }
 
 export const wallBox = (plan: DayPlan) => (crowded(plan) ? 'max-h-[75vh] min-h-96 overflow-auto print:max-h-none print:overflow-visible' : '')
-const PINNED = 'sticky left-0 z-[1] -ml-3 self-stretch bg-background-secondary pl-3'
+/** The class column stays put only where the wall scrolls sideways. */
+const pinned = (plan: DayPlan) => (crowded(plan) ? 'sticky left-0 z-[1] -ml-3 self-stretch bg-background-secondary pl-3' : '')
 
 export function PeriodHead({ plan }: { plan: DayPlan }) {
   return (
@@ -36,7 +37,7 @@ export function PeriodHead({ plan }: { plan: DayPlan }) {
       style={gridOf(plan)}
       className={cn('sticky z-10 grid gap-x-1 rounded-t-2xl border-b-[0.5px] border-separator bg-background-secondary px-3 pb-2 pt-3', crowded(plan) ? 'top-0' : 'top-14')}
     >
-      <span className={PINNED} />
+      <span className={pinned(plan)} />
       {plan.periods.map((p, i) => (
         <Fragment key={p.id}>
           <span className="text-phone-footnote font-semibold leading-4.5 text-text-primary">
@@ -106,11 +107,11 @@ export function Wall({
           className={cn('grid min-h-8 gap-x-1 px-3', ci > 0 && plan.classes[ci - 1].grade !== c.grade && 'mt-1 border-t-[0.5px] border-separator pt-1')}
         >
           {onWeek ? (
-            <button type="button" title={c.name} className={cn(NAME, PINNED, 'truncate border-y-0 border-r-0 p-0 pl-3 text-left')} onClick={() => onWeek(c.name)}>
+            <button type="button" title={c.name} className={cn(NAME, 'truncate border-0 bg-transparent p-0 text-left', pinned(plan))} onClick={() => onWeek(c.name)}>
               {c.name}
             </button>
           ) : (
-            <span title={c.name} className={cn(NAME, PINNED, 'truncate')}>{c.name}</span>
+            <span title={c.name} className={cn(NAME, 'truncate', pinned(plan))}>{c.name}</span>
           )}
           {c.lessons.map((lesson, i) => {
             const hit = !!lesson && findsLesson(find, c.name, lesson)
