@@ -8,8 +8,8 @@
  * console logging for query strategies, fallback states, and data consistency.
  */
 
-import { registerTaken } from '@edforge/api-client/register-taken'
-import { SCHOOL_READ_STALE_MS } from '@edforge/api-client/school-reads'
+import { attendanceDueNow, registerTaken } from '@edforge/api-client/register-taken'
+import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-client/school-reads'
 import { useEffect, useMemo } from 'react'
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { isCode, isRefusal, retryTransient } from '@edforge/api-client/errors'
@@ -22,6 +22,8 @@ import { ATTENDANCE_TREND_DAYS } from '@edforge/config/attendance'
 import { addIsoDays, localDigits, schoolDateParts, schoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { apiGet } from '../lib/api'
+import { getClassPeriods } from '../services/class-period.service'
+import { classPeriodKeys } from './useClassPeriods'
 import { useSettings } from '../lib/shell-context'
 import { useAuthStore } from '../stores/auth.store'
 import {
@@ -667,13 +669,14 @@ export function useSectionAttendanceItems(
  * as the shell infers it; the overview's own `effectiveMode` wins when sent.
  */
 export function useClassesNotMarkedCount(schoolId: string | null, whose: 'school' | 'mine' | null, inferred: AttendancePolicy): number | undefined {
-  const today = schoolToday(useSettings().timezone)
+  const timeZone = useSettings().timezone
+  const today = schoolToday(timeZone)
   const year = useQuery({ ...currentYearQuery(schoolId), enabled: false }).data
   const yearId = year?.yearId
   const overview = useQuery({ ...attendanceOverviewQuery(schoolId, yearId, today), enabled: false })
   const classrooms = useQuery({ ...yearClassroomsQuery(schoolId, yearId), enabled: false })
   const mine = useQuery({ ...teacherSectionsQuery(schoolId, yearId), enabled: false }).data
-  return useMemo(() => {
+  const count = useMemo(() => {
     if (!schoolId || !whose) return undefined
     const due = classroomsDueToday(overview.data, classrooms.data, classrooms.isError)
     if (readTodayAttendance(overview.data, overview.error, overview.isError, due).status !== 'ready' || !due) return undefined
@@ -689,6 +692,22 @@ export function useClassesNotMarkedCount(schoolId: string | null, whose: 'school
     const own = new Set(mine.items.map((s) => s.sectionId))
     return counted.filter((s) => !registerTaken(s) && own.has(s.sectionId)).length
   }, [schoolId, whose, inferred, overview.data, overview.error, overview.isError, classrooms.data, classrooms.isError, mine])
+  // The school's count says nothing until its first period has ended, as the Academics overview does.
+  // The class periods are a read of the badge's own, made only once there is something to count.
+  const gated = whose === 'school' && !!count
+  const periods = useQuery({
+    queryKey: classPeriodKeys.list(schoolId ?? ''),
+    queryFn: () => getClassPeriods(schoolId!),
+    enabled: gated && !!schoolId,
+    staleTime: SCHOOL_READ_STALE_MS,
+    refetchOnWindowFocus: false,
+  })
+  const config = useQuery<{ startTime?: string }>({ queryKey: schoolConfigurationKey(schoolId), enabled: false })
+  if (!gated) return count
+  const now = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(new Date())
+  // No badge when the periods can't be read: there is no time to hold anyone to.
+  if (periods.isError || config.isError) return undefined
+  return periods.data && attendanceDueNow(periods.data.items, config.data?.startTime, now) ? count : undefined
 }
 
 const CALENDAR_AHEAD_DAYS = 30

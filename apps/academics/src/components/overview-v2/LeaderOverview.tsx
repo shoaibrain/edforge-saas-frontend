@@ -11,6 +11,7 @@ import { useFeature } from '@edforge/api-client/features'
 import { figureValue, useApprovalsInbox, useInquirySummary, useRemindAttendance, useStudentsEnrolled } from '@edforge/api-client/hooks'
 import { localDigits, useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
 import { readApiError } from '@edforge/api-client'
+import { attendanceDueNow } from '@edforge/api-client/register-taken'
 import { ErrorState, MobilePageFrame, NoAccess, OfflineBanner, PageSchoolLine, Skeleton, SkeletonRow, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { NoCurrentAcademicYearEmptyState } from '../common'
 import { useActiveSchoolId } from '../../stores/app.store'
@@ -26,7 +27,7 @@ import { useAcademicsI18n } from '../../lib/i18n'
 import { FirstSteps } from './FirstSteps'
 import { useWords, type Words } from './words'
 import { NeedList, type Need } from './NeedList'
-import { attendanceDueNow, classList, headline, nextExam, openInquiries, track, type Track } from './model'
+import { classList, headline, nextExam, openInquiries, track, type Track } from './model'
 
 function ExamLine({ line, from, brief, w }: { line: Track; from: string; brief: boolean; w: Words }) {
   const columns = { gridTemplateColumns: `repeat(${line.days}, minmax(0, 1fr))` }

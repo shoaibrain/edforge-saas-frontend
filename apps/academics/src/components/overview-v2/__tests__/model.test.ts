@@ -1,5 +1,6 @@
+import { attendanceDueNow } from '@edforge/api-client/register-taken'
 import { describe, expect, it } from 'vitest'
-import { classList, attendanceDueNow, headline, nextExam, openInquiries, track, homeroomLine } from '../model'
+import { classList, headline, nextExam, openInquiries, track, homeroomLine } from '../model'
 import { english, wordsFor } from '../words'
 
 const today = '2027-02-10'

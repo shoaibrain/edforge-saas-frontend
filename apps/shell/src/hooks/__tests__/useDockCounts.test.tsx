@@ -1,7 +1,7 @@
 /**
  * The dock's badges (#756 §4.5, §11): read from what Today already loaded,
- * plus the one staff summary read for a school's leaders. No other request,
- * and never a module remote.
+ * plus the staff summary for a school's leaders, and the class periods once
+ * there is a class to count. No other request, and never a module remote.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
@@ -16,6 +16,7 @@ const state = vi.hoisted(() => ({
   overdue30: undefined as number | undefined,
   policy: 'per_section_granular' as string,
   summaryCalls: [] as Array<{ enabled?: boolean }>,
+  firstPeriodEnd: '00:00',
 }))
 
 const service = vi.hoisted(() => ({
@@ -27,6 +28,7 @@ const service = vi.hoisted(() => ({
   getAcademicsOverview: vi.fn(),
   getClosedExams: vi.fn(),
 }))
+vi.mock('../../services/class-period.service', async (importOriginal) => ({ ...(await importOriginal<object>()), getClassPeriods: async () => ({ items: [{ endTime: state.firstPeriodEnd, isAcademic: true }] }) }))
 vi.mock('../../services/home.service', async (importOriginal) => ({ ...(await importOriginal<object>()), ...service }))
 vi.mock('@edforge/finance-services', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -101,6 +103,7 @@ afterEach(() => {
   state.overdue30 = undefined
   state.summaryCalls = []
   state.policy = 'per_section_granular'
+  state.firstPeriodEnd = '00:00'
 })
 
 describe('useDockCounts', () => {
@@ -108,11 +111,18 @@ describe('useDockCounts', () => {
     state.draftCount = 7
     const { result } = setup('admin', ADMIN)
     await waitFor(() => expect(result.current.staffCantSignIn).toBe(6))
-    expect(result.current.classesNotMarked).toBe(2)
+    await waitFor(() => expect(result.current.classesNotMarked).toBe(2))
     expect(result.current.invoicesToIssue).toBe(7)
     expect(result.current.examsToPublish).toBe(2)
     expect(service.getStaffSummary).toHaveBeenCalledTimes(1)
     expect(service.getStaffSummary).toHaveBeenCalledWith('school-1')
+  })
+
+  it('says nothing about a school’s classes before its first period has ended', async () => {
+    state.firstPeriodEnd = '24:00'
+    const { result } = setup('admin', ADMIN)
+    await waitFor(() => expect(result.current.staffCantSignIn).toBe(6))
+    expect(result.current.classesNotMarked).toBeUndefined()
   })
 
   it('no staff badge while the summary counts people who have left: its access counts can’t say who on staff can’t sign in (#777 QA 2)', async () => {
@@ -158,10 +168,10 @@ describe('useDockCounts', () => {
     expect(service.getCurrentAcademicYear).not.toHaveBeenCalled()
   })
 
-  it('a teacher: only their own classrooms not marked, and no staff summary', () => {
+  it('a teacher: only their own classrooms not marked, and no staff summary', async () => {
     state.draftCount = 7
     const { result } = setup('teacher', TEACHER)
-    expect(result.current.classesNotMarked).toBe(1)
+    await waitFor(() => expect(result.current.classesNotMarked).toBe(1))
     expect(result.current.staffCantSignIn).toBeUndefined()
     expect(result.current.invoicesToIssue).toBeUndefined()
     expect(result.current.examsToPublish).toBeUndefined()
@@ -221,7 +231,7 @@ describe('useDockCounts', () => {
       registers(client, ['s-1', 's-3'])
       const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
       const { result } = renderHook(() => useDockCounts('admin', EVERYTHING), { wrapper })
-      expect(result.current.classesNotMarked).toBe(1)
+      await waitFor(() => expect(result.current.classesNotMarked).toBe(1))
     })
 
     it('a leader: unknown when no classroom keeps the register, as Today leaves its class count out', () => {
@@ -254,21 +264,25 @@ describe('useDockCounts', () => {
       return renderHook(() => useDockCounts('admin', EVERYTHING), { wrapper }).result
     }
 
-    it("the overview's effectiveMode wins over the school's setting (#1611 T-1)", () => {
+    it("the overview's effectiveMode wins over the school's setting (#1611 T-1)", async () => {
       // The setting says per-period; the server counted the day once a day.
-      expect(leader('daily_presence', ['s-1', 's-3']).current.classesNotMarked).toBe(1)
+      const r173 = leader('daily_presence', ['s-1', 's-3'])
+      await waitFor(() => expect(r173.current.classesNotMarked).toBe(1))
       state.policy = 'daily_presence'
-      expect(leader('per_section_granular', ['s-1', 's-3']).current.classesNotMarked).toBe(2)
+      const r299 = leader('per_section_granular', ['s-1', 's-3'])
+      await waitFor(() => expect(r299.current.classesNotMarked).toBe(2))
     })
 
     it("under the server's daily_presence with no register flagged, unknown even though every classroom is expected", () => {
       expect(leader('daily_presence', [], true).current.classesNotMarked).toBeUndefined()
     })
 
-    it('without effectiveMode the inferred policy stands', () => {
-      expect(leader(null, ['s-1', 's-3']).current.classesNotMarked).toBe(2)
+    it('without effectiveMode the inferred policy stands', async () => {
+      const r692 = leader(null, ['s-1', 's-3'])
+      await waitFor(() => expect(r692.current.classesNotMarked).toBe(2))
       state.policy = 'daily_presence'
-      expect(leader(null, ['s-1', 's-3']).current.classesNotMarked).toBe(1)
+      const r806 = leader(null, ['s-1', 's-3'])
+      await waitFor(() => expect(r806.current.classesNotMarked).toBe(1))
     })
 
     it('a teacher: their own register classrooms; with none flagged, their classrooms on the overview', () => {
