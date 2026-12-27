@@ -1622,6 +1622,8 @@
     "outsideBsRange": "BS: outside the supported calendar range"
   },
   "invoicesMonth": {
+    "termsFailed": "The terms could not be read, so the term filter is empty.",
+    "retryTerms": "Try again",
     "phone": {
       "back": "Finance",
       "backToday": "Today",
@@ -3004,7 +3006,10 @@
       "billedMonth": "billed this month",
       "left": "left to pay",
       "late_one": "{{count}} late",
-      "late_other": "{{count}} late"
+      "late_other": "{{count}} late",
+      "drafts": "{{count}} drafts to issue",
+      "drafts_one": "{{count}} draft to issue",
+      "drafts_other": "{{count}} drafts to issue"
     },
     "title": "Invoices",
     "noun": "invoices",
@@ -3029,7 +3034,10 @@
       "old": "60+ days late",
       "due": "Due",
       "part": "Part paid",
-      "void": "Voided"
+      "void": "Voided",
+      "paid": "Paid",
+      "draft": "Drafts",
+      "written": "Written off"
     },
     "status": {
       "draft": "Draft",
@@ -3039,7 +3047,15 @@
       "overdue": "Late",
       "cancelled": "Voided",
       "written_off": "Written off"
-    }
+    },
+    "term": "Term",
+    "check": "To check",
+    "checkSameFee": "Same fee twice",
+    "checkTest": "Test records",
+    "byIssued": "Months by issue date",
+    "byDue": "Months by due date",
+    "loadedOnly": "Only the bills loaded so far are checked.",
+    "loadMore": "Load more"
   },
   "accountsList": {
     "students": "Students",
@@ -3277,7 +3293,21 @@
     }
   },
   "feesPage": {
-    "byGrade": {"grades": "Grades", "tuition": "{{amount}} a month in tuition", "noTuition": "No tuition", "none": "No fees for this grade yet.", "how": {"monthly": "Monthly", "quarterly": "Each term", "annual": "Once a year", "one_time": "Once"}, "optIn": "students who sign up", "add": "Add a fee", "hint": "A change applies from the next bill. Invoices already issued keep their amounts."},
+    "byGrade": {
+      "grades": "Grades",
+      "tuition": "{{amount}} a month in tuition",
+      "noTuition": "No tuition",
+      "none": "No fees for this grade yet.",
+      "how": {
+        "monthly": "Monthly",
+        "quarterly": "Each term",
+        "annual": "Once a year",
+        "one_time": "Once"
+      },
+      "optIn": "students who sign up",
+      "add": "Add a fee",
+      "hint": "A change applies from the next bill. Invoices already issued keep their amounts."
+    },
     "title": "Fee setup",
     "band": "What a year at school costs",
     "newFee": "New fee",
@@ -3327,7 +3357,8 @@
       "grade": "Grade",
       "anyGrade": "Any grade",
       "view": "Show as",
-      "byGrade": "By grade", "byFee": "By fee",
+      "byGrade": "By grade",
+      "byFee": "By fee",
       "sheet": "Price sheet"
     },
     "chips": {
@@ -4456,7 +4487,11 @@
   },
   "setupFrame": {
     "parts": "Fee setup parts",
-    "part": {"fees": "Fees", "discounts": "Discounts", "methods": "Ways to pay"},
+    "part": {
+      "fees": "Fees",
+      "discounts": "Discounts",
+      "methods": "Ways to pay"
+    },
     "back": "Finance"
   },
   "phoneLists": {

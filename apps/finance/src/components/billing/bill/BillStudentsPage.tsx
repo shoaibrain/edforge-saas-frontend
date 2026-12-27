@@ -55,14 +55,14 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
   const phone = useIsPhone()
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
   const firstLabel = p.labels[0] ?? ''
-  const leave = () => void navigate({ to: '/invoices' })
+  const leave = () => void navigate({ to: '/accounts', search: { view: 'bills' } as never })
   // On a phone and a tablet in the hand the shell's task bar names the task and holds Cancel (FS-8): one title, one Cancel.
   const shellBar = useTaskFrame({ title: k('title'), onCancel: leave })
 
   if (p.outcome) {
     return (
       <div className="p-6">
-        <BillDone outcome={p.outcome.result} issue={p.outcome.issue} onAnother={p.reset} onIssueRest={() => void p.issueRest()} issuing={p.issuingRest} onOpenOne={(invoiceId) => void navigate({ to: '/invoices/$invoiceId', params: { invoiceId } })} onOpen={() => void navigate({ to: '/invoices', search: (p.outcome!.issue ? {} : { status: 'draft' }) as never })} />
+        <BillDone outcome={p.outcome.result} issue={p.outcome.issue} onAnother={p.reset} onIssueRest={() => void p.issueRest()} issuing={p.issuingRest} onOpenOne={(invoiceId) => void navigate({ to: '/invoices/$invoiceId', params: { invoiceId } })} onOpen={() => void navigate({ to: '/accounts', search: { view: 'bills', preset: p.outcome!.issue ? 'all' : 'draft' } as never })} />
       </div>
     )
   }

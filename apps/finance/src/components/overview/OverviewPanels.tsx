@@ -86,19 +86,19 @@ export function FinanceLinks({ data }: { data: FinanceOverview }) {
   const { vals } = useLocalNumbers()
   const navigate = useNavigate()
   const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.hero.${key}`, vals(o))
-  const link = (id: string, to: string, label: string, icon: OverviewLink['icon'], tone: OverviewLink['tone'], count?: number | null): OverviewLink => ({
+  const link = (id: string, to: string, label: string, icon: OverviewLink['icon'], tone: OverviewLink['tone'], count?: number | null, search?: Record<string, string>): OverviewLink => ({
     id,
     label,
     icon,
     tone,
     count,
-    href: `/finance${to}`,
-    onClick: () => void navigate({ to }),
+    href: `/finance${to}${search ? `?${new URLSearchParams(search)}` : ''}`,
+    onClick: () => void navigate({ to, search: search as never }),
   })
   const coverage = data.server?.agreementCoverage
   const also: OverviewLink[] = [
     link('accounts', '/accounts', k('links.accounts'), UsersRound, 'blue'),
-    link('invoices', '/invoices', k('links.invoices'), CreditCard, 'violet'),
+    link('invoices', '/accounts', k('links.invoices'), CreditCard, 'violet', undefined, { view: 'bills' }),
     link('payments', '/payments', k('links.payments'), Wallet, 'teal'),
     link('agreements', '/agreements', k('links.agreements'), FileSignature, 'teal', typeof coverage?.activeAgreements === 'number' ? coverage.activeAgreements : null),
     link('creditNotes', '/credit-notes', k('links.creditNotes'), FileMinus, 'orange'),
