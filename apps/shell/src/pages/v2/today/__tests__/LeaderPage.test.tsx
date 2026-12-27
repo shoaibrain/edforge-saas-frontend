@@ -291,7 +291,7 @@ describe('LeaderPage (principal)', () => {
 
 describe('LeaderPage (vice principal), Students to follow up', () => {
   const vp = () => render(<LeaderPage persona="vice-principal" schoolId="s" href={(to) => `/${to}`} />)
-  const ready = (day: { absent: number; noWord: unknown[]; late: number }, certain = true) => ({ state: 'ready', day, certain, complete: true, listed: day.late, shown: [{ studentId: 'oe', name: 'Owen Edwards', grade: 'Kindergarten' }] })
+  const ready = (day: { absent: number; noWord: unknown[]; late: number }, certain = true) => ({ state: 'ready', day, certain, complete: true, listed: day.absent + day.late, shown: [{ studentId: 'oe', name: 'Owen Edwards', grade: 'Kindergarten' }] })
 
   it('says how many are out and unexplained, names who to call, and opens Absent today', () => {
     followRead.value = ready({ absent: 24, noWord: new Array(17).fill({}), late: 6 })
@@ -313,6 +313,14 @@ describe('LeaderPage (vice principal), Students to follow up', () => {
     followRead.value = value
     vp()
     expect(screen.getByText(new RegExp(words))).toBeInTheDocument()
+  })
+
+  it('says nothing of them all when the day counts more absent than the list names', () => {
+    followRead.value = { ...ready({ absent: 2, noWord: [], late: 0 }), shown: [], listed: 0, unlisted: true }
+    vp()
+    expect(screen.getByText('2 are absent.')).toBeInTheDocument()
+    expect(screen.queryByText(/all with/)).toBeNull()
+    expect(screen.queryByRole('link', { name: 'See all students absent or late today' })).toBeNull()
   })
 
   it('says nobody is absent but some came late, once', () => {

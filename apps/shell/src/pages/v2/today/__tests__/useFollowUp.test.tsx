@@ -84,8 +84,8 @@ describe('useFollowUp', () => {
     await waitFor(() => expect(result.current.state).toBe(state), { timeout: 8000 })
   })
 
-  const overview = (late: number, recorded: number) => http.get('*/academics/attendance/overview', () => HttpResponse.json({
-    todaySummary: { absent: 0, excused: 0, late },
+  const overview = (late: number, recorded: number, absent = 0) => http.get('*/academics/attendance/overview', () => HttpResponse.json({
+    todaySummary: { absent, excused: 0, late },
     sectionCompletion: { totalSections: 1, sectionsWithAttendance: 1, sections: [{ sectionId: 's', keepsDailyRegister: true, expected: true, studentCount: 27, recordedCount: recorded }] },
   }))
   const none = http.get('*/academics/attendance', () => HttpResponse.json({ items: [], hasMore: false }))
@@ -100,6 +100,13 @@ describe('useFollowUp', () => {
     const ready = await found()
     expect(ready.day).toMatchObject({ absent: 0, late: 6 })
     expect(ready.listed).toBe(0)
+  })
+
+  it('flags absences the day counts and the list does not name', async () => {
+    server.use(none, overview(0, 27, 2))
+    const ready = await found()
+    expect(ready.day.absent).toBe(2)
+    expect(ready.unlisted).toBe(true)
   })
 
   it.each([

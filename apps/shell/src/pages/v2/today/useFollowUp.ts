@@ -26,9 +26,10 @@ export type FollowUp =
   /**
    * `certain` false: leave couldn't be read, so only "no reason recorded" can be said.
    * `complete`: every class that takes attendance has marked every student.
-   * `listed` is how many of the late are on the daily register, so on the students list.
+   * `listed` is how many of the absent and late are on the daily register, so on the students list.
+   * `unlisted`: the day counts more absent than the register names, so nothing is said of them all.
    */
-  | { state: 'ready'; day: FollowUpDay; certain: boolean; complete: boolean; listed: number; shown: { studentId: string; name: string; grade?: string }[] }
+  | { state: 'ready'; day: FollowUpDay; certain: boolean; complete: boolean; listed: number; unlisted?: boolean; shown: { studentId: string; name: string; grade?: string }[] }
 
 export function useFollowUp(schoolId: string, today: string, { canRead, yearId }: { canRead: boolean; yearId?: string }): FollowUp {
   const read = useSchoolOutAndLate(schoolId, today, { canRead })
@@ -66,5 +67,5 @@ export function useFollowUp(schoolId: string, today: string, { canRead, yearId }
   const due = overview?.sectionCompletion.sections.filter((s) => (s.expected ?? s.keepsDailyRegister) !== false) ?? []
   const complete = due.length > 0 && due.every((s) => (s.expected ?? s.keepsDailyRegister) === true && s.recordedCount >= s.studentCount)
   const gradeName = (code: string) => grading.labels[code]?.en ?? grading.options.find((o) => o.value === code)?.label ?? code
-  return { state: 'ready', day: found, certain: leave.certain, complete, listed: day.late, shown: first.map((s, i) => ({ ...s, grade: grades[i]?.data ? gradeName(grades[i]!.data!) : undefined })) }
+  return { state: 'ready', day: found, certain: leave.certain, complete, listed: day.absent + day.late, unlisted: found.absent > day.absent, shown: first.map((s, i) => ({ ...s, grade: grades[i]?.data ? gradeName(grades[i]!.data!) : undefined })) }
 }
