@@ -9,7 +9,7 @@ import { useTranslation } from '@edforge/i18n'
 import { Avatar, Button, QuickLookBlock, QuickLookLine, QuickLookPanel, StackBar, cn } from '@edforge/ui'
 import { formatSchoolDate, type SchoolDateOptions } from '@edforge/date-utils'
 import type { CreditNote } from '@edforge/types'
-import { STATE_PILL, appliedOf, appliesToInvoices, stateOf } from './credit-note-view'
+import { STATE_PILL, appliedOf, appliesToInvoices, isEnded, stateOf } from './credit-note-view'
 import { SchoolDay } from './SchoolDay'
 import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 
@@ -65,9 +65,9 @@ export function CreditNoteQuickLook({ note, studentName, approverName, invoiceNu
           </span>
           <span className="flex items-baseline gap-2">
             <b className="text-2xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{money(note.remainingAmount)}</b>
-            <span className="text-sm text-[rgb(var(--text-secondary))]">{k('quick.leftOf', { amount: money(note.amount) })}</span>
+            <span className="text-sm text-[rgb(var(--text-secondary))]">{k(isEnded(state) ? 'quick.notUsedOf' : 'quick.leftOf', { amount: money(note.amount) })}</span>
           </span>
-          <StackBar label={k('quick.bar', { applied: money(applied), left: money(note.remainingAmount) })} parts={[{ value: applied, tone: 'done' }, { value: note.remainingAmount, tone: 'part' }]} />
+          {!isEnded(state) && <StackBar label={k('quick.bar', { applied: money(applied), left: money(note.remainingAmount) })} parts={[{ value: applied, tone: 'done' }, { value: note.remainingAmount, tone: 'part' }]} />}
         </>
       }
       actions={

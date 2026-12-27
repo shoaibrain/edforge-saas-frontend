@@ -118,10 +118,11 @@ export const ON_UAT: Readonly<Record<string, string | null>> = {
 }
 
 /**
- * A role's own pages on uat: a family's Today is the family overview, and its
- * calendar isn't there yet (/calendar sends a parent to attendance).
+ * A role's own pages on uat: a family's Today is the family overview, and until
+ * the family Calendar is built for real schools its Calendar opens the child's
+ * attendance, as the live app does.
  */
-const ROLE_ON_UAT: Partial<Record<V2Role, Readonly<Record<string, string | null>>>> = { parent: { today: '/parent-portal', calendar: null } }
+const ROLE_ON_UAT: Partial<Record<V2Role, Readonly<Record<string, string | null>>>> = { parent: { today: '/parent-portal', calendar: '/parent-portal/attendance' } }
 
 /** Routes on uat that no design place names, and the place that owns them until their pages go. */
 const OWNED_ON_UAT: Readonly<Record<string, string>> = {

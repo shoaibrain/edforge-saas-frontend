@@ -1,6 +1,7 @@
 /** A toolbar's search: the drawn filled box (.ef-search, kit/bundle.css). */
+import type { InputHTMLAttributes, Ref } from 'react'
 import { Search, X } from 'lucide-react'
-import { cn } from '../../utils'
+import { cn, focusRingInset } from '../../utils'
 
 export interface SearchPillProps {
   value: string
@@ -14,22 +15,32 @@ export interface SearchPillProps {
   size?: 'md' | 'sm'
   /** The longest search the server accepts. */
   maxLength?: number
+  /** What the clear button does, where emptying the text is not all of it. */
+  onClear?: () => void
+  inputRef?: Ref<HTMLInputElement>
+  inputMode?: InputHTMLAttributes<HTMLInputElement>['inputMode']
+  autoFocus?: boolean
 }
 
-export function SearchPill({ value, onChange, placeholder, label, clearLabel = 'Clear search', className, size = 'md', maxLength }: SearchPillProps) {
+export function SearchPill({ value, onChange, placeholder, label, clearLabel = 'Clear search', className, size = 'md', maxLength, onClear, inputRef, inputMode, autoFocus }: SearchPillProps) {
   return (
     <label
       className={cn(
         'flex items-center gap-2 rounded-xl bg-background-tertiary text-text-secondary',
         'focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))] focus-within:ring-offset-1',
-        size === 'md' ? 'h-10 px-3' : 'h-8 px-3 text-xs',
+        size === 'md' ? 'h-10 touch:h-11 px-3' : 'h-8 px-3 text-xs',
         className,
       )}
     >
       <Search strokeWidth={1.75} className={size === 'md' ? 'h-4.5 w-4.5' : 'h-3.5 w-3.5'} aria-hidden="true" />
       {/* eslint-disable-next-line edforge-design-system/prefer-ui-form-controls -- SearchPill is itself the pill-shaped search primitive */}
       <input
+        ref={inputRef}
         type="search"
+        inputMode={inputMode}
+        enterKeyHint="search"
+        autoComplete="off"
+        autoFocus={autoFocus}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
@@ -44,9 +55,13 @@ export function SearchPill({ value, onChange, placeholder, label, clearLabel = '
       {value && (
         <button
           type="button"
-          onClick={() => onChange('')}
+          onClick={onClear ?? (() => onChange(''))}
           aria-label={clearLabel}
-          className="rounded-full p-0.5 hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]"
+          className={cn(
+            '-me-3 grid flex-none place-items-center rounded-xl border-0 bg-transparent text-text-tertiary hover:text-text-primary',
+            size === 'md' ? 'h-10 w-10 touch:h-11 touch:w-11' : 'h-8 w-8',
+            focusRingInset,
+          )}
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>

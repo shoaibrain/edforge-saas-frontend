@@ -35,7 +35,8 @@ type Gate = Pick<NavItem, 'permission' | 'tenantRoles' | 'visibleTo' | 'requires
 /** What a module registers. Every text is an i18n key, resolved in the person's language. */
 export interface EntryDef extends Gate {
   id: string
-  kind: 'action' | 'setting'
+  /** A page here is one the sidebar and the dock don't draw; drawn places come from the frame. */
+  kind: 'action' | 'setting' | 'page'
   title: string
   /** The page a setting sits on: "Settings › Security". A thing to do names its module by itself. */
   under?: string
