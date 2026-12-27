@@ -11,6 +11,8 @@ import { BookOpen, CircleCheck, CircleX, Clock, Wallet } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { addIsoDays, billingPeriodName, formatSchoolDate, localDigits, schoolToday, weekdayName } from '@edforge/date-utils'
 import { useCurrency } from '@edforge/types/use-currency'
+import { useAcadFlag } from '@edforge/abac'
+import { useStudentBus } from '@edforge/api-client/hooks'
 import { useFeature } from '@edforge/api-client/features'
 import { Avatar, Button, ErrorState, GroupedList, ListRow, buttonVariants, focusRing } from '@edforge/ui'
 import { cn } from '@/lib/utils'
@@ -57,6 +59,8 @@ function ChildCard({ child, schoolId, today, academicYearId, day }: { child: Chi
   const sections = useStudentSections(child.studentId, schoolId, { academicYearId })
   const classwork = useStudentClasswork(sections.data?.map((s) => s.sectionId) ?? [], schoolId)
   const invoices = useAllStudentInvoices(schoolId, child.studentId)
+  const busPages = useAcadFlag('acadBusPages')
+  const bus = useStudentBus(schoolId, busPages ? child.studentId : undefined, { role: 'Parent' })
   // The page it opens is part of the new frame (/home?leave=), and only a school that takes requests offers it.
   const takesLeave = useFeature('acadStudentLeave') && v2FrameOn()
 
@@ -164,6 +168,18 @@ function ChildCard({ child, schoolId, today, academicYearId, day }: { child: Chi
           className={cn('inline-flex min-h-9 items-center self-start rounded text-phone-subhead font-medium text-tint no-underline hover:underline touch:min-h-11 phone:min-h-11', focusRing)}
         >
           {t('familyToday.askLeave')}
+        </a>
+      )}
+      {bus.data?.bus && (
+        <a
+          href={`/home/bus/${encodeURIComponent(child.studentId)}`}
+          onClick={(event) => {
+            event.preventDefault()
+            void navigate({ to: '/home/bus/$studentId', params: { studentId: child.studentId } })
+          }}
+          className={cn('inline-flex min-h-9 items-center self-start rounded text-phone-subhead font-medium text-tint no-underline hover:underline touch:min-h-11 phone:min-h-11', focusRing)}
+        >
+          {t('parentToday.pageOf.bus', { name: child.firstName })}
         </a>
       )}
     </section>
