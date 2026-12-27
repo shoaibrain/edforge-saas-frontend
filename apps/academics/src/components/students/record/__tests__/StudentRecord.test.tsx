@@ -18,7 +18,7 @@ const absence = vi.hoisted(() => ({ homeroom: false, saving: false, save: vi.fn(
 vi.mock('../useAbsenceReason', () => ({ useAbsenceReason: () => absence }))
 const dock = vi.hoisted(() => ({ back: undefined as unknown }))
 vi.mock('@edforge/config/dock-place', async (actual) => {
-  const ui = await actual<typeof import('@edforge/config/dock-place')>()
+  const ui = await actual<typeof DockPlace>()
   return { ...ui, useDockPlace: (place: Parameters<typeof ui.useDockPlace>[0]) => { dock.back = place?.back; ui.useDockPlace(place) } }
 })
 const sendReminder = vi.fn()
@@ -34,6 +34,7 @@ vi.mock('../../../../hooks/useContactReach', async () => {
 })
 
 import { StudentRecord } from '../StudentRecord'
+import type * as DockPlace from '@edforge/config/dock-place'
 
 const student = {
   studentId: 's-1',
