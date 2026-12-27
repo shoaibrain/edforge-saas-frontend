@@ -9,3 +9,5 @@ What changed for schools:
 Behind a flag: the new Calendar, family fees and absence notes stay hidden.
 
 Known gaps: some drawn states of the new Today are not built yet (scripts/design-gate/undrawn.json).
+
+Not run for this release: the old landing-page comparison (scripts/ci/landing-parity.mjs), on the owner's decision of 27 December. It runs again from the next release.

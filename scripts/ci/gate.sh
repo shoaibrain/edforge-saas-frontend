@@ -155,7 +155,15 @@ case "$step" in
     run node scripts/ci/compliance.mjs
     run node scripts/ci/release-notes.mjs "${base:-$(base_ref || true)}"
     run node scripts/ci/quarantine.mjs --check
-    run node scripts/ci/landing-parity.mjs
+    # Shoaib, 27 Dec 2026: the old landing-page comparison is dropped for the new-design release only.
+    # Keyed to the release that adds those notes, so every later release runs it again.
+    notes_base="${base:-$(base_ref || true)}"
+    [[ -n "$notes_base" && "$(git rev-parse "$notes_base" 2>/dev/null)" == "$(git rev-parse HEAD 2>/dev/null)" ]] && notes_base=HEAD^1
+    if [[ -n "$(git diff --name-only --diff-filter=A "$notes_base...HEAD" -- docs/releases/2026-12-27-new-design.md 2>/dev/null)" ]]; then
+      echo; echo "── landing-page parity: NOT RUN for the new-design release (Shoaib, 27 Dec 2026)"
+    else
+      run node scripts/ci/landing-parity.mjs
+    fi
     exit $rc
     ;;
   *) echo "gate: unknown step $step" >&2; exit 2 ;;
