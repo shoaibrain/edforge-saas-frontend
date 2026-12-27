@@ -25,17 +25,29 @@ export function TakeBackLeave({ row, staffId, principal, onClose }: { row: Leave
   const [step, setStep] = useState<Step>('ask')
   const what = `${type(row)} · ${range(row)}`
 
+  /** The request as the server has it now, or undefined when that can't be read. */
+  const read = async () => {
+    const queryKey = leaveKeys.person(staffId)
+    try {
+      await client.refetchQueries({ queryKey }, { throwOnError: true })
+    } catch {
+      return undefined
+    }
+    return client.getQueryData<LeaveRequestResponseDto[]>(queryKey)?.find((l) => l.leaveId === row.leave.leaveId)
+  }
+  const decided = (l: LeaveRequestResponseDto | undefined) => (l && l.status !== 'pending' ? { decided: l } : undefined)
+
   const send = async () => {
     setStep('saving')
+    // Read first: the server stops a cancel of an approved request only for some roles.
+    const before = decided(await read())
+    if (before) return setStep(before)
     try {
       await takeBack(row.leave.leaveId, t('leaveBoard.ask.undoReason'))
       toast({ message: t('leaveBoard.ask.undone', { name: principal }) })
       onClose()
     } catch {
-      const queryKey = leaveKeys.person(staffId)
-      await client.refetchQueries({ queryKey }).catch(() => undefined)
-      const now = client.getQueryData<LeaveRequestResponseDto[]>(queryKey)?.find((l) => l.leaveId === row.leave.leaveId)
-      setStep(now && now.status !== 'pending' ? { decided: now } : 'failed')
+      setStep(decided(await read()) ?? 'failed')
     }
   }
 

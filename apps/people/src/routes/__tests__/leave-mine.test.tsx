@@ -309,6 +309,18 @@ describe('taking a request back', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: /^Take it back/ })).toBeNull())
   })
 
+  it('approved before the yes: nothing is cancelled', async () => {
+    const { sent, handler } = cancels()
+    let approved = false
+    open('staff', { handlers: [handler, own(() => HttpResponse.json({ items: YEAR.map((l) => (approved && l.status === 'pending' ? { ...l, status: 'approved' as const } : l)), hasMore: false }))] })
+    await lead(LEAD)
+    await userEvent.click(button())
+    approved = true
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Take it back' }))
+    await waitFor(() => expect(screen.getByRole('alertdialog')).toHaveTextContent('This leave is already approved'))
+    expect(sent).not.toHaveBeenCalled()
+  })
+
   it('is off with no internet, and absent where the school has not switched asking on', async () => {
     net.online = false
     open('staff')
