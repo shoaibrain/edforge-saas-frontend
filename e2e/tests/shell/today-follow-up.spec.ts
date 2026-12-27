@@ -20,6 +20,14 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
   test(`a leader opens the students to follow up on request (${label})`, async ({ page }) => {
     await freezeSchoolDay(page)
     await mockSchoolAtScale(page, 'VicePrincipal', { today: SCHOOL_DAY })
+    // The scale school's day counts more absent than its list names: here the two agree, as one server's reads do.
+    await page.route('**/api/academics/attendance/overview**', (route) => route.fulfill({
+      json: {
+        totalRecorded: 40,
+        todaySummary: { totalRecorded: 40, present: 38, absent: 2, excused: 0, late: 1 },
+        sectionCompletion: { totalSections: 1, sectionsWithAttendance: 1, sections: [] },
+      },
+    }))
     await page.setViewportSize(viewport)
     const asked: string[] = []
     const records: string[] = []
