@@ -17,23 +17,24 @@ import ne from '@edforge/i18n/locales/ne/nav.json'
 import type { SchoolRecords } from '../useSchoolRecords'
 
 const navigate = vi.hoisted(() => vi.fn())
-const state = vi.hoisted(() => ({ layout: 'desktop' as string }))
+const state = vi.hoisted(() => ({ layout: 'desktop' as string, unchecked: false }))
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: '/home' } }),
 }))
-vi.mock('../../../stores/auth.store', () => ({ useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: { userId: 'u-1', globalRole: 'TenantAdmin', assignments: {} } }) }))
+vi.mock('../../../stores/auth.store', () => ({ useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: { userId: 'u-1', globalRole: 'TenantAdmin', assignments: {} }, sessionUnchecked: state.unchecked }) }))
 vi.mock('../../../stores/app.store', () => ({ useAppStore: (selector: (s: unknown) => unknown) => selector({ activeSchoolId: 'school-1' }) }))
 vi.mock('../../../hooks/useTextEntryFocused', () => ({ useTextEntryFocused: () => false }))
 vi.mock('@edforge/abac', async (importOriginal) => ({ ...(await importOriginal<object>()), usePermissionCheck: () => () => true }))
 vi.mock('@edforge/ui', async (importOriginal) => ({ ...(await importOriginal<object>()), useBreakpoint: () => state.layout, useIsPhone: () => state.layout === 'phone' }))
-vi.mock('../useNeedsYou', () => ({ useNeedsYou: () => [] }))
+vi.mock('../useNeedsYou', () => ({ useNeedsYou: () => ({ needs: [], jobs: [] }) }))
 vi.mock('../useSchoolRecords', () => ({
   useSchoolRecords: (): SchoolRecords => ({ searched: [], matched: [], loose: [], more: new Set(), loading: false, failed: false, retry: () => {} }),
 }))
 
 import { isSearchAvailable } from '@edforge/config/search-channel'
+import { searchRecentKey } from '@edforge/config/user-storage'
 import { GlobalSearch, openSearch } from '../GlobalSearch'
 import { closeSearch, useSearchStore } from '../search-store'
 
@@ -47,6 +48,7 @@ beforeAll(async () => {
 })
 beforeEach(() => {
   state.layout = 'desktop'
+  state.unchecked = false
   localStorage.clear()
 })
 afterEach(() => {
@@ -189,6 +191,23 @@ describe('opening and closing', () => {
     await openWithKeys()
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(useSearchStore.getState().open).toBe(false)
+  })
+})
+
+describe('names kept on this device', () => {
+  const keep = () => localStorage.setItem(searchRecentKey('school-1'), JSON.stringify([{ key: 'student:s1', kind: 'student', title: 'Ethan Carter', href: '/academics/students/s1', person: true }]))
+
+  it('lists what was recently opened', async () => {
+    keep()
+    await openWithKeys()
+    expect(screen.getByText('Ethan Carter')).toBeInTheDocument()
+  })
+
+  it('lists no names while an expired sign-in cannot be checked', async () => {
+    keep()
+    state.unchecked = true
+    await openWithKeys()
+    expect(screen.queryByText('Ethan Carter')).not.toBeInTheDocument()
   })
 })
 

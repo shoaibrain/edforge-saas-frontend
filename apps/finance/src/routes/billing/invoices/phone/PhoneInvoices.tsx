@@ -64,6 +64,7 @@ import { buildInvoicesView, gradeOf, invoiceSignals, onceFeeIds } from '../../..
 import { invoicesListSpec } from '../../../../components/billing/invoices-month/invoices-list-spec'
 import { gradeLabelOf } from '../../../../components/billing/generate-invoice/labels'
 import { lateText } from '../../../../components/shared/late-tone'
+import { ReadFailed } from '../../../../components/shared/ReadFailed'
 
 const PAGE = 25
 /** Rows a server page brings (the hook's page size). */
@@ -105,8 +106,8 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
   const signals = useMemo(() => invoiceSignals(invoices, onceFees), [invoices, onceFees])
   // The whole year, latest first: Status and Month are the sheet's now.
   const view = useMemo(
-    () => buildInvoicesView({ invoices, months, search: { year: search.year, q: search.q, month: 'all', ...(flag ? { flag } : {}) }, view: 'due', calendar, schoolToday, signals }),
-    [invoices, months, search.year, search.q, flag, calendar, schoolToday, signals],
+    () => buildInvoicesView({ invoices, months, search: { year: search.year, q: list.isSettling ? undefined : search.q, month: 'all', ...(flag ? { flag } : {}) }, view: 'due', calendar, schoolToday, signals }),
+    [invoices, months, search.year, search.q, list.isSettling, flag, calendar, schoolToday, signals],
   )
   const value = useMemo(() => invoiceFilters(search, decodeFilters(search.filters)), [search])
   const groups = useMemo(
@@ -184,7 +185,13 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
     onOpen: () => {},
     phoneLine: (inv) => {
       const grade = gradeOf(inv)
-      return [inv.invoiceNumber, grade ? gradeLabelOf(grade, t) : '', inv.dueDate ? k('due', { date: dayLabel(inv.dueDate, calendar, lang) }) : ''].filter(Boolean).join(' · ')
+      // The due date takes its own line: after the number and grade a phone cuts it off, above all in Nepali.
+      return (
+        <>
+          <span className="block truncate">{[inv.invoiceNumber, grade ? gradeLabelOf(grade, t) : ''].filter(Boolean).join(' · ')}</span>
+          {inv.dueDate && <span className="block truncate">{k('due', { date: dayLabel(inv.dueDate, calendar, lang) })}</span>}
+        </>
+      )
     },
     phoneBalance: balance,
     empty: t('invoicesMonth.empty.month', { month: yearName }),
@@ -216,6 +223,7 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
         onRetry={() => void yearsQuery.refetch()}
       >
         {summary && <p className="m-0 -mb-3 px-4 text-sm">{summary}</p>}
+        <ReadFailed reads={[structures]} title={t('loadFailed.repeats')} />
         {listState === 'empty' && narrowed ? (
           <ListFilterEmpty listName={listName} onClear={() => set({ ...INVOICE_LEGACY_CLEARED, q: undefined, filters: undefined, sel: undefined })} />
         ) : (

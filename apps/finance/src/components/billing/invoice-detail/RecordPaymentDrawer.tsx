@@ -20,9 +20,11 @@
  *    again, and a payment found there is shown as recorded. Otherwise only
  *    the SAME request can be sent again (same key, so recorded at most
  *    once); changing it needs an explicit confirm, because a changed request
- *    is a new payment.
+ *    is a new payment. Closing the drawer or leaving the page does not drop
+ *    it (lib/held-payment.ts): opening again checks the invoice first.
  */
 
+import { schoolDayOf } from '@edforge/date-utils'
 import { carryName } from '@edforge/config/carried-name'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
@@ -33,7 +35,7 @@ import {
   ReceiptText,
   Wallet,
 } from 'lucide-react'
-import { Button, DateInput, Input, Textarea, cn } from '@edforge/ui'
+import { Button, DateInput, Input, Textarea, cn, useOnlineStatus } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { Invoice, Payment } from '@edforge/types'
 import { useInvoicePayments, useRecordManualPayment, useRereadInvoice } from '@edforge/finance-services'
@@ -42,18 +44,18 @@ import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { useCurrentUserName } from '../../../hooks/useCurrentUserName'
 import { formatDate } from '../../../utils/format-date'
 import { FinanceDrawerShell } from '../../shared'
-import { bsSubOf } from './invoice-detail-utils'
+import { adSubOf } from './invoice-detail-utils'
 import {
   MANUAL_PAYMENT_MAX,
   validateRecordPayment,
   type ManualPaymentGateway,
 } from './record-payment-validation'
+import { heldPayments, holdPayment, mayHaveRecorded, releasePayment, useHeldPayments } from '../../../lib/held-payment'
 import { amountInputValue, parseAmountInput, roundMoney, sanitizeAmountInput } from '../../../utils/amount'
 import {
   extractApiErrorCode,
   extractApiMessage,
   extractValidationErrors,
-  keepsIdempotencyKey,
 } from '../../../lib/api-validation-errors'
 import { currencyRefusal, paidDateRefusal } from '../../../lib/finance-error-messages'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
@@ -156,8 +158,25 @@ export function RecordPaymentDrawer({
       setConfirmingChange(false)
       paymentIdsBefore.current = null
       attempted.current = null
+
+      const held = heldPayments(schoolId).find((h) => h.from === 'drawer' && h.dto.invoiceId === invoice.id)
+      if (held) {
+        const { dto } = held
+        const method = dto.gateway as ManualPaymentGateway
+        setAmountText(amountInputValue(dto.amount))
+        setGateway(method)
+        setReference(dto.referenceNumber ?? '')
+        setNote(dto.notes ?? '')
+        paidDateTouched.current = true
+        setPaidDate(dto.paidDate ?? schoolToday)
+        idempotencyRef.current = { signature: JSON.stringify(dto), key: held.key }
+        attempted.current = { amount: dto.amount, gateway: method }
+        paymentIdsBefore.current = held.paymentIdsBefore ? new Set(held.paymentIdsBefore) : null
+        void checkLanded()
+      }
     }
     wasOpen.current = open
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on the closed→open transition only
   }, [open, due, schoolToday])
 
   const amount = useMemo(() => parseAmountInput(amountText), [amountText])
@@ -167,12 +186,15 @@ export function RecordPaymentDrawer({
   const valid = validationError === null
   const partial = valid && amount < due
   const locked = uncertain !== null
-  const bsHint = bsSubOf(paidDate, settings)
+  // Money taken at the counter for this student may already be on this invoice.
+  const atCounter = useHeldPayments(schoolId).some((h) => h.from === 'counter' && h.students.includes(invoice.studentId))
+  const online = useOnlineStatus()
+  const adHint = adSubOf(paidDate, settings)
 
   const resultFrom = (payment: Payment, remainingAfter: number | null, recovered: boolean): RecordedResult => ({
     amount: typeof payment.amount === 'number' ? payment.amount : attempted.current?.amount ?? amount,
     gateway: isManualGateway(payment.gateway) ? payment.gateway : gateway,
-    paidDate: payment.paidAt?.slice(0, 10) || paidDate,
+    paidDate: schoolDayOf(payment.paidAt) ?? paidDate,
     receiptNumber: payment.receiptNumber,
     paymentId: payment.id,
     remainingAfter,
@@ -200,6 +222,7 @@ export function RecordPaymentDrawer({
       const fresh = await rereadInvoice(invoice.id)
       const landed = landedIn(fresh.payments)
       if (landed) {
+        if (idempotencyRef.current) releasePayment(schoolId, idempotencyRef.current.key)
         idempotencyRef.current = null
         setUncertain(null)
         setSubmitError(null)
@@ -213,6 +236,7 @@ export function RecordPaymentDrawer({
   }
 
   const confirmChange = () => {
+    if (idempotencyRef.current) releasePayment(schoolId, idempotencyRef.current.key)
     idempotencyRef.current = null
     setUncertain(null)
     setConfirmingChange(false)
@@ -220,7 +244,7 @@ export function RecordPaymentDrawer({
   }
 
   const submit = async () => {
-    if (!valid || recordPayment.isPending) return
+    if (!valid || recordPayment.isPending || atCounter || !online) return
     if (uncertain === 'checking' || uncertain === 'check_failed') return
     if (!uncertain) {
       paymentIdsBefore.current = knownPayments ? new Set(knownPayments.map((p) => p.id)) : null
@@ -239,8 +263,18 @@ export function RecordPaymentDrawer({
     if (idempotencyRef.current?.signature !== signature) {
       idempotencyRef.current = { signature, key: crypto.randomUUID() }
     }
+    // Held before it goes out: the page may be left while it is in flight.
+    const { key } = idempotencyRef.current
+    holdPayment(schoolId, {
+      dto,
+      key,
+      from: 'drawer',
+      students: [invoice.studentId],
+      paymentIdsBefore: paymentIdsBefore.current ? [...paymentIdsBefore.current] : null,
+    })
     try {
-      const payment: Payment = await recordPayment.mutateAsync({ ...dto, idempotencyKey: idempotencyRef.current.key })
+      const payment: Payment = await recordPayment.mutateAsync({ ...dto, idempotencyKey: key })
+      releasePayment(schoolId, key)
       idempotencyRef.current = null
       setUncertain(null)
       // The panel reports what the SERVER recorded and what it says is still
@@ -268,7 +302,9 @@ export function RecordPaymentDrawer({
       const keyDone = code === 'PAYMENT_IDEMPOTENCY_KEY_VOIDED' || code === 'IDEMPOTENCY_KEY_REUSED'
       if (keyDone) idempotencyRef.current = null
       const inFlight = code === 'IDEMPOTENCY_REQUEST_IN_FLIGHT'
-      if (!keyDone && (inFlight || keepsIdempotencyKey(err))) {
+      const unanswered = !keyDone && mayHaveRecorded(err, uncertain !== null)
+      if (!unanswered) releasePayment(schoolId, key)
+      if (unanswered) {
         setSubmitError(inFlight ? t('recordPayment.drawer.inFlight') : t('recordPayment.drawer.mayBeRecorded'))
         await checkLanded()
         return
@@ -328,7 +364,7 @@ export function RecordPaymentDrawer({
       </Button>
       <Button
         onClick={() => void submit()}
-        disabled={!valid || recordPayment.isPending || uncertain === 'checking'}
+        disabled={!valid || recordPayment.isPending || uncertain === 'checking' || !online}
       >
         {recordPayment.isPending || uncertain === 'checking' ? (
           <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
@@ -345,7 +381,7 @@ export function RecordPaymentDrawer({
       <Button variant="ghost" onClick={onClose} disabled={recordPayment.isPending}>
         {t('actions.cancel')}
       </Button>
-      <Button onClick={() => void submit()} disabled={!valid || recordPayment.isPending}>
+      <Button onClick={() => void submit()} disabled={!valid || recordPayment.isPending || atCounter || !online}>
         {recordPayment.isPending ? (
           <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
         ) : (
@@ -380,6 +416,16 @@ export function RecordPaymentDrawer({
               className="rounded-xl border border-[rgb(var(--state-danger-border))] bg-[rgb(var(--state-danger-bg))] px-3 py-2 text-sm text-[rgb(var(--state-danger-fg))]"
             >
               {submitError}
+            </p>
+          )}
+          {!online && (
+            <p role="alert" className="text-sm text-[rgb(var(--state-danger-fg))]">
+              {t('heldPayment.offline')}
+            </p>
+          )}
+          {atCounter && (
+            <p role="alert" className="text-sm text-[rgb(var(--state-danger-fg))]">
+              {t('heldPayment.atCounter')}
             </p>
           )}
           {uncertain && (
@@ -445,19 +491,21 @@ export function RecordPaymentDrawer({
             )}
             {/* This drawer pays one invoice. Other invoices and a previous
                 balance are collected together on the Record Payment page. */}
-            <button
-              type="button"
-              onClick={() =>
-                navigate({
-                  to: '/payments/record',
-                  search: { studentId: invoice.studentId },
-                  state: carryName(invoice.studentName),
-                })
-              }
-              className="mt-2 text-xs font-medium text-[rgb(var(--state-info-fg))] underline-offset-4 hover:underline"
-            >
-              {t('recordPayment.drawer.payEverything')}
-            </button>
+            {!locked && (
+              <button
+                type="button"
+                onClick={() =>
+                  navigate({
+                    to: '/counter',
+                    search: { studentId: invoice.studentId },
+                    state: carryName(invoice.studentName),
+                  })
+                }
+                className="mt-2 text-xs font-medium text-[rgb(var(--state-info-fg))] underline-offset-4 hover:underline"
+              >
+                {t('recordPayment.drawer.payEverything')}
+              </button>
+            )}
             <div className="mt-2 flex gap-1.5">
               <AmountChip
                 label={t('recordPayment.drawer.chipFull')}
@@ -562,7 +610,7 @@ export function RecordPaymentDrawer({
               {paidDate && (
                 <p className="mt-1 text-xs text-[rgb(var(--text-tertiary))]" data-testid="record-payment-date-tenant">
                   {formatDate(paidDate, settings)}
-                  {bsHint && ` · BS ${bsHint}`}
+                  {adHint && ` · ${adHint}`}
                 </p>
               )}
               {validationError === 'paid_date_required' && (

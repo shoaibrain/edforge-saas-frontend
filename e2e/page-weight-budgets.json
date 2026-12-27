@@ -1,0 +1,12 @@
+{
+  "notes": "KB of gzipped scripts each page downloads from a cold start (e2e/tests/page-weight.spec.ts). Each cap sits a little above what the page measured when it was set. Lower one after a cut; raising one takes the owner's yes.",
+  "pages": {
+    "today-admin": { "role": "TenantAdmin", "route": "/home", "capKb": 775 },
+    "today-teacher": { "role": "Teacher", "route": "/home", "capKb": 775 },
+    "today-parent": { "role": "Parent", "route": "/parent-portal", "capKb": 775 },
+    "attendance": { "role": "Teacher", "route": "/academics/classrooms/11111111-1111-4111-8111-111111111111?tab=progress&mode=attendance", "capKb": 1000 },
+    "class": { "role": "Teacher", "route": "/academics/classrooms/11111111-1111-4111-8111-111111111111", "capKb": 1000 },
+    "payment": { "role": "TenantAdmin", "route": "/finance/counter", "capKb": 890 },
+    "student-record": { "role": "TenantAdmin", "route": "/academics/students/22222222-2222-4222-8222-222222222222", "capKb": 925 }
+  }
+}

@@ -10,8 +10,17 @@ import { useState } from 'react'
 import { apiGet, apiPost, apiPut } from '@edforge/api-client'
 import { IDEMPOTENCY_HEADER, IdempotencyKeys } from '@edforge/api-client/idempotency'
 import { given, metaFor, seg, useKindRead, useKindWrite, type Access, type Id, type KindRead } from '@edforge/api-client/hooks'
-import type { BilledTwiceDecisionInput, BilledTwiceDecisionListResponse, BilledTwiceDecisionView, DraftDuplicatesResponse } from '@aibrains/shared-types'
-import type { DashboardSummary, InitiatePaymentResponse, PaymentGateway, VerifyPaymentResponse } from '@edforge/types'
+import type {
+  BilledTwiceDecisionInput,
+  BilledTwiceDecisionListResponse,
+  BilledTwiceDecisionView,
+  CounterMethod,
+  CounterMethodsResponse,
+  DraftDuplicatesResponse,
+  InitiateMultiPaymentResponse,
+  SectionBreakdown,
+} from '@aibrains/shared-types'
+import type { DashboardSummary, PaymentGateway, VerifyPaymentResponse } from '@edforge/types'
 import { getDashboardSummary } from '../services/payments.service'
 import { gatewayKeys } from './usePaymentGateways'
 import { paymentKeys, type DashboardSummaryFilters } from './usePayments'
@@ -43,17 +52,8 @@ function useKeyedSend() {
 
 // ── Counter methods (#2358): PR 2414 at 3c6fe23e24f80937cd690a80b3aa1662dd887018 ──
 
-export type CounterMethod = 'cash' | 'cheque' | 'bank_transfer'
-
-export interface CounterMethods {
-  schoolId: string
-  /** The school uses this setting. When false every method is on, whatever was saved. */
-  switchOn: boolean
-  saved: boolean
-  methods: Record<CounterMethod, boolean>
-  updatedAt?: string
-  version?: number
-}
+export type { CounterMethod }
+export type CounterMethods = CounterMethodsResponse
 
 export function useCounterMethods(schoolId: Id, { canRead }: Access = {}) {
   return useKindRead({
@@ -68,6 +68,7 @@ export function useSaveCounterMethods(schoolId: Id) {
   return useKindWrite(
     (body: Pick<CounterMethods, 'methods' | 'version'>) => apiPut<CounterMethods>(`${base(schoolId)}/payment-gateways/counter-methods`, body, quiet),
     [billingToolKeys.counterMethods(schoolId)],
+    { neverHeld: true },
   )
 }
 
@@ -110,20 +111,12 @@ export function decisionFor(decisions: readonly BilledTwiceDecisionView[], pair:
 /** Records the decision only. It never cancels a bill: the principal decides that. */
 export function useDecideBilledTwice(schoolId: Id) {
   const send = useKeyedSend()
-  return useKindWrite((body: BilledTwiceDecisionInput) => send<BilledTwiceDecisionView>(`${base(schoolId)}/billed-twice/decisions`, body), [['billed-twice', schoolId], ['approvals-inbox']])
+  return useKindWrite((body: BilledTwiceDecisionInput) => send<BilledTwiceDecisionView>(`${base(schoolId)}/billed-twice/decisions`, body), [['billed-twice', schoolId], ['approvals-inbox']], { neverHeld: true })
 }
 
 // ── Still owed, by class (#2365): PR 2415 at ffe49a022cf8507afa6e46df3bdca9ba05deff83 ──
 
-export interface OwedBySection {
-  gradeLevel: string
-  /** Null when the student's class that year isn't known. */
-  section: string | null
-  invoiceCount: number
-  totalInvoiced: number
-  totalCollected: number
-  outstanding: number
-}
+export type OwedBySection = SectionBreakdown
 
 export interface SectionsOwed {
   /** Null when the server could not split by class: show by grade instead. */
@@ -159,12 +152,7 @@ export interface PayBillsRequest {
   currency?: string
 }
 
-export interface PayBillsStarted extends InitiatePaymentResponse {
-  paymentId: string
-  amount: number
-  /** Oldest due first: the order the money is applied in. */
-  applications: (BillShare & { targetType: 'invoice' })[]
-}
+export type PayBillsStarted = InitiateMultiPaymentResponse
 
 /** The server wants the total to match its parts exactly, so it is added up here in hundredths. */
 const totalOf = (shares: readonly BillShare[]) => shares.reduce((sum, { amount }) => sum + Math.round(amount * 100), 0) / 100
@@ -180,6 +168,7 @@ export function usePayBills(schoolId: Id, { role }: Pick<Access, 'role'> = {}) {
     (request: PayBillsRequest) => send<PayBillsStarted>(`${base(schoolId)}/payments/initiate-multi`, { ...request, amount: totalOf(request.applications) }, metaFor(role)),
     // A refusal means a bill changed since it was read.
     [paymentKeys.invoices(schoolId ?? ''), [...paymentKeys.all, 'family-open-invoices', schoolId ?? '']],
+    { neverHeld: true },
   )
 }
 

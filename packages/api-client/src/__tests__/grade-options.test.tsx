@@ -85,6 +85,13 @@ describe('useSchoolEnabledGradeOptions', () => {
     expect(result.current.options).toEqual(GRADE_LEVEL_OPTIONS)
   })
 
+  it('says the school did not answer, so nothing saves from the stand-in list', async () => {
+    apiGetMock.mockRejectedValue(new Error('500'))
+    const { result } = renderHook(() => useSchoolEnabledGradeOptions('s1'), { wrapper })
+
+    await waitFor(() => expect(result.current.failed).toBe(true))
+  })
+
   it('does not read without a school', () => {
     const { result } = renderHook(() => useSchoolEnabledGradeOptions(null), { wrapper })
 

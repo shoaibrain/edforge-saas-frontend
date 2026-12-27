@@ -1,0 +1,4 @@
+# Browser specs that block a PR into uat (scripts/ci/gate.sh guard-e2e). One path per line.
+e2e/tests/finance
+e2e/tests/shell/access-school-roles.spec.ts
+e2e/tests/shell/rbac-sidebar.spec.ts

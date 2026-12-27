@@ -19,6 +19,7 @@ vi.mock('@edforge/api-client/photos', async (importOriginal) => ({
 }))
 
 vi.mock('../../../routes/phone/push', () => ({ usePush: () => () => ({ href: '/people/staff/x', onPress: vi.fn() }) }))
+vi.mock('@tanstack/react-router', async (orig) => ({ ...(await orig<object>()), useSearch: () => ({}) }))
 
 const STAFF = '9e8d7c6b-aaaa-4bbb-8ccc-ddddeeeeffff'
 const PHOTO = `/staff/${STAFF}/photo?v=4`

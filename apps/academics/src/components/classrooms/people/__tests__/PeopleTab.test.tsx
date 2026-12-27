@@ -147,6 +147,14 @@ describe('PeopleTab', () => {
     expect(screen.getByText('Showing 2 of 4 · not in the course\'s grades')).toBeInTheDocument()
   })
 
+  it('says so when more are enrolled than the seats, in the words the Classes list uses', () => {
+    section.maxEnrollment = 3
+    renderTab()
+    expect(screen.getByText('4 of 3 seats')).toBeInTheDocument()
+    expect(screen.getByText('over capacity')).toBeInTheDocument()
+    section.maxEnrollment = 30
+  })
+
   it('counts who needs a look from school policy, and filters on click', async () => {
     const user = userEvent.setup()
     const { again } = renderTab()

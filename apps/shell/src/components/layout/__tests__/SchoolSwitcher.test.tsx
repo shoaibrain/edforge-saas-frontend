@@ -1,11 +1,11 @@
 /**
- * The school switcher (SS1): who sees which schools, Manage schools beside New
- * school, translated copy, and one schools call (no per-row year state).
+ * The school switcher (SS1): who sees which schools, what each row says,
+ * translated copy, and one schools call (no per-row year state).
  * S12-02: an organization admin with two or more schools gets All schools,
  * which opens the Schools hub (P-6 board 2).
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { i18n, initI18n } from '@edforge/i18n'
@@ -81,13 +81,12 @@ beforeEach(async () => {
 })
 
 describe('SchoolSwitcher', () => {
-  it('an organization admin sees every school, can find one, and can add or manage schools', async () => {
+  it('an organization admin sees every school and can find one; adding schools is not in the menu', async () => {
     const menu = await open(PERSONAS.orgAdmin, SCHOOLS.scoggins.id)
     expect(rowNames(menu)).toEqual(['All schools', 'Golden Gate School', 'Himalayan Model School', 'Scoggins Middle School', 'Westfield High School'])
     expect(within(menu).getByPlaceholderText('Find a school')).toBeInTheDocument()
     expect(within(menu).getByText(/· Setting up$/)).toBeInTheDocument()
-    expect(within(menu).getByRole('menuitem', { name: 'New school' })).toHaveAttribute('href', '/settings/organization/schools/new')
-    expect(within(menu).getByRole('menuitem', { name: 'Manage schools' })).toHaveAttribute('href', '/settings/organization')
+    expect(within(menu).queryByRole('menuitem', { name: /New school|Manage schools/ })).not.toBeInTheDocument()
   })
 
   it('marks the current school and switches on a pick', async () => {
@@ -98,11 +97,10 @@ describe('SchoolSwitcher', () => {
     expect(setActiveSchool).toHaveBeenCalledWith(SCHOOLS.goldenGate.id)
   })
 
-  it('a principal of two schools sees those two, with no admin links', async () => {
+  it('a principal of two schools sees those two, with no admin links and no header (the drawn short menu)', async () => {
     const menu = await open(PERSONAS.principalOfTwo, SCHOOLS.scoggins.id)
     expect(rowNames(menu)).toEqual(['Himalayan Model School', 'Scoggins Middle School'])
-    expect(within(menu).getByText('Your schools')).toBeInTheDocument()
-    expect(within(menu).queryByRole('menuitem', { name: 'Manage schools' })).not.toBeInTheDocument()
+    expect(within(menu).queryByText('Your schools')).not.toBeInTheDocument()
     expect(within(menu).queryByPlaceholderText('Find a school')).not.toBeInTheDocument()
   })
 
@@ -111,6 +109,25 @@ describe('SchoolSwitcher', () => {
     expect(rowNames(menu)).toEqual(['Scoggins Middle School'])
     expect(within(menu).getByText('Teacher')).toBeInTheDocument()
     expect(workSchoolIds(PERSONAS.teacherAndParent)).toEqual([SCHOOLS.scoggins.id])
+  })
+
+  it('says each school’s town before the role there', async () => {
+    getSchools.mockResolvedValue([schoolRow('scoggins', { address: { city: 'Ridgeton' } as School['address'] }), schoolRow('himalayan')])
+    const menu = await open(PERSONAS.principalOfTwo, SCHOOLS.scoggins.id)
+    expect(within(menu).getByRole('menuitem', { name: /Scoggins/ })).toHaveTextContent('Ridgeton · Principal')
+    expect(within(menu).getByRole('menuitem', { name: /Himalayan/ })).not.toHaveTextContent('·')
+  })
+
+  it('a find field appears only past three schools (SC-2)', async () => {
+    getSchools.mockResolvedValue(ALL.slice(0, 3))
+    const menu = await open(PERSONAS.orgAdmin, SCHOOLS.scoggins.id)
+    expect(within(menu).queryByPlaceholderText('Find a school')).not.toBeInTheDocument()
+  })
+
+  it('past ten schools the menu keeps a header over the rows', async () => {
+    getSchools.mockResolvedValue([...ALL, ...Array.from({ length: 8 }, (_, i) => schoolRow('goldenGate', { id: `extra-${i}`, name: `Extra ${i}` }))])
+    const menu = await open(PERSONAS.orgAdmin, SCHOOLS.scoggins.id)
+    expect(within(menu).getByText('Schools')).toBeInTheDocument()
   })
 
   it('makes one schools call, with no per-school year reads', async () => {
@@ -124,9 +141,9 @@ describe('SchoolSwitcher', () => {
       const all = within(menu).getAllByRole('menuitem')[0]
       expect(all).toHaveAttribute('href', '/schools')
       expect(all).toHaveTextContent('All schools')
-      expect(all).toHaveTextContent('4 schools')
+      expect(all).toHaveTextContent('4 schools, side by side')
       expect(all).not.toHaveAttribute('aria-current')
-      expect(within(menu).getByText('Schools')).toBeInTheDocument()
+      expect(within(menu).queryByText('Schools')).not.toBeInTheDocument()
     })
 
     it('on the hub the trigger reads All schools, All schools is current, and a school opens its Academics', async () => {
@@ -167,6 +184,19 @@ describe('SchoolSwitcher', () => {
     })
   })
 
+  it('the sidebar head claims nothing about a school while the list has not arrived', async () => {
+    getSchools.mockRejectedValue(new Error('offline'))
+    state.user = PERSONAS.orgAdmin
+    state.activeSchoolId = SCHOOLS.goldenGate.id
+    const { container } = render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <SidebarSchoolHead />
+      </QueryClientProvider>,
+    )
+    await waitFor(() => expect(container).toBeEmptyDOMElement())
+    expect(getSchools).toHaveBeenCalled()
+  })
+
   it('the sidebar head names a parent’s one school with their role, and opens nothing', async () => {
     state.user = PERSONAS.parent
     state.activeSchoolId = SCHOOLS.goldenGate.id
@@ -184,6 +214,26 @@ describe('SchoolSwitcher', () => {
     await i18n.changeLanguage('ne')
     const menu = await open(PERSONAS.orgAdmin, SCHOOLS.scoggins.id)
     expect(within(menu).getByText('सबै विद्यालय')).toBeInTheDocument()
-    expect(within(menu).getByRole('menuitem', { name: 'विद्यालयहरू व्यवस्थापन' })).toBeInTheDocument()
+    expect(within(menu).getByRole('menuitem', { name: /सबै विद्यालय/ })).toHaveTextContent('सँगसँगै')
+  })
+})
+
+describe('when the schools do not load', () => {
+  it('the header says so with Try again, never "No school assigned" or New school', async () => {
+    getSchools.mockRejectedValue(new Error('down'))
+    state.user = PERSONAS.orgAdmin
+    state.activeSchoolId = null
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <SchoolSwitcher />
+      </QueryClientProvider>,
+    )
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent("Schools didn't load")
+    expect(screen.queryByText('No school assigned')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    getSchools.mockClear()
+    fireEvent.click(screen.getByRole('button', { name: /Try again/ }))
+    await vi.waitFor(() => expect(getSchools).toHaveBeenCalled())
   })
 })

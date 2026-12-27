@@ -28,7 +28,8 @@ export function placesFor(role: V2Role): PlaceEntry[] {
   for (const { module } of mine) {
     if (!module) continue
     const { dock, more } = modulePlaces(module, role)
-    dock.forEach(add)
+    // Search offers both halves of a choice; each is held by its own switch.
+    dock.flatMap((p) => (p.or ? [p, p.or] : [p])).forEach(add)
     more.forEach(add)
   }
   return [...out.values()]
@@ -42,5 +43,5 @@ export function placesFor(role: V2Role): PlaceEntry[] {
 export const GAVE_WAY: Partial<Record<V2Role, { id: string; icon?: LucideIcon; line?: string }>> = {
   admin: { id: 'calendar', line: 'search.about.calendar' },
   principal: { id: 'finance', line: 'search.about.finance' },
-  accountant: { id: 'payments', icon: Banknote },
+  accountant: { id: 'payments', icon: Banknote, line: 'search.about.payments' },
 }

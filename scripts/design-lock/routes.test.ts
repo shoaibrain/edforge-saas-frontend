@@ -22,7 +22,7 @@ describe('no frame, no code, for routes (G-3)', () => {
   it('reads the page a placePage route draws and its place', () => {
     const src = `const rootRoute = createRootRoute({ component: Layout })
 const homeRoute = createRoute({ getParentRoute: () => rootRoute, path: '/home', component: placePage('today', HomePage) })`
-    expect(routeEntries('shell', src)).toEqual([{ route: '/home', component: 'HomePage', place: 'today', wrapper: 'placePage' }])
+    expect(routeEntries('shell', src)).toMatchObject([{ route: '/home', component: 'HomePage', place: 'today', wrapper: 'placePage' }])
     expect(unreadable('shell', src.replace("placePage('today', HomePage)", 'placePage(PLACE, HomePage)'))).toEqual([expect.stringMatching(/placePage takes a place name/)])
   })
 
@@ -36,7 +36,7 @@ const homeRoute = createRoute({ getParentRoute: () => rootRoute, path: '/home', 
 const plainRoute = createRoute({ getParentRoute: () => rootRoute, path: '/today', component: TodayPlace })
 const otherRoute = createRoute({ getParentRoute: () => rootRoute, path: '/other', component: Object.assign(Other, {}) })`
     const today = { component: 'HomePage', place: 'today', wrapper: 'placePage' }
-    expect(routeEntries('shell', src)).toEqual([{ route: '/home', ...today }, { route: '/today', ...today }, { route: '/other', component: 'Other', place: null, wrapper: null }])
+    expect(routeEntries('shell', src)).toMatchObject([{ route: '/home', ...today }, { route: '/today', ...today }, { route: '/other', component: 'Other', place: null, wrapper: null }])
   })
 
   it('fails a new route with no approved place, the way #1385 added /drive', () => {
@@ -44,6 +44,31 @@ const otherRoute = createRoute({ getParentRoute: () => rootRoute, path: '/other'
     expect(unapproved(['/drive', '/people/staff'], ['/people/staff'], places)).toEqual(['/drive'])
     expect(unapproved(['/people/transport/drive'], [], places)).toEqual([])
     expect(unapproved(['/academics/inquiries'], [], places)).toEqual(['/academics/inquiries'])
+  })
+
+  it("counts an approved view's own address, in a place or a shared kit, without its query", () => {
+    const routes = approvedRoutes({
+      places: [
+        { route: '/home', status: 'approved', views: [{ status: 'approved', route: '/academics/students?view=table' }] },
+        { status: 'proposal', views: [{ status: 'approved', route: '/drive' }] },
+      ],
+      kits: [{ views: [{ status: 'approved', route: '/settings/preferences?view=notifications' }, { status: 'proposal', route: '/lock' }] }],
+    })
+    expect([...routes].sort()).toEqual(['/academics/students', '/home', '/settings/preferences'])
+  })
+
+  it('counts a decided view or place only when decisions.json lists it', () => {
+    const places = {
+      places: [
+        { id: 'who-answered', status: 'approved', views: [{ id: 'forms', status: 'decided', route: '/messages/sent' }, { id: 'other', status: 'decided', route: '/other' }] },
+        { id: 'sign-up', status: 'decided', route: '/signup' },
+        { id: 'health', status: 'decided', views: [{ id: 'visit', status: 'decided', route: '/health-room/$visitId' }] },
+        { id: 'idea', status: 'proposal', views: [{ id: 'one', status: 'decided', route: '/idea' }] },
+      ],
+    }
+    const listed = { decided: [{ covers: ['who-answered/forms', 'sign-up', 'health/visit', 'idea/one'] }] }
+    expect([...approvedRoutes(places, listed)].sort()).toEqual(['/health-room/$', '/messages/sent', '/signup'])
+    expect([...approvedRoutes(places)]).toEqual([])
   })
 
   it('matches path params whatever they are called and leaves dev pages alone', () => {

@@ -11,6 +11,7 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { InlineAlert, SelectionContextBar } from '@edforge/ui'
+import { YearUnavailable } from '../../../components/shared/YearUnavailable'
 import { useIsConcessionApprover, usePermission } from '@edforge/abac'
 import { useAcademicYears, useFeeStructures, useYearInvoices } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -97,6 +98,16 @@ export default function RepeatsPage() {
   const closeCancel = () => {
     setToCancel(null)
     setPicked(new Set())
+  }
+
+  /* Offline, a first read waits with no data and no error: that is not an empty school. */
+  if (yearsQuery.isError || (yearsQuery.fetchStatus === 'paused' && !yearsQuery.data)) {
+    return (
+      <div className="p-6">
+        <h1 className="sr-only">{k('title')}</h1>
+        <YearUnavailable error={yearsQuery.error} onRetry={() => void yearsQuery.refetch()} />
+      </div>
+    )
   }
 
   if (!yearsQuery.isLoading && years.length === 0) {

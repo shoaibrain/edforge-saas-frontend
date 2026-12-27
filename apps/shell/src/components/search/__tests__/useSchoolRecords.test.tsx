@@ -69,3 +69,11 @@ describe('why a student matched', () => {
     expect(search()[0].detail).toBe('8 B')
   })
 })
+
+describe('a student who isn’t active', () => {
+  it('has the status said as a word, never the stored value', () => {
+    rows.splice(0, rows.length, row({ id: 's1', kind: 'student', title: 'Ethan Carter', subtitle: '8 B · inactive', open: { studentId: 's1' } }), row({ id: 's2', kind: 'student', title: 'Ethan Sullivan', subtitle: 'pending', open: { studentId: 's2' } }))
+    const { result } = renderHook(() => useSchoolRecords({ kind: 'name', term: 'eth' } as never, true))
+    expect(result.current.matched.map((h) => h.detail)).toEqual(['8 B · Inactive', 'Pending'])
+  })
+})

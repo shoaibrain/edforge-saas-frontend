@@ -9,20 +9,22 @@ export function useDayWords() {
   const ne = /^ne(\b|[-_])/i.test(locale)
   return useMemo(() => {
     const ad = (d: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...options }).format(new Date(`${d}T12:00:00Z`))
-    const inBs = (d: string, style: 'medium' | 'monthDay') => formatSchoolDate(d, style, { calendar: 'bikram_sambat' })
+    // Bikram Sambat, and any date in Nepali (browsers carry no Nepali date data), come from the school-date helper.
+    const own = bs || ne
+    const inSchool = (d: string, style: 'medium' | 'monthDay') => formatSchoolDate(d, style, { calendar: bs ? 'bikram_sambat' : 'gregorian', language: locale })
     const weekday = (d: string, form: 'long' | 'short' = 'long') => weekdayName(new Date(`${d}T00:00:00Z`).getUTCDay(), locale, form)
     return {
       bs,
       ne,
       /** Under the title: "Wednesday, February 10, 2027". */
-      head: (d: string) => formatSchoolDate(d, 'weekday', { calendar: bs ? 'bikram_sambat' : 'gregorian', secondary: true }),
+      head: (d: string) => formatSchoolDate(d, 'weekday', { calendar: bs ? 'bikram_sambat' : 'gregorian', language: locale, secondary: true }),
       /** In a sentence: "Tuesday, February 9". */
-      long: (d: string) => (bs ? `${weekday(d)}, ${inBs(d, 'monthDay')}` : ad(d, { weekday: 'long', month: 'long', day: 'numeric' })),
+      long: (d: string) => (own ? `${weekday(d)}, ${inSchool(d, 'monthDay')}` : ad(d, { weekday: 'long', month: 'long', day: 'numeric' })),
       /** On the date button: "Wed, Feb 10". */
-      pill: (d: string) => (bs ? `${weekday(d, 'short')}, ${inBs(d, 'monthDay')}` : ad(d, { weekday: 'short', month: 'short', day: 'numeric' })),
-      monthDay: (d: string) => (bs ? inBs(d, 'monthDay') : ad(d, { month: 'long', day: 'numeric' })),
-      short: (d: string) => (bs ? inBs(d, 'monthDay') : ad(d, { month: 'short', day: 'numeric' })),
-      full: (d: string) => (bs ? inBs(d, 'medium') : ad(d, { month: 'long', day: 'numeric', year: 'numeric' })),
+      pill: (d: string) => (own ? `${weekday(d, 'short')}, ${inSchool(d, 'monthDay')}` : ad(d, { weekday: 'short', month: 'short', day: 'numeric' })),
+      monthDay: (d: string) => (own ? inSchool(d, 'monthDay') : ad(d, { month: 'long', day: 'numeric' })),
+      short: (d: string) => (own ? inSchool(d, 'monthDay') : ad(d, { month: 'short', day: 'numeric' })),
+      full: (d: string) => (own ? inSchool(d, 'medium') : ad(d, { month: 'long', day: 'numeric', year: 'numeric' })),
     }
   }, [bs, ne, locale])
 }

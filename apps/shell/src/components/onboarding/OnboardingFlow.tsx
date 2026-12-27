@@ -32,7 +32,7 @@ interface SessionState {
 }
 
 export function OnboardingFlow() {
-  const { user } = useShell()
+  const { user, workspaceConfirmedAt } = useShell()
   const tenantId = user?.tenantId ?? ''
   const sessionKey = onboardingSessionKey(tenantId)
 
@@ -47,7 +47,8 @@ export function OnboardingFlow() {
         }
       }
     } catch { /* ignore */ }
-    return 0
+    // Left after confirming the workspace: go on at the school step.
+    return workspaceConfirmedAt ? 3 : 0
   })
 
   const [data, setDataState] = useState<OnboardingData>(() => {
@@ -153,7 +154,7 @@ export function OnboardingFlow() {
       <OnboardingProgressBar progress={progress} />
       <OnboardingTopbar currentStep={currentStep} totalSteps={ONBOARDING_STEPS.length} />
 
-      <div className="pt-[54px] min-h-screen flex items-center justify-center px-4">
+      <div className="pt-fixed-54 min-h-screen flex items-center justify-center px-fixed-16">
         <AnimatePresence mode="wait" custom={direction}>
           <motion.div
             key={currentStep}

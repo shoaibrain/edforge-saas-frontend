@@ -10,6 +10,7 @@ export interface PaymentFacts {
   gateway?: string
   status: string
   paidAt: string | null
+  createdAt?: string
   studentName?: string
 }
 
@@ -21,11 +22,19 @@ export const methodOf = (gateway: string | undefined): Method => METHODS[gateway
 
 const TAKEN = new Set(['completed', 'partially_refunded'])
 
+/** A payment saved with only its day has no clock time to show. */
+export const hasTime = (stamp: string | null | undefined): stamp is string => !!stamp?.includes('T')
+
+/** A payment saved with only its day (a counter payment) is placed by when it was recorded. */
+const takenAt = (p: Pick<PaymentFacts, 'paidAt' | 'createdAt'>) => Date.parse(hasTime(p.paidAt) ? p.paidAt : (p.createdAt ?? p.paidAt ?? ''))
+
+export const newestFirst = (a: Pick<PaymentFacts, 'paidAt' | 'createdAt'>, b: Pick<PaymentFacts, 'paidAt' | 'createdAt'>) => takenAt(b) - takenAt(a)
+
 /** The money taken on `today`, newest first. `dayOf` turns a stamp into the school's date. */
 export function takenToday(payments: readonly PaymentFacts[], today: string, dayOf: (iso: string) => string): PaymentFacts[] {
   return payments
     .filter((p) => TAKEN.has(p.status) && !!p.paidAt && dayOf(p.paidAt) === today)
-    .sort((a, b) => (b.paidAt ?? '').localeCompare(a.paidAt ?? ''))
+    .sort(newestFirst)
 }
 
 export interface Drawer {
@@ -40,7 +49,7 @@ const ORDER: readonly Method[] = ['cash', 'card', 'online', 'cheque', 'bank']
 export function drawerOf(taken: readonly PaymentFacts[]): Drawer {
   return {
     by: ORDER.map((method) => ({ method, count: taken.filter((p) => methodOf(p.gateway) === method).length })).filter((b) => b.count > 0),
-    since: taken.reduce<string | undefined>((first, p) => (p.paidAt && (!first || p.paidAt < first) ? p.paidAt : first), undefined),
+    since: taken.reduce<string | undefined>((first, p) => (hasTime(p.paidAt) && (!first || p.paidAt < first) ? p.paidAt : first), undefined),
   }
 }
 

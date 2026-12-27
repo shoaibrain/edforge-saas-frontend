@@ -33,7 +33,7 @@ export interface AgreementsListProps {
   compact?: boolean
 }
 
-const TH = 'px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
+const TH = 'px-3 py-2.5 text-left text-xs font-bold text-[rgb(var(--text-tertiary))]'
 const TD = 'px-3 py-3 align-middle'
 
 export function AgreementsList(p: AgreementsListProps) {
@@ -166,7 +166,7 @@ export function AgreementsList(p: AgreementsListProps) {
                 >
                   <td className={TD}>
                     <span className={cn('block truncate font-semibold', r.standing.standing === 'ended' ? 'text-[rgb(var(--text-secondary))]' : 'text-[rgb(var(--text-primary))]')}>{a.title}</span>
-                    <span className="block truncate text-xs text-[rgb(var(--text-secondary))]">{[a.payer?.name, a.payer?.phone].filter(Boolean).join(' · ')}</span>
+                    <span className="block truncate text-xs text-[rgb(var(--text-secondary))]">{a.payer?.name}</span>
                     {r.standing.test && <span className="block text-xs italic text-[rgb(var(--text-tertiary))]">{k('table.test')}</span>}
                   </td>
                   <td className={TD}>

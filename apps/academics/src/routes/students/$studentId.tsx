@@ -7,7 +7,7 @@ import { useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { z } from 'zod'
-import { BookOpen, DoorOpen, KeyRound, Pencil, Printer, School, UserCheck, UserMinus, Users } from 'lucide-react'
+import { BookOpen, DoorOpen, KeyRound, LogOut, Pencil, Printer, School, UserCheck, UserMinus, Users } from 'lucide-react'
 import { useResourcePermissions } from '@edforge/abac'
 import { useTranslation } from '@edforge/i18n'
 import { ErrorState, NoAccess, RecordLoading } from '@edforge/ui'
@@ -92,8 +92,9 @@ function Loaded({ student, schoolId }: { student: StudentProfileResponseDto; sch
 
   const hasLogin = (student as StudentProfileWave1).hasLogin
   const yearOpen = !!currentYear?.yearId
-  const printCard = usePrintReportCard(data.cards[data.cards.length - 1], schoolId)
   const leads = data.persona === 'admin' || data.persona === 'principal' || data.persona === 'vice-principal'
+  // Only a leader prints from here; a family has no read of the exam the print needs.
+  const printCard = usePrintReportCard(leads ? data.cards[data.cards.length - 1] : undefined, schoolId)
   const item = (label: string, icon: LucideIcon, onSelect: () => void, destructive?: boolean): RecordAction => ({ label, icon, onSelect, destructive })
   const more: RecordAction[] = [
     ...(canEdit ? [item(t('actions.editStudent'), Pencil, actions.openEdit)] : []),
@@ -104,6 +105,9 @@ function Loaded({ student, schoolId }: { student: StudentProfileResponseDto; sch
     ...(canEdit && hasLogin === false ? [item(t('school.students.login.action'), KeyRound, () => setOpen('login'))] : []),
     ...(canEdit && yearOpen && canReEnroll(student.status) ? [item(t('school.students.reEnroll.action'), UserCheck, () => setOpen('reEnroll'))] : []),
     ...(canMove && yearOpen && statusGroup(student.status) !== 'left'
+      ? [item(t('school.students.leaving.action'), LogOut, () => void navigate({ to: '/students/$studentId/leave', params: { studentId: student.studentId } }), true)]
+      : []),
+    ...(canMove && yearOpen && statusGroup(student.status) !== 'left'
       ? (['transfer', 'no_show'] as const).map((kind) => item(t(`school.students.move.action.${kind}`), DoorOpen, () => setOpen(`move-${kind}`), true))
       : []),
     ...(canDelete ? [item(t('school.students.remove.action'), UserMinus, () => setOpen('remove'), true)] : []),
@@ -111,7 +115,14 @@ function Loaded({ student, schoolId }: { student: StudentProfileResponseDto; sch
 
   return (
     <>
-      <StudentRecord student={student} data={data} page={(tab as RecordPageId | undefined) ?? null} actions={more} canEdit={canEdit} />
+      <StudentRecord
+        student={student}
+        data={data}
+        page={(tab as RecordPageId | undefined) ?? null}
+        actions={more}
+        canEdit={canEdit}
+        onLeave={canMove && yearOpen && statusGroup(student.status) !== 'left' ? () => setOpen('move-transfer') : undefined}
+      />
       {open === 'move-transfer' && <TransferSchoolDialog student={movingStudent(student)} schoolId={schoolId} onClose={close} />}
       {open === 'move-no_show' && <NoShowDialog student={movingStudent(student)} schoolId={schoolId} onClose={close} />}
       {canEdit && (

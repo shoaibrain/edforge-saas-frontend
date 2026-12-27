@@ -22,6 +22,7 @@ import {
   QuickActionsWidget,
 } from '../components/dynamic-page'
 import { StudentDashboard } from '../components/home/StudentDashboard'
+import { ProfileLoadError } from '../components/layout/ProfileLoadError'
 
 export default function HomePage() {
   const user = useAuthStore((s) => s.user)
@@ -31,7 +32,8 @@ export default function HomePage() {
   const roleCategory = getUserRoleCategory(user, activeSchoolId)
   const firstName = user?.displayName || user?.name?.split(' ')[0]
   // The school's clock, as on every Home header and the Academics overview (#752 CAL-3).
-  const timeZone = useOptionalShell()?.resolvedSettings?.timezone
+  const shell = useOptionalShell()
+  const timeZone = shell?.resolvedSettings?.timezone
   const greeting = getGreeting(firstName, t, timeZone)
   const persona = phonePersona(user, activeSchoolId)
 
@@ -39,6 +41,9 @@ export default function HomePage() {
     if (!activeSchoolId) return <NoSchoolToday persona={persona} />
     return <TodayPage schoolId={activeSchoolId} />
   }
+
+  // Without the school roles (no connection, or the read failed) it is unknown which Today is theirs.
+  if (shell?.profileLoadFailed) return <ProfileLoadError onRetry={shell.retryProfileLoad} />
 
   if (roleCategory === 'student') {
     return <StudentDashboard schoolId={activeSchoolId} />

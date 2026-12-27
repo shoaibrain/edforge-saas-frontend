@@ -9,7 +9,7 @@ import { useTranslation } from '@edforge/i18n'
 import { Avatar, Button, cn } from '@edforge/ui'
 import { formatSchoolDate, type SchoolDateOptions } from '@edforge/date-utils'
 import type { CreditNote } from '@edforge/types'
-import { STATE_PILL, stateOf } from './credit-note-view'
+import { STATE_PILL, isEnded, stateOf } from './credit-note-view'
 import { SchoolDay } from './SchoolDay'
 import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 
@@ -30,7 +30,7 @@ export interface CreditNotesListProps {
   compact?: boolean
 }
 
-const TH = 'px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
+const TH = 'px-3 py-2.5 text-left text-xs font-bold text-[rgb(var(--text-secondary))]'
 const TD = 'px-3 py-3 align-middle'
 
 export function CreditNotesList(p: CreditNotesListProps) {
@@ -86,6 +86,7 @@ export function CreditNotesList(p: CreditNotesListProps) {
               const name = p.names[n.studentId]
               const pct = n.amount > 0 ? Math.min(100, Math.round((n.remainingAmount / n.amount) * 100)) : 0
               const live = state === 'active' || state === 'upcoming'
+              const left = k(isEnded(state) ? 'table.notUsed' : 'table.leftOf', { left: p.money(n.remainingAmount) })
               return (
                 <tr
                   key={n.id}
@@ -94,7 +95,7 @@ export function CreditNotesList(p: CreditNotesListProps) {
                   onClick={() => p.onOpen(n)}
                   onKeyDown={(e) => onKey(e, n)}
                   aria-selected={p.selectedId === n.id || undefined}
-                  aria-label={k('table.rowAria', { student: name ?? k('table.unnamed'), type: k(`types.${n.type}`), left: p.money(n.remainingAmount), state: k(`state.${state}`) })}
+                  aria-label={k('table.rowAria', { student: name ?? k('table.unnamed'), type: k(`types.${n.type}`), left, state: k(`state.${state}`) })}
                   className={cn(
                     'cursor-pointer border-t border-[rgb(var(--border-secondary))] text-sm hover:bg-[rgb(var(--background-primary)/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]',
                     p.selectedId === n.id && 'bg-[rgb(var(--tint-soft)/0.45)] shadow-[inset_3px_0_0_rgb(var(--tint))]',
@@ -114,10 +115,10 @@ export function CreditNotesList(p: CreditNotesListProps) {
                   </td>
                   <td className={cn(TD, 'whitespace-nowrap text-right font-bold tabular-nums text-[rgb(var(--text-primary))]')}>{p.money(n.amount)}</td>
                   <td className={TD}>
-                    <span className="flex h-1.5 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]" aria-hidden="true">
+                    <span className={cn('flex h-1.5 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]', isEnded(state) && 'invisible')} aria-hidden="true">
                       <span className="block h-full bg-[rgb(var(--state-warning-mark))]" style={{ width: `${pct}%` }} />
                     </span>
-                    <span className="mt-1 block text-xs tabular-nums text-[rgb(var(--text-secondary))]">{k('table.leftOf', { left: p.money(n.remainingAmount) })}</span>
+                    <span className="mt-1 block text-xs tabular-nums text-[rgb(var(--text-secondary))]">{left}</span>
                   </td>
                   <td className={cn(TD, side, 'text-[rgb(var(--text-primary))]')}>
                     <SchoolDay value={n.effectiveDate} options={p.dates} />

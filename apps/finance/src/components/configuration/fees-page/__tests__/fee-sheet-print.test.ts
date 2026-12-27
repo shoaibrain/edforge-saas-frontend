@@ -41,6 +41,27 @@ describe('printFeeSchedule', () => {
     expect(win.print).toHaveBeenCalledTimes(1)
   })
 
+  it('splits many grades into tables that fit the paper, each grade once, the total once per table', () => {
+    const win = fakeWindow()
+    vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window)
+    const grades = Array.from({ length: 15 }, (_, i) => String(i + 1))
+    const wide: SheetModel = {
+      groups: [{ group: 'tuition', optIn: false, rows: [{ name: 'Tuition', per: 'per month', cells: grades.map(() => ({ amount: 2800, whole: false })) }] }],
+      totals: grades.map(() => 2800),
+    }
+
+    printFeeSchedule({ ...input, schoolName: 'Sunshine School', model: wide, grades })
+
+    const doc = new DOMParser().parseFromString(win.document.write.mock.calls[0][0] as string, 'text/html')
+    const tables = [...doc.querySelectorAll('table')]
+    expect(tables).toHaveLength(2)
+    expect(tables.flatMap((t) => [...t.querySelectorAll('thead th')].slice(1).map((th) => th.textContent))).toEqual(grades.map((g) => `Grade ${g}`))
+    expect(tables.every((t) => t.querySelectorAll('thead th').length <= 9)).toBe(true)
+    expect(doc.querySelectorAll('tfoot')).toHaveLength(0)
+    expect(doc.querySelectorAll('tr.tot')).toHaveLength(2)
+    expect(doc.querySelector('.school')?.textContent).toBe('Sunshine School')
+  })
+
   it('waits for the page to load before printing when it is not ready yet', () => {
     const win = fakeWindow('loading')
     vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window)

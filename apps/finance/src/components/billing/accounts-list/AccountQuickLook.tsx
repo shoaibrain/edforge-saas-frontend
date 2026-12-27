@@ -9,10 +9,13 @@ import { personPicture } from '@edforge/ui/avatar'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, Button, QuickLookPanel, StackBar } from '@edforge/ui'
 import { useStudentFamily, useStudentPayables } from '@edforge/finance-services'
+import { FollowUpActions, FollowUpCell } from '../follow-up/FollowUpCell'
 import { ageBuckets, daysPastDue, dayLabel, type CalendarKind } from '../../../lib/finance'
 import type { AccountRow } from './accounts-view'
+import { PayerPhone } from './PayerPhone'
+import { ReadFailed } from '../../shared/ReadFailed'
 
-export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, gradeLabel, onClose, returnFocus, onPay, onOpen }: {
+export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, gradeLabel, onClose, returnFocus, onPay, onOpen, onRemind, onPromise }: {
   row: AccountRow
   schoolId: string
   today: string
@@ -22,13 +25,17 @@ export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, 
   gradeLabel: (g: string) => string
   onClose: () => void
   returnFocus: () => void
-  /** Absent when the person takes no payments. */
+  /** Absent for someone who takes no payments. */
   onPay?: () => void
   onOpen: () => void
+  /** With the server's follow-up ranking: the reasons, a message and a promise. */
+  onRemind?: () => void
+  onPromise?: () => void
 }) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`accountsList.${key}`, o)
-  const family = useStudentFamily(schoolId, row.account.studentId).data
+  const familyRead = useStudentFamily(schoolId, row.account.studentId)
+  const family = familyRead.data
   const payables = useStudentPayables(schoolId, row.account.studentId)
   const open = payables.data?.openInvoices ?? []
   const a = ageBuckets(open, today, row.previous)
@@ -62,13 +69,28 @@ export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, 
       }
       actions={
         <div className="flex flex-wrap gap-2">
-          {onPay && row.owed > 0 && <Button onClick={onPay} className="flex-1">{k('quick.pay')}</Button>}
+          {row.owed > 0 && onPay && <Button onClick={onPay} className="flex-1">{k('quick.pay')}</Button>}
           <Button variant="secondary" onClick={onOpen}>{k('quick.open')}</Button>
+          {onPromise && <FollowUpActions name={row.name} t={t} onRemind={onRemind} onPromise={onPromise} />}
         </div>
       }
     >
+      <ReadFailed reads={[payables]} title={t('loadFailed.bills')} />
+      <ReadFailed reads={[familyRead]} title={t('loadFailed.family')} />
+      {row.contact && (
+        <p className="text-sm text-[rgb(var(--text-primary))]" data-clarity-mask="true">
+          {row.contact.name}
+          {row.contact.phone && (
+            <>
+              {' · '}
+              <PayerPhone contact={row.contact} studentId={row.account.studentId} className="tabular-nums text-tint hover:underline" />
+            </>
+          )}
+        </p>
+      )}
+      {onPromise && <FollowUpCell account={row.account} t={t} dayLabel={(iso) => dayLabel(iso, calendar, lang)} />}
       <div>
-        <p className="mb-1.5 text-xs font-semibold text-[rgb(var(--text-secondary))]">{k('quick.oldest')}</p>
+        <p className="mb-1.5 text-sm font-semibold text-[rgb(var(--text-secondary))]">{k('quick.oldest')}</p>
         <ul className="flex flex-col gap-1.5 text-sm">
           {row.previous > 0 && (
             <li className="flex justify-between gap-3"><span className="text-[rgb(var(--text-primary))]">{k('quick.previous')}</span><span className="tabular-nums">{money(row.previous)}</span></li>
@@ -92,7 +114,7 @@ export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, 
       </div>
       {family?.family && (
         <div>
-          <p className="mb-1.5 text-xs font-semibold text-[rgb(var(--text-secondary))]">{k('quick.family', { name: family.family.name })}</p>
+          <p className="mb-1.5 text-sm font-semibold text-[rgb(var(--text-secondary))]">{k('quick.family', { name: family.family.name })}</p>
           <ul className="flex flex-col gap-1 text-sm">
             {siblings.length === 0 && <li className="text-[rgb(var(--text-tertiary))]">{k('quick.onlyChild')}</li>}
             {siblings.map((s) => (

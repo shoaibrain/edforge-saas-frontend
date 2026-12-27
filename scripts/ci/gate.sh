@@ -10,10 +10,10 @@
 # TIER is set by the trigger (_TIER), else derived: a PR into main is release, a PR into any other
 # branch is pr, a push to uat is uat. Anything unknown runs as uat, never weaker.
 #
-# Steps: static | must-never-break | vitest | e2e | constitution
+# Steps: static | must-never-break | vitest | e2e | guard-e2e | constitution
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-step="${1:?usage: gate.sh static|must-never-break|vitest|e2e|constitution}"
+step="${1:?usage: gate.sh static|must-never-break|vitest|e2e|guard-e2e|constitution}"
 
 tier="${TIER:-}"
 if [[ -z "$tier" ]]; then
@@ -40,6 +40,8 @@ e2e_env() {
   export VITE_COGNITO_USER_POOL_ID=us-west-2_e2e000 VITE_COGNITO_CLIENT_ID=e2eclient000 VITE_COGNITO_DOMAIN=e2e.auth.local \
     VITE_COGNITO_REGION=us-west-2 VITE_REDIRECT_SIGN_IN=http://localhost:3000/ VITE_REDIRECT_SIGN_OUT=http://localhost:3000/ \
     VITE_API_URL=http://localhost:9999 PLAYWRIGHT_BASE_URL=http://localhost:3000 CI="${CI:-1}"
+  # The mocked app: the specs of a page behind a 'sample' switch sign in as the sample school.
+  eval "$(node scripts/capture-flags.mjs env)"
 }
 
 # scripts/env/pull-dev-env.sh --self-test needs jq (not in the Playwright image) and git's ignore
@@ -61,6 +63,7 @@ env_self_test() {
 case "$step" in
   static)
     pnpm turbo typecheck --concurrency=4
+    node scripts/failed-reads/check.mjs
     pnpm check:icons
     pnpm turbo lint --concurrency=4
     pnpm lint:scripts --quiet
@@ -126,6 +129,19 @@ case "$step" in
       npx playwright test --project=smoke --workers=4 --retries=0 --grep "$held" || echo "gate: quarantined e2e tests still fail (not blocking; scripts/ci/quarantine.json)"
     fi
     exit $rc
+    ;;
+  guard-e2e)
+    # PRs into uat: the no-contact, money and access browser specs block the merge (scripts/ci/guard-e2e.txt).
+    base="origin/${BASE_BRANCH:-uat}"
+    changed=$(git diff --name-only "$base...HEAD")
+    if ! grep -qE '^(apps/|packages/|test-utils/|e2e/|scripts/ci/|playwright\.config\.ts|pnpm-lock\.yaml)' <<<"$changed"; then
+      echo "gate: the change does not touch the web app; guard specs skipped"; exit 0
+    fi
+    e2e_env
+    held=$(node scripts/ci/quarantine.mjs --playwright-grep-invert)
+    mapfile -t specs < <(grep -vE '^(#|$)' scripts/ci/guard-e2e.txt)
+    pnpm build:packages
+    PLAYWRIGHT_START_SERVER=1 npx playwright test "${specs[@]}" --project=full --workers=2 --grep-invert "@seed|@phone${held:+|$held}"
     ;;
   constitution)
     if [[ "$tier" != "release" ]]; then echo "gate: the constitution runs in the production gate"; exit 0; fi

@@ -86,9 +86,9 @@ PLAYWRIGHT_START_SERVER=1 pnpm test:e2e:persona # every core route per persona (
 pnpm test:e2e                         # default chromium project (legacy-compatible)
 ```
 
-Env-gated legacy suites still opt in the old way (`VISUAL_REGRESSION=1`). `nepal-onboarding.spec.ts` requires a
-locally running AdminWeb + live backend — it is a manual journey script, not
-part of automated runs.
+`nepal-onboarding.spec.ts` walks a new Nepal school through the first-run
+wizard against a mocked API. Looks are checked by the design gate, not by
+Playwright snapshots.
 
 In sandboxed agent environments (pre-installed browsers, no downloads):
 `PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium` and **never** run
@@ -128,6 +128,16 @@ them — the auth config returns null instead of throwing outside PROD.
   and `E2E_ALLOWED_HOSTS` is not needed — the preview's own host is allowed.
 
 ## Design parity (W0-7)
+
+`pnpm design:parts --screens '^<screen id>$'` is the check to run before opening a
+screen PR. It lists, by name, the parts of the drawing the page lacks (headings,
+buttons, tabs, segments, fields, columns, lists, status words) and the ones it builds
+as another control, on computer and phone, in under a minute a page. Sample people
+and numbers don't count. It reports only; it holds nothing. It reads the one state
+the map entry reaches, so a part that needs certain data or a later step is listed
+too. It needs `DESIGN_SOURCE_DIR`, as parity does. A part absent on purpose goes in
+`scripts/design-parity/parts-known.json` with its reason; take the line out when the
+part lands.
 
 `pnpm design:parity [outDir]` puts each approved design-review screen next to
 its React route — `scripts/design-parity/map.json` maps screen id → route,

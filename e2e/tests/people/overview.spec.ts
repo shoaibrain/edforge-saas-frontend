@@ -9,6 +9,7 @@
 import { test, expect } from '../../fixtures/test'
 import { collectConsoleErrors, expectNoConsoleErrors } from '../../fixtures/roles'
 import { mockPeopleApi } from '../../fixtures/people'
+import { freezeSchoolDay } from '../../fixtures/core-routes'
 
 test.describe('People overview', () => {
   test('loads the remote and draws the staff room @smoke', async ({ page }) => {
@@ -42,6 +43,8 @@ test.describe('People overview', () => {
 
   test('In today opens the staff attendance day list where the school keeps it', async ({ page }) => {
     await mockPeopleApi(page, { staffAttendance: true })
+    // On the school's day off the band says Closed today instead.
+    await freezeSchoolDay(page)
     await page.goto('/people')
     const band = page.getByRole('region', { name: 'The staff room today' })
     await expect(band.getByText('In today')).toBeVisible()

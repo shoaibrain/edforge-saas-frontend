@@ -107,6 +107,20 @@ describe('startWorker (S1-17)', () => {
     expect(await (await fire('fetch', { request: navigation('/home') }))!.text()).toBe('body of /offline.html')
   })
 
+  it('serves the entry chunks it precached, offline, before they were ever used', async () => {
+    let online = true
+    const { scope, fire } = fakeScope(async (req) => {
+      if (!online) throw new TypeError('Failed to fetch')
+      return new URL(req.url).pathname === '/index.html' ? ok(INDEX) : ok('net')
+    })
+    startWorker(scope, { build: 'b2' })
+    await fire('install')
+    online = false
+    for (const path of ['/static/js/index.a1.js', '/static/css/index.c1.css']) {
+      expect(await (await fire('fetch', { request: new Request(`${ORIGIN}${path}`) }))!.text()).toBe(`body of ${path}`)
+    }
+  })
+
   it('caches a hashed file on first use and serves it from the cache after', async () => {
     const { scope, caches, fire, raw } = fakeScope(async () => ok('chunk'))
     startWorker(scope, { build: 'b2' })

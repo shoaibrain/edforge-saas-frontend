@@ -33,6 +33,8 @@ const h = vi.hoisted(() => ({
 }))
 
 vi.mock('@edforge/finance-services', () => ({
+  useContactReach: () => ({ known: true, mayReach: () => true }),
+  useStudentFamily: () => ({ data: undefined }),
   useAgreement: () => ({ data: h.agreement, isLoading: false, isPending: false, error: null, refetch: vi.fn() }),
   useAgreementVersions: () => ({ data: [] }),
   useActivateAgreement: () => ({ mutateAsync: h.activate, isPending: false }),

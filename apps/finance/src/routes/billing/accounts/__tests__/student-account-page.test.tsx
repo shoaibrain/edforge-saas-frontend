@@ -8,6 +8,7 @@ import { render, screen, cleanup, within } from '@testing-library/react'
 import type { AccountStatement, Invoice, StudentAccount } from '@edforge/types'
 
 const h = vi.hoisted(() => ({
+  yearFailed: false,
   accounts: [] as unknown[],
   invoices: [] as unknown[],
   statement: undefined as unknown,
@@ -23,7 +24,7 @@ vi.mock('@edforge/finance-services', async () => ({
   PAYABLE_INVOICE_STATUSES: ['issued', 'partially_paid', 'overdue'],
   useStudentAccounts: () => ({ data: h.accounts, isLoading: false, error: null, refetch: vi.fn() }),
   useStudentInvoiceHistory: () => ({ data: h.invoices, isLoading: false, isError: false, isSuccess: true, refetch: vi.fn() }),
-  useCurrentAcademicYear: () => ({ data: null }),
+  useCurrentAcademicYear: () => (h.yearFailed ? { data: undefined, isError: true, refetch: vi.fn() } : { data: null }),
   useStudentFeeAssignments: () => ({ data: [], isLoading: false, isError: false }),
   useBulkFeeAssignments: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useEndFeeAssignment: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -44,7 +45,7 @@ vi.mock('@edforge/finance-services', async () => ({
   StatementTooLongError: class extends Error {},
 }))
 
-vi.mock('@edforge/abac', () => ({ usePersonas: () => ['accountant'], useIsConcessionApprover: () => true, usePermission: () => true, useFinanceFlag: () => false }))
+vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => true, usePermission: () => true, useFinanceFlag: () => false, usePersonas: () => ['admin'] }))
 
 vi.mock('../../../../stores/app.store', () => ({
   useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 'school-a' }),
@@ -179,13 +180,14 @@ describe('StudentAccountPage', () => {
   it('shows this month’s ledger newest first, with the receipt and invoice linked', () => {
     render(<StudentAccountPage />)
     expect(h.statementParams[0]).toEqual({ from: '2026-11-01', to: '2026-11-12' })
+    // Oldest first, ending on the balance.
     const kinds = screen.getAllByText(/^studentAccount\.ledger\.kinds\./).map((el) => el.textContent)
-    expect(kinds[0]).toContain('studentAccount.ledger.kinds.payment')
-    expect(kinds[1]).toContain('studentAccount.ledger.kinds.invoice')
+    expect(kinds[0]).toContain('studentAccount.ledger.kinds.invoice')
+    expect(kinds[1]).toContain('studentAccount.ledger.kinds.payment')
     expect(screen.getByText('studentAccount.ledger.viewReceipt').closest('a')?.getAttribute('href')).toBe(
       '/payments/pay-81/receipt',
     )
-    expect(screen.getByText('−2000.00')).toBeTruthy()
+    expect(within(screen.getByText('studentAccount.ledger.viewReceipt').closest('tr')!).getByText('2000.00')).toBeTruthy()
   })
 
   // 19:00 UTC: 13:00 in a Chicago browser, already 00:45 tomorrow at a Kathmandu
@@ -206,6 +208,13 @@ describe('StudentAccountPage', () => {
       }
     },
   )
+
+  it('says the school year did not load instead of adding up all years', () => {
+    h.yearFailed = true
+    render(<StudentAccountPage />)
+    expect(screen.getByText('loadFailed.year')).toBeInTheDocument()
+    h.yearFailed = false
+  })
 
   it('counts every invoice on the Invoices tab', () => {
     h.search = { tab: 'invoices' }

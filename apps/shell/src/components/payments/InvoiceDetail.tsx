@@ -38,9 +38,9 @@ export function InvoiceDetail({ invoice, onBack, onPay }: InvoiceDetailProps) {
         >
           <ArrowLeft className="w-5 h-5 text-[rgb(var(--text-secondary))]" />
         </button>
-        <div className="flex-1">
-          <div className="flex items-center gap-2">
-            <FileText className="w-5 h-5 text-[rgb(var(--text-tertiary))]" />
+        <div className="min-w-0 flex-1 break-words">
+          <div className="flex flex-wrap items-center gap-2">
+            <FileText className="hidden w-5 h-5 text-[rgb(var(--text-tertiary))] sm:block" />
             <h2 className="text-lg font-semibold text-[rgb(var(--text-primary))]">
               {t('invoices.invoiceNumber')}{invoice.invoiceNumber}
             </h2>
@@ -53,14 +53,14 @@ export function InvoiceDetail({ invoice, onBack, onPay }: InvoiceDetailProps) {
       </div>
 
       {/* Dates */}
-      <div className="grid grid-cols-2 gap-4 p-4 rounded-xl bg-[rgb(var(--bg-secondary))]">
-        <div>
+      <div className="flex flex-wrap gap-4 p-4 rounded-xl bg-[rgb(var(--bg-secondary))]">
+        <div className="min-w-36 flex-1">
           <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('invoices.issuedDate')}</p>
           <p className="text-sm font-medium text-[rgb(var(--text-primary))] mt-0.5">
             <DateDisplay date={invoice.issuedDate} format="long" showDual />
           </p>
         </div>
-        <div>
+        <div className="min-w-36 flex-1">
           <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('invoices.dueDate')}</p>
           <p className="text-sm font-medium text-[rgb(var(--text-primary))] mt-0.5">
             <DateDisplay date={invoice.dueDate} format="long" showDual />
@@ -70,8 +70,8 @@ export function InvoiceDetail({ invoice, onBack, onPay }: InvoiceDetailProps) {
 
       {/* Line items table */}
       <div className="border border-[rgb(var(--border-primary))] rounded-xl overflow-hidden">
-        <table className="w-full text-sm">
-          <thead>
+        <table className="w-full text-sm max-[19em]:block">
+          <thead className="max-[19em]:hidden">
             <tr className="bg-[rgb(var(--bg-secondary))]">
               <th className="text-left px-3 sm:px-4 py-2.5 text-xs font-medium text-[rgb(var(--text-tertiary))]">
                 {t('lineItems.description')}
@@ -90,13 +90,13 @@ export function InvoiceDetail({ invoice, onBack, onPay }: InvoiceDetailProps) {
               </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="max-[19em]:block">
             {invoice.lineItems.map((item) => (
               <tr
                 key={item.id}
-                className="border-t border-[rgb(var(--border-primary))]"
+                className="border-t border-[rgb(var(--border-primary))] max-[19em]:block max-[19em]:first:border-t-0"
               >
-                <td className="px-3 sm:px-4 py-3 text-[rgb(var(--text-primary))]">
+                <td className="px-3 sm:px-4 py-3 text-[rgb(var(--text-primary))] max-[19em]:block max-[19em]:px-2 max-[19em]:pb-1">
                   {item.description}
                   {item.quantity > 1 && (
                     <span className="text-xs text-[rgb(var(--text-tertiary))] ml-1">
@@ -124,7 +124,7 @@ export function InvoiceDetail({ invoice, onBack, onPay }: InvoiceDetailProps) {
                     ? format(item.taxAmount)
                     : '-'}
                 </td>
-                <td className="px-3 sm:px-4 py-3 text-right font-medium whitespace-nowrap text-[rgb(var(--text-primary))]">
+                <td className="px-3 sm:px-4 py-3 text-right font-medium whitespace-nowrap text-[rgb(var(--text-primary))] max-[19em]:block max-[19em]:px-2 max-[19em]:pt-0 max-[19em]:whitespace-normal">
                   {format(item.total)}
                 </td>
               </tr>
@@ -134,7 +134,7 @@ export function InvoiceDetail({ invoice, onBack, onPay }: InvoiceDetailProps) {
       </div>
 
       {/* Summary */}
-      <div className="p-4 rounded-xl bg-[rgb(var(--bg-secondary))]">
+      <div className="p-4 rounded-xl bg-[rgb(var(--bg-secondary))] max-[19em]:px-2">
         <PaymentSummary invoice={invoice} />
       </div>
 

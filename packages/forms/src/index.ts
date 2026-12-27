@@ -12,6 +12,7 @@ export { cn, getNestedError, getNestedTouched, getNestedDirty } from './utils'
 export {
   TextField,
   SelectField,
+  NativeSelectField,
   DateField,
   TextareaField,
   ToggleField,

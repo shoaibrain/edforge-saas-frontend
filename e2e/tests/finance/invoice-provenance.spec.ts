@@ -31,6 +31,8 @@ test.describe('Invoice provenance', () => {
 
     await page.goto('/finance/invoices/inv-1')
     await expect(page.getByRole('heading', { name: 'INV-2082-0001' })).toBeVisible()
+    await page.getByRole('button', { name: 'More', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'How was this calculated?' }).click()
     await expect(page.getByRole('button', { name: 'How was this calculated?' })).toBeVisible()
 
     // Settle window: any wrongly-eager fetch would have fired by now.
@@ -84,6 +86,8 @@ test.describe('Invoice provenance', () => {
     })
 
     await page.goto('/finance/invoices/inv-2')
+    await page.getByRole('button', { name: 'More', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'How was this calculated?' }).click()
     await page.getByRole('button', { name: 'How was this calculated?' }).click()
 
     await expect(page.getByText('Operator overrides')).toBeVisible()

@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { viewProblem } from '../design-parity/off-view.mjs'
-import { offUnits, onUnits, placeContract, reached, roleProblems, runtimeRole, unfollowed, waitingCaptures, waitProblem } from './reach.mjs'
+import { offUnits, onUnits, placeContract, reached, roleProblems, runtimeRole, unfollowed, waitingCaptures, waitProblem, rebound } from './reach.mjs'
 
 /** A map with two built captures and one not built yet, on real routes, so the test doesn't follow map.json's build progress. */
 const map = {
@@ -70,6 +70,13 @@ describe('screens a change reaches (G-7)', { timeout: 30_000 }, () => {
     'apps/shell/src/assets/fonts/inter.woff2',
   ])('a build input with no import edge (%s) reaches every capture', (file) => {
     expect(built([file])).toHaveLength(captures)
+  })
+
+  it('tells a component added to an unbuilt page from a touch to the old one', () => {
+    const page = 'apps/shell/src/components/today/TodayPage.tsx'
+    type New = Hit & { built?: string }
+    expect((reached([page], map, undefined, [page]) as New[])[0]).toMatchObject({ unbuilt: true, built: page })
+    expect((reached([page], map) as New[])[0].built).toBeUndefined()
   })
 
   it('a change to the own page of a screen not built yet is reported as unbuilt', () => {
@@ -274,6 +281,22 @@ describe('a capture is held to the role the app shows its persona', () => {
   })
 })
 
+describe('a sheet built on another view\'s route (map.json search)', { timeout: 30_000 }, () => {
+  it('counts as that sheet only: the whole-school view, switched off in roles.ts, stays not built and is not held', () => {
+    const shared = {
+      personas: { admin: 'TenantAdmin' },
+      screens: {
+        'academics-timetable-cover': { status: 'mapped', kind: 'sheet', route: '/academics/timetable', persona: 'admin', search: 'view=cover&section=$coverSectionId&period=$coverPeriodId' },
+        'academics-timetable-whole-school': { status: 'not built yet', kind: 'view', route: '/academics/timetable', persona: 'admin' },
+      },
+    }
+    const roles = () => ({ roles: ['admin'], units: { 'academics-timetable-cover': ['admin'], 'academics-timetable-whole-school': [] }, problems: [] })
+    const hits = reached(['apps/shell/src/pages/v2/timetable/cover/CoverTask.tsx'], shared, roles) as Hit[]
+    expect(hits.map((h) => h.id)).toEqual(['academics-timetable-cover'])
+    expect(hits.some((h) => h.unbuilt)).toBe(false)
+  })
+})
+
 describe('a capture that waits for a role', { timeout: 30_000 }, () => {
   const personas = { admin: 'TenantAdmin', librarian: 'Staff', staff: 'Staff', teacher: 'Teacher' }
   const capture = (persona: string, more: object = {}) => ({ status: 'not built yet', route: '/home', persona, waitsForRole: persona, devices: ['phone'], themes: ['light'], ...more })
@@ -349,5 +372,24 @@ describe('a switched-off view that shares its address with a page that is on', (
   it('fails when the v2 page does not say what it drew, or only says it out of sight', () => {
     for (const marks of [[], ['shell-today-counts']]) expect(viewProblem(drew(...marks))).toContain('draws this view, not the old page')
     expect(viewProblem({ ...view, marks: ['shell-today-today'], shown: [] })).toContain('draws this view, not the old page')
+  })
+})
+
+describe('a route pointed at another page', { timeout: 30_000 }, () => {
+  const router = 'apps/shell/src/router.tsx'
+  const read = (r: string) => readFileSync(r, 'utf8')
+
+  it('holds that page, though the router is no page file', () => {
+    const now = read(router)
+    const swapped = now.replace("path: '/schools',\n  component: SchoolsPage,", "path: '/schools',\n  component: HomePage,")
+    expect(swapped).not.toBe(now)
+    const moved = rebound((r: string) => (r === router ? swapped : read(r)))
+    expect([...moved].map((m) => m.split('\u0000')[0])).toEqual(['/schools'])
+    const map = { personas: {}, screens: { today: { route: '/schools', status: 'not built yet', persona: 'admin' } } }
+    expect(reached([router], map, undefined, [], moved)).toMatchObject([{ id: 'today', unbuilt: true }])
+  })
+
+  it('finds nothing when no route changed', () => {
+    expect(rebound(read).size).toBe(0)
   })
 })

@@ -9,6 +9,7 @@
     }
   },
   "notes": [
+    "totalGzipKB is recorded for reference and no longer fails the build: every new page raised it although nobody downloads it until they open that page. e2e/tests/page-weight.spec.ts caps what the daily pages download.",
     "Measured 2026-12-17 on claude/project-thread-wti1uq (mocked e2e build, scripts/build-deploy.sh). origin/main 3bf93a6 was over budget: total 2395.6 KB, largest 382.7 KB, 5 chunks over 150 KB.",
     "Trimmed for slow mobile networks: @aibrains/shared-types through a generated ESM facade so it tree-shakes, one copy of zod, module pages split into one chunk per area, the student attendance chart drawn in SVG instead of recharts, SheetJS fetched when a file is picked, the Nepali core text fetched only for Nepali users, @react-spring/web replaced by framer-motion (already shipped), and the large PWA icons out of the service-worker precache.",
     "The two chunks over 150 KB gzipped: the shell vendor chunk with Amplify and i18n (263 KB) and shell app code (200 KB). Login first load fell from 707 KB to 556 KB gzipped (English).",

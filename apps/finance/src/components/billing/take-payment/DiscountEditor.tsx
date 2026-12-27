@@ -39,8 +39,8 @@ export function DiscountEditor({ line, value, onChange, onDone, money }: Discoun
   const reasonId = `discount-reason-${line.key}`
 
   return (
-    <div role="group" aria-label={k('title', { invoice: line.invoiceNumber })} className="flex flex-col gap-3 rounded-xl border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] p-4">
-      <p className="text-xs font-bold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">{k('title', { invoice: line.invoiceNumber })}</p>
+    <div role="group" aria-label={k('title', { invoice: line.invoiceNumber })} className="flex flex-col gap-3 border-t border-[rgb(var(--separator))] py-3">
+      <p className="m-0 text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">{k('title', { invoice: line.invoiceNumber })}</p>
       <ul className="flex flex-col gap-2">
         {items.map((item) => {
           const over = problem?.kind === 'item' && problem.itemId === item.id

@@ -90,7 +90,7 @@ export function SchoolHoursRow({ canEdit: mayEditDay }: { canEdit: boolean }) {
     endTime: config.data?.endTime ?? '16:00',
     periodDuration: config.data?.periodDuration ?? 45,
   }
-  const value = config.isLoading ? t('day.schoolHours.loading') : hoursLine(t, at, values, usual)
+  const value = config.isLoading ? t('day.schoolHours.loading') : !config.data ? t('day.schoolHours.unread') : hoursLine(t, at, values, usual)
   return (
     <>
       <GroupedList footer={t('day.schoolHours.body')}>
@@ -98,8 +98,8 @@ export function SchoolHoursRow({ canEdit: mayEditDay }: { canEdit: boolean }) {
           icon={Clock}
           title={t('day.schoolHours.title')}
           subtitle={value}
-          accessory={canEdit ? 'chevron' : 'none'}
-          onPress={canEdit ? () => setOpen(true) : undefined}
+          accessory={canEdit && config.data ? 'chevron' : 'none'}
+          onPress={canEdit && config.data ? () => setOpen(true) : undefined}
         />
       </GroupedList>
       {open && schoolId && <SchoolHoursSheet schoolId={schoolId} values={values} onClose={() => setOpen(false)} />}
@@ -129,14 +129,14 @@ export function SchoolHoursCard({ canEdit: mayEditDay, className }: { canEdit: b
             <Clock className="h-4 w-4 text-[rgb(var(--text-secondary))]" aria-hidden="true" />
             {t('day.schoolHours.title')}
           </h2>
-          {canEdit && (
+          {canEdit && config.data && (
             <Button variant="ghost" size="sm" className="min-h-11" onClick={() => setOpen(true)}>
               {t('day.schoolHours.edit')}
             </Button>
           )}
         </div>
         <p className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">
-          {config.isLoading ? t('day.schoolHours.loading') : hoursLine(t, at, values, usual)}
+          {config.isLoading ? t('day.schoolHours.loading') : !config.data ? t('day.schoolHours.unread') : hoursLine(t, at, values, usual)}
         </p>
       </section>
       {open && schoolId && <SchoolHoursSheet schoolId={schoolId} values={values} onClose={() => setOpen(false)} />}

@@ -20,6 +20,7 @@ import { BELLS, CLASSROOMS, COURSES, PROFILE } from './fixtures'
 const perms = vi.hoisted(() => ({ granted: new Set<string>() }))
 const route = vi.hoisted(() => ({ search: {} as Record<string, string>, navigate: vi.fn() }))
 const svc = vi.hoisted(() => ({
+  schoolUnread: false,
   apiGet: vi.fn(),
   year: vi.fn(),
   profile: vi.fn(),
@@ -28,6 +29,7 @@ const svc = vi.hoisted(() => ({
   patchGrades: vi.fn(),
   grades: ['NUR', '1', '2', '11'] as string[],
   labels: {} as Record<string, Record<string, string>>,
+  failed: false,
 }))
 
 vi.mock('@edforge/abac', () => ({
@@ -64,6 +66,8 @@ vi.mock('@edforge/api-client/school-reads', async (importOriginal) => ({
     isLoading: false,
     source: svc.grades.length > 0 ? 'enabledGradeLevels' : 'fallback',
     labels: svc.labels,
+    failed: svc.failed || svc.schoolUnread,
+    retry: vi.fn(),
   }),
 }))
 
@@ -100,10 +104,12 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  svc.schoolUnread = false
   perms.granted = new Set(['view:scheduling', 'create:scheduling', 'edit:scheduling', 'edit:gradelevels'])
   route.search = { manage: true } as never
   svc.grades = ['NUR', '1', '2', '11']
   svc.labels = {}
+  svc.failed = false
   serve()
   setDesktop({ width: 1440, height: 900 })
 })
@@ -129,6 +135,14 @@ describe('desktop (DeskClasses)', () => {
     expect(within(card('Grade 1')).getByRole('img', { name: 'Day shift' })).toBeInTheDocument()
     expect(screen.getAllByText('No class yet, so no one can enrol')).toHaveLength(2)
     expect(screen.getByRole('navigation', { name: 'Setup steps' }).querySelector('[aria-current="step"]')).toHaveAttribute('href', '/academics/setup/classes')
+  })
+
+  it('offers no Add a grade when the school did not answer: saving would replace the whole grade list', async () => {
+    svc.grades = []
+    svc.failed = true
+    renderPage()
+    expect(await screen.findByRole('button', { name: /Try again/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Add a grade/ })).toBeNull()
   })
 
   it('lists what to check with where to fix it', async () => {
@@ -197,6 +211,18 @@ describe('desktop (DeskClasses)', () => {
 })
 
 describe('grade form (DeskGradeForm)', () => {
+  it('offers no Add grade and opens no grade form while the school record could not be read', async () => {
+    svc.schoolUnread = true
+    svc.grades = []
+    route.search = { manage: true, grade: 'new' } as never
+    renderPage()
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Add a grade/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Save|^Add grade/ })).not.toBeInTheDocument()
+    expect(svc.patchGrades).not.toHaveBeenCalled()
+    svc.schoolUnread = false
+  })
+
   it('saves the name with every grade and saved name, in catalog order', async () => {
     svc.labels = { '1': { en: 'One' }, '12': { en: 'Gone' } }
     route.search = { grade: 'NUR', manage: true } as never

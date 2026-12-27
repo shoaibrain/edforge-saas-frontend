@@ -82,7 +82,6 @@ export function GradedItemTimeline({ grades, loading }: GradedItemTimelineProps)
     <section className="fp-section">
       <div className="fp-section-head">
         <h2 className="fp-section-title">Graded items <em>recent activity</em></h2>
-        <a className="fp-section-link" href="#">Export report →</a>
       </div>
       <div className="fp-timeline-card">
         <div className="flex flex-col gap-2">
@@ -138,16 +137,22 @@ export function GradedItemTimeline({ grades, loading }: GradedItemTimelineProps)
                   <div className="flex items-center gap-2">
                     <span>{item.courseName}</span>
                     <div className="w-1 h-1 rounded-full bg-[var(--fp-hairline)]" />
-                    <div className="flex items-center gap-1" style={{ color: iconColor }}>
+                    <div className="flex items-center gap-1"
+                      // allow-presentation-style: the family portal's own palette
+                      style={{ color: iconColor }}>
                       <StatusIcon size={12} strokeWidth={2.5} />
-                      <span style={{ color: 'inherit', fontWeight: 600, fontSize: '10px' }}>{statusText}</span>
+                      <span
+                        // allow-presentation-style: the family portal's own palette
+                        style={{ color: 'inherit', fontWeight: 600, fontSize: '10px' }}>{statusText}</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Score Section */}
                 <div className="fp-t-num flex flex-col items-end justify-center">
-                  <div className="font-display text-xl font-medium" style={{ color: 'var(--fp-ink)', fontVariationSettings: '"SOFT" 40' }}>
+                  <div className="font-display text-xl font-medium"
+                    // allow-presentation-style: the family portal's own palette
+                    style={{ color: 'var(--fp-ink)', fontVariationSettings: '"SOFT" 40' }}>
                     {item.percentage != null ? `${item.percentage.toFixed(0)}%` : '—'}
                   </div>
                   <span>Score</span>

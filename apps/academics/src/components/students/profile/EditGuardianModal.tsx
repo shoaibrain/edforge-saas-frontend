@@ -12,11 +12,14 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
 import { Loader2, Users } from 'lucide-react'
-import { Modal, ModalFooter, Button, Field, Input, Select, Checkbox } from '@edforge/ui'
+import { Modal, ModalFooter, Button, Field, Input, NativeSelect, Checkbox, isVersionConflict } from '@edforge/ui'
 import { useDiscardConfirm } from '../../common/useDiscardConfirm'
 import { useTenantContext } from '@edforge/forms'
 import { guardianRelationshipSchema, phoneFormatForArchetype } from '@aibrains/shared-types'
 import { useUpdateStudent } from '../../../hooks'
+import { useActiveSchoolId } from '../../../stores/app.store'
+import { guardiansNow } from '../../../lib/school/guardians-now'
+import { leftOutOf } from '../../../lib/school/not-saved'
 import { parseApiError } from '../../../services/academics.service'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
@@ -52,6 +55,18 @@ const guardianFormSchema = z.object({
 
 type GuardianFormData = z.infer<typeof guardianFormSchema>
 
+function formOf(guardian: NonNullable<StudentProfileResponseDto['guardians']>[number]): GuardianFormData {
+  return {
+    firstName: guardian.firstName,
+    lastName: guardian.lastName,
+    relationship: guardian.relationship,
+    email: guardian.email || '',
+    phone: guardian.phone || '',
+    isPrimary: !!guardian.isPrimary,
+    canPickup: !!guardian.canPickup,
+  }
+}
+
 // ============================================================================
 // MAIN COMPONENT
 // ============================================================================
@@ -65,6 +80,7 @@ export function EditGuardianModal({
   const { t } = useAcademicsI18n()
   const firstInputRef = useRef<HTMLInputElement>(null)
   const updateMutation = useUpdateStudent()
+  const schoolId = useActiveSchoolId()
 
   const { archetype, country } = useTenantContext()
   const phoneFmt = phoneFormatForArchetype(archetype, country)
@@ -83,7 +99,7 @@ export function EditGuardianModal({
     control,
     reset,
     setError,
-    formState: { errors, isSubmitting, isDirty },
+    formState: { errors, isSubmitting, isDirty, dirtyFields, defaultValues },
   } = useForm<GuardianFormData>({
     resolver: zodResolver(guardianFormSchema),
     defaultValues: {
@@ -97,20 +113,14 @@ export function EditGuardianModal({
     },
   })
 
-  // Reset form from the selected guardian when the modal opens
+  // Filled once per opening: a refetch must not wipe what was typed, or move what it was typed over.
+  const openedFor = useRef<string | null>(null)
   useEffect(() => {
-    if (open && guardian) {
-      reset({
-        firstName: guardian.firstName,
-        lastName: guardian.lastName,
-        relationship: guardian.relationship,
-        email: guardian.email || '',
-        phone: guardian.phone || '',
-        isPrimary: !!guardian.isPrimary,
-        canPickup: !!guardian.canPickup,
-      })
-    }
-  }, [open, guardian, reset])
+    const key = open && guardian ? (guardianId ?? null) : null
+    if (key === openedFor.current) return
+    openedFor.current = key
+    if (key && guardian) reset(formOf(guardian))
+  }, [open, guardian, guardianId, reset])
 
   // Auto-focus first input
   useEffect(() => {
@@ -123,36 +133,44 @@ export function EditGuardianModal({
 
   const onSubmit = handleSubmit(async (data) => {
     if (!guardianId) return
-    const existingGuardians = student.guardians || []
-
-    // Spread the stored guardian first so guardianId, hasPortalAccess and every
-    // field this form does not expose (address, occupation, alternatePhone…)
-    // survive — the backend replaces the whole guardians array on write.
-    const guardians = existingGuardians.map((g) =>
-      g.guardianId === guardianId
-        ? {
-            ...g,
-            firstName: data.firstName,
-            lastName: data.lastName,
-            relationship: data.relationship,
-            email: data.email || undefined,
-            phone: data.phone,
-            isPrimary: data.isPrimary,
-            canPickup: data.canPickup,
-          }
-        : g,
+    const changed: Partial<GuardianFormData> = Object.fromEntries(
+      (Object.keys(data) as (keyof GuardianFormData)[]).filter((k) => dirtyFields[k]).map((k) => [k, data[k]]),
     )
+    if ('email' in changed) changed.email = data.email || undefined
 
     try {
-      await updateMutation.mutateAsync({
+      const { guardians: current, version } = await guardiansNow(student.studentId, schoolId)
+      const theirs = current.find((g) => g.guardianId === guardianId)
+      if (!theirs) {
+        toast.error(t('studentProfile.guardian.gone'))
+        onClose()
+        return
+      }
+      const now = formOf(theirs)
+      const clash = (Object.keys(changed) as (keyof GuardianFormData)[]).some(
+        (k) => now[k] !== defaultValues?.[k] && now[k] !== data[k],
+      )
+      if (clash) {
+        reset(now, { keepDirtyValues: true })
+        toast.info(t('common:conflict.reloaded'))
+        return
+      }
+      // Spread the stored guardian first so guardianId, hasPortalAccess and every
+      // field this form does not expose survive; the backend replaces the whole array.
+      const guardians = current.map((g) => (g.guardianId === guardianId ? { ...g, ...changed } : g))
+      const reply = await updateMutation.mutateAsync({
         studentId: student.studentId,
-        data: { guardians },
+        data: { guardians, expectedVersion: version },
         silent: true,
       })
-      toast.success(t('studentProfile.guardian.saved'))
+      // The hook has already said what was left out.
+      if (leftOutOf(reply).length === 0) toast.success(t('studentProfile.guardian.saved'))
       onClose()
     } catch (error) {
+      // The hook has already said that the record changed; saving again reads it afresh.
+      if (isVersionConflict(error)) return
       const parsed = parseApiError(error)
+      if (!parsed.fieldErrors) toast.error(t('studentProfile.guardian.notSaved'))
       if (parsed.fieldErrors) {
         Object.entries(parsed.fieldErrors).forEach(([field, message]) => {
           setError(field as keyof GuardianFormData, { message })
@@ -201,11 +219,11 @@ export function EditGuardianModal({
           name="relationship"
           control={control}
           render={({ field, fieldState }) => (
-            <Select
+            <NativeSelect
               label={t('studentProfile.guardian.relationship')}
               required
               value={field.value}
-              onChange={field.onChange}
+              onChange={(v) => field.onChange(v ?? '')}
               disabled={isSubmitting}
               error={fieldState.error?.message}
               options={RELATIONSHIP_VALUES.map((value) => ({

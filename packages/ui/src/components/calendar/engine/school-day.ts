@@ -127,18 +127,20 @@ export interface SchoolDayInput {
   marks: readonly LessonMark[]
   items: readonly CalendarItem[]
   kinds: KindRegistry
+  /** Who is away couldn't be read, so no line says who has their teacher. */
+  coverUnknown?: boolean
   /** Minutes from midnight at the school. A day that is over is Infinity, one still to come -Infinity. */
   now: number
   words?: SchoolDayWords
 }
 
-export function schoolDay({ date, bell, classes, marks, items, kinds, now, words = SCHOOL_DAY_WORDS }: SchoolDayInput): SchoolDay {
+export function schoolDay({ date, bell, classes, marks, items, kinds, coverUnknown = false, now, words = SCHOOL_DAY_WORDS }: SchoolDayInput): SchoolDay {
   const periods = [...bell].sort((a, b) => a.start - b.start)
   const today = dayRows(items, date, kinds)
   const timed = today.filter((item) => item.startMinute !== undefined)
   return {
     allDay: allDayOf(today, kinds),
-    rows: bellRows(periods, timed, { classes, marks, now, words }),
+    rows: bellRows(periods, timed, { classes, marks, coverUnknown, now, words }),
     ...attention(periods, timed, marks, words),
   }
 }
@@ -151,7 +153,7 @@ function allDayOf(today: readonly CalendarItem[], kinds: KindRegistry): Calendar
   return [...all.filter((item) => !away(item)), ...all.filter(away).sort((a, b) => last(b).localeCompare(last(a)))]
 }
 
-function bellRows(periods: readonly BellPeriod[], timed: readonly CalendarItem[], { classes, marks, now, words }: Pick<SchoolDayInput, 'classes' | 'marks' | 'now'> & { words: SchoolDayWords }): BellRow[] {
+function bellRows(periods: readonly BellPeriod[], timed: readonly CalendarItem[], { classes, marks, coverUnknown, now, words }: Pick<SchoolDayInput, 'classes' | 'marks' | 'coverUnknown' | 'now'> & { words: SchoolDayWords }): BellRow[] {
   const first = periods[0]
   const last = periods[periods.length - 1]
   if (!first || !last) return []
@@ -165,7 +167,7 @@ function bellRows(periods: readonly BellPeriod[], timed: readonly CalendarItem[]
     const n = classes[period.id] ?? 0
     const found = marks.filter((mark) => mark.period === period.id)
     const without = found.filter((mark) => mark.type === 'noTeacher').length
-    const lessons = row.state === 'past' ? words.taught(n) : row.state === 'now' ? words.teaching(n - without, n) : words.classes(n)
+    const lessons = row.state === 'past' ? words.taught(n) : row.state === 'now' && !coverUnknown ? words.teaching(n - without, n) : words.classes(n)
     return { ...row, kind: 'period', lessons, marks: groupsOf(found).map((group) => ({ type: group.type, words: words.mark(group.type, group.marks.length, group.place) })) }
   })
   const before = between(-Infinity, first.start)

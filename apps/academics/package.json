@@ -7,14 +7,15 @@
     "./module": {
       "types": "./module.d.ts",
       "default": "./src/bootstrap.tsx"
-    }
+    },
+    "./class-stream": "./src/components/classrooms/stream/ClassStream.tsx"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "eslint src/"
   },
   "dependencies": {
-    "@aibrains/shared-types": "~0.129.0",
+    "@aibrains/shared-types": "~0.131.0",
     "@edforge/abac": "workspace:*",
     "@edforge/api-client": "workspace:*",
     "@edforge/auth": "workspace:*",

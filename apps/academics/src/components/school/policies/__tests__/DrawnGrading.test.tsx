@@ -13,7 +13,7 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
-vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ view: true, create: state.can, edit: state.can, delete: state.can }) }))
+vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ view: true, create: state.can, edit: state.can, delete: state.can, manage: state.can }) }))
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'GENERIC' }) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../hooks/useGrades', () => ({ useGradingPolicies: () => (state.waiting ? { data: undefined, isLoading: false, isError: false, fetchStatus: 'paused', refetch: vi.fn() } : { data: state.policies, isLoading: false, isError: false }) }))

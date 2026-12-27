@@ -12,9 +12,9 @@ import { useFramePage } from '@edforge/config/dock-place'
 import { useStudentBus } from '@edforge/api-client/hooks'
 import { formatSchoolDate, localDigits, schoolToday, weekdayName } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
-import { useCurrency } from '@edforge/types/use-currency'
 import { formatGradeLabel } from '@edforge/types'
 import { PortalRoleProvider } from '../../../lib/portal-role'
+import { familyMoney } from '../../../hooks/familyMoney'
 import { useSettings, useShell } from '../../../lib/shell-context'
 import { useAuthStore } from '../../../stores/auth.store'
 import { useAllStudentInvoices } from '../../../hooks/useAllStudentInvoices'
@@ -24,6 +24,7 @@ import { useStudentClasswork } from '../../../hooks/useStudentClasswork'
 import { useStudentSections } from '../../../hooks/useStudentSections'
 import { PortalAccessError } from '../../portal-shared/PortalAccessError'
 import { useSchoolZone } from '../../../hooks/useSchoolZone'
+import { clockText } from '../clock-text'
 import { PageTitle } from '../PageTitle'
 import { comingUpFor, dueSoonOf, examDayOf, markOf, owedOf, type Booking, type UpRow } from './model/parent-today'
 import { useFamilyDays, useMyChildren, useParentMeeting, type ChildOfMine } from './useParentToday'
@@ -42,13 +43,6 @@ type FamilyDays = ReturnType<typeof useFamilyDays>
 const weekdayOf = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay()
 
 /** "8:56 AM" from "08:56", or from a full timestamp in the school's zone. */
-function clockText(value: string, language: string, timeZone: string | undefined): string {
-  const wall = /^\d{2}:\d{2}/.test(value)
-  const text = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: wall ? 'UTC' : timeZone })
-    .format(new Date(wall ? `1970-01-01T${value.slice(0, 5)}:00Z` : value))
-  return localDigits(text, language)
-}
-
 function useWords() {
   const { t, i18n } = useTranslation('portal')
   const language = i18n.language
@@ -99,6 +93,8 @@ const KID_PAGES = [
   { key: 'timetable', to: '/parent-portal/schedule' },
 ] as const
 
+const KID_LINK = cn('inline-flex min-h-9 items-center rounded text-phone-subhead font-medium leading-5 text-tint no-underline hover:underline phone:min-h-11 touch:min-h-11', focusRing)
+
 const ofChild = (to: string, child: ChildOfMine) => `${to}?child=${encodeURIComponent(child.studentId)}`
 
 /** `bare`: under a child's load error there's no card, so no hairline, and the row lines up with the cards' text. */
@@ -112,11 +108,14 @@ function KidPages({ child, bare }: { child: ChildOfMine; bare?: boolean }) {
           key={key}
           href={ofChild(to, child)}
           aria-label={t(`parentToday.pageOf.${key}`, { name })}
-          className={cn('inline-flex min-h-9 items-center rounded text-phone-subhead font-medium leading-5 text-tint no-underline hover:underline phone:min-h-11 touch:min-h-11', focusRing)}
+          className={KID_LINK}
         >
           {t(`parentToday.page.${key}`)}
         </a>
       ))}
+      <a href={`/home?leave=${encodeURIComponent(child.studentId)}`} aria-label={t('parentToday.pageOf.leave', { name })} className={KID_LINK}>
+        {t('parentToday.page.leave')}
+      </a>
     </nav>
   )
 }
@@ -126,7 +125,6 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
   const { t } = w
   const id = useId()
   const settings = useSettings()
-  const { formatWhole: money } = useCurrency(settings)
   const { activeSchoolYear } = useShell()
   const attendance = usePortalStudentAttendance(child.studentId, schoolId, w.today, w.today)
   const bus = useStudentBus(schoolId, child.studentId, { role: 'Parent' })
@@ -134,6 +132,7 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
   const classwork = useStudentClasswork(sections.data?.map((s) => s.sectionId) ?? [], schoolId)
   const invoices = useAllStudentInvoices(schoolId, child.studentId)
   const payHere = useFinanceFlag('finFamilyPay')
+  const money = familyMoney(settings, invoices.data?.items?.[0]?.currency)
 
   if (attendance.isError || invoices.error || invoices.isPartialError) {
     return (
@@ -148,15 +147,17 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
   const mark = markOf(attendance.data ?? [], w.today, days.schoolDay)
   const ride = bus.data?.bus
   const offBus = ride?.ride?.droppedAt && ride.trip?.direction === 'to_school' ? t('parentToday.offBus', { bus: ride.routeName }) : ''
-  const due = dueSoonOf(classwork.data.map((c) => c.dueDate), w.today, w.timeZone)
+  // A count from only the classes that answered would be too low, so none is said.
+  const homeworkFailed = (sections.isError && !sections.data) || classwork.queries.some((q) => q.isError && !q.data)
+  const due = homeworkFailed ? null : dueSoonOf(classwork.data.map((c) => c.dueDate), w.today, w.timeZone)
   const exam = examDayOf(days.days, child.gradeLevel, w.today, days.until)
   const owed = owedOf(invoices.data?.items ?? [], w.today)
 
   return (
     <section aria-labelledby={id} className={CARD}>
-      <div className="flex items-center gap-3.5">
+      <div className="flex flex-wrap items-center gap-3.5">
         <Avatar name={`${child.firstName} ${child.lastName}`} personId={child.studentId} personKind="student" size="lg" decorative className="h-14 w-14 text-lg" />
-        <div className="min-w-0">
+        <div className="min-w-24 flex-1">
           <h2 id={id} className="ef-display m-0 text-phone-title3 font-[650] leading-7" data-clarity-mask="true">{child.firstName}</h2>
           {child.gradeLevel && <p className="m-0 text-sm leading-5.5 text-text-secondary">{w.classOf(child)}</p>}
         </div>
@@ -181,13 +182,20 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
               : term ? t('parentToday.termExamsOn', { term, day: w.day(exam.date) }) : t('parentToday.examsOn', { day: w.day(exam.date) })}
           </Line>
         )}
-        {!owed && <Line icon={Wallet}>{t('familyToday.paidUp')}</Line>}
+        {invoices.data && !owed && <Line icon={Wallet}>{t('familyToday.paidUp')}</Line>}
       </ul>
+      {homeworkFailed && (
+        <ErrorState
+          size="inline"
+          title={t('parentToday.childFailed', { name: child.firstName })}
+          onRetry={() => { void sections.refetch(); classwork.queries.forEach((q) => q.isError && void q.refetch()) }}
+        />
+      )}
       {owed && (
         <div className="flex items-center gap-3 border-t-[0.5px] border-separator pt-3.5 phone:flex-col phone:items-stretch">
           <div className="min-w-0 flex-1">
-            <b className="block text-phone-body font-semibold tabular-nums">{t('familyToday.due', { amount: money(owed.amount) })}</b>
-            <span className={cn('block text-phone-footnote', owed.daysLate > 0 ? 'text-state-warning-fg' : 'text-text-secondary')}>
+            <b className="block text-phone-body font-semibold leading-5.5 tabular-nums">{t('familyToday.due', { amount: money(owed.amount) })}</b>
+            <span className={cn('block text-phone-footnote leading-5.5', owed.daysLate > 0 ? 'text-state-warning-fg' : 'text-text-secondary')}>
               {owed.daysLate > 0
                 ? t('familyToday.dueLate', { what: owed.what ?? t('familyToday.fees'), count: owed.daysLate, n: w.n(owed.daysLate) })
                 : t('familyToday.dueOn', { what: owed.what ?? t('familyToday.fees'), day: formatSchoolDate(owed.dueDate, 'monthDay', { language: w.language }) })}
@@ -302,7 +310,7 @@ function Parent({ schoolId, href }: Props) {
 
   return (
     <>
-      <PageTitle title={t('familyToday.title')} line={term ? <>{date} <span className="text-text-tertiary">· {term}</span></> : date} />
+      <PageTitle today title={t('familyToday.title')} line={term ? <>{date} <span className="text-text-tertiary">· {term}</span></> : date} />
       <div data-page-offline="" className="contents">
         <OfflineBanner className="mb-5" />
       </div>

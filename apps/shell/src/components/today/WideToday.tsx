@@ -7,7 +7,7 @@
  */
 import type { ReactNode } from 'react'
 import { CheckCircle2 } from 'lucide-react'
-import { GroupedList, GroupedListSkeleton, ListRow, OfflineBanner, OverviewPanel, PageHero, PulseBand, PulseSection, type PulseTone } from '@edforge/ui'
+import { GroupedList, GroupedListSkeleton, ListRow, OfflineBanner, OverviewPanel, PageHero, PulseBand, PulseSection, Skeleton, type PulseTone } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { PhonePersona } from '../../lib/phone-persona'
 import { SCHOOL_SETUP_HREF, type DeckCard, type DeckId, type NeedRow } from '../../lib/today-cards'
@@ -15,6 +15,7 @@ import { useHomeGreeting } from '../../hooks/useHomeGreeting'
 import { useCardView, type CardView, type DeckAbilities } from '../home/phone/TodayDeck'
 import { useNeedView, type DayItem } from '../home/phone/TodayLists'
 import { useGo } from '../home/phone/hooks'
+import { InstallRow } from '../layout/InstallRow'
 
 const TONE: Record<CardView['variant'], PulseTone> = {
   brand: 'teal',
@@ -44,14 +45,13 @@ function Column({ view, readOnly = false }: { view: CardView; readOnly?: boolean
 /** The band while a source behind it is on its first read: its shape, no numbers. */
 function BandSkeleton() {
   const { t } = useTranslation('dashboard')
-  const bar = 'block rounded-md bg-[rgb(var(--track))]'
   return (
-    <div role="status" aria-label={t('phoneToday.loading')} className="grid animate-pulse grid-cols-2 gap-4 px-5 py-4 md:grid-cols-4">
+    <div role="status" aria-label={t('phoneToday.loading')} className="grid grid-cols-2 gap-4 px-5 py-4 md:grid-cols-4">
       {[0, 1, 2, 3].map((i) => (
         <span key={i} className="flex flex-col gap-2">
-          <span className={`${bar} h-3 w-20`} />
-          <span className={`${bar} h-7 w-28`} />
-          <span className={`${bar} h-3 w-32`} />
+          <Skeleton className="h-3 w-20" />
+          <Skeleton className="h-7 w-28" />
+          <Skeleton className="h-3 w-32" />
         </span>
       ))}
     </div>
@@ -177,6 +177,7 @@ export function TodayFrame({ band, needs, side }: { band: ReactNode; needs: Reac
     <div data-page="today" className="flex flex-col gap-4 p-4 lg:p-5">
       <PageHero variant="page" title={t('todayPage.title')} description={date} />
       <OfflineBanner />
+      <InstallRow />
       {band}
       {side ? (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22.5rem)]">

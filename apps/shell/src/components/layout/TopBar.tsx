@@ -9,7 +9,8 @@
  *   the 36px avatar, DK-10), then the large title (Anek 30 / 36) and, with
  *   several schools, the school's name to switch. No search: search lives in
  *   the dock (DK-13). A pushed screen's page draws its own bar
- *   (MobilePageFrame), "‹ Previous screen" from the first frame. The
+ *   (MobilePageFrame), "‹ Previous screen" from the first frame; a page that
+ *   draws only a head gets the glass alone, with its name once scrolled. The
  *   screen's own actions (`usePageActions`: Admit, Select) sit at the bar's
  *   end, before you (kit `.pact`).
  * - Tablet in the hand (iPad): the head takes no room at rest, except on
@@ -23,12 +24,12 @@
  */
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { PanelLeft, Search } from 'lucide-react'
-import { Avatar, BackPill, BarActionButtons, TopBar as PhoneBar, Tooltip, cn, useBarLine, useHeadControlsPlace, usePublishedPageActions, useShellScroll, useShellScrollPart } from '@edforge/ui'
+import { Avatar, BackPill, BarActionButtons, TopBar as PhoneBar, Tooltip, cn, useBarLine, useHeadControlsPlace, usePublishedPageActions, useSchoolLinePlaces, useShellScroll, useShellScrollPart } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { type PhoneChrome } from '@edforge/config/phone-chrome'
 import { openAccountSheet } from '@edforge/config/account-sheet'
 import { openSearch } from '@edforge/config/search-channel'
-import { useDockOwnsBack, useDockPlaceValue } from '@edforge/config/dock-place'
+import { useDockOwnsBack, useDockPlaceValue, useFramePageValue } from '@edforge/config/dock-place'
 import { useAuthStore } from '../../stores/auth.store'
 import { useSidebarModule, useActiveNavItem, usePathname } from '../../hooks/useSidebarModule'
 import { useSecureNavGroups } from '../../hooks/useSecureNavItems'
@@ -84,7 +85,8 @@ function usePageTitle(titled: boolean): { title: string; atRest: boolean } {
   useLayoutEffect(() => {
     const main = document.getElementById('main-content')
     const read = () => {
-      const h1 = main?.querySelector('h1')
+      // A phone's receipt draws its name as a heading where the bar would hold it, so there is no h1 to read.
+      const h1 = main?.querySelector('h1, [role="heading"][aria-level="1"]')
       setHead({ title: h1?.getAttribute('aria-label') || h1?.textContent?.trim() || '', atRest: !!h1?.hasAttribute('data-head-at-rest') })
       return !!h1
     }
@@ -124,11 +126,11 @@ function YouButton() {
 }
 
 /** A root screen's large title: it scrolls under the bar, which then carries it. */
-function LargeTitle({ title }: { title: string }) {
+function LargeTitle({ title, tight }: { title: string; tight?: boolean }) {
   const ref = useRef<HTMLHeadingElement>(null)
   useShellScrollPart('title', ref)
   return (
-    <h1 ref={ref} className="ef-ltitle">
+    <h1 ref={ref} className="ef-ltitle" data-tight={tight || undefined}>
       {title}
     </h1>
   )
@@ -143,7 +145,19 @@ function backToSettings(label: string) {
 // The bars
 // ============================================================================
 
-/** Phone, upright or on its side. A pushed screen's page draws its own bar; every other screen gets this one. */
+/**
+ * The glass over a page that draws its own head (kit `.pbar`): clear at rest, and once that head has scrolled under
+ * it, the page's name. A page with a bar of its own keeps only that one.
+ */
+function GlassBar({ fallback }: { fallback: string }) {
+  const titled = useShellScroll((s) => s.titled)
+  const { title } = usePageTitle(titled)
+  const own = usePagePart('[data-top-bar]:not([data-glass-bar])', true)
+  if (own) return null
+  return <PhoneBar title={title || fallback} titled={titled} overlay glass />
+}
+
+/** Phone, upright or on its side. A page that draws its own head gets the glass alone. */
 function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
   const { t } = useTranslation('settings')
   const { moduleId } = useSidebarModule()
@@ -153,10 +167,17 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
   const rootTitle = useRootTitle(chrome)
   const published = usePublishedPageActions()
   const line = useBarLine()
+  // A student's record opens on the student: the approved frame names no section above it.
+  const record = /^\/academics\/students\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(pathname)
+  const onRecord = useDockPlaceValue()?.shape === 'record'
+  const drawnPage = !!useFramePageValue()
+  // A page that draws the school after its own line has the bar leave the name out (kit Finance `.f-school`).
+  const pageNamesSchool = useSchoolLinePlaces().some((place) => place.dataset.pageSchoolLine === 'plain')
   const actions = published && <BarActionButtons actions={published.actions} variant="phone" />
   const trailing =
     actions ? <span className="flex items-center gap-2">{actions}</span> : undefined
-  if (chrome?.chrome === 'pushed') return null
+  const glass = <GlassBar fallback={chrome?.title ?? ''} />
+  if (chrome?.chrome === 'pushed') return glass
 
   // A task's done step is a pushed screen the shell draws: "‹ Students", you, and the task's name.
   if (chrome?.taskDone) {
@@ -174,15 +195,17 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
     return (
       <>
         <PhoneBar title={rootTitle} titled={titled} trailing={trailing} line={line} overlay={!trailing} />
-        <header
-          className={cn(
-            'flex flex-col px-[max(1rem,var(--safe-left))]',
-            trailing ? 'pb-4' : 'pb-1 pt-[calc(var(--safe-top)+4px)] [&>button]:mt-3.75',
-          )}
-        >
-          <LargeTitle title={rootTitle} />
-          <SchoolLine />
-        </header>
+        {!chrome?.ownTitle && (
+          <header
+            className={cn(
+              'flex flex-col px-[max(1rem,var(--safe-left))]',
+              trailing ? 'pb-4' : cn('pt-[calc(var(--safe-top)+4px)] [&>button]:mt-3.75', pageNamesSchool ? 'pb-3' : 'pb-1'),
+            )}
+          >
+            <LargeTitle title={rootTitle} tight={moduleId === 'finance'} />
+            {!pageNamesSchool && <SchoolLine />}
+          </header>
+        )}
       </>
     )
   }
@@ -190,12 +213,22 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
   if (moduleId === 'settings' && pathname !== '/settings') {
     return <PhoneBar title={sections?.section ?? ''} titled back={backToSettings(t('root.back'))} trailing={trailing} />
   }
-  if (!sections && !trailing) return null
+  // A record page names itself and the dock goes back.
+  if (!trailing && (!sections || onRecord)) return glass
+  // So does a page drawn as designed: no section word over it, and the room for the status bar that word gave.
+  if (!trailing && drawnPage) {
+    return (
+      <>
+        {glass}
+        <div aria-hidden="true" className="h-[calc(var(--safe-top)+8px)] flex-none" />
+      </>
+    )
+  }
   // A page that declares nothing draws its own bar; the shell names the section above it, as words, not a menu:
   // the dock carries the module's places (SH-4).
   return (
     <header className="flex min-h-11 items-center gap-2 pt-[calc(var(--safe-top)+8px)] pl-[max(1rem,var(--safe-left))] pr-[max(0.75rem,var(--safe-right))]">
-      <p className="m-0 min-w-0 flex-1 truncate text-phone-subhead font-semibold leading-5 text-[rgb(var(--text-secondary))]">{sections?.section}</p>
+      <p className="m-0 min-w-0 flex-1 truncate text-phone-subhead font-semibold leading-5 text-[rgb(var(--text-secondary))]">{record ? '' : sections?.section}</p>
       {trailing}
     </header>
   )

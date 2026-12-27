@@ -13,19 +13,21 @@ import { expectNoTable, expectTapTargets } from '../../fixtures/hig'
 test.describe('Settings on phones — organization admin', () => {
   test.use({ role: 'TenantAdmin' })
 
-  test('the root is a grouped list of eight rows, each at least 44px, no link twice @phone', async ({ page }) => {
+  test('the root is a grouped list of ten rows, each at least 44px, no link twice @phone', async ({ page }) => {
     await page.goto('/settings')
     await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeAttached()
     for (const group of ['YOU', 'THIS SCHOOL', 'ORGANIZATION']) {
       await expect(page.getByRole('heading', { level: 2, name: group })).toBeVisible()
     }
     const rows = page.getByRole('main').getByRole('listitem').getByRole('link')
-    // The school year is set up in Academics (S2-12). A dev server adds an Auth Debug row that no build ships.
+    // The school year is set up in Academics (S2-12), which has a row here. A dev server adds an Auth Debug row that no build ships.
     await expect.poll(async () => (await rows.evaluateAll((els) => els.map((e) => e.getAttribute('href')))).filter((h) => h !== '/settings/auth-debug')).toEqual([
       '/settings/account',
       '/settings/preferences',
       '/settings/security',
       '/settings/school',
+      '/settings?view=student-photos',
+      '/academics/setup',
       '/settings/workspace',
       '/settings/organization',
       '/settings/organization/access',
@@ -40,6 +42,17 @@ test.describe('Settings on phones — organization admin', () => {
     await expect(page.getByText(/Asia\/Kathmandu/)).toHaveCount(0)
     await expect(page.getByRole('complementary', { name: 'Navigation', exact: true })).toHaveCount(0)
     await expectNoHorizontalOverflow(page)
+  })
+
+  test('at 320 wide with 200% text a row value moves under its title @phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.goto('/settings')
+    const row = page.getByRole('link', { name: /^Preferences/ })
+    await expect(row).toBeVisible()
+    await page.addStyleTag({ content: 'html{font-size:200% !important}' })
+    const title = await row.getByText('Preferences', { exact: true }).boundingBox()
+    const value = await row.getByText('English', { exact: true }).boundingBox()
+    expect(value!.y).toBeGreaterThanOrEqual(title!.y + title!.height - 1)
   })
 
   test('a row pushes its page; ‹ Settings comes back @phone', async ({ page }) => {
@@ -62,6 +75,18 @@ test.describe('Settings on phones — teacher', () => {
     await expect(page.getByRole('heading', { level: 2, name: 'YOU' })).toBeVisible()
     await expect(page.getByRole('heading', { level: 2, name: 'ORGANIZATION' })).toHaveCount(0)
     await expect(page.getByRole('main').getByRole('listitem').getByRole('link')).toHaveCount(3)
+  })
+})
+
+test.describe('Settings on phones — office staff', () => {
+  test.use({ role: 'Staff' })
+
+  test('office staff reach their own pages @phone', async ({ page }) => {
+    await page.goto('/settings')
+    await expect(page.getByRole('heading', { level: 2, name: 'YOU' })).toBeVisible()
+    await expect(page.getByRole('main').getByRole('listitem').getByRole('link')).toHaveCount(3)
+    await page.getByRole('link', { name: /^Preferences/ }).click()
+    await expect(page).toHaveURL(/\/settings\/preferences/)
   })
 })
 

@@ -348,6 +348,8 @@ export function CalendarGrid(props: CalendarGridProps) {
                     className={cn(
                       focusRingInset,
                       'flex min-h-11 w-full items-center justify-center rounded-md text-phone-footnote',
+                      // seven columns leave a phone cell under 44px wide: the tap area takes half the gap each side
+                      "touch:relative touch:after:absolute touch:after:inset-y-0 touch:after:-inset-x-0.5 touch:after:content-['']",
                       fill,
                       closed?.(day) && 'bg-[rgb(var(--crayon-gold-soft))]',
                       absent && 'underline',

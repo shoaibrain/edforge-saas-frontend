@@ -54,6 +54,15 @@ interface Row {
 const read = (hook: keyof typeof kinds, use: () => unknown, url: string, params?: object): Row => ({ hook, use, call: ['GET', url, params] })
 const write = (hook: keyof typeof kinds, use: () => unknown, input: unknown, ...call: Call): Row => ({ hook, use, input: input ?? null, call })
 
+const healthRoom = [
+  read('useHealthDay', () => kinds.useHealthDay(S), '/academics/health-room', { schoolId: S }),
+  read('useMedicineDue', () => kinds.useMedicineDue(S), '/academics/health-room/medicine', { schoolId: S }),
+  read('useHealthVisit', () => kinds.useHealthVisit(S, 'v1'), '/academics/health-room/visits/v1', { schoolId: S }),
+  write('useRecordVisit', () => kinds.useRecordVisit(S), { studentId: 'st1' }, 'POST', '/academics/health-room/visits', { schoolId: S, studentId: 'st1' }),
+  write('useUpdateVisit', () => kinds.useUpdateVisit(S), { visitId: 'v1', why: 'injury' }, 'PATCH', '/academics/health-room/visits/v1', { schoolId: S, why: 'injury' }),
+  write('useGiveDose', () => kinds.useGiveDose(S), { orderId: 'o1', studentId: 'st1' }, 'POST', '/academics/health-room/orders/o1/doses', { schoolId: S, studentId: 'st1' }),
+]
+
 const student = [
   read('useStudentList', () => kinds.useStudentList(S, { search: 'eth', gradeLevel: '7', include: ['sections', 'attendanceRate'] }), '/academics/students', { schoolId: S, search: 'eth', gradeLevel: '7', include: 'sections,attendanceRate', total: true }),
   read('useStudentRecord', () => kinds.useStudentRecord(S, 'st1'), '/academics/students/st1', { schoolId: S }),
@@ -122,6 +131,10 @@ const section = [
   write('useAddLesson', () => kinds.useAddLesson(S), { sectionId: 'x1', title: 'Ratios' }, 'POST', '/academics/sections/x1/lessons?schoolId=s1', { title: 'Ratios' }),
   write('useSaveLesson', () => kinds.useSaveLesson(S), { sectionId: 'x1', lessonId: 'l1', version: 1 }, 'PATCH', '/academics/sections/x1/lessons/l1?schoolId=s1', { version: 1 }),
   write('useSaveDiary', () => kinds.useSaveDiary(S), { sectionId: 'x1', date: DAY, note: 'Bring a ruler' }, 'PUT', `/academics/sections/x1/diary/${DAY}?schoolId=s1`, { note: 'Bring a ruler' }),
+  read('useCoverOffers', () => kinds.useCoverOffers(S, { date: DAY }), '/academics/cover-offers', { schoolId: S, date: DAY }),
+  read('useCoverFree', () => kinds.useCoverFree(S, 'x1', 'p3'), '/academics/cover-offers', { schoolId: S, view: 'free', sectionId: 'x1', classPeriodId: 'p3' }),
+  write('useOfferCover', () => kinds.useOfferCover(S), { sectionId: 'x1', classPeriodId: 'p3', staffIds: ['t1'] }, 'POST', '/academics/cover-offers', { schoolId: S, sectionId: 'x1', classPeriodId: 'p3', staffIds: ['t1'] }),
+  write('useAnswerCoverOffer', () => kinds.useAnswerCoverOffer(S), { offerId: 'o1', action: 'accept' }, 'PATCH', '/academics/cover-offers/o1?schoolId=s1', { action: 'accept' }),
 ]
 
 const course = [
@@ -145,6 +158,12 @@ const exam = [
   read('useScores', () => kinds.useScores(S, 'e1', { examCourseId: 'p1' }), '/academics/exams/e1/scores', { schoolId: S, examCourseId: 'p1' }),
   write('useSaveScores', () => kinds.useSaveScores(S, 'e1'), { scores: [] }, 'POST', '/academics/exams/e1/scores/bulk?schoolId=s1', { scores: [] }),
   write('useCorrectScore', () => kinds.useCorrectScore(S, 'e1'), { scoreId: 'm1', marksObtained: 41 }, 'PATCH', '/academics/exams/e1/scores/m1?schoolId=s1', { marksObtained: 41 }),
+  read('useExamScoreSheets', () => kinds.useExamScoreSheets(S, 'e1', { examCourseId: 'p1' }), '/academics/exams/e1/score-sheets', { schoolId: S, examCourseId: 'p1' }),
+  write('useMoveScoreSheet', () => kinds.useMoveScoreSheet(S, 'e1'), { action: 'return', examCourseId: 'p1', sectionId: 'x1', part: 'whole', expectedVersion: 2, note: 'Check row 4' }, 'POST', '/academics/exams/e1/score-sheets/return?schoolId=s1', { examCourseId: 'p1', sectionId: 'x1', part: 'whole', expectedVersion: 2, note: 'Check row 4' }),
+  read('useScoreChanges', () => kinds.useScoreChanges(S, 'e1', { status: 'pending' }), '/academics/exams/e1/score-change-requests', { schoolId: S, status: 'pending' }),
+  write('useRequestScoreChange', () => kinds.useRequestScoreChange(S, 'e1'), { examCourseId: 'p1', enrollmentId: 'n1', rawScore: 41, reason: 'Added wrong' }, 'POST', '/academics/exams/e1/score-change-requests?schoolId=s1', { examCourseId: 'p1', enrollmentId: 'n1', rawScore: 41, reason: 'Added wrong' }),
+  write('useDecideScoreChange', () => kinds.useDecideScoreChange(S, 'e1'), { requestId: 'q1', decision: 'approve', expectedVersion: 1 }, 'POST', '/academics/exams/e1/score-change-requests/q1/approve?schoolId=s1', { expectedVersion: 1 }),
+  read('useScoreHistory', () => kinds.useScoreHistory(S, 'e1', 'm1'), '/academics/exams/e1/scores/m1/history', { schoolId: S }),
 ]
 
 const attendance = [
@@ -153,6 +172,7 @@ const attendance = [
   read('useStudentDays', () => kinds.useStudentDays(S, 'x1', 'st1', week), '/academics/section-attendance/student/st1', { schoolId: S, sectionId: 'x1', startDate: week.from, endDate: week.to }),
   read('useSchoolDay', () => kinds.useSchoolDay(S, Y, DAY), '/academics/attendance/overview', { schoolId: S, academicYearId: Y, date: DAY }),
   read('useSchoolAbsences', () => kinds.useSchoolAbsences(S, DAY), '/academics/attendance', { schoolId: S, date: DAY, status: 'absent,excused', include: 'guardianContact', limit: 200 }),
+  read('useSchoolOutAndLate', () => kinds.useSchoolOutAndLate(S, DAY), '/academics/attendance', { schoolId: S, date: DAY, status: 'absent,excused,late,tardy', limit: 200 }),
   read('useAttendanceDue', () => kinds.useAttendanceDue(S, { mine: true }), '/academics/attendance/summary', { schoolId: S, view: 'backlog', teacher: 'me' }),
   read('useAttendanceFollowUps', () => kinds.useAttendanceFollowUps(S, { days: 3 }), '/academics/attendance/follow-ups', { schoolId: S, days: 3 }),
   read('useTakesAttendance', () => kinds.useTakesAttendance(S), '/schools/s1/configuration'),
@@ -171,6 +191,7 @@ const leave = [
   write('useDeclineStaffLeave', () => kinds.useDeclineStaffLeave(), { staffId: 't1', leaveId: 'v1', rejectionReason: 'Exam week' }, 'PATCH', '/staff/t1/leave/v1/reject', { rejectionReason: 'Exam week' }),
   write('useCancelStaffLeave', () => kinds.useCancelStaffLeave(), { staffId: 't1', leaveId: 'v1' }, 'PATCH', '/staff/t1/leave/v1/cancel', {}),
   read('useStudentLeaveQueue', () => kinds.useStudentLeaveQueue(S), '/academics/leave-requests', { schoolId: S }),
+  read('useStudentLeaveToday', () => kinds.useStudentLeaveToday(S, DAY), '/academics/leave-requests', { schoolId: S, from: DAY, to: DAY }),
   read('useStudentLeave', () => kinds.useStudentLeave(S, 'st1'), '/academics/students/st1/leave-requests', { schoolId: S }),
   write('useAskStudentLeave', () => kinds.useAskStudentLeave(S, 'st1'), { startDate: DAY }, 'POST', '/academics/students/st1/leave-requests?schoolId=s1', { startDate: DAY }),
   write('useDecideStudentLeave', () => kinds.useDecideStudentLeave(S), { studentId: 'st1', leaveId: 'v1', status: 'approved', version: 1 }, 'PATCH', '/academics/students/st1/leave-requests/v1?schoolId=s1', { status: 'approved', version: 1 }),
@@ -268,6 +289,10 @@ const message = [
   write('useSendMessage', () => kinds.useSendMessage(S, 'v1'), { text: 'Hi' }, 'POST', `${M}/v1/messages`, { schoolId: S, text: 'Hi' }),
   write('useMarkConversationRead', () => kinds.useMarkConversationRead(S, 'v1'), 41, 'POST', `${M}/v1/read`, { schoolId: S, seq: 41 }),
   read('useSchoolMessages', () => kinds.useSchoolMessages(S), '/messages/system/inbox', { schoolId: S }),
+  read('useStaffInbox', () => kinds.useStaffInbox(S), '/messages/inbox', { schoolId: S }),
+  read('useMessagePrefs', () => kinds.useMessagePrefs(S), '/messages/preferences', { schoolId: S }),
+  write('useSaveMessagePrefs', () => kinds.useSaveMessagePrefs(S), { push: true, mutedCategories: [] }, 'PUT', '/messages/preferences', { push: true, mutedCategories: [], schoolId: S }),
+  read('usePushKey', () => kinds.usePushKey(), '/messages/push/key'),
   write('useMarkSchoolMessageRead', () => kinds.useMarkSchoolMessageRead(S), { sendId: 'm1', deliveredAt: `${DAY}T16:00:00Z` }, 'POST', '/messages/system/read', { schoolId: S, sendId: 'm1', deliveredAt: `${DAY}T16:00:00Z` }),
   read('useAbsenceNoteQueue', () => kinds.useAbsenceNoteQueue(S), '/messages/whatsapp/queue', { schoolId: S }),
   read('useMessageFile', () => kinds.useMessageFile(S, 'v1', 'a1'), `${M}/v1/attachments/a1`, { schoolId: S }),
@@ -344,6 +369,7 @@ const NEXT_RELEASE: Row[] = [
   write('useAddComment', () => kinds.useAddComment(S, 'x1', post), 'Done', 'POST', `${X}/stream/classwork/w1/comments?schoolId=s1`, { text: 'Done' }),
   write('useDeleteComment', () => kinds.useDeleteComment(S, 'x1', post), 'c1', 'DELETE', `${X}/stream/classwork/w1/comments/c1?schoolId=s1`),
   write('useHideComment', () => kinds.useHideComment(S, 'x1', post), { commentId: 'c1', hidden: true }, 'PUT', `${X}/stream/classwork/w1/comments/c1/visibility?schoolId=s1`, { hidden: true }),
+  write('useCoverOfferAction', () => kinds.useCoverOfferAction(S), { offerId: 'o1', action: 'accept', expectedVersion: 1 }, 'PATCH', '/academics/cover-offers/o1?schoolId=s1', { action: 'accept', expectedVersion: 1 }),
   write('useCopyOfferings', () => kinds.useCopyOfferings(S), { fromSessionId: 'a', toSessionId: 'b', gradeLevel: '7', dryRun: true }, 'POST', '/academics/course-offerings/copy', { schoolId: S, fromSessionId: 'a', toSessionId: 'b', gradeLevel: '7', dryRun: true }),
   read('useDayEvents', () => kinds.useDayEvents(S, DAY), EV),
   read('useRangeEvents', () => kinds.useRangeEvents(S, DAY, DAY), '/schools/s1/calendar-events', { from: DAY, to: DAY }),
@@ -352,7 +378,12 @@ const NEXT_RELEASE: Row[] = [
   write('useDismissDuplicate', () => kinds.useDismissDuplicate(S), ['st1', 'st2'], 'POST', '/academics/students/duplicate-candidates/dismiss', { schoolId: S, studentIds: ['st1', 'st2'] }),
 ]
 
-const ROWS: Row[] = [timetable, approval, student, enrollment, contact, staff, section, course, exam, attendance, leave, room, transport, loan, meeting, notice, message, inquiry, document].flat()
+const calendar = [
+  write('useAddCalendarEvent', () => kinds.useAddCalendarEvent(S), { kind: 'club', title: 'Robotics', date: DAY, isAllDay: true, audience: 'whole_school' }, 'POST', '/schools/s1/calendar-events', { kind: 'club', title: 'Robotics', date: DAY, isAllDay: true, audience: 'whole_school' }),
+  write('useRemoveCalendarEvent', () => kinds.useRemoveCalendarEvent(S), { date: DAY, eventKey: 'other.0a1b2c3d4e.0' }, 'DELETE', `/schools/s1/calendar-dates/${DAY}/events/other.0a1b2c3d4e.0`),
+]
+
+const ROWS: Row[] = [calendar, timetable, approval, student, enrollment, contact, staff, section, course, exam, attendance, leave, room, transport, loan, meeting, notice, message, inquiry, document, healthRoom].flat()
 
 const switches = (on: boolean) => Object.fromEntries(FEATURE_KEYS.map((key) => [key, on]))
 function mount<T>(use: () => T, on: Record<string, boolean> = switches(true)) {
@@ -382,7 +413,7 @@ describe('every hook asks for exactly one thing', () => {
     tested.add('useAddSchoolDocument').add('useUploadMessageFile')
     // Reads several notices at once: its own test below.
     tested.add('useNoticesNotRead').add('useBusAideGaps')
-    tested.add('useOwnProctorDuties').add('useScoreSheets').add('useStaffLeaveWaitingHeld')
+    tested.add('useOwnProctorDuties').add('useScoreSheets').add('useTextConsents').add('useStaffLeaveWaiting')
     expect(Object.keys(kinds).filter((name) => /^use(?!Kind)/.test(name) && !tested.has(name))).toEqual([])
   })
 })
@@ -406,42 +437,52 @@ describe('the waiting leave the frame counts', () => {
   const today = '2027-02-10'
   const reply = (...status: string[]) => ({ items: status.map((s) => ({ status: s })) })
 
-  it('asks nothing until a page has read it, then counts what waits and reads it again after a decision', async () => {
+  it('reads the staff summary under the key Today shares, and reads it again after a decision', async () => {
     const index = await import('../index')
     const get = vi.spyOn(index, 'apiGet')
     const before = get.mock.calls.length
-    const { client, result } = mount(() => ({ held: kinds.useStaffLeaveWaitingHeld(S, today), page: kinds.useStaffLeave(S, kinds.waitingLeaveRange(today), { canRead: false }) }))
-    expect(result.current.held).toBeUndefined()
-    expect(get.mock.calls.length).toBe(before)
-    get.mockResolvedValueOnce(reply('pending', 'pending'))
-    const key = kinds.leaveKeys.school(S, kinds.waitingLeaveRange(today))
-    await act(() => client.fetchQuery({ queryKey: key, queryFn: () => index.apiGet('/the-page-read') }))
-    await waitFor(() => expect(result.current.held).toBe(2))
-    expect(get.mock.calls.length).toBe(before + 1)
-    get.mockResolvedValueOnce(reply('pending'))
-    await act(() => client.invalidateQueries({ queryKey: ['staff'] }))
-    await waitFor(() => expect(result.current.held).toBe(1))
-    expect(get.mock.calls.at(-1)?.slice(0, 2)).toEqual([`/schools/${S}/leave`, { from: today, to: '2027-05-11', status: 'pending' }])
-  })
-
-  it('takes the server’s count from a held staff summary, and keeps it current', async () => {
-    const index = await import('../index')
-    const get = vi.spyOn(index, 'apiGet')
-    const { client, result } = mount(() => kinds.useStaffLeaveWaitingHeld(S, today))
-    const before = get.mock.calls.length
-    act(() => { client.setQueryData(['staff', 'summary', S], { leaveWaiting: 3 }) })
+    get.mockResolvedValueOnce({ leaveWaiting: 3 })
+    const { client, result } = mount(() => kinds.useStaffLeaveWaiting(S, today))
     await waitFor(() => expect(result.current).toBe(3))
-    expect(get.mock.calls.length).toBe(before)
+    expect(client.getQueryData(['staff', 'summary', S])).toEqual({ leaveWaiting: 3 })
+    expect(get.mock.calls.length).toBe(before + 1)
     get.mockResolvedValueOnce({ leaveWaiting: 2 })
     await act(() => client.invalidateQueries({ queryKey: ['staff'] }))
     await waitFor(() => expect(result.current).toBe(2))
     expect(get.mock.calls.at(-1)?.slice(0, 2)).toEqual(['/staff/summary', { schoolId: S }])
   })
 
-  it('says nothing where the summary has no count', () => {
-    const { client, result } = mount(() => kinds.useStaffLeaveWaitingHeld(S, today))
-    act(() => { client.setQueryData(['staff', 'summary', S], { total: 48 }) })
+  it('counts what waits in a list a page has read where the summary has no count', async () => {
+    const index = await import('../index')
+    const get = vi.spyOn(index, 'apiGet')
+    get.mockResolvedValueOnce({ total: 48 })
+    const { client, result } = mount(() => kinds.useStaffLeaveWaiting(S, today))
+    await waitFor(() => expect(client.getQueryData(['staff', 'summary', S])).toEqual({ total: 48 }))
     expect(result.current).toBeUndefined()
+    get.mockResolvedValueOnce(reply('pending', 'pending'))
+    const key = kinds.leaveKeys.school(S, kinds.waitingLeaveRange(today))
+    await act(() => client.fetchQuery({ queryKey: key, queryFn: () => index.apiGet('/the-page-read') }))
+    await waitFor(() => expect(result.current).toBe(2))
+  })
+
+  it('keeps no figure from a summary that has since failed', async () => {
+    const index = await import('../index')
+    const get = vi.spyOn(index, 'apiGet')
+    get.mockResolvedValueOnce({ leaveWaiting: 3 })
+    const { client, result } = mount(() => kinds.useStaffLeaveWaiting(S, today))
+    await waitFor(() => expect(result.current).toBe(3))
+    get.mockRejectedValueOnce(Object.assign(new Error('no'), { status: 403 }))
+    await act(() => client.invalidateQueries({ queryKey: ['staff'] }))
+    await waitFor(() => expect(result.current).toBeUndefined())
+  })
+
+  it('asks nothing of someone who may not read it', async () => {
+    const index = await import('../index')
+    const get = vi.spyOn(index, 'apiGet')
+    const before = get.mock.calls.length
+    const { result } = mount(() => kinds.useStaffLeaveWaiting(S, today, { canRead: false }))
+    expect(result.current).toBeUndefined()
+    expect(get.mock.calls.length).toBe(before)
   })
 })
 

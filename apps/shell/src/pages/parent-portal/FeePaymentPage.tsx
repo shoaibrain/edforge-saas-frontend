@@ -15,7 +15,7 @@
  * need the backend's `billing:view`, which the Parent role holds.
  */
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { Invoice } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useTranslation } from '@edforge/i18n'
@@ -27,17 +27,19 @@ import { useParentPortal } from './ParentPortalLayout'
 import { useAllStudentInvoices } from '../../hooks/useAllStudentInvoices'
 import { NoActiveChild } from '../portal-shared/NoActiveChild'
 import { SiblingBills } from './SiblingBills'
+import { OwedAcrossChildren, useOwedAcrossChildren } from './sections/OwedAcrossChildren'
 
 import { InvoiceDetail } from '../../components/payments/InvoiceDetail'
 
 // New v2 section components
 import { FeeStatStrip } from './sections/FeeStatStrip'
 import { YearProgressTrack } from './sections/YearProgressTrack'
-import { InvoiceLedger } from './sections/InvoiceLedger'
-import { PaymentHistory, type PaymentHistoryEntry } from './sections/PaymentHistory'
+import { InvoiceLedger, type TabKey } from './sections/InvoiceLedger'
 import { CategoryBreakdown } from './sections/CategoryBreakdown'
 
 type PageView = 'list' | 'detail'
+
+const focusOnce = (el: HTMLDivElement | null) => el?.focus()
 
 // ============================================================================
 // COMPONENT
@@ -48,10 +50,13 @@ export default function FeePaymentPage() {
   const settings = useSettings()
   const { format } = useCurrency(settings)
   const schoolId = useAppStore((s) => s.activeSchoolId)
-  const { activeChild, children = [] } = useParentPortal()
+  const { activeChild, children = [], setActiveChildId, namedChildId } = useParentPortal()
 
   const [view, setView] = useState<PageView>('list')
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null)
+
+  const [ledgerTab, setLedgerTab] = useState<TabKey>('all')
+  const openedId = useRef<string | undefined>(undefined)
 
   // ---- Data hooks ----
   // Single query for all invoices — drains all pages before totals are shown
@@ -66,7 +71,10 @@ export default function FeePaymentPage() {
     ? allInvoiceData
     : (allInvoiceData?.items ?? [])
 
+  const family = useOwedAcrossChildren(schoolId ?? '', children, activeChild?.studentId, !!namedChildId, setActiveChildId)
+
   const handleSelectInvoice = (invoice: Invoice) => {
+    openedId.current = invoice.id
     setSelectedInvoice(invoice)
     setView('detail')
   }
@@ -75,13 +83,6 @@ export default function FeePaymentPage() {
     setSelectedInvoice(null)
     setView('list')
   }
-
-  // ---- Payment history entries from ledger data ----
-  // TODO: derive payment history via useStudentAccounts → useStudentLedger
-  // lookup when billing account resolution is available. The ledger endpoint
-  // expects a billing accountId (not studentId), so we need to first resolve
-  // the student's billing account before fetching the transaction ledger.
-  const paymentEntries: PaymentHistoryEntry[] = []
 
   // ---- Guard: no school ----
   if (!schoolId) {
@@ -118,8 +119,9 @@ export default function FeePaymentPage() {
   if (invoicesError && allInvoices.length === 0) return <ErrorState onRetry={() => void refetchInvoices()} />
 
   if (view === 'detail' && selectedInvoice) {
+    // The row that was pressed is gone; without this the keyboard starts again at the top of the app.
     return (
-      <div className="max-w-2xl mx-auto px-4 py-6">
+      <div ref={focusOnce} tabIndex={-1} className="max-w-2xl mx-auto px-4 py-6 outline-none">
         <InvoiceDetail invoice={selectedInvoice} onBack={handleBackToList} />
       </div>
     )
@@ -134,6 +136,8 @@ export default function FeePaymentPage() {
         subheading={`${activeChild.firstName} — ${t('description')}`}
         staggerIndex={0}
       />
+
+      <OwedAcrossChildren {...family} shownId={activeChild.studentId} formatCurrency={format} onShow={setActiveChildId} />
 
       {/* Stat strip */}
       <WidgetErrorBoundaryV2>
@@ -161,34 +165,21 @@ export default function FeePaymentPage() {
           loading={allInvoicesLoading}
           formatCurrency={format}
           onSelectInvoice={handleSelectInvoice}
+          initialTab={ledgerTab}
+          onTabChange={setLedgerTab}
+          focusInvoiceId={openedId.current}
           staggerIndex={3}
         />
       </WidgetErrorBoundaryV2>
 
-      {/* Payment history + Category breakdown split */}
-      <div className={`grid grid-cols-1 gap-8 ${paymentEntries.length > 0 ? 'lg:grid-cols-2' : ''}`}>
-        {/* Hidden until it reads the ledger (TODO above): an always-empty
-            history told parents "no payments" even after they had paid. */}
-        {paymentEntries.length > 0 && (
-          <WidgetErrorBoundaryV2>
-            <PaymentHistory
-              payments={paymentEntries}
-              loading={false}
-              formatCurrency={format}
-              staggerIndex={4}
-            />
-          </WidgetErrorBoundaryV2>
-        )}
-
-        <WidgetErrorBoundaryV2>
-          <CategoryBreakdown
-            invoices={allInvoices}
-            loading={allInvoicesLoading}
-            formatCurrency={format}
-            staggerIndex={5}
-          />
-        </WidgetErrorBoundaryV2>
-      </div>
+      <WidgetErrorBoundaryV2>
+        <CategoryBreakdown
+          invoices={allInvoices}
+          loading={allInvoicesLoading}
+          formatCurrency={format}
+          staggerIndex={5}
+        />
+      </WidgetErrorBoundaryV2>
     </div>
   )
 }

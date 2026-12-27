@@ -86,7 +86,7 @@ function Classes({ schoolId, grade, manage, canEditGrades, canEditShift, canAddC
     state,
     caption,
     canOpen: canEdit,
-    canAdd: canEditGrades,
+    canAdd: canEditGrades && state === 'ready',
     canAddClassroom,
     canEditShift,
     stepState: stepStateOf(data),
@@ -94,7 +94,7 @@ function Classes({ schoolId, grade, manage, canEditGrades, canEditShift, canAddC
     onAdd: () => go(NEW_GRADE),
   } as const
 
-  const settingsPage = <DrawnClassesPage data={data} canOpen={canEdit} canAdd={canEditGrades} />
+  const settingsPage = <DrawnClassesPage data={data} canOpen={canEdit} canAdd={view.canAdd} />
 
   if (phone) {
     return (

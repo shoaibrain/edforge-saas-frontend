@@ -44,7 +44,7 @@ export function ExamEditPage() {
   if (exam.isError || !exam.data) return <EmptyState className="py-24" title={t('examModule.form.notFound')} />
   return (
     <ExamFormPage
-      key={`${exam.data.examId}-${exam.data.version}`}
+      key={exam.data.examId}
       ctx={ctx}
       mode="edit"
       exam={exam.data}

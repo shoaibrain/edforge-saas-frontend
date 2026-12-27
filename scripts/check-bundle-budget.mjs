@@ -3,10 +3,11 @@
  * Bundle and chunk budget (S14-07, #966).
  *
  * Reads a built output directory (default `output`, as scripts/build-deploy.sh
- * writes it), gzips every JS chunk and checks three numbers against
+ * writes it), gzips every JS chunk and checks these numbers against
  * scripts/bundle-budget.json:
  *
- *   - totalGzipKB   all JS, gzipped
+ *   - totalGzipKB   all JS, gzipped: printed, never fails (what a page downloads
+ *                   is capped by e2e/tests/page-weight.spec.ts)
  *   - largestGzipKB the largest single chunk, gzipped
  *   - over150       chunks over 150 KB gzipped
  *   - named         chunks named on purpose (webpackChunkName), each with its
@@ -78,7 +79,7 @@ if (args.includes('--write')) {
   const namedRules = previous?.named
   // The budget only goes down: writing a higher number takes --force (R8).
   const raised = previous
-    ? ['totalGzipKB', 'largestGzipKB', 'over150'].filter((key) => budget[key] > previous[key]).map((key) => `${key} ${previous[key]} → ${budget[key]}`)
+    ? ['largestGzipKB', 'over150'].filter((key) => budget[key] > previous[key]).map((key) => `${key} ${previous[key]} → ${budget[key]}`)
     : []
   if (raised.length && !args.includes('--force')) {
     console.error(`Not written: this build would raise the budget (it only goes down):\n  ${raised.join('\n  ')}\nPass --force to raise it, with the reason in "notes".`)

@@ -13,6 +13,7 @@
  * view), and the request opens in the shared Sheet.
  */
 import { Children, useEffect, useId, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Dialog, DialogPanel, DialogTitle } from '@headlessui/react'
 import { AlertCircle, ChevronDown, ChevronLeft, ChevronRight, WifiOff, X } from 'lucide-react'
 import { getPhoneChrome, publishPhoneChrome } from '@edforge/config/phone-chrome'
@@ -422,7 +423,7 @@ export function QueueMonthNav({ title, previous, next, today, end, compact = fal
     )
   }
   return (
-    <div className={cn('mb-3 flex items-center', compact ? 'min-h-11 gap-2.5' : 'gap-2 py-2.5', className)}>
+    <div className={cn('mb-3 flex flex-wrap items-center', compact ? 'min-h-11 gap-2.5' : 'gap-2 py-2.5', className)}>
       {steps}
       {todayPill}
       {end && <span className="ms-auto flex items-center gap-2">{end}</span>}
@@ -487,7 +488,7 @@ function returnFocus(target: HTMLElement | null) {
   if (target?.isConnected) target.focus()
 }
 
-/** On a tablet the dock hides while the panel's scrim is up, as the frame draws it. */
+/** The dock hides while the panel's scrim is up, as the frame draws it. */
 function useHideDock(open: boolean) {
   useEffect(() => {
     if (!open) return
@@ -514,7 +515,7 @@ function SidePanel({ open, onClose, title, label, closeLabel, foot, wide, busy, 
       onClose()
     }
   }
-  return (
+  return createPortal(
     <aside
       ref={ref}
       role="dialog"
@@ -529,14 +530,14 @@ function SidePanel({ open, onClose, title, label, closeLabel, foot, wide, busy, 
       <PanelHead title={title} closeLabel={closeLabel} onClose={onClose} busy={busy} titleId={titleId} />
       <div className="flex-1 overflow-y-auto px-5 pt-1 pb-5">{children}</div>
       {foot}
-    </aside>
+    </aside>,
+    document.body,
   )
 }
 
 function ModalPanel({ open, onClose, title, label, closeLabel, foot, wide, busy, children }: DecidePanelProps) {
   const ref = usePanelSlide<HTMLDivElement>(open)
   const opener = useRef<HTMLElement | null>(null)
-  useHideDock(open)
   useEffect(() => {
     if (!open) return
     opener.current = panelOpener()
@@ -547,8 +548,10 @@ function ModalPanel({ open, onClose, title, label, closeLabel, foot, wide, busy,
   }, [open])
   return (
     <Dialog open={open} onClose={busy ? () => undefined : onClose} className="fixed inset-0 z-50">
-      <div aria-hidden="true" className="fixed inset-0 bg-[rgb(var(--background-overlay)/0.32)] dark:bg-[rgb(var(--background-overlay)/0.56)]" />
+      <div aria-hidden="true" className="ef-sheet-scrim" />
       <DialogPanel
+        as="aside"
+        role="none"
         ref={ref}
         aria-label={label}
         className={cn(
@@ -585,6 +588,7 @@ function ModalPanel({ open, onClose, title, label, closeLabel, foot, wide, busy,
  */
 export function DecidePanel(props: DecidePanelProps) {
   const device = useQueueDevice()
+  useHideDock(props.open && device !== 'desktop')
   if (device === 'phone') {
     return (
       <Sheet
@@ -608,8 +612,8 @@ export function DecideWho({ face, name, meta, className }: { face: QueueFace; na
     <div className={cn('mb-4 flex items-center gap-3.5', className)} data-clarity-mask="true">
       <Face face={face} className="h-14 w-14 text-lg" />
       <div className="min-w-0">
-        <div className="text-lg leading-6 font-semibold">{name}</div>
-        {meta && <div className={cn('text-sm leading-5', secondary)}>{meta}</div>}
+        <div className="text-lg leading-5.5 font-semibold">{name}</div>
+        {meta && <div className="text-sm leading-5.5">{meta}</div>}
       </div>
     </div>
   )

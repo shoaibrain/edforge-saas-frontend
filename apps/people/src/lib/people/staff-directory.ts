@@ -42,11 +42,10 @@ export function dayWordOf(line: RegisterLine | undefined, attendanceOn: boolean)
   }
 }
 
-export const STAFF_PRESETS = ['in', 'leave', 'unmarked'] as const
 export const CANT_SIGN_IN_PRESET = 'cantSignIn'
 /** Everyone who isn't in (away and not in yet): the Today card's See all, with no preset button of its own. */
 export const NOT_IN_PRESET = 'notIn'
-export type StaffPreset = (typeof STAFF_PRESETS)[number] | typeof CANT_SIGN_IN_PRESET | typeof NOT_IN_PRESET
+export type StaffPreset = 'in' | 'leave' | 'unmarked' | typeof CANT_SIGN_IN_PRESET | typeof NOT_IN_PRESET
 
 /** Whether a row is in a preset. The day presets read the one day place (staff-day.ts), so they add up to All. */
 export function inPreset(row: PersonRow, place: DayPlace, preset: StaffPreset): boolean {
@@ -207,22 +206,27 @@ export function activeWordOf(item: PresenceSummaryItem | undefined, now: number,
   }
 }
 
-/** The leave a person took this school year, by type, and what is approved ahead. Never an allowance: the school keeps no leave policy. */
+/** The leave a person took this school year, and what is approved ahead. Never an allowance: the school keeps no leave policy. */
 export function leaveThisYear(
   leave: readonly LeaveRequestResponseDto[],
   ctx: { from: string; to: string; today: string; schoolDays: readonly number[] },
-): { taken: number; byType: Array<{ type: string; days: number }>; ahead: number } {
-  const byType = new Map<string, number>()
+): { taken: number; ahead: number } {
   let taken = 0
   let ahead = 0
   for (const l of leave) {
     if (!isTaken(l.status)) continue
     const past = workingDaysOff(l, ctx.schoolDays, ctx.from, ctx.today)
-    if (past > 0) {
-      taken += past
-      byType.set(l.leaveType, (byType.get(l.leaveType) ?? 0) + past)
-    }
+    taken += past
     ahead += workingDaysOff(l, ctx.schoolDays, addIsoDays(ctx.today, 1), ctx.to)
   }
-  return { taken, byType: [...byType].map(([type, days]) => ({ type, days })).sort((a, b) => b.days - a.days), ahead }
+  return { taken, ahead }
+}
+
+/**
+ * The calendar year in which the school year someone joined began, for a school year that runs over two of
+ * them; a summer hire, after it ends, joined for the next one. Undefined for any other school year.
+ */
+export function joinedSchoolYear(hired: string, year: { startDate?: string; endDate?: string } | null | undefined): number | undefined {
+  if (!year?.startDate || !year.endDate || year.endDate.slice(0, 4) <= year.startDate.slice(0, 4)) return undefined
+  return Number(hired.slice(0, 4)) - (hired.slice(5, 7) <= year.endDate.slice(5, 7) ? 1 : 0)
 }

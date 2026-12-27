@@ -21,7 +21,8 @@ import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 
 const mutateAsyncSpy = vi.fn().mockResolvedValue({ studentId: 's-1' })
 const toastSuccess = vi.fn()
-vi.mock('sonner', () => ({ toast: { success: (...a: unknown[]) => toastSuccess(...a), error: vi.fn() } }))
+const toastInfo = vi.fn()
+vi.mock('sonner', () => ({ toast: { success: (...a: unknown[]) => toastSuccess(...a), error: vi.fn(), info: (...a: unknown[]) => toastInfo(...a) } }))
 vi.mock('../../../../hooks', () => ({
   useUpdateStudent: () => ({
     mutateAsync: mutateAsyncSpy,
@@ -29,6 +30,13 @@ vi.mock('../../../../hooks', () => ({
   }),
 }))
 
+// The guardians are read again before a save.
+const readStudent = vi.fn()
+vi.mock('../../../../services/academics.service', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  getStudent: (...a: unknown[]) => readStudent(...a),
+}))
+vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'sch-1' }))
 vi.mock('@edforge/forms', () => ({
   useTenantContext: () => ({ archetype: 'PABSON', country: 'NPL' }),
 }))
@@ -83,9 +91,11 @@ function makeStudent(overrides: Record<string, unknown> = {}): StudentProfileRes
 
 describe('EditGuardianModal', () => {
   beforeEach(() => {
+    readStudent.mockReset().mockResolvedValue(makeStudent())
     cleanup()
     mutateAsyncSpy.mockClear()
     toastSuccess.mockClear()
+    toastInfo.mockClear()
   })
 
   it('hydrates the form from the guardian matched by guardianId', () => {
@@ -149,13 +159,24 @@ describe('EditGuardianModal', () => {
     expect(mutateAsyncSpy.mock.calls[0][0]).toMatchObject({ silent: true })
   })
 
+  it('does not add "saved" when the reply lists fields left out', async () => {
+    mutateAsyncSpy.mockResolvedValueOnce({ studentId: 's-1', notSavedFields: ['notes'] })
+    const onClose = vi.fn()
+    const { container } = render(
+      <EditGuardianModal open onClose={onClose} student={makeStudent()} guardianId="g-1" />,
+    )
+    fireEvent.submit(container.querySelector('form')!)
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(toastSuccess).not.toHaveBeenCalled()
+  })
+
   it('accepts a relationship outside the add-form subset', () => {
     // GUARDIAN_B is an 'uncle' — a value the enrolment form can produce but
     // AddGuardianModal's five-value enum cannot. It must still hydrate.
     render(
       <EditGuardianModal open onClose={() => {}} student={makeStudent()} guardianId="g-2" />,
     )
-    expect(screen.getByRole('button', { name: /relationship/i })).toHaveTextContent('Uncle')
+    expect(screen.getByRole('combobox', { name: /relationship/i })).toHaveDisplayValue('Uncle')
   })
 
   it('asks in the app before closing with unsaved changes, never with window.confirm (#470)', async () => {
@@ -182,5 +203,49 @@ describe('EditGuardianModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  it('keeps what someone else changed meanwhile: the list and the fields not edited here', async () => {
+    const added = { ...GUARDIAN_B, guardianId: 'g-3', firstName: 'Sita' }
+    readStudent.mockResolvedValue(makeStudent({ guardians: [{ ...GUARDIAN_A, canPickup: false }, added] }))
+    const { container } = render(<EditGuardianModal open onClose={() => {}} student={makeStudent()} guardianId="g-1" />)
+    fireEvent.change(screen.getByDisplayValue('9800000001'), { target: { value: '9812345678' } })
+    fireEvent.submit(container.querySelector('form')!)
+
+    await waitFor(() => expect(mutateAsyncSpy).toHaveBeenCalledTimes(1))
+    expect(mutateAsyncSpy.mock.calls[0][0].data.guardians).toEqual([{ ...GUARDIAN_A, canPickup: false, phone: '9812345678' }, added])
+  })
+
+  it('saves nothing for a guardian someone else has removed', async () => {
+    readStudent.mockResolvedValue(makeStudent({ guardians: [GUARDIAN_B] }))
+    const onClose = vi.fn()
+    const { container } = render(<EditGuardianModal open onClose={onClose} student={makeStudent()} guardianId="g-1" />)
+    fireEvent.submit(container.querySelector('form')!)
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(mutateAsyncSpy).not.toHaveBeenCalled()
+  })
+
+  it('names the version it read just before saving', async () => {
+    readStudent.mockResolvedValue({ ...makeStudent(), version: 7 })
+    const { container } = render(<EditGuardianModal open onClose={() => {}} student={makeStudent()} guardianId="g-1" />)
+    fireEvent.change(screen.getByDisplayValue('9800000001'), { target: { value: '9812345678' } })
+    fireEvent.submit(container.querySelector('form')!)
+    await waitFor(() => expect(mutateAsyncSpy).toHaveBeenCalledTimes(1))
+    expect(mutateAsyncSpy.mock.calls[0][0].data.expectedVersion).toBe(7)
+  })
+
+  it('does not write over a field someone else changed until Save is pressed again', async () => {
+    readStudent.mockResolvedValue(makeStudent({ guardians: [{ ...GUARDIAN_A, phone: '9855555555' }, GUARDIAN_B] }))
+    const onClose = vi.fn()
+    const { container } = render(<EditGuardianModal open onClose={onClose} student={makeStudent()} guardianId="g-1" />)
+    fireEvent.change(screen.getByDisplayValue('9800000001'), { target: { value: '9812345678' } })
+    fireEvent.submit(container.querySelector('form')!)
+    await waitFor(() => expect(toastInfo).toHaveBeenCalledTimes(1))
+    expect(mutateAsyncSpy).not.toHaveBeenCalled()
+    expect(screen.getByDisplayValue('9812345678')).toBeInTheDocument()
+
+    fireEvent.submit(container.querySelector('form')!)
+    await waitFor(() => expect(mutateAsyncSpy).toHaveBeenCalledTimes(1))
+    expect(mutateAsyncSpy.mock.calls[0][0].data.guardians[0].phone).toBe('9812345678')
   })
 })
