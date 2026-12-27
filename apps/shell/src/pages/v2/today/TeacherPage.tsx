@@ -6,24 +6,26 @@
 import { useMemo, useRef } from 'react'
 import { BookOpen, FileText, MessageSquare, Pencil, Presentation } from 'lucide-react'
 import { useAcadFlag } from '@edforge/abac'
+import { useFeature } from '@edforge/api-client/features'
 import { useSchoolDocuments } from '@edforge/api-client/hooks'
 import { Avatar, buttonVariants, ErrorState, JobChip, OfflineBanner, OverviewBell, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, OverviewTask, Skeleton, SkeletonRow, useOnlineStatus, cn } from '@edforge/ui'
 import { schoolToday } from '@edforge/date-utils'
 import { useFramePage } from '@edforge/config/dock-place'
 import { useSchoolClock } from './useSchoolClock'
+import { useStudentAsks } from './approvals/StudentAsks'
 import { useTeacherToday } from './useTeacherToday'
 import { useTermName } from './useTermName'
 import type { PlaceHref } from './LeaderPage'
 import { useSchoolZone } from '../../../hooks/useSchoolZone'
 import { NoSchool } from './NoSchool'
 import { PageTitle } from '../PageTitle'
-import { longDay } from '../long-day'
+import { useHomeGreeting } from '../../../hooks/useHomeGreeting'
 import { useAuthStore } from '../../../stores/auth.store'
 import { useCurrentUserProfile } from '../../../hooks/useCurrentUserAvatar'
 import { PAPERS_TITLE, yourPapers } from './model/your-papers'
 import { COMING_UP_TITLE } from './model/coming-up'
 import { useComingUp } from './useComingUp'
-import { clock } from './model/words'
+import { clock, plural } from './model/words'
 import { dayHref } from './day-href'
 
 const DAY_TITLE = 'Your day'
@@ -35,6 +37,7 @@ const PEOPLE_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10
 const EYEBROW_TILE = 'grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-tile text-on-badge [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2'
 
 export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceHref }) {
+  const { date } = useHomeGreeting()
   const { zone, unread } = useSchoolZone()
   const today = schoolToday(zone)
   useFramePage()
@@ -48,6 +51,9 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
   const online = useOnlineStatus()
   const readAt = useRef<string | null>(null)
   if (online && read.state === 'ready') readAt.current = now
+  // A homeroom teacher decides their own class's leave on its card (pending/today/needs-you).
+  const studentLeaveOn = useFeature('acadStudentLeave')
+  const asks = useStudentAsks(schoolId, today, studentLeaveOn)
   const term = useTermName(schoolId, today)
   const userId = useAuthStore((s) => s.user?.id)
   // Their staff id is on the person's own record, which the app frame reads: Today asks for it once.
@@ -82,15 +88,31 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
     if (read.state === 'no-school') return <NoSchool />
     const home = read.homeroom
     const openClass = home && href('classroom/stream', { sectionId: home.sectionId })
-    const yourClass = home && (
+    // The card stands for a request even before the register gives it anything to say.
+    const ownName = read.context?.homeroom?.name
+    const title = home?.view.title ?? (ownName ? `Your class, ${ownName.replace(/^Grade\s+/, '')}` : 'Your class')
+    // A request for other days says nothing about today, so that child's own row stays.
+    const asking = new Set(asks.rows.filter((r) => r.coversToday).map((r) => r.child))
+    const askRows = asks.rows.map((r) => ({
+      key: r.id, title: r.title,
+      body: (
+        <div data-clarity-mask="true">
+          {asks.draw(r)}
+          <p className="m-0 mt-2 text-phone-footnote leading-4.5 text-text-secondary">Approving doesn’t change attendance. It shows the leave beside today’s mark.</p>
+        </div>
+      ),
+    }))
+    const classRows = (home?.view.rows ?? []).filter((r) => !asking.has(r.studentId)).map((r) => ({
+      key: r.key, round: true, lead: <Avatar name={r.name} personKind="student" />, title: r.name, sub: r.sub, subTone: r.warning ? 'warning' as const : undefined,
+      href: href('student-record', { studentId: r.studentId }) ?? undefined,
+    }))
+    const yourClass = (home || asks.rows.length > 0) && (
       <OverviewSection
-        title={home.view.title}
-        summary={home.view.summary}
-        rows={home.view.rows.map((r) => ({
-          key: r.key, round: true, lead: <Avatar name={r.name} personKind="student" />, title: r.name, sub: r.sub, subTone: r.warning ? 'warning' as const : undefined,
-          href: href('student-record', { studentId: r.studentId }) ?? undefined,
-        }))}
-        foot={openClass ? { text: home.view.foot, label: `Open ${home.view.title.replace('Your class, ', '')}`, href: openClass } : undefined}
+        title={title}
+        summary={[home?.view.summary, asks.waiting > 0 && `${plural(asks.waiting, 'leave request waits', 'leave requests wait')} for you.`].filter(Boolean).join(' ') || undefined}
+        // As drawn: the child nobody has explained, then the requests to decide, then the rest.
+        rows={[...classRows.filter((r) => r.subTone), ...askRows, ...classRows.filter((r) => !r.subTone)]}
+        foot={home && openClass ? { text: home.view.foot, label: `Open ${title.replace('Your class, ', '')}`, href: openClass } : undefined}
       />
     )
     if (read.state === 'failed') {
@@ -143,11 +165,11 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
         )}
       </>
     )
-  }, [read, href, scores, messageParents])
+  }, [read, href, scores, messageParents, asks])
 
   return (
     <>
-      <PageTitle today title="Today" line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
+      <PageTitle today title="Today" line={term ? <>{date} <span className="text-text-tertiary">· {term}</span></> : date} />
       {/* The page draws its own offline line, so the shell draws none (AppShell `data-page-offline`). */}
       <div data-page-offline="" className="contents">
         <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} limits className="mb-5" />

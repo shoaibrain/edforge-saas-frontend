@@ -200,8 +200,8 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
       ? t('bill.blocked.who')
       : labels.length === 0
         ? t('bill.blocked.period')
-        : ticked.size + oneOffs.length === 0
-          ? t('bill.blocked.fees')
+        : ticked.size === 0
+          ? t(oneOffs.length ? 'bill.blocked.oneOffOnly' : 'bill.blocked.fees')
           : who.loading || side.loading
             ? t('bill.blocked.loading')
             : side.checking

@@ -610,6 +610,11 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
     await route.fulfill(json({}))
   })
 
+  // A school without the money rules (`finMoneyApprovals` off): the server has no requests to read.
+  await page.route('**/api/finance/schools/*/money-requests*', (route) =>
+    route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ code: 'FEATURE_DISABLED', message: 'Cannot find resource' }) }),
+  )
+
   // ── Workspace settings fallback (FinanceLayout 500ms fallback fetch) ──────
   await page.route('**/api/tenants/my/settings**', (route) =>
     route.fulfill(
