@@ -4,11 +4,13 @@ import { useQuery } from '@tanstack/react-query'
 import { ErrorState, OverviewTask } from '@edforge/ui'
 import { getCalendarDates } from '../../../services/calendar.service'
 import { closedDay } from './model/closed-day'
+import { useSaid } from './said'
 
 // Far enough to reach past the longest break.
 const AHEAD_DAYS = 90
 
 export function NoSchool({ schoolId, today }: { schoolId: string; today: string }) {
+  const { said } = useSaid()
   const until = new Date(Date.parse(`${today}T00:00:00Z`) + AHEAD_DAYS * 86_400_000).toISOString().slice(0, 10)
   const dates = useQuery({
     queryKey: ['calendar-dates', schoolId, today, until],
@@ -19,7 +21,7 @@ export function NoSchool({ schoolId, today }: { schoolId: string; today: string 
   const task = (
     <OverviewTask
       eyebrow={name && <><span aria-hidden="true" className="grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-tile text-on-badge [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2"><CalendarDays /></span>{name}</>}
-      title="No school today"
+      title={said('No school today')}
       line={dates.isLoading ? '\u00a0' : line}
     />
   )

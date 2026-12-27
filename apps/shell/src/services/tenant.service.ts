@@ -7,6 +7,7 @@
 
 import { apiGet, apiPost, apiPut, apiDelete, apiPatch } from '../lib/api'
 import type { ExtraConfig } from '@edforge/api-client'
+import type { ListPage } from '@edforge/api-client/hooks'
 import type {
   Tenant,
   School,
@@ -17,6 +18,10 @@ import type {
 } from '@edforge/types'
 import type { SchoolAssignment } from '@edforge/auth'
 import type {
+  ActivationRequirementsResponse,
+  CreateGradingPeriodDto,
+  CreateHolidayDto,
+  UpdateGradingPeriodDto,
   CreateSchoolDto,
   SchoolPurgeResponseDto,
   UpdateSchoolDto,
@@ -110,6 +115,8 @@ export type SchoolRecord = School & {
   shortName?: string
   website?: string
   localEducationAgencyId?: string | null
+  /** Changes with every write; sent back as `expectedVersion`. */
+  version?: number
   /** The address exactly as the server sent it, so an edit can send it back whole. */
   rawAddress?: Record<string, unknown> | null
   /** `/schools/{id}/logo?v={version}` when the school has an uploaded logo (#1628 R4B-7). */
@@ -123,6 +130,7 @@ function mapApiSchool(apiSchool: any, tenantId?: string): SchoolRecord {
     website: apiSchool.website,
     emisSchoolCode: apiSchool.emisSchoolCode,
     localEducationAgencyId: apiSchool.localEducationAgencyId ?? null,
+    version: apiSchool.version,
     rawAddress: apiSchool.address ?? null,
     // Only a versioned logo URL: it is the one the API serves and caches (R4B-7).
     ...(apiSchool.logoVersion && typeof apiSchool.logoUrl === 'string' ? { logoUrl: apiSchool.logoUrl } : {}),
@@ -155,23 +163,11 @@ function mapApiSchool(apiSchool: any, tenantId?: string): SchoolRecord {
   }
 }
 
-interface SchoolResponse {
-  items: any[]
-  hasMore: boolean
-  lastEvaluatedKey?: string
-}
-
-export interface SchoolListResponse {
-  items: School[]
-  hasMore: boolean
-  lastEvaluatedKey?: string
-}
-
 /**
  * Get all schools for a tenant
  */
 export async function getSchools(tenantId: string): Promise<SchoolRecord[]> {
-  const response = await apiGet<SchoolResponse>(`/schools`, { tenantId })
+  const response = await apiGet<ListPage<any>>(`/schools`, { tenantId })
   // The API returns DynamoDB sort-key (UUID) order — sort by name so
   // "first school" fallbacks and the switcher list are deterministic.
   return (response.items || [])
@@ -185,12 +181,12 @@ export async function getSchools(tenantId: string): Promise<SchoolRecord[]> {
 async function getSchoolsPaginated(
   tenantId: string, 
   params: { limit?: number; cursor?: string } = {}
-): Promise<SchoolListResponse> {
+): Promise<ListPage<School>> {
   const queryParams: Record<string, string> = { tenantId }
   if (params.limit) queryParams.limit = String(params.limit)
   if (params.cursor) queryParams.cursor = params.cursor
   
-  const response = await apiGet<SchoolResponse>(`/schools`, queryParams)
+  const response = await apiGet<ListPage<any>>(`/schools`, queryParams)
   
   // Handle case where response might not have expected shape
   if (!response || typeof response !== 'object') {
@@ -275,12 +271,6 @@ export interface ActivationRequirementCheck {
   met: boolean
 }
 
-export interface ActivationRequirementsResponse {
-  archetype: string
-  requirements: ActivationRequirementCheck[]
-  canActivate: boolean
-}
-
 /**
  * GET /schools/:schoolId/activation-requirements
  *
@@ -321,7 +311,7 @@ async function purgeSchool(schoolId: string): Promise<SchoolPurgeResponseDto> {
 
 /** The organization's archived schools (#1628 R4B-8); `GET /schools` leaves them out by default. */
 async function getArchivedSchools(tenantId: string): Promise<SchoolRecord[]> {
-  const response = await apiGet<SchoolResponse>(`/schools`, { tenantId, status: 'archived' })
+  const response = await apiGet<ListPage<any>>(`/schools`, { tenantId, status: 'archived' })
   return (response.items || []).map((item) => mapApiSchool(item, tenantId)).sort((a, b) => a.name.localeCompare(b.name))
 }
 
@@ -472,17 +462,12 @@ export function mapApiAcademicYear(apiYear: any, schoolId?: string, tenantId?: s
 // DEPARTMENT API
 // ============================================================================
 
-interface DepartmentResponse {
-  items: any[]
-  hasMore: boolean
-}
-
 /**
  * Get all departments for a school (includes both tenant-scoped and school-scoped)
  * GET /schools/{schoolId}/departments
  */
 async function getDepartments(schoolId: string): Promise<Department[]> {
-  const response = await apiGet<DepartmentResponse>(`/schools/${schoolId}/departments`)
+  const response = await apiGet<ListPage<any>>(`/schools/${schoolId}/departments`)
   return (response.items || []).map(item => mapApiDepartment(item))
 }
 
@@ -542,17 +527,12 @@ async function deleteDepartment(schoolId: string, departmentId: string, config?:
 // ACADEMIC YEAR API
 // ============================================================================
 
-interface AcademicYearResponse {
-  items: any[]
-  hasMore: boolean
-}
-
 /**
  * Get all academic years for a school
  * GET /schools/{schoolId}/academic-years
  */
 export async function getAcademicYears(schoolId: string): Promise<AcademicYear[]> {
-  const response = await apiGet<AcademicYearResponse>(`/schools/${schoolId}/academic-years`)
+  const response = await apiGet<ListPage<any>>(`/schools/${schoolId}/academic-years`)
   return (response.items || []).map(item => mapApiAcademicYear(item, schoolId))
 }
 
@@ -688,38 +668,6 @@ interface GradingPeriod {
   updatedAt: string
 }
 
-interface CreateGradingPeriodDto {
-  name: string
-  shortName?: string
-  termType: 'semester' | 'quarter' | 'trimester' | 'year'
-  sequence: number
-  startDate: string
-  endDate: string
-  gradesDueDate?: string
-  reportCardDate?: string
-  /** Sprint S1: exam window inside [startDate, endDate]. Server validates with errorCode EXAM_DATES_OUT_OF_TERM_RANGE. */
-  examStartDate?: string
-  examEndDate?: string
-}
-
-interface UpdateGradingPeriodDto {
-  name?: string
-  shortName?: string
-  startDate?: string
-  endDate?: string
-  gradesDueDate?: string
-  reportCardDate?: string
-  isActive?: boolean
-  /** Sprint S1: exam window inside the effective [startDate, endDate]; null clears it. */
-  examStartDate?: string | null
-  examEndDate?: string | null
-}
-
-interface GradingPeriodResponse {
-  items: any[]
-  hasMore: boolean
-}
-
 // Helper to map API grading period format to Frontend interface
 function mapApiGradingPeriod(apiPeriod: any): GradingPeriod {
   return {
@@ -752,7 +700,7 @@ async function getGradingPeriods(
   schoolId: string,
   yearId: string
 ): Promise<GradingPeriod[]> {
-  const response = await apiGet<GradingPeriodResponse>(
+  const response = await apiGet<ListPage<any>>(
     `/schools/${schoolId}/academic-years/${yearId}/grading-periods`
   )
   return (response.items || []).filter(item => item.isActive !== false).map(item => mapApiGradingPeriod(item))
@@ -880,21 +828,6 @@ export interface HolidaySource {
   status: 'provisional' | 'confirmed'
 }
 
-export interface CreateHolidayDto {
-  name: string
-  date: string
-  endDate?: string
-  holidayType: HolidayType
-  affectsStudents?: boolean
-  affectsStaff?: boolean
-  source?: HolidaySource
-}
-
-interface HolidayListResponse {
-  items: Holiday[]
-  hasMore: boolean
-}
-
 /**
  * Get all holidays for an academic year
  * GET /schools/{schoolId}/academic-years/{yearId}/holidays
@@ -903,7 +836,7 @@ async function getHolidays(
   schoolId: string,
   yearId: string
 ): Promise<Holiday[]> {
-  const response = await apiGet<HolidayListResponse>(
+  const response = await apiGet<ListPage<Holiday>>(
     `/schools/${schoolId}/academic-years/${yearId}/holidays`
   )
   return response.items || []
@@ -1059,6 +992,6 @@ export const tenantService = {
 }
 
 // Export types for use in components
-export type { GradingPeriod, CreateGradingPeriodDto, UpdateGradingPeriodDto }
+export type { GradingPeriod, ActivationRequirementsResponse, CreateGradingPeriodDto, CreateHolidayDto, UpdateGradingPeriodDto }
 // HolidayOverlapWarning + GradingPeriodUpdateResult are already exported
 // as named exports above (Sprint S2.1 additions).
