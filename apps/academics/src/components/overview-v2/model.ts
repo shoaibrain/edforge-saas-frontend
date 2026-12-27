@@ -2,7 +2,6 @@
  * What the leader's Academics overview says (design academics/overview): the
  * headline, the line from today to the exams, what needs someone and what waits.
  */
-import { registerTaken } from '@edforge/api-client/register-taken'
 import { english, type Words } from './words'
 
 export interface ExamWindow {
@@ -63,9 +62,15 @@ export function track(exam: ExamWindow, today: string, w: Words = english): Trac
   }
 }
 
-/** The classes due to take attendance today that haven't. */
-export function missingClasses(sections: readonly { sectionId: string; courseName: string; sectionNumber: string; isComplete: boolean; recordedCount?: number; expected?: boolean }[]): MissingClass[] {
-  return sections.filter((s) => s.expected !== false && !registerTaken(s)).map((s) => ({ key: s.sectionId, name: `${s.courseName} ${s.sectionNumber}`.trim() }))
+/**
+ * Whether a missing register can be called missing yet, on the school's own clock (`now`, "HH:mm"):
+ * once the first period has ended, or with no periods set up, once the school day has started.
+ * A school with neither has no time to hold anyone to, so nothing is claimed.
+ */
+export function attendanceDueNow(periods: readonly { endTime: string; isAcademic?: boolean }[], dayStart: string | undefined, now: string): boolean {
+  const firstEnd = periods.filter((p) => p.isAcademic !== false).map((p) => p.endTime).sort()[0]
+  const from = firstEnd ?? dayStart
+  return !!from && from.slice(0, 5) <= now
 }
 
 /** "7 A, Bella Rivera, and 9 B, Richard Brennan." */

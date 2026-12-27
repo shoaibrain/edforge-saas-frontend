@@ -2,7 +2,6 @@
 import { describe, expect, it } from 'vitest'
 import { registerTaken } from '@edforge/api-client/register-taken'
 import { attendanceTaken } from '../../../lib/school/absent-today'
-import { missingClasses } from '../model'
 
 const marked = { sectionId: 'a', courseName: '6 Mathematics', sectionNumber: '', isComplete: false, recordedCount: 14, expected: true }
 const unmarked = { ...marked, sectionId: 'b', recordedCount: 0 }
@@ -13,7 +12,6 @@ describe('a class the teacher has saved', () => {
   })
 
   it('is never listed as not taken', () => {
-    expect(missingClasses([marked, unmarked]).map((c) => c.key)).toEqual(['b'])
     expect(attendanceTaken([marked, unmarked]).waiting).toEqual(['b'])
   })
 })
