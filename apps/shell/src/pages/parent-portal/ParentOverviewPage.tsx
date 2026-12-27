@@ -13,9 +13,11 @@ import { addIsoDays, billingPeriodName, formatSchoolDate, localDigits, schoolTod
 import { useCurrency } from '@edforge/types/use-currency'
 import { useAcadFlag } from '@edforge/abac'
 import { useStudentBus } from '@edforge/api-client/hooks'
+import { useFeature } from '@edforge/api-client/features'
 import { Avatar, Button, ErrorState, GroupedList, ListRow, buttonVariants, focusRing } from '@edforge/ui'
 import { cn } from '@/lib/utils'
 import { useAppStore } from '../../stores/app.store'
+import { v2FrameOn } from '../../config/nav-v2'
 import { useSettings, useShell } from '../../lib/shell-context'
 import { useParentPortal } from './ParentPortalLayout'
 import { useHomeGreeting } from '../../hooks/useHomeGreeting'
@@ -59,6 +61,8 @@ function ChildCard({ child, schoolId, today, academicYearId, day }: { child: Chi
   const invoices = useAllStudentInvoices(schoolId, child.studentId)
   const busPages = useAcadFlag('acadBusPages')
   const bus = useStudentBus(schoolId, busPages ? child.studentId : undefined, { role: 'Parent' })
+  // The page it opens is part of the new frame (/home?leave=), and only a school that takes requests offers it.
+  const takesLeave = useFeature('acadStudentLeave') && v2FrameOn()
 
   const record = attendance.data?.find((r) => r.date.slice(0, 10) === today)
   const mark = record
@@ -152,6 +156,19 @@ function ChildCard({ child, schoolId, today, academicYearId, day }: { child: Chi
             {t('familyToday.pay')}
           </Button>
         </div>
+      )}
+      {takesLeave && (
+        <a
+          href={`/home?leave=${encodeURIComponent(child.studentId)}`}
+          aria-label={t('familyToday.askLeaveFor', { name: child.firstName })}
+          onClick={(event) => {
+            event.preventDefault()
+            void navigate({ to: '/home', search: { leave: child.studentId } })
+          }}
+          className={cn('inline-flex min-h-9 items-center self-start rounded text-phone-subhead font-medium text-tint no-underline hover:underline touch:min-h-11 phone:min-h-11', focusRing)}
+        >
+          {t('familyToday.askLeave')}
+        </a>
       )}
       {bus.data?.bus && (
         <a

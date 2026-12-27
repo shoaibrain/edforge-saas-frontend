@@ -11,6 +11,10 @@ const bus = vi.hoisted(() => ({ on: false, data: undefined as unknown }))
 
 vi.mock('@edforge/abac', () => ({ useAcadFlag: () => bus.on }))
 vi.mock('@edforge/api-client/hooks', () => ({ useStudentBus: () => ({ data: bus.data }) }))
+const leave = vi.hoisted(() => ({ switchOn: false, frame: true }))
+
+vi.mock('@edforge/api-client/features', () => ({ useFeature: () => leave.switchOn }))
+vi.mock('../../../config/nav-v2', () => ({ v2FrameOn: () => leave.frame }))
 
 vi.mock('../../../lib/api', () => ({ apiGet: vi.fn() }))
 vi.mock('../../../stores/app.store', () => ({
@@ -77,8 +81,23 @@ describe('ParentOverviewPage', () => {
     navigate.mockReset()
     bus.on = false
     bus.data = undefined
+    leave.switchOn = false
+    leave.frame = true
     at.children = [{ studentId: 'stu-1', schoolId: 'school-1', firstName: 'Ava', lastName: 'Hernandez', gradeLevel: '5' }]
     invoices([])
+  })
+
+  it('offers Ask for leave only where the school takes requests', () => {
+    serve()
+    const off = renderPage()
+    expect(screen.queryByRole('link', { name: 'familyToday.askLeaveFor' })).not.toBeInTheDocument()
+    off.unmount()
+    leave.switchOn = true
+    renderPage()
+    const link = screen.getByRole('link', { name: 'familyToday.askLeaveFor' })
+    expect(link).toHaveAttribute('href', '/home?leave=stu-1')
+    fireEvent.click(link)
+    expect(navigate).toHaveBeenCalledWith({ to: '/home', search: { leave: 'stu-1' } })
   })
 
   it('links the child’s bus only for a child who rides', async () => {

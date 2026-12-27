@@ -12,7 +12,7 @@ const page = { periods: [] }
 describe('useDayPlan', () => {
   it('fails the whole day when a later page fails, and asks for that page again', () => {
     day.current = { data: { pages: [page] }, hasNextPage: true, isError: true, isPending: false }
-    const { result } = renderHook(() => useDayPlan('school', '2027-02-10', []))
+    const { result } = renderHook(() => useDayPlan('school', '2027-02-10', [], true))
     expect(result.current.failed).toBe(true)
     expect(result.current.loading).toBe(false)
     result.current.retry()
@@ -21,7 +21,7 @@ describe('useDayPlan', () => {
 
   it('keeps a whole day that only failed to refresh', () => {
     day.current = { data: { pages: [page] }, hasNextPage: false, isError: true, isPending: false }
-    const { result } = renderHook(() => useDayPlan('school', '2027-02-10', []))
+    const { result } = renderHook(() => useDayPlan('school', '2027-02-10', [], true))
     expect(result.current.failed).toBe(false)
   })
 })

@@ -145,6 +145,8 @@
     "dueOn": "{{what}} · due {{day}}",
     "fees": "Fees",
     "pay": "See fees",
+    "askLeave": "Ask for leave",
+    "askLeaveFor": "Ask for leave for {{name}}",
     "comingUp": "Coming up",
     "forKids": "For {{names}}.",
     "and": " and ",
@@ -162,13 +164,15 @@
       "attendance": "Attendance",
       "grades": "Grades",
       "timetable": "Timetable",
-      "bus": "Bus"
+      "bus": "Bus",
+      "leave": "Ask for leave"
     },
     "pageOf": {
       "attendance": "{{name}}'s attendance",
       "grades": "{{name}}'s grades",
       "timetable": "{{name}}'s timetable",
-      "bus": "{{name}}'s bus"
+      "bus": "{{name}}'s bus",
+      "leave": "Ask for leave for {{name}}"
     },
     "today": "today",
     "atSchool": "At school today",
@@ -197,6 +201,7 @@
     "payAmount": "Pay {{amount}}"
   },
   "familyFees": {
+    "seeBills": "See {{name}}’s bills",
     "method": {
       "card": "card",
       "bank": "bank transfer",
@@ -620,6 +625,7 @@
     "destination": "Where to (optional)",
     "send": "Send",
     "sent": "Asked. A parent or guardian gets it first.",
+    "alreadyAsked": "You already have a request or a pass open.",
     "failed": "That didn't send. Try again.",
     "late": "The return must be after you leave.",
     "past": "The return time is already past.",
