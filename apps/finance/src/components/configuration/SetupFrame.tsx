@@ -41,8 +41,7 @@ export function SetupFrame({ title, head, parts = true, children }: { title: str
   ) : null
   if (phone) {
     return (
-      <MobilePageFrame chrome="pushed" title={title} back={back}>
-        {head?.line ? <p className="text-phone-subhead text-[rgb(var(--text-secondary))]">{head.line}</p> : null}
+      <MobilePageFrame chrome="pushed" title={title} back={back} subtitle={head?.line}>
         {tabs ? <div>{tabs}</div> : null}
         {head?.actions ? <div className="flex flex-wrap items-center gap-2">{head.actions}</div> : null}
         {children}

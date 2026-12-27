@@ -120,10 +120,11 @@ export function GradeFees(p: GradeFeesProps) {
   if (phone) {
     return (
       <div>
-        <div role="group" aria-label={p.k('byGrade.grades')} className="mb-3 flex gap-2 overflow-x-auto pb-1">
+        <div role="group" aria-label={p.k('byGrade.grades')} className="-mt-1.5 mb-1.5 flex gap-2 overflow-x-auto">
           {p.grades.map((g) => (
-            <button key={g} ref={g === p.grade ? keepInView : undefined} type="button" aria-pressed={g === p.grade} onClick={() => p.onGrade(g)} className={cn('ef-press min-h-11 flex-none rounded-full px-3.5 text-sm font-semibold', g === p.grade ? CHOSEN : 'text-[rgb(var(--text-primary))]')}>
-              {p.gradeLabel(g)}
+            <button key={g} ref={g === p.grade ? keepInView : undefined} type="button" aria-pressed={g === p.grade} onClick={() => p.onGrade(g)} className="ef-press flex min-h-11 flex-none items-center">
+              {/* The pill is drawn 32 tall; the button keeps the 44 tap area. */}
+              <span className={cn('flex h-8 items-center rounded-full px-3.5 text-sm font-semibold', g === p.grade ? CHOSEN : 'text-[rgb(var(--text-primary))]')}>{p.gradeLabel(g)}</span>
             </button>
           ))}
         </div>
