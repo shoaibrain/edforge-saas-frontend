@@ -34,7 +34,11 @@ export function usePublishedCards(studentId: string, schoolId: string) {
   return useQuery({
     queryKey: ['portal-result-cards', studentId, schoolId],
     queryFn: () =>
-      apiGet<ResultCardListResponseDto>('/academics/result-cards', { schoolId, studentId, status: 'published' }, request).catch((error: unknown) => {
+      apiGet<ResultCardListResponseDto>('/academics/result-cards', { schoolId, studentId, status: 'published' }, request).then((list) => {
+        // A reply with no list was not read: never "no report card", and never a crash.
+        if (!Array.isArray(list?.items)) throw new Error('report cards: no list in the reply')
+        return list
+      }, (error: unknown) => {
         if (readApiError(error).status === 403) return null
         throw error
       }),

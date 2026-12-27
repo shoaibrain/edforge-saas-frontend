@@ -63,7 +63,9 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
   const cards = usePublishedCards(studentId, schoolId)
   const card = cards.data?.items[0]
   const sharing = useAcadFlag('acadScoreSharing')
-  const seeAll = { label: t('studentToday.seeAll'), href: sharing || card ? SEE_SCORES_HREF : SEE_ALL_HREF }
+  const seeAll = { label: t('studentToday.seeAll'), href: sharing ? SEE_SCORES_HREF : SEE_ALL_HREF }
+  // With no marks to list, the published report card is what there is to see.
+  const seeCard = { ...seeAll, href: SEE_SCORES_HREF }
   const { day, due, scores } = useStudentToday(schoolId, studentId, today, now, words, zone, unread)
   // The student's Calendar lists no classes of their own, so the rest of the day opens here.
   const [wholeDay, setWholeDay] = useState(false)
@@ -104,13 +106,13 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
         {scores.state === 'ready' && scores.rows.length === 0 && card && (
           <OverviewSection
             title={t('studentToday.scores')}
-            link={seeAll}
+            link={seeCard}
             rows={[{
               key: card.cardId,
               lead: <FileText aria-hidden="true" className="h-4.5 w-4.5" />,
               title: t('myScores.card'),
               sub: card.publishedAt ? formatSchoolDate(card.publishedAt, 'monthDay', { language }) : undefined,
-              href: seeAll.href,
+              href: seeCard.href,
             }]}
           />
         )}

@@ -30,6 +30,12 @@ describe('usePublishedCards', () => {
     expect(result.current.isError).toBe(false)
   })
 
+  it('fails on a reply with no list, rather than reading it as none', async () => {
+    apiGet.mockResolvedValue({})
+    const { result } = read()
+    await waitFor(() => expect(result.current.isError).toBe(true))
+  })
+
   it('fails on any other error', async () => {
     apiGet.mockRejectedValue({ response: { status: 503 } })
     const { result } = read()
