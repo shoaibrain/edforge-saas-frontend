@@ -8,7 +8,7 @@ import { Clock, Pencil } from 'lucide-react'
 import type { NoticeReceiptsDto, NoticeResponseDto } from '@aibrains/shared-types'
 import { useNoticeReceipts, useUpdateNotice } from '@edforge/api-client/hooks'
 import { formatSchoolDate, formatSchoolTime } from '@edforge/date-utils'
-import { Button, NoticeCircular, Skeleton, useConfirm, useHigToast, useOnlineStatus, cn } from '@edforge/ui'
+import { Button, ErrorState, NoticeCircular, Skeleton, useConfirm, useHigToast, useOnlineStatus, cn } from '@edforge/ui'
 import { audienceLabel, byRole, forLine, getsLine, groupOf, halfWithin, ribbon, when, type GroupNames } from './model'
 import { useBrand } from './useBrand'
 
@@ -30,7 +30,7 @@ export function NoticeDetail({ schoolId, notice: n, now, zone, compose, pushed, 
   const group = groupOf(n, now)
   const sent = group === 'live' || (group === 'down' && !!n.publishAt)
   const receipts = useNoticeReceipts(schoolId, n.noticeId, { canRead: sent })
-  const brand = useBrand(schoolId)
+  const { brand, failed: brandFailed, retry: retryBrand } = useBrand(schoolId)
   const update = useUpdateNotice(schoolId, n.noticeId)
   const online = useOnlineStatus()
   const toast = useHigToast()
@@ -104,7 +104,10 @@ export function NoticeDetail({ schoolId, notice: n, now, zone, compose, pushed, 
             crestLabel={`${school} logo`}
           />
         ) : (
-          <p className="m-0 text-sm leading-6 whitespace-pre-line">{n.body}</p>
+          <div>
+            {brandFailed && <ErrorState title="Couldn’t load the school’s letterhead" onRetry={retryBrand} />}
+            <p className="m-0 text-sm leading-6 whitespace-pre-line">{n.body}</p>
+          </div>
         )}
         {group === 'scheduled' && (
           <div>
