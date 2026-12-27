@@ -78,9 +78,8 @@ export const ACAD_UI_FLAGS = {
   acadTodayAssignWriters: 'sample',
   acadTodayEnterScores: 'sample',
   acadTodayAddPaper: 'sample',
-  // The v2 Take attendance page: the internal test workspace only. The classroom's attendance step
-  // stays for everyone else.
-  acadTakeAttendancePage: 'internal',
+  // The v2 Take attendance page, for every school. 'internal' brings back the classroom's attendance step.
+  acadTakeAttendancePage: 'all',
   // The v2 bus pages (Drive mode, My child's bus): the internal test school only, until the school-wide release.
   acadBusPages: 'internal',
 } as const satisfies Record<string, AcadFlagState>
