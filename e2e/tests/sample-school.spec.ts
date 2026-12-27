@@ -65,7 +65,7 @@ const roleLine = (role: string) => {
 }
 
 for (const p of SAMPLE.personas) {
-  // A bus crew and a residence head are named by what the school answers as theirs, not by the Staff role.
+  // A bus crew or a warden is named by what the school assigns them, not by the Staff role.
   const line = p.id === 'driver' || p.id === 'helper' || p.id === 'warden' ? enNav.userMenu.assigned[p.id] : roleLine(p.sessionRole)
   test.describe(`as ${p.id} (${p.job})`, () => {
     test.use({ role: p.sessionRole as E2ERole })

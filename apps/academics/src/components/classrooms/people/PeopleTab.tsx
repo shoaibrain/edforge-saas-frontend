@@ -179,7 +179,7 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
           teachers={teachers}
           t={t}
           presenceByUserId={presence.data}
-          onAddCoTeacher={closed ? undefined : () => navigate({ to: `/classrooms/${section.sectionId}/edit` })}
+          onAddCoTeacher={closed ? undefined : () => navigate({ to: `/classrooms/${section.sectionId}/edit`, hash: 'coTeachers' })}
         />
 
         <section aria-labelledby="people-students" className="flex flex-col gap-4">

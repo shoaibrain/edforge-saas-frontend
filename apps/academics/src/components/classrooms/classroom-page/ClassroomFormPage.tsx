@@ -491,8 +491,11 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
   }
   const focusReady = staffLoaded && periodsLoaded
   useEffect(() => {
-    if (!guide?.focus || !focusReady) return
-    const step = document.getElementById(`classroom-step-${guide.focus}`)
+    // "Add a co-teacher" on the class's People tab names the field it came for.
+    const asked = window.location.hash === '#coTeachers' ? 'coTeachers' : null
+    const at = guide?.focus ? `classroom-step-${guide.focus}` : asked
+    if (!at || !focusReady) return
+    const step = document.getElementById(at)
     if (!step) return
     step.scrollIntoView({ block: 'start' })
     step.querySelector<HTMLElement>('input, select, button, [tabindex]:not([tabindex="-1"])')?.focus({ preventScroll: true })
