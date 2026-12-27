@@ -48,6 +48,9 @@ interface YearRecord {
 
 export interface SchoolConfigLike {
   schoolDays?: number[]
+  schoolDaysChange?: { from: string; schoolDays: number[] }
+  /** Present only on a server that takes a start date for a week change. */
+  schoolDaysFromMaxDaysAhead?: number
 }
 
 export function usePlannerData(schoolId: string, calendar: PlanCalendar, requestedYearId: string | undefined) {
@@ -95,6 +98,9 @@ export function usePlannerData(schoolId: string, calendar: PlanCalendar, request
     year,
     months,
     terms: termsWithCalendarExams(termsOf((Array.isArray(periods.data) ? periods.data : []) as PeriodLike[]), blocks.data ?? []),
+    /** Whether the terms were read: an unread list is never shown as empty. */
+    termsRead: periods.isSuccess,
+    termsFailed: periods.isError,
     ledger: ledger.data as Ledger | undefined,
     ledgerFailed: ledger.isError,
     names: closureNames(dateRows),
@@ -107,6 +113,9 @@ export function usePlannerData(schoolId: string, calendar: PlanCalendar, request
     config: config.data as SchoolConfigLike | undefined,
     isLoading: yearsQuery.isLoading,
     error: yearsQuery.error,
-    retry: () => void yearsQuery.refetch(),
+    retry: () => {
+      void yearsQuery.refetch()
+      if (periods.isError) void periods.refetch()
+    },
   }
 }

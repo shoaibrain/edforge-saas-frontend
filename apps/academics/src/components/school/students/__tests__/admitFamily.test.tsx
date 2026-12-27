@@ -50,8 +50,8 @@ vi.mock('../../../../hooks/useFamily', () => ({
   },
 }))
 
-const useForm = () => useAdmitDraft({ schoolId: 's', today: '2026-12-25', yearId: 'y', familiesOn: false, t: (k) => k })
-const useFamiliesForm = () => useAdmitDraft({ schoolId: 's', today: '2026-12-25', yearId: 'y', familiesOn: true, t: (k) => k })
+const useForm = () => useAdmitDraft({ schoolId: 's', today: '2026-12-25', yearId: 'y', familiesOn: false, classesWithRegister: () => [], t: (k) => k })
+const useFamiliesForm = () => useAdmitDraft({ schoolId: 's', today: '2026-12-25', yearId: 'y', familiesOn: true, classesWithRegister: () => [], t: (k) => k })
 
 const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
 
@@ -137,8 +137,8 @@ describe('a page opened from a sibling’s record', () => {
   it('keeps the link, the parents and the no-contact mark while the mobile is typed', async () => {
     let form!: AdmitForm
     function Step() {
-      form = useAdmitDraft({ schoolId: 's', today: '2026-12-25', yearId: 'y', familiesOn: false, t: (k) => k, siblingId: 'sib' })
-      return <FamilyStep form={form} match={{ parent: 'Kim Reed', relationship: 'mother', restricted: false, child: { studentId: 'a', firstName: 'Ava', lastName: 'Reed' } }} failed={false} />
+      form = useAdmitDraft({ schoolId: 's', today: '2026-12-25', yearId: 'y', familiesOn: false, classesWithRegister: () => [], t: (k) => k, siblingId: 'sib' })
+      return <FamilyStep form={form} match={{ parent: 'Kim Reed', relationship: 'mother', restricted: false, children: 1, child: { studentId: 'a', firstName: 'Ava', lastName: 'Reed' } }} failed={false} />
     }
     render(<Step />, { wrapper })
     await waitFor(() => expect(form.parents).toBe('read'))
@@ -168,7 +168,7 @@ describe('the parents of a linked brother or sister', () => {
     let form!: AdmitForm
     function Step() {
       form = useForm()
-      return <FamilyStep form={form} match={{ parent: 'Dana Carter', relationship: 'mother', restricted: false, child: { studentId: 'sib', firstName: 'Ethan', lastName: 'Carter' } }} failed={false} />
+      return <FamilyStep form={form} match={{ parent: 'Dana Carter', relationship: 'mother', restricted: false, children: 1, child: { studentId: 'sib', firstName: 'Ethan', lastName: 'Carter' } }} failed={false} />
     }
     render(<Step />, { wrapper })
     link(() => form)

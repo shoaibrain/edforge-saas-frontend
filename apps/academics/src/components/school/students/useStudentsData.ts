@@ -150,7 +150,7 @@ export function useAllStudents(
     ? undefined
     : families.isError || roster.isFetchNextPageError
       ? 'failed'
-      : families.isLoading || hasNextPage
+      : !families.complete || hasNextPage
         ? 'pending'
         : undefined
   const students = useMemo(() => {
@@ -271,9 +271,9 @@ export function useStudentsData(schoolId: string): StudentsData {
     [yearSections],
   )
 
-  const families = useEveryFamily(schoolId, { enabled: !!schoolId, staleTime: STUDENTS_STALE_MS })
+  const families = useEveryFamily(schoolId, { enabled: !!schoolId, staleTime: STUDENTS_STALE_MS, all: true })
   const familiesOn = useCanListFamilies(schoolId) && !families.isError
-  const familyList = useMemo(() => (families.data?.items ?? []).filter((f) => f != null), [families.data])
+  const familyList = useMemo(() => (families.items ?? []).filter((f) => f != null), [families.items])
   const familyEntries = useMemo<FamilyEntry[]>(
     () =>
       familyList.map((f) => ({

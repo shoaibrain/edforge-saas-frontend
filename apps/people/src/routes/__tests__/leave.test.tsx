@@ -37,6 +37,8 @@ vi.mock('@edforge/date-utils', async (orig) => {
 })
 vi.mock('@edforge/ui', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useOnlineStatus: () => net.online }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+// A school that takes no student leave: only the staff's is drawn here.
+vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<object>()), useFeatureSwitches: () => ({ status: 'ready', isOn: () => false }) }))
 
 import LeavePage from '../leave'
 
@@ -189,6 +191,15 @@ describe('what it says', () => {
     expect(cell('Monday, Feb 15')).toBe('15Presidents’ Day · closed')
     expect(cell('Saturday, Feb 13')).toBe('13Closed')
     expect(cell('Thursday, Feb 18')).toBe('18Richard · asksClaire · asks')
+  })
+
+  it('a school open all week is not told its weekends are closed', async () => {
+    const get = api.apiGet.getMockImplementation()!
+    api.apiGet.mockImplementation(async (url: string, p?: Record<string, string>) =>
+      url === `/schools/${SCHOOL}/configuration` ? { schoolId: SCHOOL, schoolDays: [0, 1, 2, 3, 4, 5, 6] } : get(url, p))
+    open('Principal')
+    expect(await screen.findByText(/Holidays are closed\./)).toHaveTextContent('Outlined names are asking and not yet decided. Holidays are closed.')
+    expect(screen.queryByText(/Weekends/)).toBeNull()
   })
 
   it('leaves the length out, and says so, when the holidays can’t be read', async () => {

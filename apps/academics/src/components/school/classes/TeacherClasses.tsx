@@ -208,7 +208,7 @@ export function TeacherClasses({ c, schoolDays }: { c: Classes; schoolDays: read
                 <Button
                   variant="gray"
                   className="shrink-0"
-                  onClick={() => void navigate({ to: '/exams/$examId', params: { examId: scores.examId }, search: { tab: 'marks', paper: scores.paper } as never })}
+                  onClick={() => void navigate({ to: '/classrooms/$sectionId/marks', params: { sectionId: scores.sectionId }, search: { exam: scores.examId } })}
                 >
                   {t('classes.teacher.enterScores')}
                 </Button>

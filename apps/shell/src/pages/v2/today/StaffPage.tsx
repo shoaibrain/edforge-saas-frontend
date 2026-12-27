@@ -9,9 +9,9 @@ import { ErrorState, OfflineBanner, OverviewPair, OverviewSection, Skeleton, Ske
 import { useFramePage } from '@edforge/config/dock-place'
 import { formatSchoolDate, localDigits, schoolToday, weekdayName } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
-import { useSettings } from '../../../lib/shell-context'
+import { useSchoolZone } from '../../../hooks/useSchoolZone'
 import { useAuthStore } from '../../../stores/auth.store'
-import { longDay } from '../long-day'
+import { useHomeGreeting } from '../../../hooks/useHomeGreeting'
 import { PageTitle } from '../PageTitle'
 import { clock } from './model/words'
 import { useStaffToday } from './useStaffToday'
@@ -34,11 +34,12 @@ function Loading({ label }: { label: string }) {
 }
 
 export function StaffPage({ schoolId, href }: { schoolId: string; href: Href }) {
+  const { date: todayLine } = useHomeGreeting()
   useFramePage()
   const { t, i18n } = useTranslation('portal')
   const language = i18n.language
-  const settings = useSettings()
-  const today = schoolToday(settings.timezone)
+  const { zone } = useSchoolZone()
+  const today = schoolToday(zone)
   const term = useTermName(schoolId, today)
   const userId = useAuthStore((s) => s.user?.id) ?? ''
   const { leave, week } = useStaffToday(schoolId, today, userId)
@@ -76,7 +77,7 @@ export function StaffPage({ schoolId, href }: { schoolId: string; href: Href }) 
 
   return (
     <>
-      <PageTitle title={t('familyToday.title')} line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
+      <PageTitle dated title={t('familyToday.title')} line={term ? <>{todayLine} <span className="text-text-tertiary">· {term}</span></> : todayLine} />
       <div data-page-offline="" className="contents">
         <OfflineBanner className="mb-5" />
       </div>

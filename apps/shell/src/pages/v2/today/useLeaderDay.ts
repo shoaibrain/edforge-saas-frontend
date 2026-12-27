@@ -7,7 +7,7 @@
  */
 import { schoolDayOf } from '@edforge/date-utils'
 import { useMemo } from 'react'
-import { useBusAideGaps, useLeaveForToday, useNoticesNotRead, useRangeEvents, useSchoolDay, useSchoolTimetable, useSectionsSummary, useStaffAttendance, type DayEvent, type DayEventProposed, type ReadState } from '@edforge/api-client/hooks'
+import { useApprovalsInbox, useBusAideGaps, useLeaveForToday, useNoticesNotRead, useRangeEvents, useSchoolDay, useSchoolTimetable, useSectionsSummary, useStaffAttendance, type DayEvent, type DayEventProposed, type ReadState } from '@edforge/api-client/hooks'
 import { useFeature } from '@edforge/api-client/features'
 import { useClassPeriods } from '../../../hooks/useClassPeriods'
 import { withDatedTimes } from '../../../lib/teacher-day'
@@ -16,9 +16,9 @@ import { hangDay } from './model/hang'
 import { eventItems } from './model/day-events'
 import { eventSpan } from './model/coming-up'
 import { useAllStaff } from './useAllStaff'
-import { busAideItems, coverItems, coverUnreadItems, leaveItem, noTeacherItems, notMarkedItems, ownClassItems, type StaffMark } from './model/leader-items'
+import { busAideItems, coverItems, coverUnreadItems, leaveItem, noTeacherItems, notMarkedItems, ownClassItems, studentLeaveItem, type StaffMark } from './model/leader-items'
 import { leaderRows, type LeaderItem, type LeaderRowView } from './model/leader-view'
-import { quietWords } from './model/words'
+import { QUIET_FOLD, quietWords } from './model/words'
 
 export interface LeaderDay {
   /** 'loading' until the spine can be drawn; 'failed' when the day itself can't be read. */
@@ -30,10 +30,16 @@ export interface LeaderDay {
   inSession?: number
   /** Set when the classes or their attendance didn't come: reads them again. */
   attendanceFailed?: () => void
+  /** The parts the day is built from that didn't load, by name. */
+  unread?: string[]
+  /** False while any of the day's reads is still out. */
+  settled?: boolean
 }
 
 const ok = (s: ReadState) => s === 'ready'
 const lost = (s: ReadState) => s === 'failed' || s === 'missing'
+// A refusal with an error is the server or a firewall saying no; without one, this person was never meant to ask.
+const broke = (r: { state: ReadState; error?: unknown }) => r.state === 'failed' || (r.state === 'refused' && !!r.error)
 
 export function useLeaderDay(schoolId: string, today: string, now: string, { canStaff = true, yearId, later = true, timeless = false, decidesLeave = true, teaches }: { canStaff?: boolean; yearId?: string; later?: boolean; timeless?: boolean; decidesLeave?: boolean; teaches?: string } = {}): LeaderDay {
   const timetable = useSchoolTimetable(schoolId, today)
@@ -45,6 +51,9 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
   const next = later && timetable.state !== 'loading' && !bell.isLoading
   const marks = useStaffAttendance(schoolId, { from: today, to: today }, { canRead: canStaff && next })
   const { away, waiting } = useLeaveForToday(schoolId, today, { canRead: canStaff && next })
+  // The same inbox the frame counts and the panel decides from, so the three never disagree.
+  const studentLeaveOn = useFeature('acadStudentLeave')
+  const inbox = useApprovalsInbox(schoolId, { canRead: next && studentLeaveOn })
   const [from, to] = eventSpan(today)
   const events = useRangeEvents(schoolId, from, to)
   const aideGaps = useBusAideGaps(schoolId, today, { canRead: canStaff && next })
@@ -65,7 +74,11 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
     const spine = daySpine(withDatedTimes(bell.data?.items ?? [], timetable.data.periods), now)
     const items: LeaderItem[] = []
     // What a row with nothing on it may say, only where the read behind it was read.
-    const known = { marked: false, taught: false, waiting: decidesLeave && ok(waiting.state) && !!waiting.data }
+    const inboxRead = ok(inbox.state) ? inbox.data : undefined
+    const studentsKnown = !studentLeaveOn || (!!inboxRead && !inbox.stale && !inboxRead.unavailable?.includes('student_leave'))
+    // False while a class that keeps a register in the period, with or without a teacher, hasn't taken it.
+    let registers: (periodId: string, period: string) => string | undefined = () => undefined
+    const known = { marked: false, waiting: decidesLeave && ok(waiting.state) && !!waiting.data && studentsKnown }
     if (ok(classes.state) && classes.data) {
       const list = classes.data.items
       // Until the overview says which classes take attendance, none is named: it could be one that doesn't.
@@ -77,14 +90,24 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
         const own = teaches ? ownClassItems(periods, list, teaches, now, expected) : undefined
         items.push(...(own?.items ?? []), ...notMarkedItems(periods, own ? due.filter((c) => !own.unmarked.has(c.sectionId)) : due, now, timeless))
         known.marked = true
-      }
-      if (ok(marks.state) && marks.data?.enabled) {
-        const day: StaffMark[] = marks.data.days.find((d) => d.date === today)?.entries ?? []
-        // With the covers unread, nobody is known to be without a teacher.
-        if (!timetable.data.coverUnavailable) {
-          items.push(...noTeacherItems(periods, day, list, now))
-          known.taught = (day.length > 0)
+        const state = new Map(list.map((c) => [c.sectionId, c.attendance.state]))
+        // A class that keeps no register is never spoken for.
+        registers = (periodId, period) => {
+          const here = periods.filter((m) => m.classPeriodId === periodId)
+          const due = here.filter((m) => expected?.get(m.sectionId) !== false)
+          if (!due.length || !due.every((m) => ['complete', 'empty'].includes(state.get(m.sectionId) ?? ''))) return undefined
+          return due.length === here.length ? quietWords.marked(period) : quietWords.registers(period)
         }
+      }
+    }
+    const leave = ok(away.state) && away.data ? new Set(away.data.items.filter((l) => l.status === 'approved').map((l) => l.staffId)) : undefined
+    let marked: Map<string, StaffMark['status']> | undefined
+    if (ok(marks.state) && marks.data?.enabled) {
+      const day: StaffMark[] = marks.data.days.find((d) => d.date === today)?.entries ?? []
+      // With the covers unread, nobody is known to be without a teacher.
+      if (!timetable.data.coverUnavailable) {
+        items.push(...noTeacherItems(periods, day, classes.data?.items ?? [], now, leave))
+        marked = new Map(day.map((m) => [m.staffId, m.status]))
       }
     }
     if (timetable.data.coverUnavailable) items.push(...coverUnreadItems(periods, now))
@@ -92,6 +115,11 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
     if (decidesLeave && ok(waiting.state) && waiting.data) {
       const pending = waiting.data.items.map((l) => ({ ...l, requestedOn: schoolDayOf(l.createdAt) ?? undefined }))
       const it = leaveItem(pending, today)
+      if (it) items.push(it)
+    }
+    // A vice principal decides no staff leave and may still decide a student's: the server says which.
+    if (studentLeaveOn && inboxRead) {
+      const it = studentLeaveItem(inboxRead.items.filter((i) => i.studentLeave && i.approve).length)
       if (it) items.push(it)
     }
     items.push(...busAideItems(aideGaps))
@@ -113,20 +141,37 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
     const mins = (t: string | null) => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : Number.NaN)
     // With no clock there is no "now", so nothing is counted as being in session.
     const inSession = timeless ? undefined : new Set(periods.filter((p) => mins(p.startTime) <= at && at < mins(p.endTime)).map((p) => p.sectionId)).size
+    // Said of a row only when every class in it has a cover, or a teacher marked in today and not on leave.
+    const staffed = (key: string) => {
+      const ids = new Set(key.split('+'))
+      const here = periods.filter((p) => ids.has(p.classPeriodId))
+      return !!marked && !!leave && here.length > 0 && here.every((p) => !!p.cover || p.staff.some((s) => s.role === 'primary' && ['present', 'late'].includes(marked.get(s.staffId) ?? '') && !leave.has(s.staffId)))
+    }
     const quiet: Record<string, string> = {}
     const first = [...periods].filter((p) => p.startTime && p.endTime).sort((a, b) => mins(a.startTime) - mins(b.startTime))[0]
     for (const r of hung.rows) {
       if (r.items.length) continue
-      if (known.marked && first && r.st === 'past' && r.periodId === first.classPeriodId) quiet[r.key] = quietWords.marked(first.endTime!)
-      else if (known.taught && r.st === 'now' && inSession !== undefined && inSession > 1) quiet[r.key] = quietWords.taught(inSession)
+      const taken = known.marked && first?.periodName && r.st === 'past' && r.periodId === first.classPeriodId ? registers(first.classPeriodId, first.periodName) : undefined
+      if (taken) quiet[r.key] = taken
+      else if (r.through && staffed(r.key)) quiet[r.key] = QUIET_FOLD
+      else if (r.st === 'now' && inSession !== undefined && inSession > 1 && staffed(r.key)) quiet[r.key] = quietWords.taught(inSession)
       else if (known.waiting && r.st === 'end') quiet[r.key] = quietWords.dismissal
     }
-    const attendanceFailed = lost(register.state) || lost(classes.state)
+    const attendanceFailed = lost(register.state) || lost(classes.state) || broke(register) || broke(classes)
       ? () => {
           classes.refetch()
           register.refetch()
         }
       : undefined
-    return { state: 'ready', rows: leaderRows(hung, now, breakLines, quiet, timeless), offClock: hung.offClock, inSession, attendanceFailed }
-  }, [register, timetable.state, timetable.data, bell.isLoading, bell.data, classes, marks.state, marks.data, away.state, away.data, waiting.state, waiting.data, events.state, events.data, dayItems, agendas, notSeen, aideGaps, staffList.rows, today, now, decidesLeave, teaches, timeless])
+    const unread = [
+      broke(marks) && 'staff attendance',
+      broke(away) && 'staff leave',
+      (broke(waiting) || (studentLeaveOn && (broke(inbox) || !!inbox.data?.unavailable?.includes('student_leave')))) && 'leave requests',
+      broke(events) && 'today’s events',
+      !!timetable.data.coverUnavailable && 'covers',
+    ].filter((x): x is string => !!x)
+    // False while any of the day's reads is still out: until then an empty row is not a quiet one.
+    const settled = [classes, register, marks, away, waiting, events, inbox].every((r) => r.state !== 'loading')
+    return { state: 'ready', rows: leaderRows(hung, now, breakLines, quiet, timeless), offClock: hung.offClock, inSession, attendanceFailed, unread, settled }
+  }, [register, timetable.state, timetable.data, bell.isLoading, bell.data, classes, marks, away, waiting, events, dayItems, agendas, notSeen, aideGaps, staffList.rows, today, now, decidesLeave, teaches, timeless, studentLeaveOn, inbox])
 }

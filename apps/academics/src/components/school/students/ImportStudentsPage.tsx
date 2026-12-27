@@ -122,9 +122,20 @@ interface Choices {
   sections: Record<string, string>
   fixes: Record<number, Partial<Record<FixField, string>>>
   admit: boolean
+  same: SameChild[]
 }
 
-const EMPTY_ANSWERS = { order: null, grades: {}, sections: {}, fixes: {} }
+/** A child the file lists twice, and which of the two rows the office keeps. */
+interface SameChild {
+  name: string
+  first: number
+  second: number
+  keep: 'first' | 'second' | 'two'
+}
+
+const EMPTY_ANSWERS = { order: null, grades: {}, sections: {}, fixes: {}, same: [] }
+/** The row an answer drops: it is not sent, so the server reads the one kept as the only one. */
+const droppedRow = (s: SameChild) => (s.keep === 'first' ? s.second : s.keep === 'second' ? s.first : null)
 const NO_CLASS = 'none'
 const ADD_CLASS = 'add'
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
@@ -239,7 +250,7 @@ function ImportStudents() {
       gradeAnswers: Object.fromEntries(Object.entries(c.grades).filter(([, g]) => g !== LEAVE)),
       sectionAnswers: Object.fromEntries(Object.entries(c.sections).flatMap(([k, v]) => (v === LEAVE ? [] : [[k, v === NO_CLASS || v === ADD_CLASS ? '' : v]]))),
       fixes: c.fixes,
-    })
+    }).filter((r) => !c.same.some((s) => droppedRow(s) === r.row))
 
   const check = async (s: Sheet, c: Choices) => {
     const ticket = ++request.current
@@ -328,6 +339,48 @@ function ImportStudents() {
   const sampleIso = dates?.order === 'ask' ? readDate(dates.sample, 'month') : null
   const monthFirst = sampleIso ? new Intl.DateTimeFormat(listLocale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${sampleIso}T00:00:00Z`)) : null
 
+  const out = new Set([
+    ...left,
+    ...[...unknownGrades].flatMap(([value, rows]) => (choices?.grades[value] === LEAVE ? rows : [])),
+    ...[...unknownSections].flatMap(([key, { rows }]) => (choices?.sections[key] === LEAVE ? rows : [])),
+  ])
+  const filled = checked.filter((r) => !(r.kind === 'skip' && r.notes[0]?.key === 'empty'))
+  const ready = filled.filter((r) => (r.kind === 'new' || r.kind === 'update') && !out.has(r.row))
+  const confirmed = new Set(choices?.same.filter((s) => s.keep === 'two').map((s) => s.second))
+  /** "Two children" answers only the file's own repeat: a child who may be on the school's list is still held. */
+  const mayBeDouble = (r: CheckedRow) => r.notes.some((n) => MAY_BE_DOUBLE.has(n.key) && !(n.key === 'sameInFile' && confirmed.has(r.row)))
+  const doubles = ready.filter(mayBeDouble)
+  const going = addDoubles ? ready : ready.filter((r) => !doubles.includes(r))
+  const alreadyHere = filled.filter((r) => r.kind === 'skip').length
+  const fixRows = filled.filter((r) => r.kind === 'fix' && !out.has(r.row))
+
+  /** Rows the server reads as the same child as an earlier one, until the office says which to keep. */
+  const twice = filled.flatMap((r) => {
+    const note = r.notes.find((n) => n.key === 'sameInFile')
+    const first = Number(note?.values?.row)
+    return note && first && !choices?.same.some((s) => s.second === r.row) ? [{ name: r.name, first, second: r.row, held: r.kind === 'fix' }] : []
+  })
+  const sameQuestions: CheckQuestionData[] = [
+    ...(choices?.same ?? []).map((s) => ({ ...s, held: false, answer: s.keep })),
+    ...twice.map((s) => ({ ...s, answer: undefined })),
+  ].map(({ name, first, second, held, answer }) => ({
+    id: `same:${first}:${second}`,
+    title: tr('question.same', { name }),
+    detail: tr('question.sameDetail', { first, second }),
+    options: [
+      { id: 'first', label: tr('question.keepRow', { row: first }) },
+      { id: 'second', label: tr('question.keepRow', { row: second }) },
+      // A school that holds repeated rows back cannot send both.
+      ...(held ? [] : [{ id: 'two', label: tr('question.twoChildren') }]),
+    ],
+    answer,
+  }))
+  const answerSame = (id: string, keep: SameChild['keep']) => {
+    const [, first, second] = id.split(':').map(Number)
+    const name = choices?.same.find((s) => s.second === second)?.name ?? twice.find((s) => s.second === second)?.name ?? ''
+    change({ same: [...(choices?.same ?? []).filter((s) => s.second !== second), { name, first, second, keep }] })
+  }
+
   const questions: CheckQuestionData[] = [
     ...[...unknownGrades].map(([value, rows]) => ({
       id: `grade:${value}`,
@@ -368,19 +421,8 @@ function ImportStudents() {
           },
         ]
       : []),
+    ...sameQuestions,
   ]
-
-  const out = new Set([
-    ...left,
-    ...[...unknownGrades].flatMap(([value, rows]) => (choices?.grades[value] === LEAVE ? rows : [])),
-    ...[...unknownSections].flatMap(([key, { rows }]) => (choices?.sections[key] === LEAVE ? rows : [])),
-  ])
-  const filled = checked.filter((r) => !(r.kind === 'skip' && r.notes[0]?.key === 'empty'))
-  const ready = filled.filter((r) => (r.kind === 'new' || r.kind === 'update') && !out.has(r.row))
-  const doubles = ready.filter((r) => r.notes.some((n) => MAY_BE_DOUBLE.has(n.key)))
-  const going = addDoubles ? ready : ready.filter((r) => !doubles.includes(r))
-  const alreadyHere = filled.filter((r) => r.kind === 'skip').length
-  const fixRows = filled.filter((r) => r.kind === 'fix' && !out.has(r.row))
 
   const askingOrder = dates?.order === 'ask' && !choices?.order
   /** A birthday that only waits for the month-or-day answer isn't a fault to name. */
@@ -389,7 +431,7 @@ function ImportStudents() {
   /** A row a question will settle isn't fixed by hand. */
   const waitsForAnswer = (r: CheckedRow) =>
     (!!r.gradeRaw && !r.gradeLevel && unknownGrades.has(r.gradeRaw)) ||
-    r.notes[0]?.key === 'section' || (askingOrder && !r.dateOfBirth && faults(r).notes.length === 0)
+    r.notes[0]?.key === 'section' || twice.some((s) => s.second === r.row) || (askingOrder && !r.dateOfBirth && faults(r).notes.length === 0)
   const toFix: RowFix[] = register
     ? []
     : fixRows
@@ -614,7 +656,10 @@ function ImportStudents() {
       }
       if (ticket !== request.current) return
       const fresh = new Map(serverRows(all, result.rows, (id) => numbers.get(id)).map((r) => [r.row, r]))
-      const unseen = going.some((r) => !accepted.has(r.row) && fresh.get(r.row)?.notes.some((n) => MAY_BE_DOUBLE.has(n.key)))
+      const unseen = going.some((r) => {
+        const now = fresh.get(r.row)
+        return !accepted.has(r.row) && !!now && mayBeDouble(now)
+      })
       if (unseen) {
         setDry({ sent: all, result })
         setAddDoubles(false)
@@ -788,12 +833,23 @@ function ImportStudents() {
               ) : (
                 <CheckCounts ready={going.length} total={filled.length} questions={0} rowsToFix={0} alreadyHere={alreadyHere} />
               )}
-              {year && !register && <Checkbox checked={!!choices?.admit} onChange={(e) => change({ admit: e.target.checked })} label={tr(dry?.sent.some((r) => r.sectionRaw) ? 'admitWithClass' : 'admit', { year: yearName })} />}
-              {year && register && <Checkbox checked={registerAdmit} onChange={(e) => setRegisterAdmit(e.target.checked)} label={tr('admit', { year: yearName })} />}
+              {year && !register && (
+                <div className="rounded-xl bg-[rgb(var(--background-secondary))] px-4 py-3.5">
+                  <Checkbox
+                    checked={!!choices?.admit}
+                    onChange={(e) => change({ admit: e.target.checked })}
+                    label={tr('admit', { count: going.length, n: number(going.length), year: yearName })}
+                    description={tr(dry?.sent.some((r) => r.sectionRaw) ? 'admitWithClassHelp' : 'admitHelp')}
+                  />
+                </div>
+              )}
+              {year && register && <Checkbox checked={registerAdmit} onChange={(e) => setRegisterAdmit(e.target.checked)} label={tr('admit', { count: going.length, n: number(going.length), year: yearName })} />}
               <CheckQuestions
                 questions={questions}
                 onAnswer={(q, o) =>
-                  q === 'order'
+                  q.startsWith('same:')
+                    ? answerSame(q, o as SameChild['keep'])
+                    : q === 'order'
                     ? change({ order: o as DayMonth })
                     : q.startsWith('class:')
                       ? change({ sections: { ...choices?.sections, [q.slice('class:'.length)]: o } })

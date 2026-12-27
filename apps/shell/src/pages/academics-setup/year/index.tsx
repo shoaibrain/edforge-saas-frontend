@@ -39,7 +39,8 @@ import { FirstYearForm } from './FirstYear'
 import { bsYearDates, laterPlanningYear, nextYearAfter } from './nextYear'
 import { bsYearOf } from './plan'
 import { yearDayInputs } from './yearMarks'
-import { weekText, yearName, type PlannerProps } from './view'
+import { openDaysText, weekText, yearName, type PlannerProps } from './view'
+import { SchoolDaysSheet } from './SchoolDaysSheet'
 import type { PlanCalendar } from './plan'
 
 export default function SchoolYearPlannerPage() {
@@ -82,6 +83,7 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
   const canCloseEnrollment = usePermission('edit', 'enrollment', schoolId)
   const data = usePlannerData(schoolId, calendar, search.year)
   const [changingWeek, setChangingWeek] = useState(false)
+  const { activeSchool } = useActiveSchool()
   const [addingPublic, setAddingPublic] = useState(false)
   const [openingYear, setOpeningYear] = useState(false)
   const [startingNext, setStartingNext] = useState(false)
@@ -119,6 +121,8 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
     )
   }
 
+  // The week is saved whole, so it is changed only once the saved one has been read.
+  const weekRead = data.config !== undefined
   const weekNow = data.config?.schoolDays?.length ? [...data.config.schoolDays] : []
   const setView = (view: YearSearch['view']) =>
     void navigate({ to: '/academics/setup/year', search: (prev: YearSearch) => ({ ...prev, view, select: undefined }), replace: true } as never)
@@ -129,7 +133,7 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
         schoolId={schoolId}
         years={data.years}
         week={weekNow}
-        canChangeWeek={isAdmin && !data.years.some((y) => y.status === 'active')}
+        canChangeWeek={isAdmin && weekRead && !data.years.some((y) => y.status === 'active')}
         archetype={archetype ?? 'PABSON'}
         calendar={calendar}
         language={language}
@@ -172,7 +176,9 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
   const openYear = data.years.find((y) => y.status === 'active')
   const weekDays = data.config?.schoolDays?.length ? [...data.config.schoolDays] : (data.ledger?.schoolWeek ?? [])
   const openBs = openYear && calendar === 'bikram_sambat' ? bsYearOf(openYear) : null
-  const lock = openYear ? { year: yearName(openYear, calendar, language), next: openBs ? localDigits(String(openBs + 1), language) : null } : null
+  // A running year's week can change from a date once the server says it takes one.
+  const startable = data.config?.schoolDaysFromMaxDaysAhead
+  const lock = openYear && !startable ? { year: yearName(openYear, calendar, language), next: openBs ? localDigits(String(openBs + 1), language) : null } : null
   const bsYear = calendar === 'bikram_sambat' ? bsYearOf(year) : null
   const shownName = yearName(year, calendar, language)
   const setSearch = (next: Partial<YearSearch>) =>
@@ -216,14 +222,25 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
     language,
     search,
     setSearch,
-    week: { days: weekDays, text: weekText(weekDays, language, t), lock, canChange: isAdmin && !lock },
+    week: {
+      days: weekDays,
+      text: weekText(weekDays, language, t),
+      lock,
+      canChange: isAdmin && weekRead && !lock,
+      coming: data.config?.schoolDaysChange
+        ? t('year.days.coming', {
+            date: formatSchoolDate(data.config.schoolDaysChange.from, 'long', { calendar, language }),
+            week: openDaysText(data.config.schoolDaysChange.schoolDays, language, t),
+          })
+        : null,
+    },
     onChangeWeek: () => setChangingWeek(true),
     write: writable
       ? {
           editTerm: (id) => setSearch({ select: `term:${id}` }),
           editHoliday: (id) => setSearch({ select: `holiday:${id}` }),
           editEvent: (id) => setSearch({ select: `event:${id}` }),
-          addPublicHolidays: seedYear ? () => setAddingPublic(true) : null,
+          addPublicHolidays: seedYear && data.holidaysRead ? () => setAddingPublic(true) : null,
           openYear: year.status === 'planning' ? () => setOpeningYear(true) : null,
           opensFrom: year.status === 'planning' && today < year.startDate.slice(0, 10) ? formatSchoolDate(year.startDate, 'long', { calendar, language }) : null,
           makeCurrent:
@@ -362,7 +379,23 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
           onClose={() => setAddingPublic(false)}
         />
       )}
-      {props.week.canChange && (
+      {props.week.canChange && openYear && startable ? (
+        <SchoolDaysSheet
+          schoolId={schoolId}
+          schoolName={activeSchool?.name}
+          days={weekDays}
+          coming={data.config?.schoolDaysChange}
+          maxDaysAhead={startable}
+          today={today}
+          ledger={year.id === openYear.id ? data.ledger : undefined}
+          terms={year.id === openYear.id ? data.terms : []}
+          yearName={yearName(openYear, calendar, language)}
+          calendar={calendar}
+          language={language}
+          open={changingWeek}
+          onClose={() => setChangingWeek(false)}
+        />
+      ) : props.week.canChange && (
         <SchoolWeekSheet
           schoolId={schoolId}
           days={weekDays}

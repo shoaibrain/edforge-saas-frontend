@@ -35,6 +35,8 @@ export const PARITY = {
   staff: 24,
   staffIn: 22,
   staffAway: 2,
+  /** Staff leave waiting for a decision: the count the drawn sidebar carries on People. */
+  staffLeaveWaiting: 3,
   cantSignIn: 3,
   billed: 2.61 * CRORE,
   collectedYear: 61.0 * LAKH,

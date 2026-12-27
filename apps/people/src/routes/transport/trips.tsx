@@ -15,9 +15,10 @@ import { useSchoolDate, useSchoolSettings, useSchoolToday } from '@edforge/date-
 import { useAcadFlag, usePersonas } from '@edforge/abac'
 import { apiGet } from '@edforge/api-client'
 import { useFeatureSwitches } from '@edforge/api-client/features'
-import { useBuses, useLiveTrips, useRouteRiders, useRoutes, useStaffList, useStudentRecord } from '@edforge/api-client/hooks'
+import { useBuses, useLiveTrips, useRouteRiders, useRoutes, useStudentRecord } from '@edforge/api-client/hooks'
 import { useDockOwnsSearch, useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { EmptyState, ErrorState, LiveSection, LiveSkeleton, LiveTrack, NoAccess, useIsPhone } from '@edforge/ui'
+import { useAllStaff } from '../../hooks/useAllStaff'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { rtAccess } from '../../lib/care-transport/access'
 import { schoolDay } from '../../lib/care-transport/helper-model'
@@ -111,7 +112,7 @@ function TripsPage() {
   useDockPlace({ shape: 'list', kind: 'Route', jobs: offer ? { 'Add a route': { onPress: addRoute, label: t('addRoute.title'), icon: Plus } } : {} })
   const buses = useBuses(schoolId, { canRead: allowed })
   const live = useLiveTrips(schoolId, { canRead: allowed })
-  const staff = useStaffList(schoolId, { limit: 200 }, { canRead: allowed })
+  const staff = useAllStaff(schoolId, { canRead: allowed })
   const words = usePaperWords()
   const date = useSchoolDate()
   const day = useSchoolToday()
@@ -142,6 +143,7 @@ function TripsPage() {
   const marked = rows.flatMap((r) => r.marked.map((check) => ({ bus: r.bus, check })))
   const onBoard = marked.reduce((n, m) => n + m.check.leftOnBoard.length, 0)
   const running = rows.filter((r) => r.trip)
+  const asked = running.filter((r) => r.trip?.help)
   const lateOf = (r: TripRow) => Math.max(0, r.trip?.delay?.minutes ?? r.trip?.lateMinutes ?? 0)
   const late = running.filter((r) => lateOf(r) > 0)
   const routeList = (routes.data?.items ?? []).filter((r) => r.isActive)
@@ -227,6 +229,7 @@ function TripsPage() {
   const checkOf = (tripId: string | undefined) => checks.data?.items?.find((c) => c.tripId === tripId)
   const word = (r: TripRow) => {
     if (r.trip) {
+      if (r.trip.help) return t('trips.askedHelp')
       if (r.trip.stale) return t('trips.noSignal')
       if (lateOf(r)) return t('trips.minLate', { count: lateOf(r) })
       return t(r.trip.lateMinutes === undefined ? 'trips.onRoad' : 'trips.onTime')
@@ -256,7 +259,9 @@ function TripsPage() {
     return { on: check.leftOnBoard.length, of: route.ridersByDirection?.[r.trip.direction] ?? route.riderCount }
   }
   const one = late.length === 1 ? late[0] : undefined
-  const lead = onBoard
+  const lead = asked.length
+    ? t('trips.leadHelp', { count: asked.length, bus: asked[0]!.bus })
+    : onBoard
     ? t('trips.leadMarked', { count: onBoard })
     : one
       ? [t('trips.leadLate', { bus: one.bus, count: lateOf(one) }), running.length > 1 ? t('trips.restOnTime') : ''].filter(Boolean).join(' ')
@@ -272,9 +277,18 @@ function TripsPage() {
   const riders = routeList.reduce((n, r) => n + r.riderCount, 0)
   const dateLine = new Intl.DateTimeFormat(i18n.language, { weekday: 'long', month: 'short', day: 'numeric', timeZone }).format(new Date())
 
-  const needs = (marked.length > 0 || due.length > 0 || unread.length > 0) && (
+  const needs = (asked.length > 0 || marked.length > 0 || due.length > 0 || unread.length > 0) && (
     <LiveSection title={t('trips.needs')}>
       <ul className={`${card} m-0 list-none`} role="list">
+        {asked.map((r) => (
+          <li key={r.routeId} className={row}>
+            <TriangleAlert aria-hidden="true" className="mt-0.5 h-5 w-5 flex-none text-[rgb(var(--state-danger-fg))]" />
+            <span className="min-w-0">
+              <b className="block text-base">{t('trips.help', { bus: r.bus })}</b>
+              <span className={`block text-sm ${quiet}`}>{t('trips.helpAt', { time: at(r.trip!.help!.at) })}</span>
+            </span>
+          </li>
+        ))}
         {marked.map(({ bus, check }) => (
           <MarkedRow key={check.tripId} schoolId={schoolId} bus={bus} check={check} ended={ended(check)} />
         ))}

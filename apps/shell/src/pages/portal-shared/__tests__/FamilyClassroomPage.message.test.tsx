@@ -19,7 +19,7 @@ vi.mock('@tanstack/react-query', async (orig) => ({
 }))
 vi.mock('@edforge/academics/class-stream', () => ({ ClassStream: () => null }))
 vi.mock('@edforge/config/dock-place', () => ({ useDockPlace: (p: unknown) => { docked.place = p as typeof docked.place } }))
-vi.mock('@edforge/api-client/features', () => ({ useFeatureSwitches: () => ({ status: 'ready', isOn: () => true }) }))
+vi.mock('@edforge/api-client/features', () => ({ featureSwitchesQuery: () => ({ queryKey: ['switches'] }), useFeatureSwitches: () => ({ status: 'ready', isOn: () => true }) }))
 vi.mock('@edforge/api-client/hooks', () => ({
   useRecipients: (_s: string, o: { canRead?: boolean }) => {
     state.asked.push(o)

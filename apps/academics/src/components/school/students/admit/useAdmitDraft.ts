@@ -44,6 +44,10 @@ export interface Admitted {
   sectionId: string | null
   /** The student is admitted but the class list did not take them. */
   sectionFailed: boolean
+  /** The other classes of the section that did not take them, by name. */
+  notJoined: string[]
+  /** The brother or sister whose family the child really joined; null when none or the link failed. */
+  linkedTo: string | null
 }
 
 function split(full: string): { firstName: string; lastName: string } {
@@ -58,6 +62,7 @@ export function useAdmitDraft({
   finishId,
   siblingId,
   familiesOn,
+  classesWithRegister,
   t,
 }: {
   schoolId: string
@@ -66,6 +71,8 @@ export function useAdmitDraft({
   finishId?: string
   siblingId?: string
   familiesOn: boolean
+  /** The classes that go with the register class; a `leftOut` one is only named as not added. */
+  classesWithRegister: (sectionId: string) => ReadonlyArray<{ sectionId: string; name: string; leftOut?: boolean }>
   t: Translate
 }) {
   const navigate = useNavigate()
@@ -180,7 +187,7 @@ export function useAdmitDraft({
     if (finishStudent && draft.guardians.some((g) => g.phone)) return draft.guardians
     const named: PhoneOwner | null = draft.motherName.trim() && draft.fatherName.trim() ? owner : draft.motherName.trim() ? 'mother' : draft.fatherName.trim() ? 'father' : null
     if (!named) return [{ ...emptyGuardian('mother'), isPrimary: true, phone: mobile }]
-    return [{ ...emptyGuardian(named), ...split(named === 'mother' ? draft.motherName : draft.fatherName), phone: mobile, isPrimary: true }]
+    return [{ ...emptyGuardian(named), ...split(named === 'mother' ? draft.motherName : draft.fatherName), phone: mobile, isPrimary: true, canPickup: draft.collects.includes(named) }]
   })()
   const full: AdmissionDraft = { ...draft, guardians }
 
@@ -239,8 +246,10 @@ export function useAdmitDraft({
     return { create: { name: familyName(), primaryContact: { name: p ? `${p.firstName} ${p.lastName}` : draft.lastName, phone: p?.phone || undefined } } }
   }
 
-  const linkFamily = async (studentId: string) => {
-    if (draft.familyMode !== 'join' || !draft.siblingId || !familiesOn) return
+  const siblingName = () => (siblingData ? `${siblingData.firstName} ${siblingData.lastName}` : null)
+
+  const linkFamily = async (studentId: string): Promise<string | null> => {
+    if (draft.familyMode !== 'join' || !draft.siblingId || !familiesOn) return null
     try {
       let familyId = siblingFamilyId
       if (!familyId) {
@@ -250,22 +259,23 @@ export function useAdmitDraft({
         await addMember.mutateAsync({ familyId, data: { studentId: draft.siblingId } })
       }
       await addMember.mutateAsync({ familyId, data: { studentId } })
+      return siblingName()
     } catch {
       // The hooks toast the error; the student and enrollment stand.
+      return null
     }
   }
 
-  const place = async (studentId: string): Promise<boolean> => {
-    if (!sectionId) return true
-    try {
-      await enrollStudentInSection(sectionId, schoolId, studentId)
-      return true
-    } catch {
-      return false
-    }
+  const join = (id: string, studentId: string) => enrollStudentInSection(id, schoolId, studentId).then(() => true, () => false)
+
+  const place = async (studentId: string): Promise<{ sectionFailed: boolean; notJoined: string[] }> => {
+    if (!sectionId) return { sectionFailed: false, notJoined: [] }
+    if (!(await join(sectionId, studentId))) return { sectionFailed: true, notJoined: [] }
+    const others = await Promise.all(classesWithRegister(sectionId).map(async (c) => (!c.leftOut && (await join(c.sectionId, studentId)) ? null : c.name)))
+    return { sectionFailed: false, notJoined: others.flatMap((name) => (name ? [name] : [])) }
   }
 
-  const done = async (studentId: string, number: string | null) => {
+  const done = async (studentId: string, number: string | null, linkedTo: string | null) => {
     const placed = await place(studentId)
     setAdmitted({
       studentId,
@@ -274,7 +284,8 @@ export function useAdmitDraft({
       number,
       grade: draft.gradeLevel,
       sectionId,
-      sectionFailed: !placed,
+      ...placed,
+      linkedTo,
     })
   }
 
@@ -304,8 +315,8 @@ export function useAdmitDraft({
           fail(err)
           return
         }
-        await linkFamily(finishStudentRecord.studentId)
-        await done(finishStudentRecord.studentId, finishStudentRecord.studentNumber ?? null)
+        const linkedTo = await linkFamily(finishStudentRecord.studentId)
+        await done(finishStudentRecord.studentId, finishStudentRecord.studentNumber ?? null, linkedTo)
         return
       }
       const family = admissionFamily()
@@ -314,11 +325,12 @@ export function useAdmitDraft({
       try {
         const made = await admitStudent.mutateAsync({ schoolId, yearId, body: { ...body, requestId: requestIds.keyFor(body) } })
         requestIds.settle(body)
+        let linkedTo = family ? siblingName() : null
         if (family && 'create' in family && made.familyId && draft.siblingId) {
-          await addMember.mutateAsync({ familyId: made.familyId, data: { studentId: draft.siblingId } }).catch(() => undefined)
+          linkedTo = await addMember.mutateAsync({ familyId: made.familyId, data: { studentId: draft.siblingId } }).then(siblingName, () => null)
         }
         await shareWithSibling(made.studentId)
-        await done(made.studentId, made.studentNumber || null)
+        await done(made.studentId, made.studentNumber || null, linkedTo)
       } catch (err) {
         requestIds.settle(body, err)
         if (isCode(err, 'ADMISSION_POSSIBLE_DUPLICATE')) {

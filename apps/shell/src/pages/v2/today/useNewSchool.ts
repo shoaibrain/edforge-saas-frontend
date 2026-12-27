@@ -3,6 +3,7 @@
  * step (design shell/today/new-school). Every read stands still once the school
  * year has begun, so an open school asks for nothing more.
  */
+import { formatSchoolDate } from '@edforge/date-utils'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { countKeys, figureValue, useFamiliesEnrolled, useSectionsSummary, useStaffSummary, useStudentsEnrolled } from '@edforge/api-client/hooks'
 import { schoolConfigurationKey } from '@edforge/api-client/school-reads'
@@ -49,14 +50,16 @@ export type NewSchool =
     }
   | { state: 'first-morning' }
 
-const longDate = (day: string) => new Date(`${day.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+const longDate = (day: string) => formatSchoolDate(day.slice(0, 10), 'long')
 
 export function useNewSchool(schoolId: string, today: string): NewSchool {
   const queries = useQueryClient()
   const current = useHomeAcademicYear(schoolId)
   // An open school: its year began before today. Nothing below is read for it.
   const begun = !!current.data?.startDate && current.data.startDate.slice(0, 10) < today
-  const candidate = !current.isLoading && !begun
+  // Only a year that was read says whether the school is new (null: it has none). A read that failed or
+  // waits for the connection says nothing.
+  const candidate = current.data !== undefined && !begun
   const id = candidate ? schoolId : ''
 
   const years = useQuery({ queryKey: ['new-school-years', schoolId], queryFn: () => tenantService.getAcademicYears(schoolId), enabled: candidate })
@@ -90,6 +93,8 @@ export function useNewSchool(schoolId: string, today: string): NewSchool {
   if (school.isError || bell.isError || fees.isError || (firstDay && timetable.isError) || sections.state === 'failed' || staff.state === 'failed' || students.state === 'unavailable') return { state: 'failed', retry }
   const waiting = school.isLoading || config.isLoading || terms.isLoading || sections.state === 'loading' || bell.isLoading || staff.state === 'loading' || students.state === 'loading' || (!!firstDay && timetable.isLoading) || fees.isLoading
   if (waiting || !school.data) return { state: 'loading' }
+  // "No classes", and "no staff" are said only of lists that were read.
+  if (sections.state !== 'ready' || staff.state !== 'ready') return { state: 'failed', retry }
 
   // A register classroom has no course; the subject classrooms stand on top of it.
   const registers = (sections.data?.items ?? []).filter((s) => !s.courseId)

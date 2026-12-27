@@ -17,7 +17,7 @@ vi.mock('../../stores/app.store', () => ({ useAppStore: (selector: (s: unknown) 
 vi.mock('../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'America/Denver' }) }))
 vi.mock('../useAttendanceMode', () => ({ useAttendanceMode: () => state.mode }))
 vi.mock('@edforge/api-client/hooks', () => ({
-  useStaffLeaveWaitingHeld: (_school: string, _today: string, access: { canRead: boolean }) => {
+  useStaffLeaveWaiting: (_school: string, _today: string, access: { canRead: boolean }) => {
     reads.leave(access.canRead)
     return access.canRead ? state.leave : undefined
   },

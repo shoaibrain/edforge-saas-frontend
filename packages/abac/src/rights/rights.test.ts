@@ -10,6 +10,11 @@ const user = (over: Partial<UserIdentity>): UserIdentity =>
 const at = (role: UserIdentity['assignments'][string], extra?: Partial<UserIdentity>) => user({ assignments: { s1: role }, ...extra })
 
 describe('personasAt', () => {
+  it('transport crew hold no persona but driver, and only when a bus names them', () => {
+    expect(personasAt(at('TransportCrew' as never), 's1')).toEqual([])
+    expect(personasAt(at('TransportCrew' as never), 's1', { driver: true, warden: true })).toEqual(['driver'])
+  })
+
   it('maps server roles to personas, leaders first', () => {
     expect(personasAt(at('VicePrincipal'), 's1')).toEqual(['vice-principal'])
     expect(personasAt(at('Teacher', { schoolRoles: { s1: ['Teacher', 'Principal'] } }), 's1')).toEqual(['principal', 'teacher'])
@@ -32,7 +37,8 @@ describe('dock rights by kind', () => {
     expect(dockJob('invoice', 'owes', { personas: ['accountant'] })).toEqual({ actions: ['take-payment', 'remind'] })
     expect(dockJob('invoice', 'owes', { personas: ['principal'] })).toEqual({ actions: ['remind'], quiet: true })
     expect(dockJob('invoice', 'void-asked', { personas: ['principal'] })?.actions).toEqual(['approve', 'decline'])
-    expect(dockJob('invoice', 'void-asked', { personas: ['admin'] })).toBeNull()
+    expect(dockJob('invoice', 'void-asked', { personas: ['admin'] })?.actions).toEqual(['approve', 'decline'])
+    expect(dockJob('invoice', 'void-asked', { personas: ['accountant'] })).toBeNull()
     expect(dockJob('invoice', 'owes', { personas: ['vice-principal'] })).toBeNull()
   })
   it('a persona not named gets no job and no More: the record reads as text', () => {
@@ -40,7 +46,7 @@ describe('dock rights by kind', () => {
     expect(readsOnly('student', 'owes', { personas: ['vice-principal'] })).toBe(false)
   })
   it('default is the job in any state; self comes first', () => {
-    expect(dockJob('payment', 'anything', { personas: ['admin'] })).toEqual({ actions: ['share', 'print'] })
+    expect(dockJob('payment', 'anything', { personas: ['accountant'] })).toEqual({ actions: ['share', 'print'] })
     expect(dockJob('staff', null, { personas: ['admin'], self: true })?.actions).toEqual(['ask-for-leave'])
     expect(dockJob('staff', null, { personas: ['parent'], self: true })).toBeNull()
     expect(dockJob('staff', 'no-login', { personas: ['admin'] })?.actions).toEqual(['give-login'])
@@ -81,23 +87,25 @@ describe('nobody at the school', () => {
 
 describe('the money rule (R-9)', () => {
   it('a principal who is also the admin or accountant is offered no request to themselves', () => {
-    for (const asker of ['admin', 'accountant'] as const) {
-      expect(moreActions('invoice', { personas: [asker] })).toEqual(['print-invoice', 'propose-credit-note', 'ask-to-void'])
-      expect(moreActions('invoice', { personas: [asker, 'principal'] })).toEqual(['print-invoice'])
-      expect(dockJob('payment', 'refund-asked', { personas: [asker] })?.actions).toEqual(['share', 'print'])
+    // The admin and the principal void alone; only the accountant asks.
+    for (const [asker, voids] of [['admin', 'void-invoice'], ['accountant', 'ask-to-void']] as const) {
+      expect(moreActions('invoice', { personas: [asker] })).toEqual(['print-invoice', 'propose-credit-note', voids])
+      expect(moreActions('invoice', { personas: [asker, 'principal'] })).toEqual(['print-invoice', 'void-invoice'])
+      expect(dockJob('payment', 'refund-asked', { personas: [asker] })?.actions)
+        .toEqual(asker === 'admin' ? ['approve', 'decline'] : ['share', 'print'])
       expect(dockJob('payment', 'refund-asked', { personas: ['principal'] })?.actions).toEqual(['approve', 'decline'])
     }
   })
-  it('the principal alone approves', () => {
+  it('the principal and the tenant admin approve', () => {
     expect(isMoneyApprover(at('Principal'), 's1')).toBe(true)
     expect(isMoneyApprover(at('Principal'), 's2')).toBe(false)
-    expect(isMoneyApprover(user({ globalRole: 'TenantAdmin' }), 's1')).toBe(false)
+    expect(isMoneyApprover(user({ globalRole: 'TenantAdmin' }), 's1')).toBe(true)
     expect(isMoneyApprover(user({ globalRole: 'TenantAdmin', assignments: { s1: 'Principal' } }), 's1')).toBe(true)
     for (const r of ['VicePrincipal', 'Accountant', 'Teacher'] as const) expect(isMoneyApprover(at(r), 's1')).toBe(false)
   })
-  it('the admin and accountant ask; the vice principal and teachers ask for nothing', () => {
+  it('the accountant asks; the admin, the vice principal and teachers ask for nothing', () => {
     expect(canProposeMoney(at('Accountant'), 's1', 'refund')).toBe(true)
-    expect(canProposeMoney(user({ globalRole: 'TenantAdmin' }), 's1', 'credit-note')).toBe(true)
+    expect(canProposeMoney(user({ globalRole: 'TenantAdmin' }), 's1', 'credit-note')).toBe(false)
     expect(canProposeMoney(at('Accountant'), 's1', 'payment-plan')).toBe(true)
     expect(canProposeMoney(at('Principal'), 's1', 'refund')).toBe(false)
     for (const r of ['VicePrincipal', 'Teacher'] as const) {

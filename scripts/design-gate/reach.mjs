@@ -117,13 +117,13 @@ export function chain(start, targets) {
 const layoutsOf = new Map()
 
 /** route shape -> the files that draw it: its component's module and its router's layouts. */
-export function pageFiles() {
+export function pageFiles(readSrc = (router) => (existsSync(join(ROOT, router)) ? readFileSync(join(ROOT, router), 'utf8') : null)) {
   const pages = new Map()
   layoutsOf.clear()
   for (const router of ROUTERS) {
     const file = join(ROOT, router)
-    if (!existsSync(file)) continue
-    const src = readFileSync(file, 'utf8')
+    const src = readSrc(router)
+    if (src == null) continue
     const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
     const importOf = new Map()
     const visit = (node) => {
@@ -161,14 +161,15 @@ export function pageFiles() {
     }
     findLayouts(sf)
     const layoutFiles = [...layouts].map((n) => resolveImport(file, importOf.get(n))).filter(Boolean)
-    for (const { route, component, place, wrapper } of routeEntries(router, src)) {
+    const layoutKey = [...layouts].map((n) => `${n} <- ${importOf.get(n)}`).sort().join(', ')
+    for (const { route, component, place, wrapper, bind } of routeEntries(router, src)) {
       const spec = component ? importOf.get(component) : null
       const own = spec ? resolveImport(file, spec) : null
       // A placePage route also draws its place's v2 page, which the bundler finds by folder name, and
       // the wrapper itself (it picks the page by role), counted like a layout.
       const v2 = place ? join(dirname(file), 'pages/v2', place, 'index.tsx') : null
       const wrap = wrapper && importOf.has(wrapper) ? resolveImport(file, importOf.get(wrapper)) : null
-      pages.set(shape(route), { router, place: place ?? null, files: [own, ...(v2 && existsSync(v2) ? [v2] : []), wrap, ...layoutFiles].filter(Boolean) })
+      pages.set(shape(route), { router, place: place ?? null, files: [own, ...(v2 && existsSync(v2) ? [v2] : []), wrap, ...layoutFiles].filter(Boolean), key: `${bind} <- ${spec ?? ''} | layouts ${layoutKey}` })
     }
     layoutsOf.set(router, layoutFiles)
   }
@@ -383,7 +384,7 @@ function pageOf(pages, route) {
  * is either on and every capture of it mapped (scored at the pass mark), or off with every capture still
  * "not built yet" (offUnits lists those a live role could reach, for the gate to prove they still don't show).
  */
-export function roleProblems(map, contractOf = placeContract, shown = runtimeRole, waived = new Set(), noted = []) {
+export function roleProblems(map, contractOf = placeContract, shown = runtimeRole, waived = new Set(), noted = [], excused = new Set()) {
   const pages = pageFiles()
   const out = []
   const places = new Map()
@@ -407,7 +408,7 @@ export function roleProblems(map, contractOf = placeContract, shown = runtimeRol
     const screen = id.split('--')[0].split('@')[0]
     const open = waived.has(screen) ? noted : out
     if (on && (built || waived.has(screen))) places.get(page.place).mapped.add(role)
-    if (on && !built) open.push(`${id}: ${id.split('--')[0]} is on for ${who} in ${where}, but this capture is "not built yet". Map every state and device of the unit, or switch it off`)
+    if (on && !built && !excused.has(id)) open.push(`${id}: ${id.split('--')[0]} is on for ${who} in ${where}, but this capture is "not built yet". Map every state and device of the unit, or switch it off`)
     if (built && !on) out.push(`${id}: mapped, but ${id.split('--')[0]} is not on for ${who} in ${where}, so ${e.route} doesn't draw it from the v2 page`)
     const unit = `${id.split('--')[0].split('@')[0]}|${page.place}`
     if (!judged.has(unit)) judged.set(unit, { states: new Set(), roles: new Map(), where })
@@ -462,8 +463,15 @@ export function onUnits(map, id, contractOf = placeContract) {
   return Object.keys(c.units ?? {}).filter((unit) => unitOn(c, unit, role))
 }
 
+/** Route shapes whose page the branch points somewhere else: a changed component, loader, beforeLoad or layout. */
+export function rebound(readBase) {
+  const before = pageFiles(readBase)
+  const now = pageFiles()
+  return new Set([...now].filter(([r, p]) => before.has(r) && before.get(r).key !== p.key).map(([r, p]) => `${r}\u0000${p.router}`))
+}
+
 /** map.json capture ids reached by `changed` (repo-relative paths), each with its chain. */
-export function reached(changed, map, contractOf = placeContract, added = []) {
+export function reached(changed, map, contractOf = placeContract, added = [], moved = new Set()) {
   const isNew = new Set(added.filter((f) => f.endsWith('.tsx')).map((f) => join(ROOT, f)))
   const { code, everywhere } = inputs(changed)
   if (everywhere.length) {
@@ -481,6 +489,11 @@ export function reached(changed, map, contractOf = placeContract, added = []) {
     const route = shape(e.route.split('?')[0])
     const page = pageOf(pages, route)
     if (!page) continue
+    const swapped = [...moved].map((m) => m.split('\u0000')).find(([r, router]) => router === page.router && pages.get(r) === page)
+    if (swapped) {
+      out.push({ id, unbuilt: e.status === 'not built yet', chain: [swapped[1], `points ${e.route} at a different page, loader or layout`] })
+      continue
+    }
     if (waits(e, map.personas)) continue
     if (e.status === 'not built yet') {
       // Not built to its frame yet: only a change to the page's own files counts (the route's component,
@@ -526,7 +539,14 @@ function main() {
     return 1
   }
   const added = [...git('diff', '--name-only', '--no-renames', '--diff-filter=A', mergeBase).split('\n'), ...git('ls-files', '--others', '--exclude-standard').split('\n')].filter(Boolean)
-  const hits = reached(changed, map, placeContract, added)
+  const readBase = (router) => {
+    try {
+      return git('show', `${mergeBase}:${router}`)
+    } catch {
+      return null
+    }
+  }
+  const hits = reached(changed, map, placeContract, added, rebound(readBase))
   const why = opt('--why')
   if (why) {
     const h = hits.find((x) => x.id === why)

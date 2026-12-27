@@ -162,6 +162,13 @@ function Overview({ child, schoolId, data, failed, retry }: ReadState & { child:
   const notesLine = useNotesLine(notes)
   const noteTime = useNoteTime()
 
+  // A read that failed is said, or its line would just be missing.
+  const reads = [year, periods, attendance, sections].filter((r) => r.isError)
+  const retryAll = () => {
+    if (failed) retry()
+    reads.forEach((r) => void r.refetch())
+  }
+
   const open = (invoices.data?.items ?? []).filter((inv) => OPEN.has(inv.status) && (inv.amountDue ?? 0) > 0)
   const feesKnown = !invoices.isLoading && !invoices.error && !invoices.isPartialError
   const owed = feesKnown ? open.reduce((sum, inv) => sum + (inv.amountDue ?? 0), 0) : 0
@@ -225,7 +232,7 @@ function Overview({ child, schoolId, data, failed, retry }: ReadState & { child:
         {desktop && owed > 0 && <Button onClick={fees}>{t('child.pay', { amount })}</Button>}
       </header>
 
-      {failed && <Failed name={child.firstName} retry={retry} />}
+      {(failed || reads.length > 0) && <Failed name={child.firstName} retry={retryAll} />}
 
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-5">

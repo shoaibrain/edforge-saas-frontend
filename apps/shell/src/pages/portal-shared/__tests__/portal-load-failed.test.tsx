@@ -18,12 +18,13 @@ vi.mock('../../../hooks/usePortalStudentAttendance', () => ({ usePortalAttendanc
 vi.mock('../../../hooks/usePortalCalendarDates', () => ({ usePortalCalendarDates: () => none() }))
 vi.mock('../../../hooks/usePortalCurrentAcademicYear', () => ({ usePortalCurrentAcademicYear: () => none(), usePortalGradingPeriods: () => none() }))
 vi.mock('../../../hooks/usePortalGradingPolicy', () => ({ usePortalGradingPolicy: () => none() }))
+vi.mock('../../../hooks/usePortalScores', () => ({ usePublishedCards: () => none() }))
 
 import ParentAttendancePage from '../../parent-portal/ParentAttendancePage'
 import ParentGradesPage from '../../parent-portal/ParentGradesPage'
 
 describe('a portal page whose read failed', () => {
-  it.each([['attendance', ParentAttendancePage, 'attendance.noRecords'], ['grades', ParentGradesPage, 'No courses underway yet.']])(
+  it.each([['attendance', ParentAttendancePage, 'attendance.noRecords'], ['grades', ParentGradesPage, 'No grades yet.']])(
     'says %s could not load, not that there is none',
     (_name, Page, none) => {
       render(<Page />)

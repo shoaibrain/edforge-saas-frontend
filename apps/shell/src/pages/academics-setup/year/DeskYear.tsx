@@ -9,7 +9,7 @@ import { useEffect } from 'react'
 import { Check, Lock, Pencil, Plus, RotateCw, Archive } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolDateRange, localDigits, weekdayName } from '@edforge/date-utils'
-import { Button, InlineAlert, MoreMenu, Select, StatusWord, type MoreMenuItem } from '@edforge/ui'
+import { Button, InlineAlert, MoreMenu, NativeSelect, StatusWord, type MoreMenuItem } from '@edforge/ui'
 import { cn } from '@/lib/utils'
 import { SetupSteps } from '@/components/scheduling/SetupSteps'
 import { yearStatus } from './plan'
@@ -56,12 +56,12 @@ export function DeskYear(props: PlannerProps) {
             <h1 className="m-0 text-xl font-semibold leading-7 text-[rgb(var(--text-primary))]">{props.title}</h1>
             <StatusWord tone={STATUS_TONE[status]} label={t(`year.status.${status}`)} />
             {years.length > 1 && (
-              <Select
+              <NativeSelect
                 aria-label={t('year.switchYear')}
                 value={year.id}
                 onChange={(id) => id && setSearch({ year: id, select: undefined })}
                 options={years.map((y) => ({ value: y.id, label: yearName(y, calendar, language) }))}
-                buttonClassName="min-h-11"
+                className="min-h-11"
               />
             )}
           </div>
@@ -202,7 +202,7 @@ function WeekCard({ week, language, onChangeWeek }: PlannerProps) {
         })}
       </div>
       {week.lock && (
-        <div role="note" className="flex items-center gap-2 rounded-lg border border-[rgb(var(--state-info-border))] bg-[rgb(var(--state-info-bg))] px-2.5 py-1.5">
+        <div role="note" className="flex items-center gap-2">
           <span aria-hidden="true" className="grid h-5.5 w-5.5 flex-none place-items-center rounded-md bg-[rgb(var(--state-info-fg))] text-[rgb(var(--background-secondary))]">
             <Lock className="h-3 w-3" strokeWidth={2.4} />
           </span>
@@ -212,6 +212,7 @@ function WeekCard({ week, language, onChangeWeek }: PlannerProps) {
           </span>
         </div>
       )}
+      {week.coming && <p className="m-0 mt-2 text-xs text-[rgb(var(--text-secondary))]">{week.coming}</p>}
     </Card>
   )
 }

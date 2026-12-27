@@ -155,6 +155,14 @@ describe('ParentChildPage', () => {
     expect(screen.queryByText('child.details')).not.toBeInTheDocument()
   })
 
+  it('says so when a line could not be read, rather than leaving it blank', async () => {
+    const answer = mockedGet.getMockImplementation()!
+    mockedGet.mockImplementation((url: string) => (url.endsWith('/sections') ? Promise.reject(new Error('down')) : answer(url)))
+    renderPage()
+    expect(await screen.findByRole('alert')).toHaveTextContent('child.failed')
+    expect(screen.getByText('child.details')).toBeInTheDocument()
+  })
+
   describe('notes from school', () => {
     beforeEach(() => {
       at.online = true
