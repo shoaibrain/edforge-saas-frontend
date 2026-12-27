@@ -1415,6 +1415,8 @@
   },
   "generateInvoices": {
     "gradeLabel": "Grade {{grade}}",
+    "kindergarten": "Kindergarten",
+    "preK": "Pre-K",
     "unknownGrade": "No grade",
     "batch": {
       "students": "{{count}} student",
@@ -3286,182 +3288,49 @@
     }
   },
   "feesPage": {
-    "byGrade": {"grades": "Grades", "tuition": "{{amount}} a month in tuition", "noTuition": "No tuition", "none": "No fees for this grade yet.", "how": {"monthly": "Monthly", "quarterly": "Quarterly", "annual": "Once a year", "one_time": "Once"}, "newOnly": "new students only", "optIn": "students who sign up", "add": "Add a fee", "hint": "A change applies from the next bill. Invoices already issued keep their amounts."},
-    "title": "Fee setup",
-    "band": "What a year at school costs",
-    "newFee": "New fee",
-    "year": {
-      "label": "Year",
-      "current": "Current",
-      "closed": "Closed",
-      "change": "Academic year {{year}}, {{state}}. Change year",
-      "for": "fees for {{year}}"
-    },
-    "cost": {
-      "label": "A year at school",
-      "unit": "by grade, fees every child pays",
-      "grades": "A year at school by grade",
-      "caption": "Pick a grade to see only its fees",
-      "picked": "{{grade}}: {{amount}} a year",
-      "bar": "{{grade}}: {{amount}} a year",
-      "barNoTuition": "{{grade}}: {{amount}} a year, no tuition fee"
-    },
-    "flags": {
-      "label": "Tidy up",
-      "caption": "Pick one to see those fees",
-      "none": "Nothing to tidy up",
-      "copies_one": "copy of a fee that already exists",
-      "copies_other": "copies of fees that already exist",
-      "noTuition": "grades with no tuition fee ({{grades}})",
-      "test": "test fees from automated runs",
-      "short": {
-        "copies": "copies",
-        "no_tuition": "tuition by grade",
-        "test": "test fees",
-        "never_billed": "never billed"
-      },
-      "noTuitionMore": "grades with no tuition fee ({{grades}} and {{count}} more)"
-    },
-    "groups": {
-      "tuition": "Tuition",
-      "admission": "Admission",
-      "exam": "Exams",
-      "transport": "Transport",
-      "other": "Other"
-    },
-    "toolbar": {
-      "search": "Fee name",
-      "type": "Type",
-      "anyType": "Any type",
-      "grade": "Grade",
-      "anyGrade": "Any grade",
-      "view": "Show as",
-      "byGrade": "By grade", "byFee": "By fee",
-      "sheet": "Price sheet"
-    },
-    "chips": {
-      "label": "Fees",
-      "in_use": "In use",
-      "on_enrolment": "Added on enrolment",
-      "retired": "Retired",
-      "all": "All",
-      "never_billed": "Never billed"
-    },
-    "showing": {
-      "search": "Search results, every fee of the year",
-      "flag": "Showing {{what}}",
-      "chip": "Showing {{what}}, grouped by type"
-    },
-    "table": {
-      "fee": "Fee",
-      "price": "Price",
+    "byGrade": {
       "grades": "Grades",
-      "since": "Since",
-      "allGrades": "All grades",
-      "version": "v{{version}} · was {{was}}",
-      "chosenStudents": "assigned students only",
-      "billed": "Billed this year",
-      "groupSum_one": "· 1 fee · billed {{billed}}",
-      "groupSum_other": "· {{count}} fees · billed {{billed}}",
-      "billedBar": "Billed {{billed}}, paid {{paid}}",
-      "billedLine_one": "{{billed}} · 1 child · {{pct}}% paid",
-      "billedLine_other": "{{billed}} · {{count}} children · {{pct}}% paid",
-      "draftsOnly_one": "1 draft, not sent",
-      "draftsOnly_other": "{{count}} drafts, not sent",
-      "neverBilled": "Never billed"
+      "tuition": "{{amount}} a month in tuition",
+      "noTuition": "No tuition",
+      "none": "No fees for this grade yet.",
+      "how": {
+        "monthly": "Monthly",
+        "quarterly": "Quarterly",
+        "annual": "Once a year",
+        "one_time": "Once"
+      },
+      "who": {
+        "everyone": "everyone",
+        "new": "new students only",
+        "boarders": "boarders",
+        "riders": "bus riders",
+        "optIn": "students who sign up"
+      },
+      "students_one": "{{count}} student",
+      "students_other": "{{count}} students",
+      "add": "Add a fee",
+      "hint": "A change applies from the next bill. Invoices already issued keep their amounts.",
+      "everyGrade": "The same in every grade",
+      "stop": "Stop charging",
+      "stopped": "Stopped fees",
+      "ended": "Prices for a year that has ended can’t be changed."
     },
-    "per": {
-      "monthly": "a month",
-      "quarterly": "a quarter",
-      "annual": "a year",
-      "one_time": "once",
-      "yearly": "{{amount}} a year"
-    },
-    "tags": {
-      "onEnrolment": "Added on enrolment",
-      "newOnly": "New admissions only",
-      "optIn": "Opt in",
-      "tax": "{{type}} {{rate}}%",
-      "copies_one": "1 copy",
-      "copies_other": "{{count}} copies",
-      "test": "Test record",
-      "retired": "Retired",
-      "optInCount_one": "Opt-in · 1 student",
-      "optInCount_other": "Opt-in · {{count}} students",
-      "optInCount": "Opt-in · {{count}} students"
+    "title": "Fee setup",
+    "year": {
+      "change": "School year {{year}}, change",
+      "sheet": "School year",
+      "current": "This year",
+      "ended": "Ended · read only",
+      "coming": "Not started yet"
     },
     "quick": {
-      "label": "Fee quick look",
-      "close": "Close",
-      "once": "Billed once per child",
-      "year": "{{amount}} a year per child",
-      "fourBills": "4 bills a year",
-      "who": "Who pays it",
-      "everyChild": "every child",
-      "whenBilled": "when billed",
-      "proRate": "Part of it for a late start",
-      "history": "Price history",
-      "from": "from {{date}}",
-      "now": "now",
-      "edit": "Edit",
-      "retire": "Retire",
-      "restore": "Bring back",
-      "copies_one": "Retire 1 extra copy",
-      "copies_other": "Retire {{count}} extra copies",
-      "noteTest": "Looks like a test record. If it never billed anyone, delete it so it never reaches a family.",
-      "noteCopies_one": "This fee exists twice. A family can be billed for both: keep one and retire the extra copy.",
-      "noteCopies_other": "This fee exists {{count}} times. A family can be billed for more than one: keep one and retire the extra copies.",
-      "noteQuarterly": "Quarterly bills 4 times a year.",
-      "noteTax": "This fee carries tax, so an agreement can't give it a special price.",
-      "noteRetired": "Retired: no new bills. Every bill it made stays.",
       "price": "Change price",
-      "replaced": "replaced from {{date}}",
+      "edit": "Edit",
       "assign": "Manage students",
-      "assignedOnly": "Assigned students only",
-      "thisYear": "This year",
-      "billedTo_one": "Billed to 1 child",
-      "billedTo_other": "Billed to {{count}} children",
-      "paid": "Paid",
-      "estimate": "estimate",
-      "drafts_one": "1 draft not sent",
-      "drafts_other": "{{count}} drafts not sent",
-      "agreements": "On agreements instead",
-      "agreementsCount_one": "1 agreement",
-      "agreementsCount_other": "{{count}} agreements",
-      "none": "none",
       "delete": "Delete"
     },
-    "dialog": {
-      "cancel": "Cancel",
-      "reason": "Why",
-      "reasonRequired": "Say why in at least 5 characters",
-      "failed": "That didn't work. Try again.",
-      "notCurrent": "Someone changed this fee meanwhile. Reload the page and try again.",
-      "retireTitle": "Retire {{name}}?",
-      "retireSub": "No new bills will use it. Every bill it already made stays as it is.",
-      "retireConfirm": "Retire",
-      "retireDone": "{{name}} retired",
-      "copiesTitle": "Retire the extra copies of {{name}}?",
-      "copiesSub_one": "The copy new bills use stays. 1 extra copy is retired; bills it already made stay.",
-      "copiesSub_other": "The copy new bills use stays. {{count}} extra copies are retired; bills they already made stay.",
-      "copiesConfirm": "Retire extra copies",
-      "copiesDone": "Extra copies of {{name}} retired",
-      "deleteTitle": "Delete {{name}}?",
-      "deleteSub": "It never billed anyone, so nothing else changes.",
-      "deleteConfirm": "Delete",
-      "deleteDone": "{{name}} deleted",
-      "restoreTitle": "Bring back {{name}}?",
-      "restoreSub": "New bills can use it again.",
-      "restoreConfirm": "Bring back",
-      "restoreDone": "{{name}} is back",
-      "copies_one": "This acts on the fee's one copy.",
-      "copies_other": "This acts on all {{count}} copies of the fee.",
-      "retireSub_one": "No new bills will use it. The {{count}} invoice it made ({{billed}}) stays as it is.",
-      "retireSub_other": "No new bills will use it. The {{count}} invoices it made ({{billed}}) stay as they are.",
-      "drafts_one": "1 draft still carries this fee. It is not changed.",
-      "drafts_other": "{{count}} drafts still carry this fee. They are not changed."
-    },
     "empty": {
+      "usageError": "Couldn't read which fees are already billed, so student counts and Delete are off.",
       "loading": "Loading fees…",
       "error": "The fees couldn't be loaded.",
       "retry": "Try again",
@@ -3469,36 +3338,54 @@
       "filtered": "No fees match.",
       "clear": "Show every fee"
     },
-    "sheet": {
-      "per": "Amounts per",
-      "year": "A year",
-      "term": "A term",
-      "month": "A month",
-      "caption": "What a child in each grade pays",
-      "print": "Print fee schedule",
-      "title": "Price sheet: fees by grade",
-      "perYear": "{{amount}} / year",
-      "perQuarter": "{{amount}} / quarter",
-      "optIn": "opt in, not in the totals",
-      "none": "none",
-      "total": {
-        "year": "A year at school",
-        "term": "A term at school",
-        "month": "A month at school"
-      },
-      "totalSub": "every child pays",
-      "totalSpread": "yearly fees spread evenly",
-      "note": "Not in the totals: admission for a new child, transport by zone, uniform when ordered. Tax is included. Discounts and scholarships come off each family's bill, not this sheet.",
-      "printTitle": "Fee schedule {{year}}",
-      "printSub": "Printed {{date}} · amounts {{per}}",
-      "popup": "Allow pop-ups for this site to print the fee schedule."
+    "end": {
+      "back": "Go back",
+      "stopTitle": "Stop charging the {{name}}?",
+      "stopConfirm": "Stop charging",
+      "stopDone": "{{name}} stops from the next bill",
+      "stopCount_one": "From the next bill, {{count}} student isn’t charged for it.",
+      "stopCount_other": "From the next bill, {{count}} students aren’t charged for it.",
+      "stopNext": "From the next bill, it isn’t charged.",
+      "stopKeeps": "Invoices already issued keep it. You can charge it again later.",
+      "drafts_one": "{{count}} draft invoice still has this fee. It charges it when you issue it. Cancel that draft and bill again if the family shouldn’t pay it.",
+      "drafts_other": "{{count}} draft invoices still have this fee. They charge it when you issue them. Cancel those drafts and bill again if families shouldn’t pay it.",
+      "draftsUnknown": "Draft invoices made earlier may still have this fee. Check them before you issue them.",
+      "deleteTitle": "Delete {{name}}?",
+      "deleteSub": "It was never on an invoice, so nothing else changes. This can’t be undone.",
+      "deleteConfirm": "Delete",
+      "deleteDone": "{{name}} is deleted",
+      "stoppedTitle": "Stopped fees",
+      "restore": "Charge again",
+      "restoreDone": "{{name}} is charged again from the next bill",
+      "notCurrent": "Someone changed this fee meanwhile. Reload the page and try again.",
+      "failed": "That didn’t work. Try again."
     },
-    "billed": {
-      "label": "Billed from these fees",
-      "unit": "this year · {{pct}}% paid",
-      "caption": "{{inUse}} fees in use · {{changed}} changed price · {{enrolment}} added on enrolment",
-      "estimate": "Paid per fee is an estimate: each payment is spread over its invoice's fees",
-      "scope": "Counts only the fees listed here, not every invoice"
+    "prices": {
+      "title": "Print prices",
+      "subtitle": "What school costs, {{year}}",
+      "grades": "Grades",
+      "span": "{{from}} to {{to}}",
+      "tuition": "Tuition, each month",
+      "every": "{{name}}, {{how}}",
+      "new": "New students: {{name}}, {{how}}",
+      "choose": "If you choose it: {{name}}, {{how}}",
+      "how": {
+        "monthly": "each month",
+        "quarterly": "each quarter",
+        "annual": "once a year",
+        "one_time": "once"
+      },
+      "close": "Close",
+      "print": "Print",
+      "popup": "Allow pop-ups for this site to print the prices.",
+      "letterheadFailed": "The school’s logo and address couldn’t be read. The page prints with its name only."
+    },
+    "groups": {
+      "tuition": "Tuition",
+      "admission": "Admission",
+      "exam": "Exams",
+      "transport": "Transport",
+      "other": "Other"
     }
   },
   "feeForm": {
@@ -4466,7 +4353,11 @@
   },
   "setupFrame": {
     "parts": "Fee setup parts",
-    "part": {"fees": "Fees", "discounts": "Discounts", "methods": "Ways to pay"},
+    "part": {
+      "fees": "Fees",
+      "discounts": "Discounts",
+      "methods": "Ways to pay"
+    },
     "back": "Finance"
   },
   "phoneLists": {
