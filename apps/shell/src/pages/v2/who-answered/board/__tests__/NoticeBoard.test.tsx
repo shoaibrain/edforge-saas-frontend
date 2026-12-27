@@ -5,7 +5,7 @@ import type * as Hooks from '@edforge/api-client/hooks'
 import { BOARD_NOTICES, boardReceipts } from '../../../../../../../../test-utils/fixtures/sample-school/notice-board'
 import { NoticeBoard } from '../NoticeBoard'
 
-const state = vi.hoisted(() => ({ list: 'ready', stale: false, items: [] as unknown[], receipts: 'ready', role: 'admin' }))
+const state = vi.hoisted(() => ({ list: 'ready', stale: false, items: [] as unknown[], receipts: 'ready', role: 'admin', letterheadFailed: false }))
 
 vi.mock('@edforge/api-client/hooks', async (orig) => ({
   ...(await orig<typeof Hooks>()),
@@ -19,7 +19,7 @@ vi.mock('@tanstack/react-router', async (orig) => ({
   useRouter: () => ({ history: { push: vi.fn() } }),
   Link: ({ children }: { children: React.ReactNode }) => <a href="#notice">{children}</a>,
 }))
-vi.mock('../useBrand', () => ({ useBrand: () => null }))
+vi.mock('../useBrand', () => ({ useBrand: () => ({ brand: null, failed: state.letterheadFailed, retry: vi.fn() }) }))
 vi.mock('../../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'America/Denver' }) }))
 vi.mock('../../../../../stores/app.store', () => ({ useAppStore: (pick: (s: object) => unknown) => pick({ activeSchoolId: 'sc' }) }))
 vi.mock('../../../../../stores/auth.store', () => ({ useAuthStore: (pick: (s: object) => unknown) => pick({ user: {} }) }))
@@ -29,7 +29,7 @@ vi.mock('../../../PageTitle', () => ({ PageTitle: ({ title }: { title: string })
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-02-10T18:06:00.000Z') })
   cleanup()
-  Object.assign(state, { list: 'ready', stale: false, items: BOARD_NOTICES, receipts: 'ready', role: 'admin' })
+  Object.assign(state, { list: 'ready', stale: false, items: BOARD_NOTICES, receipts: 'ready', role: 'admin', letterheadFailed: false })
 })
 
 describe('the notice board', () => {
@@ -56,6 +56,13 @@ describe('the notice board', () => {
     Object.assign(state, { list: 'ready', stale: true, items: [] })
     render(<NoticeBoard sendId={null} />)
     expect(screen.queryByText('No notices yet')).toBeNull()
+  })
+
+  it('says the letterhead could not be read and still shows the words', () => {
+    state.letterheadFailed = true
+    render(<NoticeBoard sendId={BOARD_NOTICES[0].noticeId} />)
+    expect(screen.getByText('Couldn’t load the school’s letterhead')).toBeTruthy()
+    expect(screen.getByText(/Because of the road work/)).toBeTruthy()
   })
 
   it('is closed to a teacher', () => {
