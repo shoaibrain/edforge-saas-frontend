@@ -133,6 +133,9 @@ importers:
       '@edforge/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@edforge/identity-services':
+        specifier: workspace:*
+        version: link:../../packages/identity-services
       '@edforge/theme':
         specifier: workspace:*
         version: link:../../packages/theme
