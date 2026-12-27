@@ -8,6 +8,7 @@ What changed for schools:
 - **Student record.** Late arrivals show. "Students" goes back to the Students list. "Add a reason" shows for a homeroom teacher whose classes all have a subject.
 - **Admit a student.** The child is placed in the class, the finished page's links work, and no charge is quoted without tax.
 - **Signing in.** A weak connection no longer signs people out in the middle of their work.
+- **Timetable.** The school timetable is readable: one row for each class, not one for each subject.
 - **Lists.** Class, staff and subject lists no longer replace each other on screen.
 
 No server change.
