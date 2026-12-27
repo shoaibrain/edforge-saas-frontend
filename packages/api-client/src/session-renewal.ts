@@ -23,6 +23,14 @@ function renew(): ReturnType<typeof checkSession> {
   return renewing
 }
 
+function subject(token: unknown): string | undefined {
+  try {
+    return JSON.parse(atob(String(token).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub
+  } catch {
+    return undefined
+  }
+}
+
 /** Install before the client's 401 handlers. */
 export function installSessionRenewal(instance: AxiosInstance): void {
   if (installed.has(instance)) return
@@ -36,6 +44,10 @@ export function installSessionRenewal(instance: AxiosInstance): void {
     const session = held && config.headers.get('Authorization') !== `Bearer ${held}` ? 'valid' : await renew()
     if (session === 'signed-out') throw error
     if (session === 'unreachable') throw asUnreachableSignIn(error)
+    // Someone else has signed in on this device since: never send one person's request as another.
+    const sender = subject(config.headers.get('Authorization'))
+    const current = subject(await getIdToken())
+    if (sender && current && sender !== current) throw error
     // Sending a save again is safe: a 401 is answered before anything is done.
     config.sessionRenewed = true
     return instance.request(config)

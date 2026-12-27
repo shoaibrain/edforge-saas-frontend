@@ -104,6 +104,15 @@ describe('a 401', () => {
     expect(sent[1].headers.Authorization).toBe('Bearer new')
   })
 
+  it('never sends one person’s save as another', async () => {
+    const token = (sub: string) => `x.${btoa(JSON.stringify({ sub }))}.x`
+    auth.getIdToken.mockResolvedValueOnce(token('first')).mockResolvedValue(token('second'))
+    const { sent, adapter } = server(1)
+    const error = await failureOf(save(adapter))
+    expect(error.response?.status).toBe(401)
+    expect(sent).toHaveLength(1)
+  })
+
   it('never repeats a save that failed any other way', async () => {
     let sends = 0
     const adapter: AxiosAdapter = async (config) => {
