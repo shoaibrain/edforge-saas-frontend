@@ -11,7 +11,8 @@ import { ErrorState, MobilePageFrame, OfflineBanner, Skeleton, StatusWord, butto
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useCurrentAcademicYear, useGradingPeriods } from '../../hooks/useSchool'
 import { useScoring } from '../school/classes/useScoresDue'
-import { clockWords, homeroomLine, longDate } from './model'
+import { homeroomLine } from './model'
+import { useWords } from './words'
 
 const card = 'rounded-2xl bg-background-secondary'
 const job = cn(buttonVariants({ variant: 'gray' }), 'gap-2 no-underline')
@@ -19,6 +20,7 @@ const head = 'm-0 mb-2 px-1 text-phone-footnote font-semibold'
 const rowLine = 'flex min-h-14 items-center gap-3 border-t-[0.5px] border-separator px-4 py-2.5 first:border-t-0'
 
 export function TeacherOverview() {
+  const w = useWords()
   const phone = useIsPhone()
   const online = useOnlineStatus()
   const schoolId = useActiveSchoolId() || ''
@@ -66,48 +68,48 @@ export function TeacherOverview() {
 
   const body = loading ? (
     <div aria-busy="true">
-      <p className="sr-only" role="status">Loading the overview…</p>
+      <p className="sr-only" role="status">{w.t('loading', 'Loading the overview…')}</p>
       <Skeleton className="mb-6 h-36 w-full rounded-2xl" />
       <Skeleton className="h-56 w-full rounded-2xl" />
     </div>
   ) : failed ? (
-    <ErrorState title="Today's Academics couldn't load" description="The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again." onRetry={() => { classes.refetch(); day.refetch() }} />
+    <ErrorState title={w.t('errorTitle', "Today's Academics couldn't load")} description={w.t('errorBody', "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again.")} onRetry={() => { classes.refetch(); day.refetch() }} />
   ) : (
     <>
       {home && (
         <>
           <section aria-labelledby="homeroom" className={cn(card, 'p-5')}>
-            <p className="m-0 text-phone-footnote text-text-secondary">{['Your homeroom', room].filter(Boolean).join(' · ')}</p>
+            <p className="m-0 text-phone-footnote text-text-secondary">{[w.t('yourHomeroom', 'Your homeroom'), room].filter(Boolean).join(' · ')}</p>
             <h2 id="homeroom" className="ef-display m-0 mt-1 text-2xl font-[650] leading-8">{home.sectionName}</h2>
-            <p className="m-0 mt-1 text-sm text-text-secondary">{homeroomLine(home.studentCount, read)}</p>
+            <p className="m-0 mt-1 text-sm text-text-secondary">{homeroomLine(home.studentCount, read, w)}</p>
             <Link to="/classrooms/$sectionId" params={{ sectionId: home.sectionId }} className={cn(buttonVariants(), 'mt-3 gap-2 no-underline max-md:flex max-md:w-full max-md:justify-center')}>
               <Users aria-hidden="true" className="size-4" />
-              {`Open ${(home.sectionName ?? '').replace(/^Grade\s+/, '')}`}
+              {w.t('openClass', 'Open {{name}}', { name: (home.sectionName ?? '').replace(/^Grade\s+/, '') })}
             </Link>
           </section>
           <div className="mb-6 mt-3 flex flex-wrap gap-2">
-            {due && <Link to="/exams/$examId" params={{ examId: due.examId }} className={job}><ClipboardList aria-hidden="true" className="size-4" />Enter scores</Link>}
-            <Link to="/classrooms/$sectionId" params={{ sectionId: home.sectionId }} search={{ tab: 'classwork' } as never} className={job}><BookOpen aria-hidden="true" className="size-4" />Set homework</Link>
+            {due && <Link to="/exams/$examId" params={{ examId: due.examId }} className={job}><ClipboardList aria-hidden="true" className="size-4" />{w.t('enterScores', 'Enter scores')}</Link>}
+            <Link to="/classrooms/$sectionId" params={{ sectionId: home.sectionId }} search={{ tab: 'classwork' } as never} className={job}><BookOpen aria-hidden="true" className="size-4" />{w.t('setHomework', 'Set homework')}</Link>
           </div>
         </>
       )}
       <div className={cn('grid items-start gap-6', sheets.length > 0 && 'lg:grid-cols-2')}>
         <section aria-labelledby="your-day">
-          <h2 id="your-day" className={head}>Your day</h2>
+          <h2 id="your-day" className={head}>{w.t('yourDay', 'Your day')}</h2>
           <div className={card}>
             {day.state === 'failed' ? (
-              <p className={cn(rowLine, 'm-0 text-sm text-text-secondary')}>Your timetable couldn’t load.</p>
+              <p className={cn(rowLine, 'm-0 text-sm text-text-secondary')}>{w.t('timetableFailed', 'Your timetable couldn’t load.')}</p>
             ) : periods.length === 0 ? (
-              <p className={cn(rowLine, 'm-0 text-sm text-text-secondary')}>{all.length ? 'No more classes today.' : 'No classes today.'}</p>
+              <p className={cn(rowLine, 'm-0 text-sm text-text-secondary')}>{all.length ? w.t('noMore', 'No more classes today.') : w.t('noClasses', 'No classes today.')}</p>
             ) : (
               periods.map((p) => (
                 <Link key={`${p.classPeriodId}:${p.sectionId}`} to="/classrooms/$sectionId" params={{ sectionId: p.sectionId }} className={cn(rowLine, 'text-inherit no-underline', focusRing)}>
-                  <span className="w-16 flex-none text-phone-footnote font-semibold tabular-nums">{p.startTime ? clockWords(p.startTime) : ''}</span>
+                  <span className="w-16 flex-none text-phone-footnote font-semibold tabular-nums">{p.startTime ? w.clock(p.startTime) : ''}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-phone-subhead font-semibold">{[p.sectionName, p.courseName].filter(Boolean).join(' · ')}</span>
                     {p.room && <span className="block text-sm text-text-secondary">{p.room}</span>}
                   </span>
-                  {p.startTime && p.endTime && p.startTime <= now && now < p.endTime && <StatusWord tone="neutral" glyph={null} label="Now" />}
+                  {p.startTime && p.endTime && p.startTime <= now && now < p.endTime && <StatusWord tone="neutral" glyph={null} label={w.t('now', 'Now')} />}
                   <ChevronRight aria-hidden="true" className="size-4 flex-none text-text-tertiary" />
                 </Link>
               ))
@@ -116,18 +118,18 @@ export function TeacherOverview() {
         </section>
         {sheets.length > 0 && (
           <section aria-labelledby="to-finish">
-            <h2 id="to-finish" className={head}>Scores to finish</h2>
+            <h2 id="to-finish" className={head}>{w.t('scoresToFinish', 'Scores to finish')}</h2>
             <div className={card}>
               {sheets.map((s) => (
                 <div key={s.key} className={cn(rowLine, 'flex-wrap')}>
                   <span className="min-w-0 flex-1">
                     <span className="block text-phone-subhead font-semibold">{s.title}</span>
-                    <span className={cn('block text-sm tabular-nums', s.left > 0 ? 'text-[rgb(var(--state-warning-fg))]' : 'text-text-secondary')}>{s.entered >= s.total ? `All ${s.total} entered` : `${s.entered} of ${s.total} entered`}</span>
+                    <span className={cn('block text-sm tabular-nums', s.left > 0 ? 'text-[rgb(var(--state-warning-fg))]' : 'text-text-secondary')}>{s.entered >= s.total ? w.t('allEntered', 'All {{n}} entered', { n: w.num(s.total) }) : w.t('someEntered', '{{entered}} of {{total}} entered', { entered: w.num(s.entered), total: w.num(s.total) })}</span>
                   </span>
                   {s.left > 0 ? (
-                    <Link to="/exams/$examId" params={{ examId: s.examId }} className={job}><PenLine aria-hidden="true" className="size-4" />{`Enter the last ${s.left}`}</Link>
+                    <Link to="/exams/$examId" params={{ examId: s.examId }} className={job}><PenLine aria-hidden="true" className="size-4" />{w.t('enterLast', 'Enter the last {{n}}', { n: w.num(s.left) })}</Link>
                   ) : (
-                    s.entered >= s.total && <StatusWord tone="success" label="Done" />
+                    s.entered >= s.total && <StatusWord tone="success" label={w.t('done', 'Done')} />
                   )}
                 </div>
               ))}
@@ -138,11 +140,11 @@ export function TeacherOverview() {
     </>
   )
 
-  const line = [longDate(today), term?.name].filter(Boolean).join(' · ')
+  const line = [w.long(today), term?.name].filter(Boolean).join(' · ')
   const banner = !online && <OfflineBanner />
   if (phone) {
     return (
-      <MobilePageFrame title="Academics" chrome="root">
+      <MobilePageFrame title={w.t('title', 'Academics')} chrome="root">
         <p className="m-0 mb-3 text-text-secondary">{line}</p>
         {banner}
         {body}
@@ -151,7 +153,7 @@ export function TeacherOverview() {
   }
   return (
     <div data-page="academics-overview" className="min-h-full px-8 pb-8 pt-2">
-      <h1 className="ef-display m-0 text-3xl font-[650] leading-9">Academics</h1>
+      <h1 className="ef-display m-0 text-3xl font-[650] leading-9">{w.t('title', 'Academics')}</h1>
       <p className="mb-5 mt-1 text-sm text-text-secondary">{line}</p>
       {banner}
       {body}

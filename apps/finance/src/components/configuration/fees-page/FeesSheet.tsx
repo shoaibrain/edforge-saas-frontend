@@ -8,11 +8,11 @@
  */
 import { useTranslation } from '@edforge/i18n'
 import { Tabs, cn } from '@edforge/ui'
-import { perBill, type SheetPer } from '../../../lib/finance'
+import { perBill, type SheetCell, type SheetPer } from '../../../lib/finance'
 import { GROUP_TONE, type FeesView } from './fees-view'
 import { sheetModel } from './fee-sheet'
 
-const TH = 'px-2.5 py-2 text-right text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
+const TH = 'px-2.5 py-2 text-right text-xs font-bold text-[rgb(var(--text-tertiary))]'
 
 export function FeesSheet({ view, grades, per, onPer, gradeLabel, money, selectedGrade, onPrint }: {
   view: FeesView
@@ -28,7 +28,7 @@ export function FeesSheet({ view, grades, per, onPer, gradeLabel, money, selecte
   const k = (key: string, o?: Record<string, unknown>) => t(`feesPage.${key}`, o)
   const model = sheetModel(view, grades, per, (e) => `${money(perBill(e.fee))} ${k(`per.${e.fee.frequency}`)}`)
   const noTuition = new Set(view.flags.noTuition)
-  const cell = (c: { amount: number; whole: boolean } | null) => (c === null ? '—' : c.whole ? k('sheet.perYear', { amount: money(c.amount) }) : money(c.amount))
+  const cell = (c: SheetCell | null) => (c === null ? '—' : c.quarter ? k('sheet.perQuarter', { amount: money(c.amount) }) : c.whole ? k('sheet.perYear', { amount: money(c.amount) }) : money(c.amount))
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -67,7 +67,7 @@ export function FeesSheet({ view, grades, per, onPer, gradeLabel, money, selecte
                 <tr key={r.name}>
                   <th scope="row" className="sticky left-0 bg-[rgb(var(--background-secondary))] px-2.5 py-2 text-left font-medium text-[rgb(var(--text-primary))]">
                     {r.name}
-                    <span className="block text-xs font-normal text-[rgb(var(--text-tertiary))]">{r.per}</span>
+                    <span className="block text-xs font-normal text-[rgb(var(--text-tertiary))]">{r.per}{r.optIn ? ` · ${k('sheet.optIn')}` : ''}</span>
                   </th>
                   {r.cells.map((c, i) => {
                     const gap = c === null && g.group === 'tuition' && ri === 0 && noTuition.has(grades[i])

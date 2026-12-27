@@ -58,7 +58,7 @@ export function leaderRows(day: HungDay<LeaderItem>, now: string, breakLines: Re
       st: r.st,
       p: r.p,
       now: !timeless && isNow && r.bellIn != null ? { time: clock(now), bell: `Bell in ${r.bellIn} min` } : undefined,
-      quiet: r.items.length ? undefined : (r.isBreak ? breakLines[r.name] : undefined) ?? quiet[r.key],
+      quiet: r.items.length ? undefined : r.isBreak ? breakLines[r.name] : quiet[r.key],
       items: timedItems,
     }
   })

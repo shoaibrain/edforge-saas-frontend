@@ -15,11 +15,10 @@
 import { useMemo } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { Bell, Check, Clock, UserPlus } from 'lucide-react'
-import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { minutesOf, periodClockLabel } from '@edforge/date-utils'
 import { Avatar, Button, QuickLookCard } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import { fallbackWeekend } from '../../../lib/progress'
+import { useWeekend } from '../../../hooks/useSchoolDays'
 import { atSchool } from '../../../lib/school/attendance'
 import { clockMinutes } from '../../../lib/teacher-classes'
 import { getSectionAttendanceByDate } from '../../../services/academics.service'
@@ -63,11 +62,8 @@ const H3 = 'm-0 text-phone-footnote font-semibold leading-4.5 text-text-secondar
 
 export function ClassQuickLook({ row, schoolId, today, weekday, timeZone, num, digits, asOf, counselor, canRemind, remindedAt, mismatch, onFixGrade, onMoveGrade, onChoose, onRemind, onOpenClass, onClose }: ClassQuickLookProps) {
   const { t, i18n } = useAcademicsI18n()
-  const calendarSystem = getSchoolContext().resolvedSettings?.calendarSystem
-  const days = useMemo(() => {
-    const weekend = fallbackWeekend(calendarSystem)
-    return Array.from({ length: weekday + 1 }, (_, i) => ({ day: addDays(today, i - weekday), dow: i })).filter((d) => !weekend.includes(d.dow))
-  }, [today, weekday, calendarSystem])
+  const { weekend, isLoading: weekLoading } = useWeekend(schoolId, !counselor && !mismatch)
+  const days = weekLoading ? [] : Array.from({ length: weekday + 1 }, (_, i) => ({ day: addDays(today, i - weekday), dow: i })).filter((d) => !weekend.includes(d.dow))
   const week = useQueries({
     queries: days.map(({ day }) => ({
       queryKey: sectionAttendanceKeys.records(row.id, schoolId, day),

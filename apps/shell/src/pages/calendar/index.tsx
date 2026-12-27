@@ -203,7 +203,7 @@ export default function CalendarPage() {
     return own.length === 0 ? calendar.data : calendar.data.map((d, i) => (i === 0 ? { ...d, events: [...d.events, ...own] } : d))
   }, [calendar.data, dayEvents.events, shown])
   const first = view === 'year' ? yearRead.data : ranges[0]
-  const daysOff = first?.schoolWeek ? [0, 1, 2, 3, 4, 5, 6].filter((d) => !first.schoolWeek!.includes(d)) : [6]
+  const daysOff = first?.schoolWeek ? [0, 1, 2, 3, 4, 5, 6].filter((d) => !first.schoolWeek!.includes(d)) : [0, 6]
   const span = view === 'week' ? { start: week[0], end: week[6] } : view === 'day' ? { start: selectedAd, end: selectedAd } : first?.range
   const term = first && span ? termFor(first.terms, view === 'schedule' ? today : span.start, span) : undefined
   // Month names the terms that cover the month shown (two across a term change, none outside the terms).
