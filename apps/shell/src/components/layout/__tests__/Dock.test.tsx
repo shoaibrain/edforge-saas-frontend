@@ -827,7 +827,7 @@ describe('A v2 list or record lays its own pieces in the dock (DK-16, kit contex
     fireEvent.click(screen.getByRole('button', { name: 'Take $4,500' }))
     expect(take).toHaveBeenCalledOnce()
     fireEvent.click(screen.getByRole('button', { name: 'Back to Invoices' }))
-    expect(router.navigate).toHaveBeenCalledWith({ to: '/finance/accounts' })
+    expect(router.navigate).toHaveBeenCalledWith({ href: '/finance/accounts' })
   })
 
   it('More opens its menu up from the dock: first row focused, arrows move, Escape closes back to More, a row does its job', () => {
@@ -1173,7 +1173,7 @@ describe('Design 2.0.2: hold Today or Back, and a pushed screen in the v2 frame'
 
     holdFor(back)
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Go back to' })).getByRole('button', { name: 'Students' }))
-    expect(router.navigate).toHaveBeenCalledWith({ to: '/academics/students' })
+    expect(router.navigate).toHaveBeenCalledWith({ href: '/academics/students' })
   })
 
   it('the up arrow on Back opens Go back to; Escape closes it and hands focus back to Back', () => {

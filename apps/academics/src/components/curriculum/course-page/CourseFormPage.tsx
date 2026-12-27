@@ -178,8 +178,8 @@ export function CourseFormPage(props: CourseFormPageProps) {
         message={t('curriculumModule.coursePage.readOnly')}
         back={
           course
-            ? { label: t('curriculumModule.coursePage.backToCourse'), href: `/curriculum/${course.courseId}` }
-            : { label: t('curriculumModule.coursePage.backToCurriculum'), href: '/curriculum?tab=courses' }
+            ? { label: t('curriculumModule.coursePage.backToCourse'), href: `/academics/curriculum/${course.courseId}` }
+            : { label: t('curriculumModule.coursePage.backToCurriculum'), href: '/academics/curriculum?tab=courses' }
         }
       />
     )
