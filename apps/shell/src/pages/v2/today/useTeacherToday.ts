@@ -25,7 +25,7 @@ interface Around {
   context: TeacherContext
 }
 
-export type TeacherToday = { state: 'loading' } | { state: 'no-school'; noClasses: boolean } | ({ state: 'failed'; retry: () => void } & Around) | ({ state: 'ready'; view: TeacherTodayView; noClasses: boolean; unchecked?: () => void; attendanceFailed?: () => void } & Around)
+export type TeacherToday = { state: 'loading' } | { state: 'no-school'; noClasses: boolean; homeroom: { sectionId: string; name: string } | null; context: TeacherContext } | ({ state: 'failed'; retry: () => void } & Around) | ({ state: 'ready'; view: TeacherTodayView; noClasses: boolean; unchecked?: () => void; attendanceFailed?: () => void } & Around)
 
 function hhmm(iso: string, timeZone: string | undefined): string {
   return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(new Date(iso))
@@ -82,9 +82,16 @@ export function useTeacherToday(schoolId: string, today: string, now: string, ti
     const timetable = own.state === 'ready' ? own.data : undefined
     // A teacher nobody has given a class yet: said on the page, which would otherwise be blank.
     const teachesNone = classes.state === 'ready' && classes.data?.items.length === 0
-    if (timetable?.isSchoolDay === false) return { state: 'no-school', noClasses: teachesNone }
     const periods = timetable?.periods ?? []
     const slots = withDatedTimes(bellData?.items ?? [], periods).map((p) => ({ periodId: p.periodId, name: p.classPeriodName, startTime: p.startTime, endTime: p.endTime, pause: PAUSES.has(p.periodType) }))
+    const context: TeacherContext = {
+      grades: new Set(classes.state === 'ready' ? (classes.data?.items ?? []).flatMap((c) => (c.gradeLevel ? [c.gradeLevel] : [])) : []),
+      homeroom: home?.sectionName && roster.state === 'ready' && roster.data
+        ? { name: home.sectionName, studentCount: home.studentCount, studentIds: roster.data.students.map((st) => st.studentId) }
+        : undefined,
+      periodAt: (at) => periodAt(slots, at),
+    }
+    if (timetable?.isSchoolDay === false) return { state: 'no-school', noClasses: teachesNone, homeroom: home?.sectionName ? { sectionId: home.sectionId, name: home.sectionName } : null, context }
     const view = home?.sectionName && marks.state === 'ready' && roster.state === 'ready' && roster.data
       ? yourClass({
           sectionName: home.sectionName, studentCount: home.studentCount, today,
@@ -93,13 +100,6 @@ export function useTeacherToday(schoolId: string, today: string, now: string, ti
           timeOf: (iso) => hhmm(iso, timeZone),
         })
       : null
-    const context: TeacherContext = {
-      grades: new Set(classes.state === 'ready' ? (classes.data?.items ?? []).flatMap((c) => (c.gradeLevel ? [c.gradeLevel] : [])) : []),
-      homeroom: home?.sectionName && roster.state === 'ready' && roster.data
-        ? { name: home.sectionName, studentCount: home.studentCount, studentIds: roster.data.students.map((st) => st.studentId) }
-        : undefined,
-      periodAt: (at) => periodAt(slots, at),
-    }
     const around = { homeroom: home && view ? { sectionId: home.sectionId, view } : null, context }
     if (!timetable) return { state: 'failed', retry: () => { own.refetch(); void refetchBell() }, ...around }
     const unchecked = registerFailed ? () => { void refetchYear(); refetchRegister() } : undefined
