@@ -40,6 +40,7 @@ import {
   NoAccess,
   showHigToast,
   useIsPhone,
+  PageSchoolLine,
   type LiveStop,
 } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
@@ -56,6 +57,7 @@ function Head({ title, sub }: { title: string; sub?: string }) {
   return (
     <header className="mb-5">
       <h1 className={phone ? 'm-0' : 'm-0 touch:text-2xl touch:leading-tight'}>{title}</h1>
+      <PageSchoolLine className="[&>button]:mt-2.75" />
       {sub && <p className="m-0 mt-1 text-phone-subhead leading-5.5">{sub}</p>}
     </header>
   )
@@ -291,7 +293,7 @@ function DrivePage() {
       <LiveSign kicker={t('drive.startedKicker')} title={started} meta={t('drive.stillRunning')} />
       <LiveActions quiet={end} main={{ label: t('drive.keepSharing'), icon: <Navigation aria-hidden="true" />, onPress: drive.keepSharing }} />
       {help && (
-        <a className="ef-btn touch mt-2 w-full" href={`tel:${help}`}>
+        <a className="ef-btn touch mt-2 w-full" href={`tel:${help}`} onClick={drive.askHelp}>
           <Phone aria-hidden="true" />
           {t('drive.help')}
         </a>
@@ -315,7 +317,7 @@ function DrivePage() {
       />
       <LiveActions
         quiet={drive.moving ? undefined : end}
-        main={{ label: t('drive.help'), icon: <Phone aria-hidden="true" />, href: help ? `tel:${help}` : undefined, disabled: !help }}
+        main={{ label: t('drive.help'), icon: <Phone aria-hidden="true" />, href: help ? `tel:${help}` : undefined, onPress: drive.askHelp, disabled: !help }}
       />
     </>
   )

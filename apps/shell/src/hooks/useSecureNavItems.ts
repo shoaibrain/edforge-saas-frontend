@@ -14,6 +14,7 @@ import type { NavItem, NavItemGroup } from '../config/sidebar-modules'
 import { schoolsWithRole } from '../lib/school-roles'
 import { tenantService } from '../services/tenant.service'
 import { schoolConfigurationKey } from '@edforge/api-client/school-reads'
+import { useFeatureSwitches } from '@edforge/api-client/features'
 
 function useNavItemVisible(): (item: NavItem) => boolean {
   const user = useAuthStore((s) => s.user)
@@ -29,6 +30,7 @@ function useNavItemVisible(): (item: NavItem) => boolean {
   const transportRulesOn = useAcadFlag('acadTransportRules')
   const residentialOn = useAcadFlag('acadResidential')
   const busPagesOn = useAcadFlag('acadBusPages')
+  const { isOn } = useFeatureSwitches()
 
   return useCallback(
     (item: NavItem) => {
@@ -52,10 +54,12 @@ function useNavItemVisible(): (item: NavItem) => boolean {
       if (item.requiresAcadFlag === 'acadResidential' && !residentialOn) return false
       if (item.requiresAcadFlag === 'acadBusPages' && !busPagesOn) return false
 
+      if (item.requiresAnySwitch && !item.requiresAnySwitch.some(isOn)) return false
+
       // Check school context requirement
       return !(item.requiresActiveSchool && !activeSchoolId)
     },
-    [user, activeSchoolId, checkPermission, schoolConfig, transportRulesOn, residentialOn, busPagesOn]
+    [user, activeSchoolId, checkPermission, schoolConfig, transportRulesOn, residentialOn, busPagesOn, isOn]
   )
 }
 

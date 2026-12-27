@@ -332,3 +332,22 @@ export async function mockShellApi(page: Page, role: E2ERole): Promise<CapturedT
 
   return captured
 }
+
+/** A school with messaging on: the Messages place is drawn only then. Call before the first page load. */
+export async function turnMessagingOn(page: Page): Promise<void> {
+  await page.route('**/api/tenants/my/settings**', (route) =>
+    route.fulfill(
+      json({
+        regional: {
+          defaultCurrency: 'NPR',
+          defaultTimezone: 'Asia/Kathmandu',
+          defaultCalendarSystem: 'bikram_sambat',
+          defaultLocale: 'ne-NP',
+          defaultNumberFormat: 'south_asian',
+          defaultWeekStartsOn: 'sunday',
+        },
+        featureSwitches: { acadConversations: true },
+      }),
+    ),
+  )
+}

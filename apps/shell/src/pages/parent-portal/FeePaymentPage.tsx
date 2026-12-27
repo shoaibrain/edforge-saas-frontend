@@ -27,6 +27,7 @@ import { useParentPortal } from './ParentPortalLayout'
 import { useAllStudentInvoices } from '../../hooks/useAllStudentInvoices'
 import { NoActiveChild } from '../portal-shared/NoActiveChild'
 import { SiblingBills } from './SiblingBills'
+import { OwedAcrossChildren, useOwedAcrossChildren } from './sections/OwedAcrossChildren'
 
 import { InvoiceDetail } from '../../components/payments/InvoiceDetail'
 
@@ -49,7 +50,7 @@ export default function FeePaymentPage() {
   const settings = useSettings()
   const { format } = useCurrency(settings)
   const schoolId = useAppStore((s) => s.activeSchoolId)
-  const { activeChild, children = [] } = useParentPortal()
+  const { activeChild, children = [], setActiveChildId, namedChildId } = useParentPortal()
 
   const [view, setView] = useState<PageView>('list')
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null)
@@ -69,6 +70,8 @@ export default function FeePaymentPage() {
   const allInvoices: Invoice[] = Array.isArray(allInvoiceData)
     ? allInvoiceData
     : (allInvoiceData?.items ?? [])
+
+  const family = useOwedAcrossChildren(schoolId ?? '', children, activeChild?.studentId, !!namedChildId, setActiveChildId)
 
   const handleSelectInvoice = (invoice: Invoice) => {
     openedId.current = invoice.id
@@ -133,6 +136,8 @@ export default function FeePaymentPage() {
         subheading={`${activeChild.firstName} — ${t('description')}`}
         staggerIndex={0}
       />
+
+      <OwedAcrossChildren {...family} shownId={activeChild.studentId} formatCurrency={format} onShow={setActiveChildId} />
 
       {/* Stat strip */}
       <WidgetErrorBoundaryV2>
