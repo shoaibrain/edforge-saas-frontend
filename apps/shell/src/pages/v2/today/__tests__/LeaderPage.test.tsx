@@ -1,9 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi, beforeAll, afterAll } from 'vitest'
 
 import type * as Hooks from '@edforge/api-client/hooks'
 // Alder Ridge School at 10:48 AM, Wednesday February 10 2027: the admin's Today (admin23 dump).
-const attendance = vi.hoisted(() => ({ notMarked: 26, quiet: false, none: false }))
+// The sample school's day, a Wednesday. On the week's first day "this week" and "today" are one payments read.
+beforeAll(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-02-10T17:48:00Z') }))
+afterAll(() => vi.useRealTimers())
+
+const attendance = vi.hoisted(() => ({ notMarked: 26, quiet: false, none: false, noTeacher: false }))
 const flags = vi.hoisted(() => ({ sample: false }))
 const school = vi.hoisted(() => ({ noYear: false, yearFailed: false, staffFailed: false, askAgain: vi.fn() }))
 vi.mock('@edforge/abac', () => ({ usePermissionCheck: () => () => true, useAcadFlag: () => flags.sample }))
@@ -39,7 +43,10 @@ vi.mock('../../../../components/home/phone/hooks', () => ({ useWholeMoney: () =>
 vi.mock('../useLeaderDay', () => ({
   useLeaderDay: () => ({
     state: 'ready', offClock: [], inSession: 26,
-    rows: attendance.quiet ? [{ key: 'p1', time: '9:30 AM', name: 'Period 1', st: 'past', quiet: 'Every class took attendance by 10:15 AM.', items: [] }] : [{ key: 'p1', time: '9:30 AM', name: 'Period 1', st: 'past', items: [{ key: 'nm', title: 'Grade 9 B and Grade 7 A didn’t take attendance', sub: 'Period 1 ended at 10:15 AM. Their teachers are Richard Brennan and Bella Rivera.', tone: 'warning', action: { label: 'See the 2 classes', look: 'tonal', to: 'classes/list#not-marked' } }] }],
+    rows: attendance.noTeacher ? [
+      { key: 'p2', time: '10:20 AM', name: 'Period 2', st: 'next', items: [{ key: 'nt', title: 'Grade 8 B has no teacher', sub: 'Ana is away.', tone: 'warning' }] },
+      { key: 'p7', time: '2:30 PM', name: 'Period 7', st: 'end', quiet: 'Nothing is waiting for you before dismissal.', items: [] },
+    ] : attendance.quiet ? [{ key: 'p1', time: '9:30 AM', name: 'Period 1', st: 'past', quiet: 'Every class took attendance by 10:15 AM.', items: [] }] : [{ key: 'p1', time: '9:30 AM', name: 'Period 1', st: 'past', items: [{ key: 'nm', title: 'Grade 9 B and Grade 7 A didn’t take attendance', sub: 'Period 1 ended at 10:15 AM. Their teachers are Richard Brennan and Bella Rivera.', tone: 'warning', action: { label: 'See the 2 classes', look: 'tonal', to: 'classes/list#not-marked' } }] }],
   }),
 }))
 
@@ -284,7 +291,7 @@ describe('LeaderPage (principal)', () => {
 
 describe('LeaderPage (vice principal), Students to follow up', () => {
   const vp = () => render(<LeaderPage persona="vice-principal" schoolId="s" href={(to) => `/${to}`} />)
-  const ready = (day: { absent: number; noWord: unknown[]; late: number }, certain = true) => ({ state: 'ready', day, certain, shown: [{ studentId: 'oe', name: 'Owen Edwards', grade: 'Kindergarten' }] })
+  const ready = (day: { absent: number; noWord: unknown[]; late: number }, certain = true) => ({ state: 'ready', day, certain, complete: true, listed: day.late, shown: [{ studentId: 'oe', name: 'Owen Edwards', grade: 'Kindergarten' }] })
 
   it('says how many are out and unexplained, names who to call, and opens Absent today', () => {
     followRead.value = ready({ absent: 24, noWord: new Array(17).fill({}), late: 6 })
@@ -300,6 +307,7 @@ describe('LeaderPage (vice principal), Students to follow up', () => {
   it.each([
     [{ state: 'none-marked' }, 'No class has taken attendance yet.'],
     [ready({ absent: 0, noWord: [], late: 0 }), 'No one is absent or late today.'],
+    [{ ...ready({ absent: 0, noWord: [], late: 0 }), complete: false }, 'No one is marked absent or late yet.'],
     [{ state: 'failed', retry: () => {} }, "Couldn't load student attendance"],
   ])('draws the quiet and failed states', (value, words) => {
     followRead.value = value
@@ -451,5 +459,31 @@ describe('LeaderPage, saying nothing else needs you', () => {
     expect(screen.getByText(/Nothing else needs you today/)).toBeInTheDocument()
     attendance.quiet = false
     attendance.notMarked = 26
+  })
+})
+
+describe('LeaderPage, a line that says nothing waits', () => {
+  const draw = (persona: 'admin' | 'principal' | 'vice-principal') => render(<LeaderPage persona={persona} schoolId="s" href={(to) => `/${to}`} />)
+
+  it.each(['admin', 'principal'] as const)('is not said to the %s while a class has no teacher', (persona) => {
+    attendance.quiet = true
+    attendance.notMarked = 0
+    attendance.noTeacher = true
+    draw(persona)
+    expect(screen.getByText('Grade 8 B has no teacher')).toBeInTheDocument()
+    expect(screen.queryByText(/Nothing else needs you today/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Nothing is waiting for you before dismissal.')).not.toBeInTheDocument()
+    attendance.noTeacher = false
+    attendance.quiet = false
+    attendance.notMarked = 26
+  })
+
+  it('is not said while who to follow up couldn’t be read', () => {
+    attendance.quiet = true
+    followRead.value = { state: 'failed', retry: () => {} }
+    draw('vice-principal')
+    expect(screen.queryByText(/Nothing else needs you today/)).not.toBeInTheDocument()
+    followRead.value = undefined
+    attendance.quiet = false
   })
 })

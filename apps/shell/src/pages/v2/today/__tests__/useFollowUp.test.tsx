@@ -78,10 +78,42 @@ describe('useFollowUp', () => {
   ])('with nobody out and %i classes marked, is %s', async (marked, state) => {
     server.use(
       http.get('*/academics/attendance', () => HttpResponse.json({ items: [], hasMore: false })),
-      http.get('*/academics/attendance/overview', () => HttpResponse.json({ sectionCompletion: { totalSections: 26, sectionsWithAttendance: marked, sections: [] } })),
+      http.get('*/academics/attendance/overview', () => HttpResponse.json({ todaySummary: { absent: 0, excused: 0, late: 0 }, sectionCompletion: { totalSections: 26, sectionsWithAttendance: marked, sections: [] } })),
     )
     const { result } = run()
     await waitFor(() => expect(result.current.state).toBe(state), { timeout: 8000 })
+  })
+
+  const overview = (late: number, recorded: number) => http.get('*/academics/attendance/overview', () => HttpResponse.json({
+    todaySummary: { absent: 0, excused: 0, late },
+    sectionCompletion: { totalSections: 1, sectionsWithAttendance: 1, sections: [{ sectionId: 's', keepsDailyRegister: true, expected: true, studentCount: 27, recordedCount: recorded }] },
+  }))
+  const none = http.get('*/academics/attendance', () => HttpResponse.json({ items: [], hasMore: false }))
+  const found = async () => {
+    const { result } = run()
+    await waitFor(() => expect(result.current.state).toBe('ready'), { timeout: 8000 })
+    return result.current as Extract<typeof result.current, { state: 'ready' }>
+  }
+
+  it('counts the late marks on class sheets, which the daily register does not hold', async () => {
+    server.use(none, overview(6, 27))
+    const ready = await found()
+    expect(ready.day).toMatchObject({ absent: 0, late: 6 })
+    expect(ready.listed).toBe(0)
+  })
+
+  it.each([
+    [27, true],
+    [26, false],
+  ])('with %i of 27 marked, everyone is marked: %s', async (recorded, complete) => {
+    server.use(none, overview(0, recorded))
+    expect((await found()).complete).toBe(complete)
+  })
+
+  it('does not say nobody is late when the day’s figures cannot be read', async () => {
+    server.use(none, http.get('*/academics/attendance/overview', () => new HttpResponse(null, { status: 500 })))
+    const { result } = run()
+    await waitFor(() => expect(result.current.state).toBe('failed'), { timeout: 8000 })
   })
 
   it('reads nothing when the person may not', () => {

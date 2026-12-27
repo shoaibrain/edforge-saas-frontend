@@ -2,8 +2,10 @@
  * The reads behind the vice principal's "Students to follow up": today's
  * records (no guardian contact) and leave requests, then the grade of each student
  * shown, read from their classes: the student record itself carries contacts and medical
- * information, so it is never read here. The day's
- * overview (already read by the page) says whether any class has taken attendance.
+ * information, so it is never read here. The day's records are the daily
+ * register only, where a late mark on a class sheet counts as present, so how
+ * many came late, and whether everyone is marked, come from the day's overview
+ * (already read by the page).
  */
 import { useMemo } from 'react'
 import { useQueries } from '@tanstack/react-query'
@@ -21,8 +23,12 @@ export type FollowUp =
   | { state: 'failed'; retry: () => void }
   /** No class has taken attendance, so nobody is known to be in or out. */
   | { state: 'none-marked' }
-  /** `certain` false: leave couldn't be read, so only "no reason recorded" can be said. */
-  | { state: 'ready'; day: FollowUpDay; certain: boolean; shown: { studentId: string; name: string; grade?: string }[] }
+  /**
+   * `certain` false: leave couldn't be read, so only "no reason recorded" can be said.
+   * `complete`: every class that takes attendance has marked every student.
+   * `listed` is how many of the late are on the daily register, so on the students list.
+   */
+  | { state: 'ready'; day: FollowUpDay; certain: boolean; complete: boolean; listed: number; shown: { studentId: string; name: string; grade?: string }[] }
 
 export function useFollowUp(schoolId: string, today: string, { canRead, yearId }: { canRead: boolean; yearId?: string }): FollowUp {
   const read = useSchoolOutAndLate(schoolId, today, { canRead })
@@ -45,13 +51,20 @@ export function useFollowUp(schoolId: string, today: string, { canRead, yearId }
   if (!canRead || read.state === 'off' || read.state === 'missing' || read.state === 'refused') return { state: 'off' }
   if (read.state === 'failed') return { state: 'failed', retry: read.refetch }
   if (!day || grades.some((g) => g.isLoading)) return { state: 'loading' }
-  if (day.absent === 0 && day.late === 0) {
-    // "Nobody is out" is said only once some class has taken attendance.
-    const completion = register.data?.sectionCompletion
-    if (register.state === 'loading') return { state: 'loading' }
-    if (!completion || completion.unavailable) return { state: 'failed', retry: register.refetch }
-    if (completion.sectionsWithAttendance === 0) return { state: 'none-marked' }
+  if (register.state === 'loading') return { state: 'loading' }
+  const overview = register.data?.sectionCompletion && !register.data.sectionCompletion.unavailable ? register.data : undefined
+  const sheets = overview?.todaySummary
+  // Without it, lateness is only partly known, and "nobody is late" not at all.
+  if (!sheets && day.absent === 0) return { state: 'failed', retry: register.refetch }
+  const found = {
+    ...day,
+    absent: Math.max(day.absent, sheets ? sheets.absent + sheets.excused : 0),
+    late: sheets ? Math.max(day.late, sheets.late) : 0,
   }
+  // "Nobody is out" is said only once some class has taken attendance.
+  if (found.absent === 0 && found.late === 0 && overview!.sectionCompletion.sectionsWithAttendance === 0) return { state: 'none-marked' }
+  const due = overview?.sectionCompletion.sections.filter((s) => (s.expected ?? s.keepsDailyRegister) !== false) ?? []
+  const complete = due.length > 0 && due.every((s) => (s.expected ?? s.keepsDailyRegister) === true && s.recordedCount >= s.studentCount)
   const gradeName = (code: string) => grading.labels[code]?.en ?? grading.options.find((o) => o.value === code)?.label ?? code
-  return { state: 'ready', day, certain: leave.certain, shown: first.map((s, i) => ({ ...s, grade: grades[i]?.data ? gradeName(grades[i]!.data!) : undefined })) }
+  return { state: 'ready', day: found, certain: leave.certain, complete, listed: day.late, shown: first.map((s, i) => ({ ...s, grade: grades[i]?.data ? gradeName(grades[i]!.data!) : undefined })) }
 }
