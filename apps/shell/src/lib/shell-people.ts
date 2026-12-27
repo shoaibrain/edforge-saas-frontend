@@ -9,6 +9,13 @@ export function rolesAt(user: UserIdentity, schoolId: string): SchoolRole[] {
   return user.schoolRoles?.[schoolId] ?? (user.assignments[schoolId] ? [user.assignments[schoolId]] : [])
 }
 
+/**
+ * The server's role for a bus's crew (edforge #2403). It holds no staff rights, only the reads and
+ * scans of its own bus, and the web's school roles don't list it yet.
+ */
+export const isTransportCrew = (user: UserIdentity | null | undefined, schoolId: string | null | undefined): boolean =>
+  !!user && !!schoolId && (rolesAt(user, schoolId) as readonly string[]).includes('TransportCrew')
+
 export const isPortalRole = (role: SchoolRole) => {
   const category = getRoleCategory(role)
   return category === 'student' || category === 'parent'

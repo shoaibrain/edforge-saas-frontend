@@ -8,7 +8,7 @@ import { useState } from 'react'
 import { Camera, Download, FileText, FolderOpen, Plus, ShieldCheck, Trash2 } from 'lucide-react'
 import { useAcadFlag } from '@edforge/abac'
 import { useSchoolDate } from '@edforge/date-utils'
-import { Button, EmptyState, ErrorState, InlineAlert, cn, ConfirmSheet, Skeleton } from '@edforge/ui'
+import { Button, EmptyState, ErrorState, InlineAlert, cn, ConfirmSheet, SkeletonRows } from '@edforge/ui'
 import { useRemoveStudentDocument, useStudentDocuments } from '../../../hooks/useStudentDocuments'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { contentRefusal } from '../../../lib/content-refusals'
@@ -21,6 +21,8 @@ export interface DocumentsTabProps {
   studentId: string
   schoolId?: string
   canEdit: boolean
+  /** A parent or the student: the words about who may open the papers are for them. */
+  family?: boolean
 }
 
 /** The server has more kinds and states than the local type names. */
@@ -39,7 +41,7 @@ const TONE: Record<ServerDocument['documentType'], string> = {
   other: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
 }
 
-export function DocumentsTab({ studentId, schoolId = '', canEdit }: DocumentsTabProps) {
+export function DocumentsTab({ studentId, schoolId = '', canEdit, family }: DocumentsTabProps) {
   const { t } = useAcademicsI18n()
   const writable = useAcadFlag('acadStudentDocuments') && canEdit && !!schoolId
   const list = useStudentDocuments(studentId, schoolId)
@@ -59,7 +61,7 @@ export function DocumentsTab({ studentId, schoolId = '', canEdit }: DocumentsTab
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
           <h3 id="student-docs-h" className="text-sm font-semibold text-[rgb(var(--text-primary))]">{t('school.students.documents.heading')}</h3>
-          <p className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">{t('school.students.documents.body')}</p>
+          <p className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">{t(family ? 'school.students.documents.familyBody' : 'school.students.documents.body')}</p>
         </div>
         {docs.length > 0 && add}
       </div>
@@ -67,9 +69,7 @@ export function DocumentsTab({ studentId, schoolId = '', canEdit }: DocumentsTab
       {refusal && <InlineAlert variant="danger">{refusal}</InlineAlert>}
 
       {list.isLoading ? (
-        <div className="flex flex-col gap-2" aria-busy="true">
-          {[0, 1].map((i) => <Skeleton key={i} className="h-16 rounded-2xl" />)}
-        </div>
+        <SkeletonRows rows={2} />
       ) : list.isError ? (
         <ErrorState
           size="inline"
@@ -82,7 +82,7 @@ export function DocumentsTab({ studentId, schoolId = '', canEdit }: DocumentsTab
           size="card"
           icon={<FolderOpen className="h-6 w-6" aria-hidden="true" />}
           title={t('school.students.documents.emptyTitle')}
-          description={t(writable ? 'school.students.documents.emptyBody' : 'school.students.documents.emptyReadBody')}
+          description={t(writable ? 'school.students.documents.emptyBody' : family ? 'school.students.documents.familyEmptyBody' : 'school.students.documents.emptyReadBody')}
           action={add}
         />
       ) : (

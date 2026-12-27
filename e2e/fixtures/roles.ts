@@ -45,10 +45,13 @@ export async function seedRoleSession(
   })
 }
 
+/** Safari says this of the viewport tag's `interactive-widget`, which it ignores. */
+export const SAFARI_VIEWPORT_NOTE = 'Viewport argument key "interactive-widget" not recognized'
+
 export async function collectConsoleErrors(page: Page): Promise<string[]> {
   const consoleErrors: string[] = []
   page.on('console', (message) => {
-    if (message.type() === 'error') {
+    if (message.type() === 'error' && !message.text().includes(SAFARI_VIEWPORT_NOTE)) {
       consoleErrors.push(message.text())
     }
   })
