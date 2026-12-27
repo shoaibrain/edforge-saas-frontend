@@ -1,4 +1,5 @@
 /** What a student's record shows to whom, and the term in figures (design 2.0, academics/students/record). */
+import { billingPeriodName } from '@edforge/date-utils'
 import type { Persona } from '@edforge/abac'
 
 export type RecordPageId = 'attendance' | 'grades' | 'fees' | 'family' | 'health' | 'details' | 'history' | 'guardians' | 'documents'
@@ -114,6 +115,18 @@ export interface Bill {
   dueDate: string
   amountDue: number
   grandTotal: number
+  billingPeriod?: string | null
+  billingPeriodRange?: string
+  lineItems?: readonly { description: string }[]
+}
+
+/** What a late bill is for, as far as the bill itself says: its one fee, else its period. */
+export function lateWhat(bill: Bill, language: string): { key: 'feeLateFor' | 'feeLateNamed' | 'feeLateBill' | 'feeLate'; fee?: string; period?: string } {
+  const period = billingPeriodName(bill, language)
+  const fee = bill.lineItems?.length === 1 ? bill.lineItems[0]!.description.trim() : ''
+  if (fee && period && !fee.toLowerCase().includes(period.toLowerCase())) return { key: 'feeLateFor', fee, period }
+  if (fee) return { key: 'feeLateNamed', fee }
+  return period ? { key: 'feeLateBill', period } : { key: 'feeLate' }
 }
 
 export interface Money {

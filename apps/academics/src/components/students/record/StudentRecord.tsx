@@ -22,7 +22,7 @@ import { schoolDayOf, useSchoolSettings, useSchoolDate } from '@edforge/date-uti
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { markedElsewhere, statusGroup } from '../../../lib/school/students'
 import { homeClassroom, relationshipLabel } from '../../../lib/school/studentRecord'
-import { unexplained, type RecordPageId } from '../../../lib/school/record'
+import { lateWhat, unexplained, type RecordPageId } from '../../../lib/school/record'
 import { isOmitted } from '../../../lib/school/optional-fields'
 import { useStudentDocuments } from '../../../hooks/useStudentDocuments'
 import { gradeName } from '../../school/curriculum/labels'
@@ -372,15 +372,16 @@ function TermStrip({ data }: { data: StudentRecordData }) {
 }
 
 function Attention({ data, reasonFailed, onOpen }: { data: StudentRecordData; reasonFailed?: boolean; onOpen: (page: RecordPageId) => void }) {
-  const { k, money, day, formatDate } = useRecordFormat()
+  const { k, money, day, formatDate, i18n } = useRecordFormat()
   const weekday = (date: string) => formatDate(date.slice(0, 10), { weekday: 'long' })
   const late = data.money?.late
+  const what = late && lateWhat(late.bill, i18n.language)
   const missing = data.sees.reason && data.term ? unexplained(data.term)[0] : undefined
   if (!late && !missing) return null
   return (
     <RecordGroup heading={k('needsAttention')} tone="now">
       {late && (
-        <RecordRow title={k('feeLate', { count: late.days })} sub={k('dueOn', { amount: money(late.bill.amountDue), date: day(late.bill.dueDate) })} subTone="warn" onPress={() => onOpen('fees')} />
+        <RecordRow title={k(what!.key, { count: late.days, fee: what!.fee, period: what!.period })} sub={k('dueOn', { amount: money(late.bill.amountDue), date: day(late.bill.dueDate) })} subTone="warn" onPress={() => onOpen('fees')} />
       )}
       {missing && <RecordRow title={k('absenceNoReason', { date: day(missing.date) })} sub={reasonFailed ? k('loadFailed') : weekday(missing.date)} subTone="warn" onPress={() => onOpen('attendance')} />}
     </RecordGroup>
