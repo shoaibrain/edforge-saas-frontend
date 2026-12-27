@@ -169,11 +169,16 @@ export function InvoiceLedger({
                   </p>
                 </div>
 
-                {/* Amount */}
+                {/* Amount, and what is still owed once some of it has been paid or credited */}
                 <span
-                  className="text-sm font-semibold font-mono tabular-nums shrink-0 max-[19em]:shrink text-[rgb(var(--text-primary))]"
+                  className="text-sm font-semibold font-mono tabular-nums shrink-0 max-[19em]:shrink text-right text-[rgb(var(--text-primary))]"
                 >
                   {formatCurrency(billedChargeOf(inv))}
+                  {PAYABLE_STATUSES.has(inv.status) && inv.amountDue > 0 && inv.amountDue < billedChargeOf(inv) && (
+                    <span className="block text-xs font-normal text-[rgb(var(--text-secondary))]">
+                      {tMoney('summary.balanceDue')} {formatCurrency(inv.amountDue)}
+                    </span>
+                  )}
                 </span>
 
                 {/* Status pill */}
