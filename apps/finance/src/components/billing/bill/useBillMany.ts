@@ -61,7 +61,7 @@ export function useBillMany(args: {
   const inputs = JSON.stringify({ requests, label: labels[0] ?? '', year: settings.academicYear, oneOffs: resolveCustomLineItems(choices.oneOffs as CustomLine[], fallbackName) })
   const settled = useDebouncedValue(inputs, 500)
   const parsed = JSON.parse(settled) as { requests: GradePreviewRequest[]; label: string; year: string; oneOffs: ReturnType<typeof resolveCustomLineItems> }
-  const ready = enabled && requests.length > 0 && ticked.length + choices.oneOffs.length > 0 && !!labels[0] && !who.pending
+  const ready = enabled && requests.length > 0 && ticked.length > 0 && !!labels[0] && !who.pending
   const preview = useBulkPreviewByGrade(schoolId, parsed.requests, { billingPeriod: parsed.label, academicYear: parsed.year, customLineItems: parsed.oneOffs, detail: 'lines' }, { enabled: ready && settled === inputs })
 
   const grades = useMemo(

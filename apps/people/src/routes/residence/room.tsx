@@ -11,7 +11,8 @@ import { useContext, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { BedDouble } from 'lucide-react'
 import { ABACContext, isSampleCapture, useIsTenantAdmin, usePersonas } from '@edforge/abac'
-import { useNightAttendance, useOwnAccount, usePasses, useResidenceRooms, useResidences, useResidencies, useStaffList } from '@edforge/api-client/hooks'
+import { useNightAttendance, useOwnAccount, usePasses, useResidenceRooms, useResidences, useResidencies } from '@edforge/api-client/hooks'
+import { useAllStaff } from '../../hooks/useAllStaff'
 import { useSchoolDate, useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
 import { useDockOwnsSearch, useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { useTranslation } from '@edforge/i18n'
@@ -95,7 +96,7 @@ function RoomRecord({ schoolId, residence, room, taken, canGive, startsStays, sa
   const students = useRoll(schoolId)
   const sheet = useNightAttendance(schoolId, residence.residenceId, { date: dayBefore(today), session: 'night' })
   const passes = usePasses(schoolId, {})
-  const staff = useStaffList(schoolId, { limit: 200 })
+  const staff = useAllStaff(schoolId)
   const inDock = useDockOwnsSearch()
   const [giving, setGiving] = useState(false)
 

@@ -97,6 +97,15 @@ describe('what opens', () => {
   })
 })
 
+describe('what is coming', () => {
+  it.each(['2027-02-12', '2027-02-13'])('reaches into next week when %s leaves too little of this one', async (day) => {
+    open('parent', `?day=${day}`)
+    await ready()
+    // A day of the week after, which starts on the 14th.
+    await waitFor(() => expect([...document.querySelectorAll('section')].some((each) => /February (1[4-9]|20)/.test(each.textContent ?? ''))).toBe(true))
+  })
+})
+
 describe('moving through time', () => {
   it('keeps the view and the day in the address', async () => {
     open('admin', '?view=week')
@@ -323,5 +332,66 @@ describe('adding an event', () => {
     expect(within(form).queryByRole('combobox', { name: 'Kind' })).toBeNull()
     expect(within(form).getByText('Fees')).toBeInTheDocument()
     expect(within(form).getByRole('switch', { name: 'All day' })).toBeChecked()
+  })
+})
+
+describe('the school calendar in another app', () => {
+  const TOKEN = 'q'.repeat(43)
+  const feed = { schoolId: SAMPLE.school.id, createdAt: '2027-02-03T15:00:00Z', lastRotatedAt: null }
+  const press = async (name: string | RegExp) => fireEvent.click(await screen.findByRole('button', { name }))
+  const sheetFromShowing = async () => {
+    await ready()
+    await press(/^Showing/)
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Add to your calendar app' }))
+    return screen.findByRole('dialog')
+  }
+
+  it('makes a link, shows it once and offers to open it', async () => {
+    const made: unknown[] = []
+    open('parent')
+    server.use(
+      http.get('*/calendar-feeds', () => HttpResponse.json({ items: [] })),
+      http.post('*/calendar-feeds', async ({ request }) => {
+        made.push(await request.json())
+        return HttpResponse.json({ feedUrl: `/calendar-feeds/${TOKEN}.ics`, token: TOKEN })
+      }),
+    )
+    const sheet = await sheetFromShowing()
+    await press('Make your link')
+    expect(await within(sheet).findByLabelText('Link')).toHaveValue(`${window.location.origin}/api/calendar-feeds/${TOKEN}.ics`)
+    expect(within(sheet).getByRole('link', { name: 'Open in calendar app' }).getAttribute('href')).toMatch(/^webcal:/)
+    expect(made).toEqual([{ schoolId: SAMPLE.school.id }])
+  })
+
+  it('says a link is on, with the day it was made, and turns it off', async () => {
+    let items: unknown[] = [feed]
+    open('admin')
+    server.use(
+      http.get('*/calendar-feeds', () => HttpResponse.json({ items })),
+      http.delete('*/calendar-feeds', () => {
+        items = []
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    const sheet = await sheetFromShowing()
+    expect(await within(sheet).findByText('Your link is on. Made Wednesday, Feb 3.')).toBeInTheDocument()
+    await press('Turn off')
+    expect(await within(sheet).findByRole('button', { name: 'Make your link' })).toBeInTheDocument()
+  })
+
+  it('says why when the link cannot be made, and when the role may not have one', async () => {
+    let status = 500
+    open('parent')
+    server.use(
+      http.get('*/calendar-feeds', () => HttpResponse.json({ items: [] })),
+      http.post('*/calendar-feeds', () => HttpResponse.json(status === 403 ? { code: 'CALENDAR_FEED_FORBIDDEN' } : {}, { status })),
+    )
+    const sheet = await sheetFromShowing()
+    await press('Make your link')
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent('Couldn’t make the link.')
+    status = 403
+    await press('Try again')
+    expect(await within(sheet).findByText('You need a role at this school to add its calendar.')).toBeInTheDocument()
+    expect(within(sheet).queryByRole('button', { name: /link|Try again/ })).toBeNull()
   })
 })
