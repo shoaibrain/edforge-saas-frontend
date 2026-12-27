@@ -696,10 +696,10 @@ export function ConversationListSkeleton({ rows, title }: { rows?: number; title
     <ConversationListFrame title={title ?? t('conversation.conversations', 'Conversations')} busy>
       {Array.from({ length: n }, (_, i) => (
         <div key={i} aria-hidden="true" className="relative flex min-h-16 items-start gap-3 py-2.5 pr-3.5 pl-4 before:absolute before:top-0 before:right-0 before:left-17 before:h-[.5px] before:bg-[rgb(var(--separator))] first:before:hidden">
-          <span className="h-10 w-10 flex-none rounded-full bg-[rgb(var(--background-tertiary))]" />
+          <span data-skeleton="" className="h-10 w-10 flex-none rounded-full bg-[rgb(var(--background-tertiary))]" />
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="block h-3.5 rounded-[6px] bg-[rgb(var(--background-tertiary))]" style={{ width: `${40 + ((i * 13) % 30)}%` }} />
-            <span className="mt-2 block h-3 rounded-[6px] bg-[rgb(var(--background-tertiary))]" style={{ width: `${60 + ((i * 7) % 25)}%` }} />
+            <span data-skeleton="" className="block h-3.5 rounded-[6px] bg-[rgb(var(--background-tertiary))]" style={{ width: `${40 + ((i * 13) % 30)}%` }} />
+            <span data-skeleton="" className="mt-2 block h-3 rounded-[6px] bg-[rgb(var(--background-tertiary))]" style={{ width: `${60 + ((i * 7) % 25)}%` }} />
           </span>
         </div>
       ))}
