@@ -7056,6 +7056,7 @@
     "noGrade": "No grade",
     "ready": "{{value}} ready",
     "sent": "{{value}} sent",
+    "sentOf": "{{sent}} of {{total}} sent",
     "student": "Student",
     "buildingTitle": "Making the report cards",
     "buildingBody": "This page fills in when they are done.",

@@ -117,10 +117,12 @@ function isDivisionCard(card: ResultCardResponseDto): boolean {
   return card.result != null
 }
 
+/** The course's own name; a card without one falls back to its subject, then its area. */
 function subjectLabel(cs: CourseScore): string {
+  if (cs.courseName) return cs.courseName
   if (cs.academicSubject) return getAcademicSubjectLabel(cs.academicSubject)
   if (cs.subjectArea) return getSubjectAreaLabel(cs.subjectArea)
-  return cs.courseName ?? '—'
+  return '—'
 }
 
 function componentLine(cs: CourseScore): string {

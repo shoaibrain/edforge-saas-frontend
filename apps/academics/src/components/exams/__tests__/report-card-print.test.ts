@@ -42,6 +42,18 @@ describe('openReportCardPrint', () => {
     expect(win.print).toHaveBeenCalledTimes(1)
   })
 
+  it('names a subject by its course, not by its subject area', () => {
+    const win = fakeWindow()
+    vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window)
+    const nepali = { ...card.courseScores[0], courseName: 'Nepali', academicSubject: 'World Languages', subjectArea: 'world_languages' }
+
+    openReportCardPrint({ ...card, courseScores: [nepali] } as unknown as ResultCardResponseDto, exam)
+
+    const written = win.document.write.mock.calls[0][0] as string
+    expect(written).toContain('Nepali')
+    expect(written).not.toContain('World Languages')
+  })
+
   it('waits for the page to load before printing when it is not ready yet', () => {
     const win = fakeWindow()
     win.document.readyState = 'loading'

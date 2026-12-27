@@ -54,6 +54,16 @@ describe('ResultsStage', () => {
     expect(navigate).toHaveBeenCalledWith({ to: '/exams/$examId', params: { examId: 'x' }, search: { tab: 'cards' } })
   })
 
+  it('counts what families have from the cards, not from the exam', () => {
+    const two = [{ ...card, status: 'published' }, { ...card, cardId: 'c2', studentId: 'st2' }, { ...card, cardId: 'c3', studentId: 'st3' }]
+    cards.current = { ...cards.current, data: { partial: two, items: two, complete: true } }
+    classes.current = { byStudent: new Map(two.map((c) => [c.studentId, { sectionId: 's8b', name: '8 B' }])), loading: false, failed: false, reload: vi.fn() }
+    const base = read({})
+    render(<ResultsStage read={{ ...base, exam: { ...base.exam!, status: 'published' } }} examId="x" />)
+    expect(screen.getByRole('button', { name: /^8 B/ })).toHaveTextContent('1 of 3 sent')
+    expect(screen.queryByText('3 sent')).not.toBeInTheDocument()
+  })
+
   it('offers no publishing when not every card was read', () => {
     cards.current = { ...cards.current, data: { partial: [card], items: null, complete: false } }
     render(<ResultsStage read={read({ publishCards: true })} examId="x" />)
