@@ -5,8 +5,8 @@ import { useClassPeriods } from '../../../../hooks/useClassPeriods'
 import { useSchoolTimetable } from '../../../../hooks/useSchoolTimetable'
 import { dayPlan, type Sitting } from './model'
 
-export function useDayPlan(schoolId: string, date: string, sittings: readonly Sitting[]) {
-  const day = useSchoolTimetable(schoolId, date)
+export function useDayPlan(schoolId: string, date: string, sittings: readonly Sitting[], enabled: boolean) {
+  const day = useSchoolTimetable(schoolId, date, enabled)
   const { hasNextPage, isFetchingNextPage, isError, fetchNextPage } = day
   // The wall says how many lessons the whole school has, so it waits for the last page.
   useEffect(() => {

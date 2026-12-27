@@ -21,10 +21,11 @@ import { useWholeMoney } from '../../../components/home/phone/hooks'
 import { useTouchWide } from '../../../hooks/useTouchWide'
 import { LeaderToday, type LeaderTodayView, type TodayParts } from './LeaderToday'
 import { COUNTER_TITLE, counterWords, latestAtCounter, paymentsTaken, takenPayments, examsToWriteNeed, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph, type NeedWords } from './model/leader-page'
+import { StudentAsks } from './approvals/StudentAsks'
 import { dayIn, takenSince } from './useReceiptsToday'
 import { useWaitingDecisions } from './useWaitingDecisions'
 import { useExamsToWrite } from './useExamsToWrite'
-import { allMarkedSentence, clock, leadFigures, leadSentence } from './model/words'
+import { allMarkedSentence, clock, leadFigures, leadSentence, noneMarkedSentence } from './model/words'
 import { useLeaderDay } from './useLeaderDay'
 import { useThisWeek, type ThisWeek } from './useThisWeek'
 import { WEEK_TITLE, calmWeek } from './model/this-week'
@@ -36,10 +37,11 @@ import { STAFF_AWAY_TITLE } from './model/staff-away'
 import { useTermName } from './useTermName'
 import { useSchoolZone } from '../../../hooks/useSchoolZone'
 import { PageTitle } from '../PageTitle'
-import { longDay } from '../long-day'
+import { useHomeGreeting } from '../../../hooks/useHomeGreeting'
 import { useFramePage } from '@edforge/config/dock-place'
 import { dayHref } from './day-href'
 import { useSchedulingAccess } from '../../../lib/scheduling/access'
+import { useSaid } from './said'
 
 const GLYPH: Record<JobGlyph, ReactNode> = {
   payment: <Banknote aria-hidden="true" />,
@@ -148,6 +150,8 @@ const PARTS: TodayParts = {
 }
 
 export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admin' | 'principal' | 'vice-principal'; schoolId: string; href: PlaceHref }) {
+  const { said } = useSaid()
+  const { date } = useHomeGreeting()
   const findCover = useAcadFlag('acadTodayFindCover')
   const messageParents = useAcadFlag('acadTodayMessageParents')
   const assignWriters = useAcadFlag('acadTodayAssignWriters')
@@ -250,7 +254,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
       // With no current year (404) the year's reads are never asked, so they are not waited for.
       loading: day.state === 'loading' || year.isLoading || (!!yearId && enrolled.state === 'loading'),
       eyebrow: leaderEyebrow(now) ?? '',
-      sentence: day.state === 'no-school' ? 'No school today' : allMarkedSentence(attendance, enrolled) ?? leadSentence(attendance.in, enrolled) ?? '',
+      sentence: day.state === 'no-school' ? 'No school today' : allMarkedSentence(attendance, enrolled) ?? leadSentence(attendance.in, enrolled) ?? (day.state === 'ready' ? noneMarkedSentence(attendance, enrolled) : null) ?? '',
       sentenceHref: day.state === 'no-school' ? undefined : absentToday ?? undefined,
       figures: [
         // Its place is held while it is read, so the line doesn't move under the eye.
@@ -296,14 +300,16 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
     }
   }, [night, bus, busPages, year.isLoading, yearFailed, askYear, yearId, toWrite, today, followUp, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday, waiting, inboxOn])
 
+  const parts = useMemo<TodayParts>(() => ({ ...PARTS, Asks: ({ to }) => <StudentAsks schoolId={schoolId} today={today} all={to} /> }), [schoolId, today])
+
   return (
     <>
-      <PageTitle today title="Today" line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
+      <PageTitle today title={said('Today')} line={term ? <>{date} <span className="text-text-tertiary">· {term}</span></> : date} />
       {/* The page draws its own offline line, so the shell draws none (AppShell `data-page-offline`). */}
       <div data-page-offline="" className="contents">
         <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} limits className="mb-5" />
       </div>
-      <LeaderToday view={view} parts={PARTS} />
+      <LeaderToday view={view} parts={parts} />
       {inboxOn && (
         <ApprovalsPanel
           open={deciding}

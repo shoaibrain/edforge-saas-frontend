@@ -32,6 +32,27 @@ export function Row({ lead, title, sub, value, href, onPress }: { lead?: ReactNo
   )
 }
 
+/** What happened, oldest first. A filled dot marks a change to the money or the bill. */
+export function Timeline({ heading, events, children }: { heading: string; events: ReadonlyArray<{ key: string; title: string; line: string; strong: boolean }>; children?: ReactNode }) {
+  return (
+    <section aria-label={heading}>
+      <h2 className="rcp-gh">{heading}</h2>
+      <div className="rcp-tl">
+        {events.map((event) => (
+          <div key={event.key} className="rcp-ev">
+            <span aria-hidden="true" className="rcp-dot" data-on={event.strong || undefined} />
+            <span>
+              <b>{event.title}</b>
+              <small data-clarity-mask="true">{event.line}</small>
+            </span>
+          </div>
+        ))}
+      </div>
+      {children}
+    </section>
+  )
+}
+
 /** A job that undoes money: red words with a line saying what it does, never a button (design: receipt). */
 export function DangerRow({ title, sub, onPress, disabled }: { title: string; sub: string; onPress: () => void; disabled?: boolean }) {
   return (
