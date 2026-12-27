@@ -13,6 +13,7 @@ import type { Action, Resource } from '../../../packages/abac/src/permissions'
 import { E2E_ROLES, E2E_TENANT, ROLE_USERS } from '../../fixtures/role-data.mjs'
 import type { E2ERole } from '../../fixtures/role-data.mjs'
 import { mockFinanceApi, pinSchoolDay } from '../../fixtures/finance'
+import { turnMessagingOn } from '../../fixtures/network'
 
 interface Place {
   /** The link's name. */
@@ -80,6 +81,7 @@ for (const [role, places] of Object.entries(ROLE_PLACES) as Array<[E2ERole, Plac
       test(`${role} sees the role's places, gated by ABAC, Today lit`, async ({ page }) => {
         const user = ROLE_USERS[role]
         const expected = places.filter((p) => !p.permission || can(user, { ...p.permission, schoolId: E2E_TENANT.schoolId }))
+        await turnMessagingOn(page)
         await page.goto('/home')
         const names = await placeNames(page)
         expect(names, `${role}: ${names.join(' · ')}`).toHaveLength(expected.length)
@@ -89,6 +91,15 @@ for (const [role, places] of Object.entries(ROLE_PLACES) as Array<[E2ERole, Plac
     })
   }
 }
+
+test.describe('Persona sidebar — messaging off (1280)', () => {
+  test.use({ role: 'Teacher', viewport: { width: 1280, height: 800 } })
+
+  test('a school without messaging on has no Messages place', async ({ page }) => {
+    await page.goto('/home')
+    expect(await placeNames(page)).not.toContain('Messages')
+  })
+})
 
 test.describe('Persona sidebar — inside a module (1280)', () => {
   test.use({ role: 'Principal', viewport: { width: 1280, height: 800 } })
