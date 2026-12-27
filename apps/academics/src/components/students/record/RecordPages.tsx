@@ -185,6 +185,7 @@ function Attendance({ data, onAddReason }: RecordSubPageProps) {
           {byMonth(t.absent, 'absentIn', (d) => reasonWords(d) ?? (noReason.has(d.date) ? k('noReason') : k(d.status === 'excused' ? 'excused' : 'absentWord')), reasonJob)}
           {byMonth(t.late, 'lateIn', (d) => reasonWords(d) ?? (d.at ? k('inAt', { time: clock(d.at) }) : k('lateWord')))}
           {!t.absent.length && !t.late.length && <Note>{k('noAbsences')}</Note>}
+          {data.lateFailed && <Note>{k('lateNotLoaded')}</Note>}
         </>
       }
     />

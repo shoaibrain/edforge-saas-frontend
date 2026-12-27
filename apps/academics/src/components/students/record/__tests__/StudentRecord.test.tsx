@@ -51,6 +51,7 @@ const data = (persona: StudentRecordData['persona']): StudentRecordData => ({
   today: '2027-02-10',
   term: null,
   marksFailed: false,
+  lateFailed: false,
   cards: [],
   cardsFailed: false,
   periodStart: undefined,
