@@ -25,6 +25,17 @@ const scoring = vi.hoisted(() => ({ value: [] as object[] }))
 const mismatch = vi.hoisted(() => ({ grade: '10' }))
 const flags = vi.hoisted(() => ({ on: true }))
 const writes = vi.hoisted(() => ({ move: vi.fn(), grade: vi.fn() }))
+const sectionApi = vi.hoisted(() => ({ get: vi.fn(), update: vi.fn() }))
+vi.mock('../../../../services/academics.service', async (orig) => ({ ...(await orig<object>()), getSection: sectionApi.get, updateSection: sectionApi.update }))
+vi.mock('../../../../hooks/useStaff', async (orig) => ({
+  ...(await orig<object>()),
+  useSchoolStaff: () => ({ data: undefined, isLoading: false, isError: false }),
+  flattenStaffData: () => [
+    { staffId: 't-new', firstName: 'Nina', lastSurname: 'Park' },
+    { staffId: 't-claire', firstName: 'Claire', lastSurname: 'Greene' },
+  ],
+  getStaffDisplayName: (s: { firstName: string; lastSurname: string }) => `${s.firstName} ${s.lastSurname}`,
+}))
 vi.mock('../../../../services/class-fix.service', () => ({ moveStudentToClass: writes.move, correctStudentGrade: writes.grade }))
 
 const remindMutate = vi.fn()
@@ -392,6 +403,48 @@ describe('Classes', () => {
       renderPage()
       expect(screen.getByText('Grade mismatch')).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /^(Move to a|Change enrollment)/ })).not.toBeInTheDocument()
+    })
+  })
+
+  describe('Choose a homeroom teacher', () => {
+    async function choose(classCode: string, teacher: string) {
+      sectionApi.get.mockResolvedValue({ version: 4 })
+      sectionApi.update.mockResolvedValue({})
+      search.value = { sel: classCode }
+      renderPage()
+      fireEvent.click(screen.getByRole('button', { name: 'Choose a homeroom teacher' }))
+      const dialog = await screen.findByRole('alertdialog')
+      fireEvent.change(within(dialog).getByRole('combobox'), { target: { value: teacher } })
+      return dialog
+    }
+
+    it('saves the teacher on the register classroom without leaving the list', async () => {
+      const dialog = await choose('9a', 't-new')
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(sectionApi.update).toHaveBeenCalledWith('9a', SCHOOL, { primaryTeacherId: 't-new', expectedVersion: 4 }))
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Nina Park is now the homeroom teacher of Grade 9 A.'))
+      expect(navigate).not.toHaveBeenCalledWith(expect.objectContaining({ to: '/classrooms/$sectionId/edit' }))
+    })
+
+    it('makes the chosen teacher’s own classroom the register where the class has none', async () => {
+      const before = ROWS[6]!.register
+      ROWS[6]!.register = false
+      try {
+        const dialog = await choose('9a', 't-new')
+        expect(within(dialog).getByRole('status')).toHaveTextContent('Nina Park will also teach Homeroom in this class.')
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+        await waitFor(() => expect(sectionApi.update).toHaveBeenCalledWith('9a', SCHOOL, { primaryTeacherId: 't-new', keepsDailyRegister: true, expectedVersion: 4 }))
+      } finally {
+        ROWS[6]!.register = before
+      }
+    })
+
+    it('keeps the question open and says why when the server refuses', async () => {
+      const dialog = await choose('9a', 't-new')
+      sectionApi.update.mockRejectedValue({ response: { status: 409, data: { message: 'Nina Park already teaches then' } } })
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent('Nina Park already teaches then')
+      expect(toast.success).not.toHaveBeenCalled()
     })
   })
 })

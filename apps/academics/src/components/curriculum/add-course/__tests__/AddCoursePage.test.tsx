@@ -65,7 +65,7 @@ describe('Add a course', () => {
   const fill = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.type(screen.getByRole('textbox', { name: 'Course name' }), 'Personal finance')
     await user.type(screen.getByRole('textbox', { name: 'Code' }), 'PFN')
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Subject area' }), 'Social Studies')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Subject area' }), 'Social studies')
     await user.click(screen.getByRole('button', { name: 'Grade 9' }))
   }
   const nameTeacher = async (user: ReturnType<typeof userEvent.setup>) => {

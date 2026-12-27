@@ -60,7 +60,7 @@ export function Week({
     : `${plural(lessons.length, 'lesson')} this week${classes ? ` across ${classes}` : ''}.`
   return (
     <>
-      <p className="mx-1 mb-4 mt-0 text-phone-footnote text-text-secondary">{summary}</p>
+      <p className="mx-1 mb-4 mt-0 text-phone-footnote leading-4.5 text-text-secondary">{summary}</p>
       <section aria-label={cls ? `${cls}’s week` : 'Your week'} className="rounded-2xl bg-background-secondary pb-2 pt-1">
         <PeriodHead plan={shape} />
         {days.map((day, d) => {

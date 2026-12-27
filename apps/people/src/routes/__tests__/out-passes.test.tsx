@@ -4,7 +4,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initI18n } from '@edforge/i18n'
 import OutPassesView from '../residence/out-passes'
 
-const state = vi.hoisted(() => ({ personas: ['warden'] as string[], admin: false, staffId: 'st-head' as string, decided: [] as unknown[], headTakes: false, refusal: undefined as unknown }))
+const state = vi.hoisted(() => ({ personas: ['warden'] as string[], admin: false, staffId: 'st-head' as string, decided: [] as unknown[], headTakes: false, refusal: undefined as unknown, reread: vi.fn() }))
 const ready = <T,>(data: T) => ({ state: 'ready', data, refetch: vi.fn() })
 const pass = (leaveId: string, status: string, studentName: string, extra = {}) => ({
   leaveId, status, studentName, studentId: leaveId, residenceId: 'r1', reason: 'Dentist', destination: 'Ridgeton Center',
@@ -21,7 +21,7 @@ vi.mock('@edforge/api-client/hooks', () => ({
   useResidences: () => ready([{ residenceId: 'r1', name: 'Girls’ residence', isActive: true, wardenStaffIds: ['st-head'] }]),
   useResidenceRooms: () => ready({ rooms: [] }),
   useStudentList: () => ({ state: 'ready', rows: [], hasMore: false, loadingMore: false, loadMore: vi.fn() }),
-  usePasses: () => ready([pass('p1', 'requested', 'Rosa Shepherd'), pass('p2', 'out', 'Summer Porter', { overdue: true })]),
+  usePasses: () => ({ state: 'ready', refetch: state.reread, data: [pass('p1', 'requested', 'Rosa Shepherd'), pass('p2', 'out', 'Summer Porter', { overdue: true })] }),
   useDecidePass: () => ({
     mutateAsync: (body: unknown) => {
       state.decided.push(body)
@@ -53,12 +53,13 @@ describe('Weekend passes: who sees what', () => {
     await waitFor(() => expect(state.decided).toEqual([{ leaveId: 'p1', decision: 'approve' }]))
   })
 
-  it('says why a pass nobody at home has agreed to cannot be approved', async () => {
+  it('reads the passes again, and reports no failed save, when a parent has yet to agree', async () => {
     Object.assign(state, { personas: ['admin'], admin: true, refusal: { response: { status: 409, data: { code: 'RESIDENTIAL_LEAVE_AWAITING_FAMILY' } } } })
     render(<OutPassesView />)
     fireEvent.click(screen.getByText('Rosa Shepherd'))
     fireEvent.click(await screen.findByRole('button', { name: 'Let Rosa go' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('A parent or guardian has to agree first')
+    await waitFor(() => expect(state.reread).toHaveBeenCalled())
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('sends one decision for a double press', async () => {
