@@ -105,6 +105,20 @@
       "reads": [
         "GET /staff/summary: administrators and principals, the count on People in the sidebar and the dock"
       ]
+    },
+    "the frame reads the switches (Messages hidden while off)": {
+      "ends": "2027-01-31",
+      "was": {
+        "/calendar": [
+          16,
+          16,
+          16
+        ]
+      },
+      "reason": "Ruled 26 Dec 2026: exactly one more request on first load. The app frame reads the feature switches to know whether to draw Messages, which stays hidden until the answer arrives and if the read fails; it never delays the first paint. Owner: \"Build the dock and app frame\" removes this after the move by folding the switches into a read the frame already makes.",
+      "reads": [
+        "app frame: GET /tenants/my/settings?include=switches, cached and shared with every page that reads the switches"
+      ]
     }
   },
   "/home": {
@@ -203,7 +217,7 @@
     "desktop": 17
   },
   "/calendar": {
-    "phone": 16,
+    "phone": 17,
     "tablet": 16,
     "desktop": 16
   }

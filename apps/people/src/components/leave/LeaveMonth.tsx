@@ -75,11 +75,12 @@ export function LeaveGrid({ rows, closuresKnown, counted, open, keyed = true, ..
     })
   }
   const key = counted ? 'leaveBoard.keyCounts' : 'leaveBoard.key'
+  const keyOfWeek = board.schoolDays.length < 7 ? key : `${key}AllWeek`
   return (
     <MonthBoard
       {...board}
       itemsOn={itemsOn}
-      footnote={closuresKnown ? keyed && t(key) : t(`${key}NoHolidays`)}
+      footnote={closuresKnown ? keyed && t(keyOfWeek) : t(`${key}NoHolidays`)}
     />
   )
 }
