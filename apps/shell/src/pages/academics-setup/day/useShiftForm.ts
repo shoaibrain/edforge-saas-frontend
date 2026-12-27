@@ -10,6 +10,7 @@ import { createBellSchedule, setDefaultBellSchedule, updateBellSchedule } from '
 import { createClassPeriod, updateClassPeriod } from '@/services/class-period.service'
 import { getSchoolTimetablePage } from '@/services/timetable.service'
 import { invalidateAfterBellWrite } from '@/lib/scheduling/invalidate'
+import { writeOnLatestGrades } from './latest-grades'
 import {
   addBlock,
   draftFromBell,
@@ -66,6 +67,8 @@ export function useShiftForm({ schoolId, bell, initial, bells, today, names, con
   const queryClient = useQueryClient()
   const [draft, setDraft] = useState<ShiftDraft>(() => initial ?? draftFromBell(bell))
   const [tried, setTried] = useState(false)
+  // The grades this shift listed when it was opened.
+  const [openedGrades] = useState<string[]>(() => bell?.gradeLevels ?? [])
   const [selected, setSelected] = useState<string | undefined>(() => (initial ?? draftFromBell(bell)).blocks.find((b) => !isBreak(b))?.id)
   const [failure, setFailure] = useState<ShiftFailure | null>(null)
   const periods = useClassPeriods(schoolId)
@@ -79,7 +82,14 @@ export function useShiftForm({ schoolId, bell, initial, bells, today, names, con
     createPeriod: (body) => createClassPeriod(schoolId, body, REFUSAL_SHOWN),
     updatePeriod: (id, body) => updateClassPeriod(schoolId, id, body, REFUSAL_SHOWN),
     createBell: (body) => (body.isDefault ? retrySingleHolder(() => createBellSchedule(schoolId, body, REFUSAL_SHOWN)) : createBellSchedule(schoolId, body, REFUSAL_SHOWN)),
-    updateBell: (id, body) => updateBellSchedule(schoolId, id, body, REFUSAL_SHOWN),
+    updateBell: (id, body) => {
+      const update = (next: typeof body) => updateBellSchedule(schoolId, id, next, REFUSAL_SHOWN)
+      if (!body.gradeLevels) return update(body)
+      // A release writes its `after` list, or its `before` list when putting the grades back.
+      const release = plan.releases.find((r) => r.bellScheduleId === id)
+      const [from, to] = !release ? [openedGrades, body.gradeLevels] : body.gradeLevels === release.before ? [release.after, release.before] : [release.before, release.after]
+      return writeOnLatestGrades(schoolId, id, from, to, (grades) => update({ ...body, ...grades }))
+    },
     setDefault: (id) => retrySingleHolder(() => setDefaultBellSchedule(schoolId, id, REFUSAL_SHOWN)),
     confirmBackdated,
     confirmSupersede,

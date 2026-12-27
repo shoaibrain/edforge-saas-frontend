@@ -21,6 +21,7 @@ export type LedgerKind =
   | 'void'
   | 'writeOff'
   | 'cancelled'
+  | 'lowered'
   | 'previous'
   | 'previousChanged'
   | 'adjustment'
@@ -85,7 +86,8 @@ export function kindOf(line: StatementLine): LedgerKind {
     case 'adjustment':
       if (line.referenceId.startsWith('OPENING#')) return 'previousChanged'
       if (line.credit < 0) return 'void'
-      if (line.debit < 0) return 'cancelled'
+      // A credit note or price reduction lowers a live invoice; the server writes it this way.
+      if (line.debit < 0) return line.description.startsWith('Charge on invoice ') ? 'lowered' : 'cancelled'
       return 'adjustment'
     default:
       return 'adjustment'
@@ -100,13 +102,14 @@ const GROUP: Record<LedgerKind, LedgerGroup> = {
   void: 'refunds',
   writeOff: 'adjustments',
   cancelled: 'adjustments',
+  lowered: 'adjustments',
   previousChanged: 'adjustments',
   adjustment: 'adjustments',
 }
 
 function linkOf(kind: LedgerKind, line: StatementLine): LedgerLink | undefined {
   if (!line.referenceId || line.referenceId.includes('#')) return undefined
-  if (kind === 'invoice' || kind === 'writeOff' || kind === 'cancelled') {
+  if (kind === 'invoice' || kind === 'writeOff' || kind === 'cancelled' || kind === 'lowered') {
     return { to: 'invoice', id: line.referenceId }
   }
   if (kind === 'payment' || kind === 'void') return { to: 'payment', id: line.referenceId }

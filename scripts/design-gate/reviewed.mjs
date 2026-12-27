@@ -67,3 +67,35 @@ export function intoUat(env, base) {
 export function switchedOn(list, today) {
   return new Map(list.filter((e) => e.from <= today && today <= e.until).map((e) => [e.page, e]))
 }
+
+/**
+ * Drawn states nobody has built that a release may go out without, in undrawn.json: one capture each, with
+ * the reason and the checker's verdict, for a few days. Only the release check reads it. An entry fails that
+ * check once its date passes or its capture is mapped, so the list never outlives the gap it names.
+ */
+export const UNDRAWN = 'scripts/design-gate/undrawn.json'
+
+export function readUndrawn(path) {
+  const list = JSON.parse(readFileSync(path, 'utf8'))
+  for (const [i, e] of list.entries()) {
+    const days = (day(e.until) - day(e.from)) / 86_400_000
+    const text = (v) => typeof v === 'string' && v.trim()
+    const ok = text(e.id) && e.id.includes('--') && text(e.reason) && text(e.checker) && /^PR-\d+-[0-9a-f]{7,}\.md$/.test(e.verdict ?? '') && days >= 0 && days <= MAX_DAYS
+    if (!ok) throw new Error(`${UNDRAWN} entry ${i + 1}: needs a capture "id", "reason", "checker", its "verdict" file (PR-<pr>-<head>.md), "from" and "until" (YYYY-MM-DD, at most ${MAX_DAYS} days apart)`)
+  }
+  return list
+}
+
+/** The ids that are excused on `today`, and what makes the check fail. `captures` maps a capture id to its map entry. */
+export function undrawn(list, captures, today) {
+  const ids = new Set()
+  const problems = []
+  for (const e of list) {
+    const c = captures.get(e.id)
+    if (!c) problems.push(`${e.id}: named in ${UNDRAWN}, but there is no such capture. Remove the entry`)
+    else if (c.status !== 'not built yet') problems.push(`${e.id}: named in ${UNDRAWN}, but it is mapped now. Remove the entry`)
+    else if (today > e.until) problems.push(`${e.id}: its exception in ${UNDRAWN} ended on ${e.until}`)
+    else if (today >= e.from) ids.add(e.id)
+  }
+  return { ids, problems }
+}
