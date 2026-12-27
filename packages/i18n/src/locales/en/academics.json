@@ -6691,7 +6691,7 @@
       "room": {
         "label": "Room",
         "none": "Choose one later, or add a room in Settings.",
-        "allTaken": "Every room has a class this year. Choose one later, or add a room in Settings."
+        "allTaken": "Every classroom has a homeroom this year. Choose one later, or add a room in Settings."
       },
       "subjects": {
         "title": "Subjects",
