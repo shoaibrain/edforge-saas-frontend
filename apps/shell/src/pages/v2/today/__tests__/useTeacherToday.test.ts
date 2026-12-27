@@ -6,8 +6,11 @@ const ready = <T,>(data: T) => ({ state: 'ready' as const, data, refetch: vi.fn(
 
 let leave: { state: string; data?: { items: never[] } } = ready({ items: [] })
 
+const due = vi.hoisted(() => ({ sections: [] as { sectionId: string; expected: boolean }[] }))
+vi.mock('../../../../hooks/useHomeData', () => ({ useHomeAcademicYear: () => ({ data: { yearId: 'y' }, isLoading: false }) }))
 vi.mock('../../../../hooks/useClassPeriods', () => ({ useClassPeriods: () => ({ data: { items: [] }, isLoading: false, refetch: vi.fn() }) }))
 vi.mock('@edforge/api-client/hooks', () => ({
+  useSchoolDay: () => ({ state: 'ready', data: { sectionCompletion: { sections: due.sections } } }),
   useTimetable: () => ({ state: 'error', refetch: vi.fn() }),
   useSectionsSummary: () => ready({ items: [{ sectionId: 'home', sectionName: '8 B', studentCount: 1, gradeLevel: '8', attendance: { state: 'notMarked', byStatus: {} } }] }),
   useSectionDay: () => ready({ items: [{ studentId: 's1', status: 'absent' }] }),

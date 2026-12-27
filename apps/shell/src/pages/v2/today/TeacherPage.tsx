@@ -4,7 +4,7 @@
  * stays off; a button shows only where its page exists on uat (TD-1).
  */
 import { useMemo, useRef } from 'react'
-import { BookOpen, FileText, MessageSquare, Pencil, Presentation } from 'lucide-react'
+import { BookOpen, ClipboardCheck, FileText, MessageSquare, Pencil, Presentation } from 'lucide-react'
 import { useAcadFlag } from '@edforge/abac'
 import { useFeature } from '@edforge/api-client/features'
 import { useSchoolDocuments } from '@edforge/api-client/hooks'
@@ -32,6 +32,7 @@ import { useSaid } from './said'
 const DAY_TITLE = 'Your day'
 
 
+const ROLL_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-area-academics-soft text-area-academics-ink"><ClipboardCheck aria-hidden="true" /></span>
 const PEOPLE_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-area-people-soft text-area-people-ink"><FileText aria-hidden="true" /></span>
 
 // The design's .ef-tile glyph is white in every theme; --on-tint turns dark, --on-badge stays white.
@@ -120,17 +121,23 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
     if (read.state === 'failed') {
       return (
         <OverviewPair>
-          <OverviewSection title={said(DAY_TITLE)} rows={[]} error={<ErrorState size="inline" title="Couldn't load your timetable. The rest of Today is up to date." onRetry={read.retry} />} />
+          <OverviewSection title={said(DAY_TITLE)} rows={[]} error={<ErrorState size="inline" title={`Couldn't load your timetable.${up.state !== 'failed' ? ' The rest of Today is up to date.' : ''}`} onRetry={read.retry} />} />
           {yourClass}
         </OverviewPair>
       )
     }
-    const { card, bell, day } = read.view
+    const { card, bell, day, unmarked } = read.view
     const roll = card?.takeAttendance ? href('take-attendance/roll#period', { sectionId: card.sectionId }) : null
     const homework = card && href('classroom/stream', { sectionId: card.sectionId })
     const seeDay = href('calendar/day')
     return (
       <>
+        <OverviewNeeds title="Attendance not taken" rows={unmarked.map((u) => {
+          const to = href('take-attendance/roll#period', { sectionId: u.sectionId })
+          return { key: u.key, tile: ROLL_TILE, title: u.title, sub: u.sub, action: to ? <OverviewPill href={to}>Take attendance</OverviewPill> : undefined, open: to ? { href: to, label: 'Take attendance' } : undefined }
+        })} />
+        {read.attendanceFailed && <ErrorState size="inline" title="Couldn't load attendance." onRetry={read.attendanceFailed} />}
+        {read.unchecked && <ErrorState size="inline" title="Couldn't check which classes take attendance." onRetry={read.unchecked} />}
         {card && (
           <OverviewTask
             eyebrow={<><span aria-hidden="true" className={EYEBROW_TILE}><Presentation /></span>{card.eyebrow}</>}
@@ -166,7 +173,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
         )}
       </>
     )
-  }, [read, href, scores, messageParents, asks, said])
+  }, [read, href, scores, messageParents, asks, said, up.state])
 
   return (
     <>
@@ -184,7 +191,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
         }))} />
       )}
       {up.state === 'failed' && (
-        <OverviewSection title={said(COMING_UP_TITLE)} rows={[]} error={<ErrorState size="inline" title="Couldn't load what's coming up. The rest of Today is up to date." onRetry={up.retry} />} />
+        <OverviewSection title={said(COMING_UP_TITLE)} rows={[]} error={<ErrorState size="inline" title={`Couldn't load what's coming up.${read.state !== 'failed' && !(read.state === 'ready' && read.attendanceFailed) ? ' The rest of Today is up to date.' : ''}`} onRetry={up.retry} />} />
       )}
       {up.state === 'ready' && up.view && (
         <OverviewSection
