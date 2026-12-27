@@ -94,10 +94,10 @@ export function ClassworkTab({ section }: { section: SectionResponseDto }) {
   const sections = buildStream(focused, focus ? [] : data.topics, { search: query, type, sort })
   const panelItem = search.item && search.mode !== 'edit' ? data.items.find((i) => i.itemId === search.item) ?? null : null
 
-  if (search.mode === 'new' || search.mode === 'edit') {
+  // Someone who may not write gets the list at an editor's address, never an empty page.
+  if ((search.mode === 'new' || search.mode === 'edit') && (perms.create || perms.edit)) {
     const item = search.mode === 'edit' ? data.items.find((i) => i.itemId === search.item) ?? null : null
     if (data.isLoading) return <Skeleton />
-    if (!perms.create && !perms.edit) return null
     return (
       <ClassworkEditor
         key={item?.itemId ?? `new-${search.type}`}
