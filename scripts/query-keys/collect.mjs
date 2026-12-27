@@ -43,12 +43,12 @@ export function sharedNames(root) {
     return null
   }
   const reader = (fnExpr) => fnExpr.getText().replace(/\s+/g, ' ')
-  const seen = new Map(); let total = 0, unread = 0
+  const seen = new Map(); let total = 0
   for (const [f, sf] of src) {
     const visit = (n) => {
       if (ts.isObjectLiteralExpression(n)) {
         const k = prop(f, n, 'queryKey'), q = prop(f, n, 'queryFn') ?? prop(f, n, 'fetch')
-        if (k && q) { total++; const key = ts.isShorthandPropertyAssignment(k) ? null : parts(f, k); if (!key) unread++; else { const id = JSON.stringify(key); if (!seen.has(id)) seen.set(id, []); seen.get(id).push({ read: reader(q), at: relative(root, f) + ':' + (sf.getLineAndCharacterOfPosition(n.pos).line+1) }) } }
+        if (k && q) { total++; const key = ts.isShorthandPropertyAssignment(k) ? null : parts(f, k); if (key) { const id = JSON.stringify(key); if (!seen.has(id)) seen.set(id, []); seen.get(id).push({ read: reader(q), at: relative(root, f) + ':' + (sf.getLineAndCharacterOfPosition(n.pos).line+1) }) } }
       }
       ts.forEachChild(n, visit)
     }
