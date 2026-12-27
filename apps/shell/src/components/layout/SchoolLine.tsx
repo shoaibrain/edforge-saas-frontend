@@ -10,6 +10,7 @@ import { Menu, MenuButton } from '@headlessui/react'
 import { ChevronDown } from 'lucide-react'
 import { Sheet, cn, useIsPhone } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
+import { localDigits } from '@edforge/date-utils'
 import { useSchoolChoices } from '../../hooks/useSchoolChoices'
 import { SchoolChoiceList, SchoolMenuPanel } from './SchoolSwitcher'
 
@@ -20,8 +21,7 @@ const SWITCH = 'min-h-8 gap-1 leading-5'
 const PLAIN = 'relative -mb-px mt-0.75 min-h-6 leading-5.5 after:absolute after:inset-x-0 after:-inset-y-2.5'
 
 export function SchoolLine({ plain = false }: { plain?: boolean }) {
-  const { t } = useTranslation('dashboard')
-  const { t: tNav } = useTranslation('nav')
+  const { t: tNav, i18n } = useTranslation('nav')
   const { schools, activeSchool } = useSchoolChoices()
   const phone = useIsPhone()
   const [open, setOpen] = useState(false)
@@ -46,7 +46,14 @@ export function SchoolLine({ plain = false }: { plain?: boolean }) {
       <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className={cn('inline-flex', LINE, plain ? PLAIN : cn('-mt-0.5', SWITCH))}>
         {name}
       </button>
-      <Sheet open={open} onClose={() => setOpen(false)} title={t('phone.today.chooseTitle')} padded={false} closeOnBack>
+      <Sheet
+        open={open}
+        onClose={() => setOpen(false)}
+        title={tNav('schoolSwitcher.switch')}
+        description={tNav('schoolSwitcher.schoolCount', { count: schools.length, n: localDigits(schools.length, i18n.language) })}
+        padded={false}
+        closeOnBack
+      >
         <SchoolChoiceList asMenu={false} onDone={() => setOpen(false)} />
       </Sheet>
     </>

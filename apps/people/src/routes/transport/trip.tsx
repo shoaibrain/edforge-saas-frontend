@@ -373,11 +373,6 @@ function HelperPage() {
               }
             }}
           />
-          {here.filter(excused).map((r) => (
-            <p key={r.studentId} className={`m-0 mt-3 text-sm ${quiet}`}>
-              {t('helper.notRidingBy', { name: r.name, by: notRiding(r, direction, today)!.by.name })}
-            </p>
-          ))}
           {here.filter((r) => rides.get(r.studentId)?.notAtStopAt).map((r) => (
             <p key={r.studentId} className="m-0 mt-3 text-sm">
               {t('helper.notAtStop', { name: r.name, time: at(rides.get(r.studentId)!.notAtStopAt!) })}
@@ -415,6 +410,11 @@ function HelperPage() {
       ) : (
         <ul className="m-0 flex list-none flex-col gap-3 p-0">{coming.map(dropCard)}</ul>
       )}
+      {here.filter(excused).map((r) => (
+        <p key={r.studentId} className={`m-0 mt-3 text-sm ${quiet}`}>
+          {t('helper.notRidingBy', { name: r.name, by: notRiding(r, direction, today)!.by.name })}
+        </p>
+      ))}
       <div className="mt-6 flex items-center gap-3">
         <span className="min-w-0 flex-1 text-sm" aria-live="polite">
           <b className="block">

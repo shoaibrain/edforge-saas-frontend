@@ -10,7 +10,8 @@ import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { BedDouble } from 'lucide-react'
 import { ABACContext, isSampleCapture, useIsTenantAdmin, usePersonas } from '@edforge/abac'
-import { useNightAttendance, useOwnAccount, usePasses, useResidenceRooms, useResidences, useResidencies, useStaffList } from '@edforge/api-client/hooks'
+import { useNightAttendance, useOwnAccount, usePasses, useResidenceRooms, useResidences, useResidencies } from '@edforge/api-client/hooks'
+import { useAllStaff } from '../../hooks/useAllStaff'
 import { useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { useTranslation } from '@edforge/i18n'
@@ -172,7 +173,7 @@ function ResidenceRow({ schoolId, residence, takes, onReport, sample }: RowProps
   const sheet = useNightAttendance(schoolId, residenceId, { date: today, session: 'night' })
   const occupancy = useResidenceRooms(schoolId, residenceId)
   const stays = useResidencies(schoolId, { residenceId })
-  const staff = useStaffList(schoolId, { limit: 200 })
+  const staff = useAllStaff(schoolId)
 
   const beds = useMemo(() => (occupancy.data ? countPlan(roomPlan(occupancy.data, stays.data ?? [])) : undefined), [occupancy.data, stays.data])
   const boarders = useMemo(() => occupancy.data?.rooms.reduce((n, r) => n + r.beds.filter((b) => b.studentId).length, 0), [occupancy.data])
@@ -210,7 +211,7 @@ function ResidenceRow({ schoolId, residence, takes, onReport, sample }: RowProps
 /** The heads of the residences, who have them tonight. */
 function Duty({ schoolId, residences, sample, warden }: { schoolId: string; residences: readonly Residence[]; sample: boolean; warden: boolean }) {
   const { t, i18n } = useTranslation('people')
-  const staff = useStaffList(schoolId, { limit: 200 })
+  const staff = useAllStaff(schoolId)
   const heads = staff.rows.filter((s) => residences.some((r) => r.wardenStaffIds?.includes(s.staffId)))
   if (!heads.length) return null
   const list = new Intl.ListFormat(i18n.language, { type: 'conjunction' })
