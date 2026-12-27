@@ -21,15 +21,15 @@
  * subsequent `useFinanceJob(jobId)` polling handles the lifecycle.
  */
 
-import { useMutation } from '@tanstack/react-query'
 import {
   bulkInvoicePdfExport,
   type BulkInvoicePdfExportAck,
-  type BulkInvoicePdfExportDto,
 } from '../services/bulk-pdf-export.service'
+import type { BulkPdfExportDto } from '@aibrains/shared-types'
+import { useMoneyMutation } from './useMoneyMutation'
 
 export function useBulkInvoicePdfExport(schoolId: string) {
-  return useMutation<BulkInvoicePdfExportAck, Error, BulkInvoicePdfExportDto>({
+  return useMoneyMutation<BulkInvoicePdfExportAck, Error, BulkPdfExportDto>({
     mutationFn: (dto) => bulkInvoicePdfExport(schoolId, dto),
   })
 }

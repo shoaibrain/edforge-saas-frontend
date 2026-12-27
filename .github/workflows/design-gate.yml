@@ -1,7 +1,13 @@
 name: Design gate
 
-# The design gate (G-9) on every pull request into uat. It is not a required check: making it one
+# The design gate (G-9) on a pull request into uat. It is not a required check: making it one
 # is Shoaib's decision.
+#
+# It runs when the pull request is opened ready, reopened ready or marked ready, and when the
+# design-gate label is added (remove and add it to run again). A push runs nothing: it cancels a
+# run on the old head, and the new head has no result, so an earlier pass no longer counts. A screen
+# pull request merges only with a success on its exact final head, or each gap named and accepted;
+# "skipped" is not a success.
 #
 # The approved design is private and this repository is public, so no code from a pull request runs
 # where the design or its key is, and nothing a pull request runs can reach this job's caches:
@@ -22,9 +28,11 @@ name: Design gate
 on:
   pull_request_target:
     branches: [uat]
+    types: [opened, reopened, ready_for_review, synchronize, labeled]
 
 concurrency:
-  group: design-gate-${{ github.event.pull_request.number }}
+  # Another label gets its own group, so adding it never cancels a running check.
+  group: design-gate-${{ github.event.pull_request.number }}-${{ github.event.action == 'labeled' && github.event.label.name != 'design-gate' && github.run_id || 'head' }}
   cancel-in-progress: true
 
 permissions:
@@ -34,7 +42,10 @@ permissions:
 jobs:
   design:
     name: design-gate (screens this change reaches)
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      ((github.event.action == 'labeled' && github.event.label.name == 'design-gate') ||
+       (contains(fromJSON('["opened", "reopened", "ready_for_review"]'), github.event.action) && !github.event.pull_request.draft))
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     environment: design-check
@@ -92,7 +103,7 @@ jobs:
         run: |
           latest() {
             gh api "repos/$REPO/actions/runs?event=pull_request&head_sha=$HEAD_SHA&per_page=100" --jq \
-              "[.workflow_runs[] | select(.path == \".github/workflows/design-build.yml\" and .head_sha == \"$HEAD_SHA\" and .head_repository.full_name == \"$REPO\" and any(.pull_requests[]?; .number == $PR_NUMBER))] | sort_by(.created_at) | last // empty | \"\(.id) \(.status) \(.conclusion)\""
+              "[.workflow_runs[] | select(.path == \".github/workflows/design-build.yml\" and .head_sha == \"$HEAD_SHA\" and .head_repository.full_name == \"$REPO\" and any(.pull_requests[]?; .number == $PR_NUMBER) and .conclusion != \"skipped\")] | sort_by(.created_at) | last // empty | \"\(.id) \(.status) \(.conclusion)\""
           }
           for _ in $(seq 90); do
             read -r id status conclusion <<< "$(latest)" || true
