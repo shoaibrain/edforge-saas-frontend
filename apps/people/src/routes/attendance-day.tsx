@@ -12,7 +12,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { CalendarDays, CalendarOff } from 'lucide-react'
+import { CalendarDays, CalendarOff, ChevronRight } from 'lucide-react'
 import type { StaffAttendanceDayDto } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
 import { useSchoolDate, useSchoolSettings, periodClockLabel } from '@edforge/date-utils'
@@ -308,11 +308,12 @@ function Day({ schoolId, date, today }: { schoolId: string; date: string; today:
       {(phone || touch) && <Chrome title={title} phone={phone} barUp={barUp} />}
       {phone ? (
         <>
-          <p className="-mt-3 mb-1 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">{sub}</p>
+          <p className="-mt-3 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">{sub}</p>
           {enabled && (
-            <button type="button" onClick={() => void openMonth()} className="mb-3 min-h-11 self-start text-phone-subhead font-semibold text-[rgb(var(--tint-ink))]">
+            <a href="/people/attendance?view=month" onClick={(e) => { e.preventDefault(); void openMonth() }} className="mb-1 flex min-h-11 items-center gap-0.5 self-start text-phone-subhead text-[rgb(var(--tint-ink))]">
               {t('attendanceMonth.thisMonth')}
-            </button>
+              <ChevronRight className="h-4.5 w-4.5" aria-hidden="true" />
+            </a>
           )}
         </>
       ) : (

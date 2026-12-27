@@ -10,7 +10,7 @@ import { schoolToday } from '@edforge/date-utils'
 import { Hours, Seats } from '@edforge/ui'
 import { useClassPeriods } from '../../../hooks/useClassPeriods'
 import { useHomeAcademicYear } from '../../../hooks/useHomeData'
-import { useSettings } from '../../../lib/shell-context'
+import { useSchoolZone } from '../../../hooks/useSchoolZone'
 import * as tenantService from '../../../services/tenant.service'
 import { seatsSaid, teacherDay } from './model/first-days'
 import { clock } from './model/words'
@@ -18,9 +18,9 @@ import { Headline, NewSchoolPage } from './NewSchoolSetup'
 import { useSchoolClock } from './useSchoolClock'
 
 export function TeacherCountdown({ schoolId, children }: { schoolId: string; children: ReactNode }) {
-  const settings = useSettings()
-  const today = schoolToday(settings.timezone)
-  const now = useSchoolClock(settings.timezone)
+  const { zone } = useSchoolZone()
+  const today = schoolToday(zone)
+  const now = useSchoolClock(zone)
   const current = useHomeAcademicYear(schoolId)
   const begun = !!current.data?.startDate && current.data.startDate.slice(0, 10) <= today
   const early = !current.isLoading && !begun
