@@ -37,7 +37,7 @@ export function useBillMany(args: {
   choices: BillChoices
   settings: Omit<InvoiceSettings, 'billingPeriod'>
   enabled: boolean
-}): BillSide & { grades: GradeCheck[]; unavailable: number; /** Students who already have a draft for the label; null when the preview does not say. */ draftStudents: number | null; /** What each billed student's invoice holds, from the server's check. */ samples: BillSample[]; /** Students who still owe from before; null when the preview does not say. */ owing: number | null } {
+}): BillSide & { grades: GradeCheck[]; unavailable: number; /** Students who already have a draft for the label; null when the preview does not say. */ draftStudents: number | null; /** What each billed student's invoice holds, from the server's check. */ samples: BillSample[]; /** Students who still owe from before; null when the preview does not say. */ owing: number | null; /** The check could not be read: nothing is priced, so nothing may be made. */ failed: boolean; retry: () => void } {
   const { schoolId, who, catalog, labels, periodKind, choices, settings, enabled } = args
   const { t } = useTranslation('payments')
   const generate = useBulkGenerateInvoices(schoolId)
@@ -170,6 +170,8 @@ export function useBillMany(args: {
     draftStudents,
     samples,
     owing,
+    failed: ready && preview.isError && preview.data === undefined,
+    retry: () => void preview.refetch(),
   }
 }
 

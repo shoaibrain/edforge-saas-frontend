@@ -5,7 +5,7 @@
  */
 import { useMemo, useRef } from 'react'
 import { BookOpen, ClipboardCheck, FileText, MessageSquare, Pencil, Presentation } from 'lucide-react'
-import { useAcadFlag } from '@edforge/abac'
+import { useAcadFlag, usePermissionCheck } from '@edforge/abac'
 import { useFeature } from '@edforge/api-client/features'
 import { useSchoolDocuments } from '@edforge/api-client/hooks'
 import { Avatar, buttonVariants, ErrorState, JobChip, OfflineBanner, OverviewBell, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, OverviewTask, Skeleton, SkeletonRow, useOnlineStatus, cn } from '@edforge/ui'
@@ -48,6 +48,8 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
   const scores = useAcadFlag('acadTodayEnterScores') ? '#' : null
   const messageParents = useAcadFlag('acadTodayMessageParents') ? '#' : null
   const addPaper = useAcadFlag('acadTodayAddPaper') ? '#' : null
+  // A class's work is added only by those who run scheduling; no one else is sent there to post.
+  const canPost = usePermissionCheck()({ action: 'create', resource: 'scheduling', schoolId })
   const read = useTeacherToday(schoolId, today, now, zone, unread)
   // The time the page's figures are from: the last moment the day was read while online.
   const online = useOnlineStatus()
@@ -128,7 +130,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
     }
     const { card, bell, day, unmarked } = read.view
     const roll = card?.takeAttendance ? href('take-attendance/roll#period', { sectionId: card.sectionId }) : null
-    const homework = card && href('classroom/stream', { sectionId: card.sectionId })
+    const homework = canPost && card && href('classroom/stream', { sectionId: card.sectionId })
     const seeDay = href('calendar/day')
     return (
       <>
@@ -173,7 +175,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
         )}
       </>
     )
-  }, [read, href, scores, messageParents, asks, said, up.state])
+  }, [read, href, scores, messageParents, asks, said, up.state, canPost])
 
   return (
     <>
