@@ -117,13 +117,13 @@ export function ConversationSplit({ segments, list, thread, threadOpen = false, 
       {segments}
       <div
         className={cn(
-          'grid min-h-115',
+          'grid min-h-115 grid-rows-[minmax(0,1fr)]',
           device === 'desktop'
             ? 'grid-cols-[344px_minmax(0,1fr)] gap-5'
             : 'grid-cols-[330px_minmax(0,1fr)] gap-4',
           device === 'desktop'
             ? segments ? 'h-[calc(100dvh-228px)]' : 'h-[calc(100dvh-176px)]'
-            : segments ? 'h-[calc(100dvh-266px)]' : 'h-[calc(100dvh-214px)]',
+            : segments ? 'h-[calc(100dvh-307px)]' : 'h-[calc(100dvh-255px)]',
         )}
       >
         {list}
