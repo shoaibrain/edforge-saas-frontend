@@ -113,11 +113,12 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit, on
   // The admin and the accountant remind from a record, as drawn.
   const remind = useRemindFamily({ studentId: student.studentId, schoolId: data.schoolId, enabled: owing > 0 && (data.persona === 'admin' || data.persona === 'accountant'), k, day })
   const missed = data.sees.reason && data.term ? unexplained(data.term)[0] : undefined
+  // The student's own classroom; where every class has a subject, the classes that marked the day.
+  const ownClass = homeClassroom(student.classrooms)?.classroomId
   const absence = useAbsenceReason({
     studentId: student.studentId,
     schoolId: student.schoolId,
-    // Where every class has a subject, the register that marked the day is the one whose teacher adds why.
-    classroomId: homeClassroom(student.classrooms)?.classroomId ?? missed?.sectionId,
+    classroomIds: ownClass ? [ownClass] : missed?.sectionId ? [missed.sectionId] : (missed?.classIds ?? []),
     enabled: data.persona === 'teacher' && !!missed,
   })
   const asks = absence.homeroom && !!missed && !page
