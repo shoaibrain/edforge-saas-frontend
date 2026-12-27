@@ -204,23 +204,15 @@ function CourseGridSection({
           // Alternate teacher colors based on index just for prototype visual mock if we don't have real avatars
           const tColor = idx % 2 === 0 ? 'ind' : 'ter';
 
-          // Inject faux missed work message for prototype if logic warrants later
-          let missedWorkMessage = undefined;
-          if (grade.letterGrade?.startsWith('F')) {
-             missedWorkMessage = { title: "Early notification", body: `The ${grade.letterGrade} reflects missing coursework so far.` }
-          }
-
           return (
             <PortalCourseCard
               key={grade.gradeId}
               courseName={grade.courseName ?? ''}
-              courseCode={`CODE ${idx+1}`} // Mapped since it wasn't in type
               letterGrade={grade.letterGrade}
               numericGrade={grade.numericGrade}
               teacherName="Course Teacher" // Stub, should map from ID
               teacherColor={tColor}
               categories={categories.length > 0 ? categories : undefined}
-              missedWorkMessage={missedWorkMessage}
             />
           )
         })}
