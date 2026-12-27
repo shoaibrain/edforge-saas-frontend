@@ -36,6 +36,7 @@ export async function mockFamilyDay(page: Page): Promise<void> {
     halfDay: 0,
     attendanceRate: 94,
   })
+  await get(/\/api\/academics\/result-cards(\?|$)/, { items: [] })
   await get(/\/api\/academics\/students\/stu-aarav\/grades/, { studentId: 'stu-aarav', gpa: { cumulativeGpa: 3.6 }, grades: [] })
   await get(/\/api\/academics\/sections\?.*view=timetable/, {
     items: [
