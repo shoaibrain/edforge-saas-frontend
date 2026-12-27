@@ -63,7 +63,7 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
   const phone = useIsPhone()
   const { said } = useSaid()
   const jobs = view.jobs.length > 0 && (
-    <nav aria-label="Your usual jobs" className={phone ? '-mx-4 mb-4.5 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&>*]:flex-none' : 'flex flex-wrap gap-2'}>
+    <nav aria-label="Your usual jobs" className={phone ? '-mx-4 -mt-1 mb-3.5 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] [&>*]:flex-none' : 'flex flex-wrap gap-2'}>
       {view.jobs.map((j) => <JobChip key={j.key} href={j.to} icon={j.icon}>{said(j.label)}</JobChip>)}
     </nav>
   )

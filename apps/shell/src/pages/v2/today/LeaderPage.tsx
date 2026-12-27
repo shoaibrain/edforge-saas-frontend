@@ -25,7 +25,7 @@ import { StudentAsks } from './approvals/StudentAsks'
 import { dayIn, takenSince } from './useReceiptsToday'
 import { useWaitingDecisions } from './useWaitingDecisions'
 import { useExamsToWrite } from './useExamsToWrite'
-import { allMarkedSentence, clock, leadFigures, leadSentence, noneMarkedSentence, quietWords } from './model/words'
+import { allMarkedSentence, clock, leadFigures, leadSentence, noneMarkedSentence, quietWords, unmarkedStudents } from './model/words'
 import { useLeaderDay } from './useLeaderDay'
 import { useThisWeek, type ThisWeek } from './useThisWeek'
 import { WEEK_TITLE, calmWeek } from './model/this-week'
@@ -280,6 +280,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
         // Its place is held while it is read, so the line doesn't move under the eye.
         ...(collecting ? [{ value: <Skeleton className="w-20" />, label: 'collected this week' }] : []),
         ...leadFigures({
+          notMarked: day.state !== 'no-school' && !allMarkedSentence(attendance, enrolled) ? unmarkedStudents(enrolled, attendance.in, attendance.absent, attendance.remote) : undefined,
           collectedWeek: office && collected.data ? money(collected.data.netCollected) : null,
           staffIn: [staff.in, staff.onStaff],
           inSession: day.inSession != null ? known(day.inSession) : undefined,
