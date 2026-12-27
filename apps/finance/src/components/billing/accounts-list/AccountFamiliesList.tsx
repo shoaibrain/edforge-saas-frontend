@@ -25,7 +25,17 @@ export function AccountFamiliesList(p: AccountFamiliesListProps) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`accountsList.families.${key}`, o)
   if (p.loading) return <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">{k('loading')}</p>
-  if (p.families.length === 0) return <p className="px-1 text-sm text-[rgb(var(--text-secondary))]">{k('empty')}</p>
+  if (p.families.length === 0) {
+    // While pages are left, nothing here means none found yet.
+    return (
+      <div className="flex flex-wrap items-center gap-3 px-1 text-sm text-[rgb(var(--text-secondary))]">
+        <p>{k(p.hasMore ? 'soFar' : 'empty')}</p>
+        {p.hasMore && (
+          <Button variant="secondary" size="sm" disabled={p.loadingMore} onClick={p.onLoadMore}>{k('loadMore')}</Button>
+        )}
+      </div>
+    )
+  }
   return (
     <div className="space-y-3">
       {p.partial && <p role="status" className="text-sm text-[rgb(var(--state-warning-fg))]">{k('partial')}</p>}

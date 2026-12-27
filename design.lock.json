@@ -1,10 +1,10 @@
 {
-  "$comment": "The approved design the checks compare against (G-1), written by scripts/design-lock/v2.mjs from the foundation's lock record. design: the private design repository and the commit CI checks out; approvedProposals: the proposal views the record approves (any other proposal is left out); notApproved: views this version changed that are not approved yet, left out like an unapproved proposal. modules: per lane, the sha256 of each file the gate reads. routes: the sha256 of each approved place's route in places.json, for the route check where the design is not checked out. Only these hashes live in this public repository; the files never do.",
+  "$comment": "The approved design the checks compare against (G-1), written by scripts/design-lock/v2.mjs from the foundation's lock record. design: the private design repository and the commit CI checks out; approvedProposals: the proposal views the record approves (any other proposal is left out); notApproved: views this version changed that are not approved yet, left out like an unapproved proposal. modules: per lane, the sha256 of each file the gate reads. routes: the sha256 of each route the design approves or the team decided (places.json, decisions.json), for the route check where the design is not checked out. Only these hashes live in this public repository; the files never do.",
   "version": 2,
   "design": {
     "repo": "shoaibrain/edforge-design-v2",
-    "commit": "f66f22c544027de16328f61d9a9f18ef47ff1646",
-    "name": "v2.0.17",
+    "commit": "d6c7ce6e06f4a103ffce89eaa93f82177230bdfc",
+    "name": "v2.0.18",
     "approvedProposals": [
       "absence-notes/notes",
       "absence-notes/queue",
@@ -55,12 +55,14 @@
     "3f5547f6170b3fb7c0167ea2aee4e5633b3e42e2f33edf75a6ad77e69fe9b2be",
     "4192e76e00a24fc90742cf22c4bdd298271719245cfbfdeefb126f3b250da901",
     "4a35c5281680e9d1771289bb9ae8e2f0994891845e18f9ab3dd7691075a948e0",
+    "4b388575782749d83dc48a7d173190d67bbb121b1c3398a7d5deccbb1cfe3faf",
     "4fbb224edc22f5c7f952554b7ebad23062dd0098b84cb51579ee1c0f2f89ce43",
     "511a68d75b92907451c2a2bd07b36865caf0499d237dc6ae9bbbeb842d70054f",
     "51b668ac4de65405a2cab1836926829921708252b41cbf68ae4acfc6d9f57f49",
     "57d0a82f901615da7d55e784c29b316a5c583246886228f48baba49b2508d4a9",
     "6538528a754c0f1cfe77623b2179bc5f222228bdcb1c7aa078dcca909ed527b8",
     "68ecde59ef48965bbcffa54950031418dcada916a46196b7659fa15c3d73ad04",
+    "690d4b91dbdd48f346f0589a8025af2540965fb78db4cd0812436a7a6c8c0eb5",
     "6fb5b7787ecacd9111098c7c0555980b0168c321be3d303790e5a69af68a8a62",
     "737d4056eef6dc3a5c11e3a3c6ae615c15b450295cc6ce77878f7aae89c4f90d",
     "73c82e0af7ef3ccf3a8a4edb862c88590b4e0b067450fffb46cf236b102c54e5",
@@ -86,6 +88,7 @@
     "ccf86584e8a1459d26c33cdcf01c5d2465d2208b1a32fe19b062b07ea2087a2d",
     "d599bf27e2c1f91892abe8b6355fe4f062ab556192ac17c34f2f1c5357e6452c",
     "d76b79549d9f2a53144157f808f2aeb09d881a34f6596261354e1487f6ad7510",
+    "d79d0d4be5d7feffadb62aad77dead774082c944f804592a17169321cc671570",
     "d80adcce1d9e53494434ff3497c9ac47d36c2c3cf429bc7a1a353149db49ad2a",
     "dc0c7f1b8123438533d826d8563b73d217b3be87de4f02ff198775f226129e14",
     "df2901a8ac57830e6df3fd0ce1e03126ea310656392298787926c2f951792246",
@@ -100,7 +103,7 @@
   ],
   "modules": {
     "foundation": {
-      "tag": "v2.0.17",
+      "tag": "v2.0.18",
       "files": {
         "kit/bundle.css": "f96a39e3005c13d4f88175b0382e02f6f7c7d3c6704992d73f5219c482329e81",
         "kit/bundle.js": "7ad7c8faa125b20505425db965ce05a42da278217d8756085e35766599409db0",
@@ -650,9 +653,10 @@
         "kit/faces/zpjjcw.svg": "9958e7a29e61cd20ec2c2338514eafdd45df4e41123061131f2732b98e521970",
         "kit/shell.css": "7a496c9c870357f06c7e2a82085192fda2a7d87127b12b6bd9c1dffe6803b182",
         "kit/shell.js": "2ebea9a8a62eda8eaa5e08a60c7c0f7c50982cb35c56ba1039c13b65dc8ff2d8",
+        "places/decisions.json": "bce0e269ad1f917a304eb7be12f057eaeabef07f5fc9bad0243150fd11512745",
         "places/links.json": "be3546756d34f39cf9f1beab0c9c06cdfdd57fafbe74bd4d37833b00dd9f1e84",
         "places/nav.json": "a4b9c8d2b72ce55a9faa9c6a9e69e51f46b9292bc28faffa8b1a27c0e42ab081",
-        "places/places.json": "d7afbf2cdb65aa64a0b27132f3ca1af1e9fcff554a4abb2268037ec02afa803c",
+        "places/places.json": "3c5ac3d5fd75ef1b23d571735ac6e771bca154573c6650d66652da4c79548229",
         "sample-school/school.json": "7dba95a172a723037193c9dcd966e41920839a69c5003d317373d3295a741451",
         "scripts/build-site.mjs": "6acdf0f78f452052d446984033eced0a9b189e6e48ed2e9f88d36552afd107c4",
         "scripts/lib.mjs": "76eff92cd21fd17a92b2cb0fe73f2f7931aeaef96a3b0ac25bb48beba83c60b5",
@@ -661,7 +665,7 @@
       }
     },
     "shell": {
-      "tag": "v2.0.17",
+      "tag": "v2.0.18",
       "files": {
         "modules/onboarding/leaving/close.html": "264f68f298c617ff99ed88600fe07258537b7797e63e909a0b497c6881bf9ed1",
         "modules/onboarding/leaving/data-copy.html": "790e3c699f96c3bbf5189bb31a49f617454843a405b1175a8c3a5d80e18b7bca",
@@ -697,7 +701,6 @@
         "modules/shell/settings/school-day.html": "a4a5ef86c8b7896fc313b8d90c3726989acd405f3593719cf0be9e1b5f2e3ed1",
         "modules/shell/settings/school-year.html": "109eb0859d522110d49593ef77d2d7a3b3353b749ca79cf2766f3c5676d1be53",
         "modules/shell/settings/who-can.html": "1be5a4b4004fbaa862c9d3a4e1893cc67eb0b4644d362e36f8739411d9f66061",
-        "modules/shell/table/students.html": "a9a761fcfccdf902ea18089bf8af2753de1b9add8053b45d0380413084cee399",
         "modules/shell/today/approvals.html": "050ae540aaa6e1d5fcbe3dcd8f551f11b42c12928c4fd6c2f46ad1f4f1ec2d78",
         "modules/shell/today/counselor.html": "1055ea4e7bb97a52e557ab78be2cadca14bc3c1888f7d2b94c238cb33a97f96f",
         "modules/shell/today/counts.html": "d130e978e43e8b385aef805c85e02ccd45771934a18db3fa795c51eab81e808d",
@@ -718,7 +721,7 @@
       }
     },
     "families": {
-      "tag": "v2.0.17",
+      "tag": "v2.0.18",
       "files": {
         "modules/pending/conversations/conversations.html": "7a433372136f98e4096fbe7378fc0323a56d5db791bb7892e5363061d636fc54",
         "modules/pending/forms/answer.html": "8c6835319d75e90beb267fab200cf8fbaf5e5b0a34b2e0afabf8a1accd84c439",
@@ -741,7 +744,7 @@
       }
     },
     "onboarding": {
-      "tag": "v2.0.17",
+      "tag": "v2.0.18",
       "files": {
         "modules/onboarding/join/invited.html": "591181b5e2ef5ffdbad96cf5c1eff37a3edc7c347ff2601f9b03d8e13c36a008",
         "modules/onboarding/manifest.json": "f4ba43e9b62f8087b2d3e7eae991a44655e5a0585a0ae5e512fa031e7ba2fcdb",
@@ -760,7 +763,7 @@
       }
     },
     "academics": {
-      "tag": "v2.0.17",
+      "tag": "v2.0.18",
       "files": {
         "modules/academics/classes/add-section.html": "dc066495dd414e75aea512da2d94ebdae00f47f9d460d57b75703be14c231706",
         "modules/academics/classes/classroom-stream.html": "720bc64175e04b8ffc8ccef7b3bfb0a10f032dfc4fbd981d07704768f20d6337",
@@ -785,7 +788,7 @@
         "modules/academics/students/admit.html": "f18495375262cb487cb0dd68daf62b147c35b7730cb50675b41d9128ce5efc46",
         "modules/academics/students/import.html": "2fbe0431af50c93218f5e483b9a9e84c5cd86e37b2e4d66168f9e7c30e977196",
         "modules/academics/students/list.html": "fd6cacc1891eb038e852c6be29eaa3585cbb9ed17dfd5a1a182129cd50f7dd8e",
-        "modules/academics/students/record.html": "12743dfc77b39469c4f3fa71a8abcf02f6e225bf308c8ad2989d9ff1a58b0be0",
+        "modules/academics/students/record.html": "a7341c79ff485d6cfed14638be663ac7433f9bb50fe5248ddc069e74400181cf",
         "modules/academics/timetable/cover.html": "460c7d7f530fed0130a31e0a4d0ad470e8b616454ac0bb52d62a463bc1906de6",
         "modules/academics/timetable/whole-school.html": "220d630fa19f58968d6009027fe15672a6b97d396850684394d0e14246369fe7",
         "modules/pending/documents/documents.html": "f4ec92495b71de604f5487010817b572384a2d1d708a69747bf12d25bbee08e1",
@@ -804,7 +807,7 @@
       }
     },
     "people": {
-      "tag": "v2.0.17",
+      "tag": "v2.0.18",
       "files": {
         "modules/pending/devices/punches.html": "5df0f91681045f4efab3c6a40d2b0e8298f65c57666a9f79a30a98ff04a6bbff",
         "modules/pending/manifest.json": "641270f33270736666828b43c2bdbed66382c245804da599238b25bd90e60b3b",
@@ -826,7 +829,7 @@
       }
     },
     "residence-transport": {
-      "tag": "v2.0.17",
+      "tag": "v2.0.18",
       "files": {
         "modules/pending/manifest.json": "641270f33270736666828b43c2bdbed66382c245804da599238b25bd90e60b3b",
         "modules/pending/transport/boarding.html": "fea9370b3fc808a7a2901b0bf7365c555bddd22f99ee89c36cd0d1d089cd282c",
@@ -854,7 +857,7 @@
       }
     },
     "finance": {
-      "tag": "v2.0.17",
+      "tag": "v2.0.18",
       "files": {
         "modules/finance/accounts/accounts.html": "9d17fd9b8b85043d360824d380a03d09ddea72128bf4c296db5feffab2f431c1",
         "modules/finance/accounts/credit-note.html": "080b2b728f50942d197682117f603794924405cd9d2f079f651fecd54dca43ff",
@@ -864,7 +867,7 @@
         "modules/finance/billing/invoice.html": "8c1ee42af641625c60c52b19e1ee462a1fb387ee9bd00ae579b2ffeca1383906",
         "modules/finance/billing/invoices.html": "4c6192f025f9fd796ed60182926feb37316f9998addd8c5a217d937e3798bdd1",
         "modules/finance/counter/take-payment.html": "6627108b6cf7ccf5e9b7e7e14b1585cca624503405f9135cf980eac04da2b6c6",
-        "modules/finance/manifest.json": "cb38a798a3be9f5981a92d003a18076fba30210d1b704bca6f868503d078e753",
+        "modules/finance/manifest.json": "62d11f01ac27b2ccbf33be12e113dba4b43140af5876bb3c2d5f7a6ed35499e6",
         "modules/finance/overview/home.html": "d76bd7a6b19a4434886d3a90a898f0259d1b89bd99129b1947df01383620c4d2",
         "modules/finance/parent/fees.html": "4101a274f29f559e6087d326af207ba1e47369d74f2a5d11835a0fafcd4c59fb",
         "modules/finance/parent/pay.html": "41b18556b97935f247ce4ee019456c76544d05e03662fd30c3bfa3c5e80798cc",
@@ -872,7 +875,7 @@
         "modules/finance/payments/receipt.html": "774f661aacc5d0a8a709832c3281fad6612b7a9e330d60c90288adb5fe8e968a",
         "modules/finance/payments/refund.html": "ed996c4d212def5e46b1d1aa2d7fb1badbfcd6d671082681262a16a0b1013dbd",
         "modules/finance/reports/collections.html": "9437a4143a3917d11d8c9d537a5afe2e5a74d022e320c8cc62275ec8a2854818",
-        "modules/finance/setup/fees.html": "dd4e5947a212bf5d32464f3d4ce642e1292ad0d00e9033e28d9e869c6af0c0de",
+        "modules/finance/setup/fees.html": "97830143864f6d124a280ed171e1f2afc6daf42be9e7cd7ca0e3df53bc94abef",
         "modules/pending/cheques/cheques.html": "254874cf3359dce262617036bc816213f677ca096dbf77ba169552417516f590",
         "modules/pending/manifest.json": "641270f33270736666828b43c2bdbed66382c245804da599238b25bd90e60b3b",
         "proposals/final/hostel/part-month.html": "07208284fda4e383986038615c8d8c2f33ca6c2aa00e2131a487d53ee312a414",

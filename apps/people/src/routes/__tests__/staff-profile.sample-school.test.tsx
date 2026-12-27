@@ -26,6 +26,9 @@ import { sampleProfileScenarios } from '../../../../../test-utils/mocks/people/s
 const SCHOOL = SAMPLE.school.id
 const route = vi.hoisted(() => ({ params: {} as Record<string, string>, search: {} as Record<string, unknown>, navigate: vi.fn() }))
 const world = vi.hoisted(() => ({ handlers: [] as unknown[], reads: [] as [string, Record<string, unknown> | undefined][] }))
+/** Whether asking for leave is switched on for the school. */
+const asking = vi.hoisted(() => ({ on: true }))
+vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<object>()), useAcadFlag: (flag: string) => flag === 'acadLeaveAsk' && asking.on }))
 
 /** A read answered by the sample school, for the app's reads and the kind hooks' alike. */
 const sampleGet = vi.hoisted(() => async (url: string, params?: Record<string, unknown>) => {
@@ -215,6 +218,22 @@ describe('Claire Greene, as each persona opens her page', () => {
     expect(screen.queryByRole('region', { name: 'Record' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument()
     expect(screen.queryByText(/hidden|can't see|not allowed/i)).not.toBeInTheDocument()
+  })
+
+  it('teacher: Ask for leave opens the request sheet', async () => {
+    openAs('teacher')
+    await userEvent.click(await screen.findByRole('button', { name: 'Ask for leave' }))
+    expect(await screen.findByRole('dialog', { name: 'Ask for leave' })).toBeInTheDocument()
+  })
+
+  it('teacher, with asking not switched on: no button and no dock job that would do nothing', async () => {
+    asking.on = false
+    openAs('teacher')
+    await screen.findByRole('heading', { level: 1, name: 'Claire Greene' })
+    await screen.findByText(/Your Feb 18 leave is waiting/)
+    expect(screen.queryByRole('button', { name: 'Ask for leave' })).not.toBeInTheDocument()
+    expect(getDockPlace()!.jobs ?? {}).toEqual({})
+    asking.on = true
   })
 
   it('a colleague asking for a confidential page gets the home', async () => {

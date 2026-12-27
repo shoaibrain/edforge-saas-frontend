@@ -54,10 +54,11 @@ export function TaskStep({
         data-task-step-state={state}
         className={cn(
           "mb-3 rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-4 md:p-5",
+          todo && "py-3.5 md:py-3.5",
           className,
         )}
       >
-        <div className="flex min-h-8 items-center gap-3">
+        <div className={cn("flex items-center gap-3", todo ? "min-h-7" : "min-h-8")}>
           <span
             aria-hidden="true"
             className={cn(
@@ -72,7 +73,7 @@ export function TaskStep({
           <h2
             id={id}
             className={cn(
-              "m-0 min-w-0 flex-1 text-phone-body leading-6 font-semibold",
+              "m-0 min-w-0 flex-1 text-base leading-6 font-semibold",
               todo
                 ? "text-[rgb(var(--text-secondary))]"
                 : "text-[rgb(var(--text-primary))]",
@@ -104,7 +105,7 @@ export function TaskStep({
           ) : null}
         </div>
         {state === "done" && answer ? (
-          <p className="mt-2 mb-0 ml-10 text-phone-footnote text-[rgb(var(--text-secondary))]">
+          <p className="mt-2 mb-0 ml-10 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">
             {answer}
           </p>
         ) : null}

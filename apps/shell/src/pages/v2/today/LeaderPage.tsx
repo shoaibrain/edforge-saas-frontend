@@ -5,7 +5,7 @@
  */
 import { useCurrentUserProfile } from '../../../hooks/useCurrentUserAvatar'
 import { useCallback, useMemo, useRef, type ReactNode } from 'react'
-import { Banknote, CalendarPlus, ClipboardCheck, FileText, MessageSquare, UserPlus, Users } from 'lucide-react'
+import { Banknote, CalendarPlus, ClipboardCheck, FileText, MessageSquare, UserPlus, Users, Moon, Bus } from 'lucide-react'
 import { useAcadFlag, usePermissionCheck } from '@edforge/abac'
 import { Avatar, Figure, Skeleton, OfflineBanner, OverviewPill, buttonVariants, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { useAttendanceToday, useStaffToday, useStudentsEnrolled, figureValue, known } from '@edforge/api-client/hooks'
@@ -21,6 +21,7 @@ import { useWholeMoney } from '../../../components/home/phone/hooks'
 import { useTouchWide } from '../../../hooks/useTouchWide'
 import { LeaderToday, type LeaderTodayView, type TodayParts } from './LeaderToday'
 import { COUNTER_TITLE, counterWords, latestAtCounter, paymentsTaken, takenPayments, examsToWriteNeed, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph, type NeedWords } from './model/leader-page'
+import { StudentAsks } from './approvals/StudentAsks'
 import { dayIn, takenSince } from './useReceiptsToday'
 import { useWaitingDecisions } from './useWaitingDecisions'
 import { useExamsToWrite } from './useExamsToWrite'
@@ -30,11 +31,13 @@ import { useThisWeek, type ThisWeek } from './useThisWeek'
 import { WEEK_TITLE, calmWeek } from './model/this-week'
 import { useFollowUp, type FollowUp } from './useFollowUp'
 import { useStaffAway, type StaffAway } from './useStaffAway'
+import { useNightCheck } from './useNightCheck'
+import { useBusCheck } from './useBusCheck'
 import { STAFF_AWAY_TITLE } from './model/staff-away'
 import { useTermName } from './useTermName'
 import { useSchoolZone } from '../../../hooks/useSchoolZone'
 import { PageTitle } from '../PageTitle'
-import { longDay } from '../long-day'
+import { useHomeGreeting } from '../../../hooks/useHomeGreeting'
 import { useFramePage } from '@edforge/config/dock-place'
 import { dayHref } from './day-href'
 import { useSchedulingAccess } from '../../../lib/scheduling/access'
@@ -75,6 +78,12 @@ function footOf(f: { text?: string; label: string; to: string; aria: string } | 
   const to = f && href(f.to)
   return f && to ? { text: f.text, label: f.label, to, aria: f.aria } : undefined
 }
+
+const NIGHT_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-state-warning-bg text-state-warning-fg"><Moon aria-hidden="true" /></span>
+const NIGHT_PAGE = '/people/residence/night-attendance'
+const BUS_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-state-warning-bg text-state-warning-fg"><Bus aria-hidden="true" /></span>
+// The office's Trips page shows both a call for help and who is still on board.
+const BUS_PAGE = '/people/transport'
 
 const FOLLOW_UP_TITLE = 'Students to follow up'
 
@@ -140,6 +149,7 @@ const PARTS: TodayParts = {
 }
 
 export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admin' | 'principal' | 'vice-principal'; schoolId: string; href: PlaceHref }) {
+  const { date } = useHomeGreeting()
   const findCover = useAcadFlag('acadTodayFindCover')
   const messageParents = useAcadFlag('acadTodayMessageParents')
   const assignWriters = useAcadFlag('acadTodayAssignWriters')
@@ -203,6 +213,10 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
     staleTime: 5 * 60_000,
   })
   const late = useLateBills(schoolId, { canRead: desked })
+  const night = useNightCheck(schoolId, today, { canRead: usable })
+  const bus = useBusCheck(schoolId, today, { canRead: usable, zone })
+  // With the bus pages off the address only leads home, so no button is drawn.
+  const busPages = useAcadFlag('acadBusPages')
   const away = useStaffAway(schoolId, today, { canRead: canStaff && persona !== 'admin' && usable })
   const followUp = useFollowUp(schoolId, today, { canRead: persona === 'vice-principal' && usable, yearId })
   const toWrite = useExamsToWrite(schoolId, today, { canRead: persona !== 'admin' && usable })
@@ -227,7 +241,9 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
     // Nothing on the day asks anything of the leader, and every exam paper is known to be written.
     // With no current year read, the overview is never asked, so a failed year read is a failed attendance read.
     const attendanceRetry = yearFailed ? () => void askYear() : day.attendanceFailed
-    const calm = !!toWrite && !exams && !attendanceRetry && (!inboxOn || waiting.answered) && !waiting.results && !waiting.refunds && day.state === 'ready' && day.rows.every((r) => r.items.every((it) => !it.action && it.tone !== 'warning'))
+    // "Nothing else needs you" is said only once the children's checks have answered and found nothing.
+    const clear = night.settled && bus.settled && !night.items.length && !night.retry && !bus.items.length && !bus.retry
+    const calm = clear && !!toWrite && !exams && !attendanceRetry && (!inboxOn || waiting.answered) && !waiting.results && !waiting.refunds && day.state === 'ready' && day.rows.every((r) => r.items.every((it) => !it.action && it.tone !== 'warning'))
     const need = office && !quiet ? lateBillsNeed(late.count, late.amount, money, oldest.data?.items?.[0]?.daysLate) : null
     const collecting = office && !collected.data && !collected.isError
     const counting = office && !till && !tillFailed
@@ -248,6 +264,20 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
         }),
       ],
       rows: day.rows.map((r) => ({ ...r, items: r.items.map((it) => ({ ...it, action: withHref(it.action, href) })) })),
+      urgent: [
+        ...bus.items.map((b) => ({
+          key: b.key, tile: BUS_TILE, title: b.title, sub: b.sub, subTone: 'warning' as const,
+          ...(busPages && { action: <OverviewPill href={BUS_PAGE}>Open trips</OverviewPill>, open: { href: BUS_PAGE, label: 'Open trips' } }),
+        })),
+        ...night.items.map((n) => {
+          const to = `${NIGHT_PAGE}?residence=${encodeURIComponent(n.residenceId)}&night=${n.night}`
+          return { key: n.key, tile: NIGHT_TILE, title: n.title, sub: n.sub, subTone: 'warning' as const, action: <OverviewPill href={to}>Open night attendance</OverviewPill>, open: { href: to, label: 'Open night attendance' } }
+        }),
+      ],
+      unchecked: [
+        ...(night.retry ? [{ what: `${night.unread ?? 'night'} attendance`, note: 'A student may be marked missing.', retry: night.retry }] : []),
+        ...(bus.retry ? [{ what: 'the buses', retry: bus.retry }] : []),
+      ],
       jobs: leaderJobs(persona, { takesPayments: canMoney }).flatMap((j) => {
         // The calendar page only shows the year. A new event is written in the year's own editor, by who may write it.
         const to = j.key === 'event' ? (canEditCalendar ? NEW_EVENT : null) : href(j.to)
@@ -259,23 +289,25 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
         ? [{
             key: 'counter', title: desk.title, summary: <Figure name="paymentsToday" value={till ? paymentsTaken(till) : null}>{desk.summary}</Figure>, foot: footOf(desk.foot, href),
             rows: desk.rows.map((r) => ({ key: r.key, round: true, lead: <Avatar name={r.title} personKind="student" />, title: r.title, sub: r.sub, value: r.value, strong: true, href: href('receipt', { paymentId: r.key }) ?? undefined })),
-          }, ...(quiet || onDock ? weekBlock(ahead, href, quiet) : [])]
+          }, ...(quiet || onDock ? weekBlock(ahead, href, quiet && clear) : [])]
         : office && tillFailed
           ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], failed: { what: 'payments', retry: () => void refetchTill() } }, ...(onDock ? weekBlock(ahead, href, false) : [])]
           : counting
             ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], loading: true }, ...(onDock ? weekBlock(ahead, href, false) : [])]
             : [...followUpBlock(followUp, href), ...staffBlock(away, href), ...weekBlock(ahead, href, calm)])],
     }
-  }, [year.isLoading, yearFailed, askYear, yearId, toWrite, today, followUp, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday, waiting, inboxOn])
+  }, [night, bus, busPages, year.isLoading, yearFailed, askYear, yearId, toWrite, today, followUp, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday, waiting, inboxOn])
+
+  const parts = useMemo<TodayParts>(() => ({ ...PARTS, Asks: ({ to }) => <StudentAsks schoolId={schoolId} today={today} all={to} /> }), [schoolId, today])
 
   return (
     <>
-      <PageTitle today title="Today" line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
+      <PageTitle today title="Today" line={term ? <>{date} <span className="text-text-tertiary">· {term}</span></> : date} />
       {/* The page draws its own offline line, so the shell draws none (AppShell `data-page-offline`). */}
       <div data-page-offline="" className="contents">
         <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} limits className="mb-5" />
       </div>
-      <LeaderToday view={view} parts={PARTS} />
+      <LeaderToday view={view} parts={parts} />
       {inboxOn && (
         <ApprovalsPanel
           open={deciding}

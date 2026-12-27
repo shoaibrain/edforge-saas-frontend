@@ -20,6 +20,7 @@ import { BELLS, CLASSROOMS, COURSES, PROFILE } from './fixtures'
 const perms = vi.hoisted(() => ({ granted: new Set<string>() }))
 const route = vi.hoisted(() => ({ search: {} as Record<string, string>, navigate: vi.fn() }))
 const svc = vi.hoisted(() => ({
+  schoolUnread: false,
   apiGet: vi.fn(),
   year: vi.fn(),
   profile: vi.fn(),
@@ -65,7 +66,7 @@ vi.mock('@edforge/api-client/school-reads', async (importOriginal) => ({
     isLoading: false,
     source: svc.grades.length > 0 ? 'enabledGradeLevels' : 'fallback',
     labels: svc.labels,
-    failed: svc.failed,
+    failed: svc.failed || svc.schoolUnread,
     retry: vi.fn(),
   }),
 }))
@@ -103,8 +104,9 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  svc.schoolUnread = false
   perms.granted = new Set(['view:scheduling', 'create:scheduling', 'edit:scheduling', 'edit:gradelevels'])
-  route.search = {}
+  route.search = { manage: true } as never
   svc.grades = ['NUR', '1', '2', '11']
   svc.labels = {}
   svc.failed = false
@@ -202,16 +204,28 @@ describe('desktop (DeskClasses)', () => {
   it('opens the grade form from a grade, and the new grade form from Add a grade', async () => {
     renderPage()
     fireEvent.click(await screen.findByRole('button', { name: 'Edit Nursery' }))
-    expect(route.navigate).toHaveBeenLastCalledWith({ to: '/academics/setup/classes', search: { grade: 'NUR' }, replace: false })
+    expect(route.navigate).toHaveBeenLastCalledWith({ to: '/academics/setup/classes', search: { manage: true, grade: 'NUR' }, replace: false })
     fireEvent.click(screen.getAllByRole('button', { name: /Add a grade/ })[0]!)
-    expect(route.navigate).toHaveBeenLastCalledWith({ to: '/academics/setup/classes', search: { grade: 'new' }, replace: false })
+    expect(route.navigate).toHaveBeenLastCalledWith({ to: '/academics/setup/classes', search: { manage: true, grade: 'new' }, replace: false })
   })
 })
 
 describe('grade form (DeskGradeForm)', () => {
+  it('offers no Add grade and opens no grade form while the school record could not be read', async () => {
+    svc.schoolUnread = true
+    svc.grades = []
+    route.search = { manage: true, grade: 'new' } as never
+    renderPage()
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Add a grade/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Save|^Add grade/ })).not.toBeInTheDocument()
+    expect(svc.patchGrades).not.toHaveBeenCalled()
+    svc.schoolUnread = false
+  })
+
   it('saves the name with every grade and saved name, in catalog order', async () => {
     svc.labels = { '1': { en: 'One' }, '12': { en: 'Gone' } }
-    route.search = { grade: 'NUR' }
+    route.search = { grade: 'NUR', manage: true } as never
     renderPage()
     const name = await screen.findByLabelText('Your name')
     expect(name).toHaveValue('Nursery')
@@ -222,11 +236,11 @@ describe('grade form (DeskGradeForm)', () => {
       expect(svc.patchGrades).toHaveBeenCalledWith('school-hill', { enabledGradeLevels: ['NUR', '1', '2', '11'], gradeLevelLabels: { NUR: { en: 'Little ones' }, '1': { en: 'One' } } }),
     )
     expect(svc.updateBell).not.toHaveBeenCalled()
-    expect(route.navigate).toHaveBeenLastCalledWith({ to: '/academics/setup/classes', search: {}, replace: true })
+    expect(route.navigate).toHaveBeenLastCalledWith({ to: '/academics/setup/classes', search: { manage: true }, replace: true })
   })
 
   it('refuses a name another grade has', async () => {
-    route.search = { grade: 'NUR' }
+    route.search = { grade: 'NUR', manage: true } as never
     renderPage()
     fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'grade 1' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -236,7 +250,7 @@ describe('grade form (DeskGradeForm)', () => {
 
   it('moves a grade to another shift: off the old bell, onto the new one', async () => {
     serve({ bells: [...BELLS, LATE] })
-    route.search = { grade: 'NUR' }
+    route.search = { grade: 'NUR', manage: true } as never
     renderPage()
     fireEvent.click(await screen.findByRole('radio', { name: /Late shift/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -258,7 +272,7 @@ describe('grade form (DeskGradeForm)', () => {
           })
         : Promise.resolve({}),
     )
-    route.search = { grade: 'NUR' }
+    route.search = { grade: 'NUR', manage: true } as never
     renderPage()
     fireEvent.click(await screen.findByRole('radio', { name: /Late shift/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -273,7 +287,7 @@ describe('grade form (DeskGradeForm)', () => {
   })
 
   it('adds a grade from the ones the school does not have, then puts it on its shift', async () => {
-    route.search = { grade: 'new' }
+    route.search = { grade: 'new', manage: true } as never
     renderPage()
     fireEvent.click(await screen.findByRole('radio', { name: /Grade 3/ }))
     fireEvent.click(screen.getByRole('radio', { name: /Morning shift/ }))
@@ -285,14 +299,14 @@ describe('grade form (DeskGradeForm)', () => {
   })
 
   it('links Add a classroom to the new classroom form, on that grade (#1038)', async () => {
-    route.search = { grade: 'NUR' }
+    route.search = { grade: 'NUR', manage: true } as never
     renderPage()
     expect(await screen.findByRole('link', { name: 'Add a Nursery classroom, opens the new classroom form' })).toHaveAttribute('href', '/academics/classrooms/create?grade=NUR')
   })
 
   it('leaves Add a classroom off the grade form for someone who may edit grades but not create classrooms', async () => {
     perms.granted = new Set(['view:scheduling', 'edit:gradelevels'])
-    route.search = { grade: 'NUR' }
+    route.search = { grade: 'NUR', manage: true } as never
     renderPage()
     expect(await screen.findByRole('button', { name: 'Save' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Add a Nursery classroom/ })).not.toBeInTheDocument()
@@ -311,7 +325,7 @@ describe('phone (PhoneClasses)', () => {
     const chrome = getPhoneChrome()
     expect(chrome).toMatchObject({ chrome: 'pushed', title: 'Grades and classes', primaryAction: { label: 'Add a grade' } })
     chrome!.primaryAction!.onPress()
-    expect(route.navigate).toHaveBeenLastCalledWith({ to: '/academics/setup/classes', search: { grade: 'new' }, replace: false })
+    expect(route.navigate).toHaveBeenLastCalledWith({ to: '/academics/setup/classes', search: { manage: true, grade: 'new' }, replace: false })
   })
 
   it('shows no Add classroom pill or link to someone who may not create classrooms', async () => {
@@ -326,18 +340,44 @@ describe('phone (PhoneClasses)', () => {
 
   it('leaves Add a classroom off the grade sheet for someone who may not create classrooms', async () => {
     perms.granted = new Set(['view:scheduling', 'edit:gradelevels'])
-    route.search = { grade: 'NUR' }
+    route.search = { grade: 'NUR', manage: true } as never
     renderPage()
     const sheet = await screen.findByRole('dialog')
     expect(within(sheet).queryByRole('link', { name: 'Add a classroom' })).not.toBeInTheDocument()
   })
 
   it('opens the grade sheet and saves from it', async () => {
-    route.search = { grade: 'NUR' }
+    route.search = { grade: 'NUR', manage: true } as never
     renderPage()
     const sheet = await screen.findByRole('dialog')
     fireEvent.change(within(sheet).getByRole('textbox'), { target: { value: 'Little ones' } })
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(svc.patchGrades).toHaveBeenCalledWith('school-hill', { enabledGradeLevels: ['NUR', '1', '2', '11'], gradeLevelLabels: { NUR: { en: 'Little ones' } } }))
+  })
+})
+
+describe('settings page (drawn)', () => {
+  beforeEach(() => {
+    route.search = {}
+  })
+
+  it('says the grades in sentences and opens a single grade in the grade form', async () => {
+    renderPage()
+    expect(await screen.findByText('The school teaches Nursery to Grade 11: 4 grades')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /^Nursery/ })).toHaveAttribute('href', '/academics/setup/classes?grade=NUR')
+    expect(screen.getByRole('link', { name: 'Shifts, names, classes and more' })).toHaveAttribute('href', '/academics/setup/classes?manage=true')
+  })
+
+  it('reads only for someone who cannot change grades or shifts', async () => {
+    perms.granted = new Set(['view:scheduling'])
+    renderPage()
+    expect(await screen.findByText(/Ask a principal or an organization admin to change them/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /^Nursery/ })).toHaveAttribute('href', '/academics/setup/classes?manage=true')
+  })
+
+  it('offers the first grade when there is none', async () => {
+    svc.grades = []
+    renderPage()
+    expect(await screen.findByRole('link', { name: 'Add a grade' })).toHaveAttribute('href', '/academics/setup/classes?grade=new')
   })
 })

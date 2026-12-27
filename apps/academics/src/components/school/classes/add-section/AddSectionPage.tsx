@@ -27,6 +27,7 @@ import {
   useOnlineStatus,
   useTaskFrame,
 } from '@edforge/ui'
+import { gradeRank } from '../../../../lib/people-insights'
 import { useAcademicsI18n } from '../../../../lib/i18n'
 import { ENDED_EMPLOYMENT, flattenStaffData, getStaffDisplayName, useSchoolStaff } from '../../../../hooks/useStaff'
 import { useSchoolLocations } from '../../../../hooks/useScheduleResources'
@@ -128,7 +129,8 @@ function Form({ c, choices, staff, rooms }: { c: Classes; choices: GradeChoice[]
   const { phone, inHand } = useInHand()
   const save = useAddSection()
   const [picked, setPicked] = useState<{ grade?: string; letter?: string; seats?: string }>({})
-  const [teacherId, setTeacherId] = useState('')
+  // Null until the person chooses: until then the drawing's suggestion stands.
+  const [chosenTeacher, setTeacherId] = useState<string | null>(null)
   const [roomId, setRoomId] = useState('')
   const [saved, setSaved] = useState<Saved>()
 
@@ -157,6 +159,14 @@ function Form({ c, choices, staff, rooms }: { c: Classes; choices: GradeChoice[]
     .filter((s) => !s.employmentStatus || !ENDED_EMPLOYMENT.has(s.employmentStatus))
     .map((s) => ({ value: s.staffId, label: getStaffDisplayName(s) }))
     .sort((a, b) => a.label.localeCompare(b.label))
+  // Someone who already teaches and has no homeroom, nearest to this grade first, counted in the school's grade order.
+  const order = [...new Set([grade.grade, ...c.data.rows.map((r) => r.grade)].filter(Boolean))].sort((a, b) => gradeRank(a) - gradeRank(b))
+  const distance = (staffId: string) =>
+    Math.min(...c.data.rows.filter((r) => r.teacherId === staffId).map((r) => (r.grade ? Math.abs(order.indexOf(r.grade) - order.indexOf(grade.grade)) : order.length)))
+  const suggested = teachers
+    .filter((o) => !c.rows.some((r) => r.teacherId === o.value) && c.data.rows.some((r) => r.teacherId === o.value))
+    .sort((a, b) => distance(a.value) - distance(b.value))[0]
+  const teacherId = chosenTeacher ?? suggested?.value ?? ''
   const teacher = teachers.find((o) => o.value === teacherId)
   const teacherHint = () => {
     if (!teacher) return t('classes.add.teacher.later')
@@ -372,7 +382,11 @@ function Done({ c, saved, inHand }: { c: Classes; saved: Saved; inHand: boolean 
       title: t('classes.add.done.students'),
       sub: t('classes.add.done.studentsSub', { grade: gradeWord(saved.grade, t, c.digits) }),
       job: t('classes.add.done.studentsJob'),
-      go: () => void navigate({ to: '/students', search: { grade: saved.grade, selecting: '1' } as never }),
+      // The class's own Add students page: the Students list has no way to put anyone in a class.
+      go: () => {
+        const sectionId = result.registerSectionId ?? result.sections[0]?.sectionId
+        if (sectionId) void navigate({ to: '/classrooms/$sectionId', params: { sectionId }, search: { tab: 'people', mode: 'add' } as never })
+      },
     },
     {
       key: 'periods',
