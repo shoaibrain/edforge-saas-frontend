@@ -31,6 +31,7 @@ import { createServer as createNetServer } from 'node:net'
 import { extname, join, normalize, resolve } from 'node:path'
 import { readFile, stat } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
+import { MOCKED_API, internalIds } from '../capture-flags.mjs'
 
 const REPO = resolve(new URL('../..', import.meta.url).pathname)
 const MAP = JSON.parse(readFileSync(new URL('./map.json', import.meta.url), 'utf8'))
@@ -38,8 +39,8 @@ const MAP = JSON.parse(readFileSync(new URL('./map.json', import.meta.url), 'utf
 // ── Arguments ────────────────────────────────────────────────────────────────
 const argv = process.argv.slice(2)
 const mode = argv.shift()
-if (!['parity', 'sweep', 'calibrate', 'off-units'].includes(mode)) {
-  console.error('usage: run.mjs parity|sweep|calibrate|off-units [outDir] [--screens re] [--devices a,b] [--themes a,b] [--langs en,ne] [--target design]')
+if (!['parity', 'parts', 'sweep', 'calibrate', 'off-units'].includes(mode)) {
+  console.error('usage: run.mjs parity|parts|sweep|calibrate|off-units [outDir] [--screens re] [--devices a,b] [--themes a,b] [--langs en,ne] [--target design]')
   process.exit(2)
 }
 const opts = {}
@@ -49,13 +50,14 @@ for (let i = 0; i < argv.length; i++) {
   if (a.startsWith('--')) opts[a.slice(2)] = argv[++i]
   else positional.push(a)
 }
-const OUT = resolve(positional[0] ?? { parity: '/tmp/design-parity-out', sweep: '/tmp/design-parity-sweep', calibrate: '/tmp/design-parity-calibrate' }[mode])
+const OUT = resolve(positional[0] ?? { parity: '/tmp/design-parity-out', parts: '/tmp/design-parity-parts', sweep: '/tmp/design-parity-sweep', calibrate: '/tmp/design-parity-calibrate' }[mode])
 if (OUT === REPO || OUT.startsWith(REPO + '/')) {
   console.error(`[design-parity] ${OUT} is inside the repo; pick a directory outside it (output images are never committed).`)
   process.exit(2)
 }
 mkdirSync(OUT, { recursive: true })
 const OWN = {
+  parts: /^parts\.(jsonl|md)$/,
   parity: /(--(design|react|diff|side)\.png|^results\.jsonl|^index\.html)$/,
   sweep: /^((sweep|wide|glass|voice)\.jsonl|index\.html|sweep\.md)$/,
   calibrate: /(--side\.png|^calibration\.(jsonl|md)|^sweep)$/,
@@ -120,6 +122,9 @@ async function up(url) {
   try { return (await fetch(url)).ok } catch { return false }
 }
 const needsApp = !(mode === 'sweep' && opts.target === 'design')
+if (BASE && needsApp && !(await up(new URL('/capture-flags.json', BASE).href))) {
+  console.warn(`[design-parity] WARNING: ${BASE} is not the mocked capture build, so the sample school's places are hidden and pages score lower than in CI. Unset PLAYWRIGHT_BASE_URL, or build with VITE_API_URL=${MOCKED_API} bash scripts/build-deploy.sh.`)
+}
 if (!BASE && !needsApp) BASE = DESIGN
 else if (!BASE) {
   // The shell resolves the workspace packages from their dist/ (dev:mvp builds them in watch mode).
@@ -133,8 +138,8 @@ else if (!BASE) {
     cwd: REPO,
     detached: true,
     stdio: ['ignore', 'ignore', 'inherit'],
-    // The proxy target is never reached: every /api call is answered in the browser.
-    env: { ...process.env, NODE_ENV: 'development', VITE_API_URL: process.env.VITE_API_URL ?? 'http://localhost:9999' },
+    // The mocked build, as CI captures it: the API answered in the browser, the sample school internal (its places shown).
+    env: { ...process.env, NODE_ENV: 'development', VITE_API_URL: MOCKED_API, VITE_INTERNAL_TENANT_IDS: internalIds({ ...process.env, VITE_API_URL: MOCKED_API }).join(',') },
   })
   const t0 = Date.now()
   while (!(await up(`${BASE}/home`))) {
@@ -153,6 +158,7 @@ const env = {
   ...process.env,
   PLAYWRIGHT_BASE_URL: BASE,
   DESIGN_PARITY_OUT: OUT,
+  ...(DESIGN_DIR ? { DESIGN_SOURCE_DIR: resolve(DESIGN_DIR) } : {}),
   DESIGN_PARITY_DESIGN: DESIGN,
   ...(opts.screens ? { DESIGN_PARITY_SCREENS: opts.screens } : {}),
   ...(opts.devices ? { DESIGN_PARITY_DEVICES: opts.devices } : {}),
@@ -161,8 +167,8 @@ const env = {
   ...(opts.langs ? { DESIGN_SWEEP_LANGS: opts.langs } : {}),
   ...(opts.target ? { DESIGN_SWEEP_TARGET: opts.target } : {}),
 }
-const playwright = (project, extra = {}) => new Promise((res) => {
-  const p = spawn('pnpm', ['exec', 'playwright', 'test', `--project=${project}`, '--reporter=list'], { cwd: REPO, stdio: 'inherit', env: { ...env, ...extra } })
+const playwright = (project, extra = {}, args = []) => new Promise((res) => {
+  const p = spawn('pnpm', ['exec', 'playwright', 'test', `--project=${project}`, '--reporter=list', ...args], { cwd: REPO, stdio: 'inherit', env: { ...env, ...extra } })
   p.on('exit', (c) => res(c ?? 1))
 })
 let code
@@ -175,6 +181,9 @@ if (mode === 'calibrate') {
     DESIGN_PARITY_THEMES: sw.themes.join(','), DESIGN_SWEEP_LANGS: sw.langs.join(','),
   })
   code = a || b
+} else if (mode === 'parts') {
+  // One try each: a page that fails to load is said so, not waited on.
+  code = await playwright('design-parity', { DESIGN_PARTS: '1', DESIGN_PARITY_THEMES: opts.themes ?? 'light', DESIGN_PARITY_DEVICES: opts.devices ?? 'desktop,phone' }, ['--retries=0'])
 } else code = await playwright({ parity: 'design-parity', sweep: 'design-sweep', 'off-units': 'design-off-units' }[mode])
 stop()
 
@@ -189,7 +198,13 @@ const notBuiltHtml = `<h2>Not built yet (${notBuilt.length})</h2><table><tr><th>
 
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g')
 const strip = (t) => String(t ?? '').replace(ANSI, '')
-if (mode === 'parity') {
+if (mode === 'parts') {
+  const { partsReport } = await import('./parts.mjs')
+  const known = JSON.parse(readFileSync(new URL('./parts-known.json', import.meta.url), 'utf8'))
+  const text = partsReport(rows('parts.jsonl').sort((a, b) => a.id.localeCompare(b.id) || a.device.localeCompare(b.device)), known)
+  writeFileSync(join(OUT, 'parts.md'), text + '\n')
+  console.log(`\n${text || 'No capture matched --screens.'}\n\n[design-parity] → ${join(OUT, 'parts.md')}`)
+} else if (mode === 'parity') {
   // A retried capture appends again: keep the last attempt of each.
   const last = new Map(rows('results.jsonl').map((x) => [`${x.id}|${x.device}|${x.theme}`, x]))
   const r = [...last.values()].sort((a, b) => a.id.localeCompare(b.id) || a.device.localeCompare(b.device) || a.theme.localeCompare(b.theme))

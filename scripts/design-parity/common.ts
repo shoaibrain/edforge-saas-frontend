@@ -42,6 +42,8 @@ export interface MapEntry {
   state?: string
   size?: string
   open?: { role: 'button' | 'link' | 'tab'; name: string }
+  /** A sheet that opens on another view's route: the query the capture adds, `$params` filled like the route's (map-check: sheets only). */
+  search?: string
   /** After `open`: more clicks, typing into a field found by its label, or choosing a sample file, in order. */
   steps?: Step[]
   /**
@@ -87,12 +89,16 @@ export interface MapEntry {
  * `label` are matched as written, so a screen captured in Nepali needs `selector`.
  */
 export type Step = (
-  | { click: { role: 'button' | 'link' | 'tab' | 'option' | 'menuitem'; name: string } | { selector: string } }
+  | { click: { role: 'button' | 'link' | 'tab' | 'option' | 'menuitem'; name: string } | { selector: string }; button?: 'right' }
   | { fill: ({ label: string } | { selector: string }) & { text: string } }
+  /** Picks an option, by its words, in a native select found by CSS or by its label. */
+  | { select: { selector: string; option: string } | { label: string; option: string } }
   /** Gives a file input (hidden ones too) a file kept in scripts/design-parity/samples, named without a path. */
   | { upload: { selector: string; file: string } }
   /** The signal goes, after what came before: the page keeps what it read and hears the browser's offline event. */
   | { offline: true }
+  /** Back to the top with the pointer away, after presses that scrolled or left a button hovered: the frame is drawn at rest. */
+  | { top: true }
 ) & {
   /** Only on these devices: a step the frame draws on some widths (a quick look beside the list, never on a phone). */
   devices?: Device[]
@@ -197,7 +203,7 @@ export function screens(opts: { design?: boolean } = {}): Screen[] {
     const judged = personas.length ? (built(e.status) ? personas : []) : [...(built(e.status) ? [e.persona] : []), ...Object.entries(e.as ?? {}).filter(([, st]) => built(st)).map(([p]) => p)]
     for (const persona of judged) {
       const own = !personas.length && persona === e.persona
-      out.push({ ...e, id: own ? id : `${id}@${persona}`, devices, route: e.route ?? '/', persona: persona ?? 'admin', role: MAP.personas[persona ?? 'admin'] ?? 'TenantAdmin' })
+      out.push({ ...e, id: own ? id : `${id}@${persona}`, devices, route: e.route ?? '/', persona: persona ?? 'admin', role: browserRole(persona ?? 'admin') })
     }
   }
   return out
@@ -377,6 +383,9 @@ export async function settle(page: Page, expectText?: string): Promise<void> {
  * after this one, and every other request (another site, or the approved design served on this
  * machine) is refused.
  */
+/** A signed-out visitor has no role to seed: the capture starts signed in and mockSampleSchool takes the session away. */
+const browserRole = (persona: string): E2ERole => (persona === 'visitor' ? 'TenantAdmin' : (MAP.personas[persona] ?? 'TenantAdmin'))
+
 /** The design's persona ids that the sample school spells differently. */
 const SAMPLE_PERSONA: Record<string, string> = { vp: 'vice-principal' }
 
@@ -387,14 +396,27 @@ const SAMPLE_PERSONA: Record<string, string> = { vp: 'vice-principal' }
  * school's countdown, reading, questions, first morning and first week). Keyed `<screen>:<state>`.
  */
 export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
+  // The notice board is drawn as of 10:20 AM.
+  'final-notices-board:default': '2027-02-10T17:20:00.000Z',
+  'final-notices-board:empty': '2027-02-10T17:20:00.000Z',
+  'final-notices-board:error': '2027-02-10T17:20:00.000Z',
+  // The absence notes are drawn from attendance read at 9:10 AM.
+  'final-whatsapp-absence-notes:default': '2027-02-10T16:10:00.000Z',
+  'final-whatsapp-absence-notes:empty': '2027-02-10T16:10:00.000Z',
+  'pending-forms-compose:default': '2027-02-10T17:48:00.000Z',
   // Classes is drawn as of 10:20 AM, and at 10:48 AM only once the late classes are asked for (not-marked, reminded). A teacher's cards count to 11:00 AM from 10:48.
-  ...Object.fromEntries(['default', 'big', 'empty', 'error', 'loading', 'offline', 'no-access', 'to-fix', 'fix-confirm', 'fix-move', 'searched', 'no-match', 'grade-menu', 'grade-picked'].map((state) => [`academics-classes-list:${state}`, '2027-02-10T17:20:00.000Z'])),
+  ...Object.fromEntries(['default', 'big', 'empty', 'error', 'loading', 'offline', 'no-access', 'to-fix', 'fix-confirm', 'fix-move', 'searched', 'no-match', 'grade-menu', 'grade-picked', 'no-classwork'].map((state) => [`academics-classes-list:${state}`, '2027-02-10T17:20:00.000Z'])),
   'academics-classes-list:default:teacher': '2027-02-10T17:48:00.000Z',
   // Grade 8 B's roll before its 9:41 AM save, as Owen Wright comes in late; then Simon Myers coming in at 10:46 AM.
   'academics-classes-rollcall:cancel-ask': '2027-02-10T16:36:00.000Z',
   'academics-classes-rollcall:saving': '2027-02-10T16:36:00.000Z',
   'academics-classes-rollcall:save-error': '2027-02-10T16:36:00.000Z',
   'academics-classes-rollcall:changing': '2027-02-10T17:46:00.000Z',
+  // "This month" from the day: the drawn January on its last school day, and February's first morning before anything is marked.
+  ...Object.fromEntries(['default', 'big', 'offline'].map((state) => [`people-attendance-attendance-month:${state}`, '2027-01-29T17:48:00.000Z'])),
+  ...Object.fromEntries(['empty', 'error', 'loading'].map((state) => [`people-attendance-attendance-month:${state}`, '2027-02-01T17:48:00.000Z'])),
+  // Payments offline shows figures from 9:40 AM.
+  'finance-payments-payments:offline': '2027-02-10T16:40:00.000Z',
   'shell-today-new-school:default': '2026-08-21T17:20:00.000Z',
   'shell-today-new-school:loading': '2026-08-21T17:20:00.000Z',
   'shell-today-new-school:error': '2026-08-21T17:20:00.000Z',
@@ -413,10 +435,15 @@ export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
   'people-transport-driver-trip:stopped': '2027-02-10T15:24:00.000Z',
   'people-transport-driver-trip:before': '2027-02-10T14:42:00.000Z',
   'people-transport-driver-trip:done': '2027-02-10T15:56:00.000Z',
+  // The morning trips as the office watches them (8:42 AM), and boarding at the east gate (4:07 PM).
+  'people-transport-transport-overview:default': '2027-02-10T15:42:00.000Z',
+  'people-transport-gate-boarding:default': '2027-02-10T23:07:00.000Z',
   // The same morning as Ethan's mother reads it (transport__parent-bus.js), and 4:42 PM.
   'people-transport-parent-bus:default': '2027-02-10T15:04:00.000Z',
   'people-transport-parent-bus:late': '2027-02-10T15:04:00.000Z',
   'people-transport-parent-bus:not-riding': '2027-02-10T15:04:00.000Z',
+  // The night count is drawn at 8 PM at school: a pass due at 5 PM reads late.
+  'people-residence-warden-roll-call:default': '2027-02-11T03:00:00.000Z',
   'people-transport-parent-bus:two-children': '2027-02-10T15:04:00.000Z',
   'people-transport-parent-bus:offline': '2027-02-10T15:04:00.000Z',
   'people-transport-parent-bus:loading': '2027-02-10T15:04:00.000Z',
@@ -460,7 +487,7 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
     await page.context().grantPermissions(['geolocation'])
     await page.context().setGeolocation({ latitude: 39.74, longitude: -104.99 })
   }
-  await page.goto(s.school === 'review' ? sampleRoute(s.id, s.route) : s.route)
+  await page.goto(s.school === 'review' ? sampleRoute(s.id, s.route, s.search) : s.route)
   if (s.score === false) {
     await expect(page, `${s.route} bounced to sign-in: the mocked session did not hold`).not.toHaveURL(/\/login/)
     await expect(page.locator('main').first()).toBeVisible({ timeout: 60_000 }).catch(() => undefined)
@@ -486,13 +513,19 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
     if (step.devices && !step.devices.includes(d)) continue
     try {
       if ('offline' in step) await goOffline(page)
+      else if ('top' in step) {
+        await page.mouse.move(0, 0)
+        await page.evaluate(() => { window.scrollTo(0, 0); document.querySelectorAll('main, main *').forEach((el) => { el.scrollTop = 0 }) })
+      }
       else if ('upload' in step) await page.locator(step.upload.selector).first().setInputFiles(sampleFile(step.upload.file), { timeout: 5_000 })
-      else if ('click' in step) await ('selector' in step.click ? page.locator(step.click.selector) : page.getByRole(step.click.role, { name: new RegExp(step.click.name) })).first().click({ timeout: 5_000 })
+      else if ('click' in step) await ('selector' in step.click ? page.locator(step.click.selector) : page.getByRole(step.click.role, { name: new RegExp(step.click.name) })).first().click({ timeout: 5_000, button: step.button })
+      else if ('select' in step) await ('selector' in step.select ? page.locator(step.select.selector) : page.getByLabel(new RegExp(step.select.label))).first().selectOption({ label: step.select.option }, { timeout: 5_000 })
       else await ('selector' in step.fill ? page.locator(step.fill.selector) : page.getByLabel(new RegExp(step.fill.label))).first().fill(step.fill.text, { timeout: 5_000 })
       await page.waitForTimeout(400)
     } catch {
       if ('offline' in step) return 'could not take the page offline'
       if ('upload' in step) return `could not choose ${step.upload.file} in ${step.upload.selector}`
+      if ('select' in step) return `could not choose ${step.select.option} in ${'selector' in step.select ? step.select.selector : `/${step.select.label}/`}`
       return 'click' in step
         ? `could not open: ${'selector' in step.click ? step.click.selector : `${step.click.role} /${step.click.name}/`}`
         : `could not type into ${'selector' in step.fill ? step.fill.selector : `/${step.fill.label}/`}`

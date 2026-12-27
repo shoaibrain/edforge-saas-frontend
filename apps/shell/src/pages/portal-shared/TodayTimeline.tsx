@@ -179,8 +179,8 @@ export function TodayTimeline({
                       <p
                         className={
                           isClass
-                            ? 'm-0 truncate text-lg font-semibold text-[rgb(var(--text-primary))]'
-                            : 'm-0 truncate text-sm font-medium text-[rgb(var(--text-secondary))]'
+                            ? 'm-0 line-clamp-2 break-words text-lg font-semibold text-[rgb(var(--text-primary))]'
+                            : 'm-0 line-clamp-2 break-words text-sm font-medium text-[rgb(var(--text-secondary))]'
                         }
                       >
                         {isClass ? row.courseName || row.name : row.kind === 'free' ? t('schedule.free') : row.name}

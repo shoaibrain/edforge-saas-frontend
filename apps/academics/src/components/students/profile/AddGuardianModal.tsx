@@ -14,11 +14,14 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
 import { Loader2, Users } from 'lucide-react'
-import { Modal, ModalFooter, Button, Field, Input, NativeSelect, Checkbox } from '@edforge/ui'
+import { Modal, ModalFooter, Button, Field, Input, NativeSelect, Checkbox, isVersionConflict } from '@edforge/ui'
 import { useDiscardConfirm } from '../../common/useDiscardConfirm'
 import { useTenantContext } from '@edforge/forms'
 import { phoneFormatForArchetype } from '@aibrains/shared-types'
 import { useUpdateStudent } from '../../../hooks'
+import { useActiveSchoolId } from '../../../stores/app.store'
+import { guardiansNow } from '../../../lib/school/guardians-now'
+import { leftOutOf } from '../../../lib/school/not-saved'
 import { parseApiError } from '../../../services/academics.service'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
@@ -74,6 +77,7 @@ export function AddGuardianModal({
   const { t } = useAcademicsI18n()
   const firstInputRef = useRef<HTMLInputElement>(null)
   const updateMutation = useUpdateStudent()
+  const schoolId = useActiveSchoolId()
 
   // Sprint A.15 — archetype-aware phone format hint (e.g., +977 for PABSON).
   const { archetype, country } = useTenantContext()
@@ -124,7 +128,6 @@ export function AddGuardianModal({
   const { requestClose: handleClose, sheet: discardSheet } = useDiscardConfirm(isDirty, onClose)
 
   const onSubmit = handleSubmit(async (data) => {
-    const existingGuardians = student.guardians || []
     const newGuardian = {
       firstName: data.firstName,
       lastName: data.lastName,
@@ -137,17 +140,23 @@ export function AddGuardianModal({
     }
 
     try {
-      await updateMutation.mutateAsync({
+      const { guardians: existingGuardians, version } = await guardiansNow(student.studentId, schoolId)
+      const reply = await updateMutation.mutateAsync({
         studentId: student.studentId,
         data: {
           guardians: [...existingGuardians, newGuardian],
+          expectedVersion: version,
         },
         silent: true,
       })
-      toast.success(t('studentProfile.guardian.added'))
+      // The hook has already said what was left out.
+      if (leftOutOf(reply).length === 0) toast.success(t('studentProfile.guardian.added'))
       onClose()
     } catch (error) {
+      // The hook has already said that the record changed; saving again reads it afresh.
+      if (isVersionConflict(error)) return
       const parsed = parseApiError(error as Error)
+      if (!parsed.fieldErrors) toast.error(t('studentProfile.guardian.notSaved'))
       if (parsed.fieldErrors) {
         Object.entries(parsed.fieldErrors).forEach(([field, message]) => {
           setError(field as keyof GuardianFormData, { message })

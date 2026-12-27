@@ -8,6 +8,7 @@ import { isSigningOut, onUnauthorized } from '@edforge/auth'
 import axios, { type AxiosError, type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios'
 import { toast } from 'sonner'
 import { getIdToken } from '@edforge/auth'
+import { installHostingGuard } from '@edforge/api-client/hosting-guard'
 import { isApiRequest } from '@edforge/api-client/request-guard'
 
 // ============================================================================
@@ -76,6 +77,8 @@ api.interceptors.request.use(
 // ============================================================================
 // RESPONSE INTERCEPTOR
 // ============================================================================
+
+installHostingGuard(api)
 
 api.interceptors.response.use(
     (response) => response,

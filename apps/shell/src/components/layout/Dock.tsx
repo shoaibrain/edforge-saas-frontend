@@ -19,6 +19,7 @@
  * first tightens, then folds its words, and never cuts one: `useDockFit`
  * measures the whole row on load and resize, never on scroll.
  */
+import { useAssigned } from '../../config/place-assignments'
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useNavigate, useRouter, useRouterState } from '@tanstack/react-router'
@@ -102,9 +103,10 @@ type DockFit = '' | 'tight' | 'fold'
  * fitDock (DK-13): on a phone, the row tightens when the whole row (both
  * ends, not only the capsule) runs past the screen, and folds its words when
  * tight is not enough. Measured at rest with transitions off, on load,
- * resize and whenever the places or the language change; never on scroll.
+ * resize and whenever the places, the language or the text size change; never
+ * on scroll. The ruler is a hidden word: only a new text size resizes it.
  */
-function useDockFit(row: RefObject<HTMLDivElement | null>, device: DockDevice, key: string): DockFit {
+function useDockFit(row: RefObject<HTMLDivElement | null>, ruler: RefObject<HTMLSpanElement | null>, device: DockDevice, key: string): DockFit {
   const [fit, setFit] = useState<DockFit>('')
   const measure = useCallback(() => {
     const el = row.current
@@ -139,8 +141,13 @@ function useDockFit(row: RefObject<HTMLDivElement | null>, device: DockDevice, k
   useLayoutEffect(measure, [measure, key])
   useEffect(() => {
     window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
-  }, [measure])
+    const text = new ResizeObserver(measure)
+    if (ruler.current) text.observe(ruler.current)
+    return () => {
+      window.removeEventListener('resize', measure)
+      text.disconnect()
+    }
+  }, [measure, ruler])
   return fit
 }
 
@@ -452,6 +459,7 @@ export function usePushedBack(chrome: PhoneChrome | null): TopBarBack | undefine
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const persona = phonePersona(user, schoolId)
   // The head must not offer a way back over a place the v2 dock already shows.
+  useAssigned()
   const routeParent = v2FrameOn() && v2Role(user, schoolId) ? pushedParentV2(pathname) : pushedFor(pathname, persona)
   const parent = familyParent(routeParent, !!portalPersona(user, schoolId))
   const goBack = useGoBack(parent)
@@ -748,7 +756,7 @@ function ContextPieces({ dock, place, model, device, tapAllowed, account, today,
               <div key="pill" data-dock-part="" data-quiet={piece.quiet || undefined} className={cn('ef-dk-pill', piece.quiet && 'ef-glass-clear')}>
                 <button type="button" data-dock-job="" disabled={action.enabled === false} onClick={action.onPress} className={cn('ef-dk-job', FOCUS)}>
                   <JobGlyph action={action} device={device} />
-                  <span>{words(piece.job)}</span>
+                  <span>{action.label ?? words(piece.job)}</span>
                 </button>
               </div>
             )
@@ -762,7 +770,7 @@ function ContextPieces({ dock, place, model, device, tapAllowed, account, today,
                   return (
                     <button key={job} type="button" data-dock-job="" data-filled={filled || undefined} disabled={action.enabled === false} onClick={action.onPress} className={cn('ef-dock-btn', FOCUS)}>
                       <JobGlyph action={action} device={device} />
-                      <span>{words(job)}</span>
+                      <span>{action.label ?? words(job)}</span>
                     </button>
                   )
                 })}
@@ -779,7 +787,7 @@ function ContextPieces({ dock, place, model, device, tapAllowed, account, today,
                 data-dock-part=""
                 data-dock-round=""
                 data-tint={piece.tint || undefined}
-                aria-label={words(piece.job)}
+                aria-label={action.label ?? words(piece.job)}
                 disabled={action.enabled === false}
                 onClick={action.onPress}
                 className={piece.tint ? cn('ef-dock-circ ef-dk-tint', FOCUS) : CIRCLE}
@@ -814,6 +822,7 @@ export function Dock({ device, onFinding }: {
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const persona = phonePersona(user, schoolId)
   // The v2 frame: every role's places from the design, Calendar in each (config/nav-v2).
+  useAssigned()
   const role = v2FrameOn() ? v2Role(user, schoolId) : null
   const groups = useSecureNavGroups(!role && persona ? dockNavGroups(persona) : NO_GROUPS)
   const allowed = useMemo(() => new Set(groups.flatMap((g) => g.items.map((item) => item.id))), [groups])
@@ -852,9 +861,10 @@ export function Dock({ device, onFinding }: {
   // A list's own search (DK-13): the circle opens its field in the dock. A list choosing rows has no circle.
   const find = selecting ? undefined : place?.find
   const hasFind = !!find
-  const [asked, setAsked] = useState(false)
-  const finding = asked && hasFind
-  useLayoutEffect(() => setAsked(false), [pathname, hasFind])
+  // A search already in the address (a reload, a shared link) opens its field, so the narrowed list says why.
+  const [asked, setAsked] = useState<false | 'tap' | 'address'>(false)
+  const finding = !!asked && hasFind
+  useLayoutEffect(() => setAsked(getDockPlace()?.find?.value ? 'address' : false), [pathname, hasFind])
   useLayoutEffect(() => {
     onFinding?.(finding)
     return () => onFinding?.(false)
@@ -866,6 +876,7 @@ export function Dock({ device, onFinding }: {
   const condensed = useShellScroll((s) => s.condensed) && keeps && !ctx
   const tapAllowed = useCallback(() => dockTapAllowed(performance.now(), shellScroll.lastScrollAt()), [])
   const row = useRef<HTMLDivElement>(null)
+  const ruler = useRef<HTMLSpanElement>(null)
   useShellScrollPart('dock', row, model.level !== 'hidden')
   const look = useShellScroll((s) => s.dockLook)
   const frost = useShellScroll((s) => s.dockFrost)
@@ -900,7 +911,7 @@ export function Dock({ device, onFinding }: {
   }, [role, derived, t, navigate])
   const holdToday = useCallback(() => setGoOpen(true), [])
   const placesKey = `${model.level === 'root' || model.level === 'module' ? model.places.map((p) => p.id).join() : ''}|${ctx ? ctx.pieces.map((p) => p.kind).join() : ''}`
-  const fit = useDockFit(row, device, `${model.level}|${placesKey}|${i18n.language}|${searchAvailable}`)
+  const fit = useDockFit(row, ruler, device, `${model.level}|${placesKey}|${i18n.language}|${searchAvailable}`)
   // One account sheet on every level, hidden dock included: a module's set-up row and a setup
   // page's "‹ Account" open it through the account sheet channel where no circle shows (#760).
   const [accountOpen, setAccountOpen] = useState(false)
@@ -912,7 +923,7 @@ export function Dock({ device, onFinding }: {
   if (model.level === 'hidden') return sheet
 
   // The page's handlers are read when used: a place that draws the same is swapped in without a redraw.
-  const listSearch = find ? { placeholder: find.placeholder, open: () => flushSync(() => setAsked(true)) } : null
+  const listSearch = find ? { placeholder: find.placeholder, open: () => flushSync(() => setAsked('tap')) } : null
   const stopFinding = () => {
     getDockPlace()?.find?.onChange('')
     flushSync(() => setAsked(false))
@@ -936,7 +947,7 @@ export function Dock({ device, onFinding }: {
         data-ends={ctx?.ends || (pushedCtx && !pushedJobs) || undefined}
         data-under={finding || undefined}
         inert={finding}
-        className={cn('ef-dock', fit && `dk-${fit}`, look && `ef-look-${look}`, frost && 'ef-frost')}
+        className={cn('ef-dock', fit && 'dk-tight', fit === 'fold' && 'dk-fold', look && `ef-look-${look}`, frost && 'ef-frost')}
       >
         {ctx && place && (
           <ContextPieces dock={ctx} place={place} model={model} device={device} tapAllowed={tapAllowed} account={account} today={todayRoute || '/home'} skipTo={todayRoute} go={go} onHoldToday={go ? holdToday : undefined} />
@@ -971,10 +982,12 @@ export function Dock({ device, onFinding }: {
             }}
           />
         )}
+        <span ref={ruler} aria-hidden="true" className="ef-dock-ruler">Aa</span>
       </div>
       {finding && find && (
         <DockFind
           device={device}
+          focus={asked === 'tap'}
           onStop={stopFinding}
           find={{
             ...find,

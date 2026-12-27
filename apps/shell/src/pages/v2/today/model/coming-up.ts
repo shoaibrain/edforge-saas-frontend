@@ -52,6 +52,8 @@ export interface UpMeeting {
 
 interface UpRow {
   key: string
+  /** The day the row opens, YYYY-MM-DD. */
+  on: string
   time: string
   per: string
   title: string
@@ -108,7 +110,7 @@ export function comingUp(o: {
     if (ahead(meeting.date, first.startTime)) {
       const place = [first.location, `until ${clock(hhmm(last.endTime))}`].filter(Boolean).join(', ')
       const booked = meeting.booked !== undefined ? `${meeting.booked} of ${plural(o.homeroom.studentCount, 'family', 'families')} booked` : undefined
-      picks.push({ tier: 0, day: meeting.date, at: hhmm(first.startTime), row: { key: `meeting-${meeting.date}`, ...tile(meeting.date, hhmm(first.startTime)), title: `Parent-teacher meetings, Grade ${o.homeroom.name.replace(/^Grade\s+/, '')}`, sub: [place, booked].filter(Boolean).join(' · ') } })
+      picks.push({ tier: 0, day: meeting.date, at: hhmm(first.startTime), row: { key: `meeting-${meeting.date}`, on: meeting.date, ...tile(meeting.date, hhmm(first.startTime)), title: `Parent-teacher meetings, Grade ${o.homeroom.name.replace(/^Grade\s+/, '')}`, sub: [place, booked].filter(Boolean).join(' · ') } })
     }
   }
 
@@ -123,7 +125,7 @@ export function comingUp(o: {
       const named = !!o.staffId && (e.responsibleStaffIds ?? []).includes(o.staffId)
       const staff = !e.responsibleStaffIds?.length && e.audience === 'faculty'
       if (!named && !staff) continue
-      picks.push({ tier: named ? 0 : 1, day, at: hhmm(e.startTime), row: { key: `${day}-${e.eventKey}`, ...tile(day, hhmm(e.startTime)), title: e.description, sub: e.location } })
+      picks.push({ tier: named ? 0 : 1, day, at: hhmm(e.startTime), row: { key: `${day}-${e.eventKey}`, on: day, ...tile(day, hhmm(e.startTime)), title: e.description, sub: e.location } })
     }
   }
 
@@ -136,7 +138,7 @@ export function comingUp(o: {
     if (at && !ahead(x.startDate, at)) continue
     const duty = [...(o.duties?.get(x.startDate) ?? [])].filter((d) => d.examId === x.examId).sort((a, b) => a.startTime.localeCompare(b.startTime))[0]
     const sub = duty ? `You proctor ${duty.room} · Grade ${duty.gradeLevel} ${duty.subject}` : undefined
-    picks.push({ tier: 0, day: x.startDate, at: at ?? '00:00', row: { key: `exam-${x.examId}`, time: at ? clock(at) : weekday(x.startDate), per: at ? (x.startDate === o.today ? o.periodAt(at) ?? 'Today' : weekday(x.startDate)) : '', title: `${x.examName} begin`, ...(sub && { sub }) } })
+    picks.push({ tier: 0, day: x.startDate, at: at ?? '00:00', row: { key: `exam-${x.examId}`, on: x.startDate, time: at ? clock(at) : weekday(x.startDate), per: at ? (x.startDate === o.today ? o.periodAt(at) ?? 'Today' : weekday(x.startDate)) : '', title: `${x.examName} begin`, ...(sub && { sub }) } })
   }
 
   const rows = picks

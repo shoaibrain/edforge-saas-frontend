@@ -29,6 +29,8 @@ test.describe('Invoice audit trail (Accountant)', () => {
       ],
     })
     await page.goto('/finance/invoices/inv-41')
+    await page.getByRole('button', { name: 'More', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Audit trail' }).click()
     const card = page.getByRole('region', { name: 'Audit trail' })
     await expect(card.getByTestId('audit-row')).toHaveCount(1)
     await expect(card).toContainText('Invoice issued')

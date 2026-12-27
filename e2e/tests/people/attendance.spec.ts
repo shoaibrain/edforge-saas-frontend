@@ -3,8 +3,9 @@
 // Remote route — requires served remotes (see overview.spec.ts header).
 //
 // Only while the school has it on: the People overview's In today column links
-// to the day list (it is not a sidebar place, S2-16), approved leave proposes
-// On leave, and Save sends the whole day in one PUT.
+// to the day (it is not a sidebar place, S2-16). Everyone starts in, approved
+// leave is off the roll, a tap marks a face absent, and Save sends the whole
+// day in one PUT.
 
 import { test, expect } from '../../fixtures/test'
 import { mockPeopleApi } from '../../fixtures/people'
@@ -34,12 +35,12 @@ test.describe('People › Attendance, turned on', () => {
     await page.goto('/people')
     await page.getByRole('region', { name: 'The staff room today' }).getByRole('link', { name: /Take attendance/ }).click()
     await expect(page).toHaveURL(/\/people\/attendance$/)
-    await page.getByRole('button', { name: 'Take attendance' }).click()
-    await expect(page).toHaveURL(/\/people\/attendance\?mode=mark$/)
-    const register = page.getByRole('list', { name: 'Staff register' })
-    await expect(register.getByRole('radiogroup', { name: "Anita Gurung's attendance" }).getByRole('radio', { name: 'On leave' })).toHaveAttribute('aria-checked', 'true')
-    await register.getByRole('radiogroup', { name: "Prakash Adhikari's attendance" }).getByRole('radio', { name: 'Absent' }).click()
-    await page.getByRole('button', { name: /^Save / }).click()
+    const roll = page.getByRole('list', { name: 'Staff attendance' })
+    await expect(roll.getByRole('button', { name: /^Prakash/ })).toBeVisible()
+    await expect(roll.getByRole('button', { name: /^Anita/ })).toHaveCount(0)
+    await expect(page.getByText(/^On leave, so not counted today: .*Anita Gurung/)).toBeVisible()
+    await roll.getByRole('button', { name: /^Prakash/ }).click()
+    await page.getByRole('button', { name: 'Save attendance' }).click()
     await expect.poll(() => puts.length).toBe(1)
     const entries = puts[0].body.entries
     expect(entries.find((e) => e.staffId === 'staff-prakash')?.status).toBe('absent')

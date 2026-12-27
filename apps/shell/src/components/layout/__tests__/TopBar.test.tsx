@@ -12,10 +12,10 @@ import { fireEvent, render, screen, within, cleanup, act } from '@testing-librar
 import type { ReactNode } from 'react'
 import { initI18n } from '@edforge/i18n'
 import type { School } from '@edforge/types'
-import { HeadControls } from '@edforge/ui'
+import { HeadControls, PageSchoolLine } from '@edforge/ui'
 import { registerSearch } from '@edforge/config/search-channel'
 import { publishPageActions, type PageActionsHandle } from '@edforge/config/phone-chrome'
-import { publishDockPlace, setDockOwnsBack } from '@edforge/config/dock-place'
+import { publishDockPlace, setDockOwnsBack, useFramePage } from '@edforge/config/dock-place'
 import { schoolRow } from '@/test/personas'
 import type * as PhonePersonaModule from '../../../lib/phone-persona'
 import type * as UiModule from '@edforge/ui'
@@ -56,7 +56,10 @@ vi.mock('@edforge/ui', async (importOriginal) => {
   }
 })
 vi.mock('../../../hooks/useSidebarModule', () => ({
-  useSidebarModule: () => ({ moduleId: state.pathname.startsWith('/academics') ? 'academics' : 'home', isSubModule: false, config: { title: 'Home', groups: [] } }),
+  useSidebarModule: () =>
+    state.pathname.startsWith('/people')
+      ? { moduleId: 'people', isSubModule: true, config: { title: 'People', groups: [{ items: [{ id: 'staff', label: 'Staff' }] }] } }
+      : { moduleId: state.pathname.startsWith('/academics') ? 'academics' : 'home', isSubModule: false, config: { title: 'Home', groups: [] } },
   useActiveNavItem: () => null,
   usePathname: () => state.pathname,
 }))
@@ -137,12 +140,18 @@ describe('Today: a root screen titled "Today" (SH-2, FS-7)', () => {
     expect(bar?.querySelector('button')).toBeNull()
   })
 
+  it('a root screen that draws its own large title gets the bar alone', () => {
+    const { container } = render(<TopBar kind="phone" chrome={{ chrome: 'root', title: 'Payments', ownTitle: true, hideTabBar: false }} />)
+    expect(container.querySelector('[data-top-bar]')).not.toBeNull()
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+  })
+
   it('with two or more schools the school under the title opens the school list', () => {
     state.schools = [schoolRow('scoggins'), schoolRow('himalayan')]
     show()
     expect(within(banner()).getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument()
     fireEvent.click(within(banner()).getByRole('button', { name: 'Scoggins Middle School' }))
-    expect(screen.getByRole('dialog', { name: 'Choose a school' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Switch school' })).toHaveTextContent('2 schools')
   })
 
   it('reads the same once the page publishes its root chrome', () => {
@@ -156,9 +165,59 @@ describe('Today: a root screen titled "Today" (SH-2, FS-7)', () => {
     expect(screen.queryByRole('heading', { name: /^Today/ })).not.toBeInTheDocument()
   })
 
-  it('a pushed page draws its own bar: the shell draws none', () => {
-    const { container } = render(<TopBar kind="phone" chrome={{ chrome: 'pushed', title: 'Class 7 B', hideTabBar: false }} />)
-    expect(container).toBeEmptyDOMElement()
+  it('a record page on the phone has no words over it: it names itself and the dock goes back', () => {
+    state.pathname = '/people/staff/s03'
+    const { container } = show()
+    const section = container.textContent
+    expect(section).not.toBe('')
+    let handle!: ReturnType<typeof publishDockPlace>
+    act(() => {
+      handle = publishDockPlace({ shape: 'record', kind: 'Staff' })
+    })
+    expect(container.textContent).toBe('')
+    expect(container.querySelector('[data-glass-bar]')).not.toBeNull()
+    act(() => handle.release())
+    expect(container.textContent).toBe(section)
+  })
+
+  const pushed = { chrome: 'pushed', title: 'Class 7 B', hideTabBar: false } as const
+
+  it('a pushed page that draws only a head gets the glass, clear until its name is under it (kit .pbar)', () => {
+    const { container } = render(<TopBar kind="phone" chrome={pushed} />)
+    const bar = container.querySelector('[data-glass-bar]')!
+    expect(bar).toHaveAttribute('data-titled', 'false')
+    expect(bar.querySelector('button, a')).toBeNull()
+    cleanup()
+    state.titled = true
+    render(
+      <main id="main-content">
+        <TopBar kind="phone" chrome={pushed} />
+        <h1>Winter term exams</h1>
+      </main>,
+    )
+    expect(document.querySelector('[data-glass-bar] [data-bar-title]')).toHaveTextContent('Winter term exams')
+    state.titled = false
+  })
+
+  it('a page with a bar of its own keeps only that one', () => {
+    render(
+      <main id="main-content">
+        <TopBar kind="phone" chrome={pushed} />
+        <div data-top-bar="" />
+      </main>,
+    )
+    expect(document.querySelector('[data-glass-bar]')).toBeNull()
+  })
+
+  it('a page drawn as designed has no section word over it, only the glass', () => {
+    state.pathname = '/people/transport/drive'
+    function Page() {
+      useFramePage()
+      return <TopBar kind="phone" chrome={null} />
+    }
+    const { container } = render(<Page />)
+    expect(container.textContent).toBe('')
+    expect(container.querySelector('[data-glass-bar]')).not.toBeNull()
   })
 
   it('inside a module the bar draws no avatar either: you are on Today and in the dock (kit phoneBar)', () => {
@@ -417,10 +476,10 @@ describe('the screen’s own actions in the bar (FS-7, kit .pact / .ih-act)', ()
     expect(screen.getByRole('button', { name: 'Admit a student' })).toBeInTheDocument()
   })
 
-  it('a pushed screen keeps its own bar: the shell draws no actions', () => {
+  it('a pushed screen keeps its actions to itself: the shell draws none', () => {
     publishActions()
-    const { container } = render(<TopBar kind="phone" chrome={{ chrome: 'pushed', title: 'Class 7 B', hideTabBar: false }} />)
-    expect(container).toBeEmptyDOMElement()
+    render(<TopBar kind="phone" chrome={{ chrome: 'pushed', title: 'Class 7 B', hideTabBar: false }} />)
+    expect(screen.queryByRole('button', { name: 'Admit a student' })).not.toBeInTheDocument()
   })
 
   it('on its side, a root screen’s actions end the bar the same way', () => {
@@ -446,6 +505,31 @@ describe('the screen’s own actions in the bar (FS-7, kit .pact / .ih-act)', ()
     expect(acts).not.toHaveAttribute('inert')
     expect(acts).toHaveClass('opacity-100')
     expect(within(head).getByRole('button', { name: 'Admit a student' })).toHaveTextContent('Admit a student')
+  })
+
+  it('phone: a page that draws the school under its own line has the bar leave the name out', () => {
+    state.schools = [schoolRow('scoggins'), schoolRow('himalayan')]
+    const page = (names: boolean) => (
+      <>
+        <TopBar kind="phone" chrome={{ chrome: 'root', title: 'Finance', hideTabBar: false }} />
+        {names && <PageSchoolLine plain />}
+      </>
+    )
+    const { rerender } = render(page(false))
+    expect(within(banner()).getByRole('button', { name: 'Scoggins Middle School' })).toBeInTheDocument()
+    rerender(page(true))
+    expect(within(banner()).queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('the plain line has no chevron and opens the same list of schools', () => {
+    state.schools = [schoolRow('scoggins'), schoolRow('himalayan')]
+    render(<SchoolLine plain />)
+    const line = screen.getByRole('button', { name: 'Scoggins Middle School' })
+    expect(line.querySelector('svg')).toBeNull()
+    // 24px is the smallest box the design sweep and WCAG 2.5.8 allow a target.
+    expect(line).toHaveClass('min-h-6')
+    fireEvent.click(line)
+    expect(screen.getByText('school list')).toBeInTheDocument()
   })
 
   it('iPad: the school’s name under a page’s title opens the schools as a menu; with one school there is no line', () => {

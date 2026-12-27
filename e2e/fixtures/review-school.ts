@@ -21,8 +21,10 @@ import type { RequestHandler } from 'msw'
 import { academicsScenario, scenarioNames as academicsNames } from '../../test-utils/mocks/academics-scenarios'
 import { sampleScenarios } from '../../test-utils/mocks/sample-school-scenarios'
 import { peopleScenarios } from '../../test-utils/mocks/people/scenarios'
+import { sampleProfileScenarios } from '../../test-utils/mocks/people/sample-profile'
 import { createPeopleHandlers } from '../../test-utils/mocks/people/handlers'
 import { financeHandlers, financeScenarios } from '../../test-utils/scenarios/finance'
+import { calendarScenario } from '../../test-utils/scenarios/calendar'
 import { familyTodayScenarios } from '../../test-utils/scenarios/family-today'
 import { askLeaveScenario } from '../../test-utils/scenarios/ask-leave'
 import { decideLeaveScenario, leaveScenarios, recordLeaveScenario } from '../../test-utils/scenarios/leave'
@@ -32,6 +34,7 @@ import { PEOPLE_IDS, PEOPLE_NOW, SCHOOL_NAME as PEOPLE_SCHOOL } from '../../test
 import { E2E_TENANT, ROLE_USERS } from './role-data.mjs'
 import type { E2ERole } from './role-data.mjs'
 import { serveHandlers } from './msw-route'
+import { fixDate } from './fix-date'
 
 /** The design kit's personas (design-review/src/shell/kit.js PERSONAS). */
 export const REVIEW_PERSONAS: Record<string, { first: string; last: string; role: E2ERole }> = {
@@ -57,6 +60,8 @@ export function reviewSchoolName(scenario?: string): string {
 
 /** The handlers for a `<screen id>:<state>` scenario; undefined when no module defines it. */
 export function reviewScenario(name: string): RequestHandler[] | undefined {
+  // Screens built on the US sample school: their states answer in front of it, not the Nepal review school.
+  if (name in sampleProfileScenarios) return sampleProfileScenarios[name]
   // A screen drawn on the US sample school has its states there; the lists below are the first design's schools.
   if (sampleScenarios[name]) return [...sampleScenarios[name]]
   if (name.startsWith('academics-')) return academicsNames.includes(name) ? academicsScenario(name) : undefined
@@ -68,6 +73,9 @@ export function reviewScenario(name: string): RequestHandler[] | undefined {
   if (name.startsWith('people-leave-ask-for-leave:')) return askLeaveScenario(name)
   if (name.startsWith('people-')) return peopleScenarios[name]
   if (name.startsWith('shell-today-parent')) return familyTodayScenarios[name]
+  if (name.startsWith('shell-calendar:')) return calendarScenario(name)
+  // A Schedule state judged as a family (map.json `as`) is named by its screen; the sign-in says whose it is.
+  if (name.startsWith('shell-calendar-schedule:')) return calendarScenario(`shell-calendar::${name.split(':')[1]}`)
   // The office Today reads the review school's defaults below; it has no handlers of its own yet.
   if (name === 'shell-today-today:default') return []
   // Search's built states differ only in what the capture types, so the defaults below serve them all.
@@ -90,7 +98,7 @@ export async function mockReviewSchool(page: Page, opts: ReviewSchoolOptions): P
   const own = opts.scenario ? reviewScenario(opts.scenario) : []
   if (!own && opts.strict !== false) throw new Error(`No review-school scenario named ${opts.scenario}`)
 
-  await page.clock.setFixedTime(new Date(opts.scenario?.startsWith('people-') ? PEOPLE_NOW : REVIEW_NOW))
+  await fixDate(page, opts.scenario?.startsWith('people-') ? PEOPLE_NOW : REVIEW_NOW)
 
   await serveHandlers(page, [
     ...(own ?? []),

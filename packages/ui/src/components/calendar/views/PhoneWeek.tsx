@@ -3,7 +3,7 @@
  * for what the next day holds. Dots under a day say how full it is, one for
  * every two timed items, up to three.
  */
-import { useRef, type KeyboardEvent } from 'react'
+import { useId, useRef, type KeyboardEvent } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { cn, focusRing } from '../../../utils'
 import { dayRows, type CalendarItem, type ScheduleDay } from '../engine'
@@ -27,12 +27,15 @@ export interface PhoneWeekProps extends Omit<ScheduleListProps, 'days' | 'onEarl
   days: readonly PhoneWeekDay[]
   picked: string
   onPick: (date: string) => void
+  /** The address of a day, for the line that leads to the next one. */
+  dayHref: (date: string) => string
 }
 
 const dotsFor = (items: readonly CalendarItem[], date: string) => Math.min(3, Math.ceil(items.filter((item) => item.startMinute !== undefined && item.start <= date && (item.end ?? item.start) >= date).length / 2))
 
-export function PhoneWeek({ days, picked, onPick, className, ...list }: PhoneWeekProps) {
+export function PhoneWeek({ days, picked, onPick, dayHref, className, ...list }: PhoneWeekProps) {
   const { items, kinds, words = SCHEDULE_WORDS } = list
+  const id = useId()
   const strip = useRef<HTMLDivElement>(null)
   const at = days.findIndex((day) => day.date === picked)
   const day = days[at]
@@ -59,7 +62,8 @@ export function PhoneWeek({ days, picked, onPick, className, ...list }: PhoneWee
             type="button"
             role="tab"
             data-date={each.date}
-            aria-label={each.label}
+            // The tab is named by what it shows, as the frame has it; the full date describes it.
+            aria-describedby={`${id}-${each.date}`}
             aria-selected={each.date === picked}
             aria-current={each.date === list.today ? 'date' : undefined}
             tabIndex={each.date === picked ? 0 : -1}
@@ -83,23 +87,32 @@ export function PhoneWeek({ days, picked, onPick, className, ...list }: PhoneWee
           </button>
         ))}
       </div>
+      {days.map((each) => (
+        <span key={each.date} id={`${id}-${each.date}`} hidden>
+          {each.label}
+        </span>
+      ))}
       {day && (
         <CalendarPane role="tabpanel" aria-label={day.label}>
           <ScheduleList {...list} days={[day]} today={day.date} words={words} />
         </CalendarPane>
       )}
       {next && ahead && (
-        <button
-          type="button"
-          onClick={() => onPick(next.date)}
-          className={cn('flex min-h-11 items-center gap-1.5 rounded-2xl border-[0.5px] border-separator bg-background-secondary pl-4 pr-3.5 text-left text-sm leading-5 text-text-secondary tabular-nums', focusRing)}
+        <a
+          href={dayHref(next.date)}
+          onClick={(press) => {
+            if (press.metaKey || press.ctrlKey || press.shiftKey) return
+            press.preventDefault()
+            onPick(next.date)
+          }}
+          className={cn('flex min-h-11 items-center gap-1.5 rounded-2xl border-[0.5px] border-separator bg-background-secondary pl-4 pr-3.5 text-left text-sm leading-5 text-text-secondary no-underline tabular-nums', focusRing)}
         >
           <span className="truncate">{words.next(next.name, ahead.length, first && (first.short ?? first.title))}</span>{' '}
           <b className="ml-auto inline-flex flex-none items-center gap-0.5 whitespace-nowrap font-semibold text-tint-ink">
             {words.see(next.weekday)}
             <ChevronRight aria-hidden="true" className="h-4.5 w-4.5" strokeWidth={1.75} />
           </b>
-        </button>
+        </a>
       )}
     </div>
   )

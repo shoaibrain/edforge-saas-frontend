@@ -42,7 +42,7 @@ describe('before typing', () => {
   it.each([
     ['TenantAdmin', 'Calendar', 'Classes, exams and school events', ['Admit a student', 'Bill students', 'Approve leave']],
     ['Principal', 'Finance', 'Payments, invoices and accounts', ['Approve leave']],
-    ['Accountant', 'Payments', 'Finance', ['Take a payment', 'Bill students']],
+    ['Accountant', 'Payments', 'Every payment and its receipt', ['Take a payment', 'Bill students']],
   ])('%s gets the place that left their dock, and their usual jobs', (role, place, line, jobs) => {
     signIn(role)
     const { first, jobs: usual } = index()
@@ -57,6 +57,14 @@ describe('before typing', () => {
 })
 
 describe('what a role can find', () => {
+  it.each(['TenantAdmin', 'Principal', 'Teacher'])('%s finds the school Gradebook as a page', (role) => {
+    signIn(role)
+    expect(index().find('gradebook').hits).toContainEqual(expect.objectContaining({ kind: 'page', title: 'Gradebook', href: '/academics/classrooms?tab=gradebook' }))
+  })
+  it.each(['Parent', 'Accountant'])('%s does not find the Gradebook', (role) => {
+    signIn(role)
+    expect(titles(index().find('gradebook').hits)).not.toContain('Gradebook')
+  })
   it('an admin finds a setting by its own name, under its page, with its next step', () => {
     signIn('TenantAdmin')
     expect(index().find('two step').hits).toEqual([

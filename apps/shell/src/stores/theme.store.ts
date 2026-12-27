@@ -53,6 +53,9 @@ function applyTheme(dataTheme: DataTheme) {
   root.dataset.theme = dataTheme
   root.classList.toggle('dark', dark)
   root.style.colorScheme = dark ? 'dark' : 'light'
+  // The installed app's status bar takes the page ground of the chosen appearance.
+  const ground = getComputedStyle(root).getPropertyValue('--background-primary').trim()
+  if (ground) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', `rgb(${ground.split(/\s+/).join(', ')})`)
 }
 
 /** The root class tokens.css reads for a glass level; Clear has none. */

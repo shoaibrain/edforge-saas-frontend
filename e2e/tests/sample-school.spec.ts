@@ -65,27 +65,31 @@ const roleLine = (role: string) => {
 }
 
 for (const p of SAMPLE.personas) {
+  // A bus crew or a warden is named by what the school assigns them, not by the Staff role.
+  const line = p.id === 'driver' || p.id === 'helper' || p.id === 'warden' ? enNav.userMenu.assigned[p.id] : roleLine(p.sessionRole)
   test.describe(`as ${p.id} (${p.job})`, () => {
     test.use({ role: p.sessionRole as E2ERole })
 
-    test(`/home opens as ${p.firstName} ${p.lastName}, ${roleLine(p.sessionRole)}`, async ({ page }) => {
+    test(`/home opens as ${p.firstName} ${p.lastName}, ${line}`, async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 800 })
       await mockSampleSchool(page, { persona: p.id })
       const me = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/users/me' && r.request().method() === 'GET')
       await page.goto('/home')
       const profile = currentUserProfileSchema.strict().parse(await (await me).json())
       expect(profile.userId).toBe(p.userId)
-      // Staff work at the design's three schools; a family sees one.
-      const family = p.sessionRole === 'Parent' || p.sessionRole === 'Student'
-      expect(profile.assignments.map((a) => a.role)).toEqual(p.sessionRole === 'TenantAdmin' ? [] : Array.from({ length: family ? 1 : 3 }, () => p.sessionRole))
+      // Staff and a parent's family are at the design's three schools; a student is at one.
+      const student = p.sessionRole === 'Student'
+      expect(profile.assignments.map((a) => a.role)).toEqual(p.sessionRole === 'TenantAdmin' ? [] : Array.from({ length: student ? 1 : 3 }, () => p.sessionRole))
 
       await expect(page).toHaveURL(/\/home$/)
       const you = page.locator('.acct-tx').first()
       await expect(you.locator('b')).toHaveText(`${p.firstName} ${p.lastName}`, { timeout: 30_000 })
-      await expect(you.locator('small')).toHaveText(roleLine(p.sessionRole))
+      await expect(you.locator('small')).toHaveText(line)
       await expect(page.getByText(SAMPLE.school.name).first()).toBeVisible()
-      // The sidebar head is the school switcher for everyone who works at more than one school (SC-2).
-      if (!family) await expect(page.getByRole('button', { name: `${SAMPLE.school.name}, switch school` })).toBeVisible()
+      // The sidebar head is the school switcher for everyone at more than one school (SC-2).
+      const switcher = page.getByRole('button', { name: `${SAMPLE.school.name}, switch school` })
+      if (student) await expect(switcher).toHaveCount(0)
+      else await expect(switcher).toBeVisible()
       await expect(page.locator('body')).not.toContainText(/Scoggins|Janata|Kathmandu/)
     })
   })

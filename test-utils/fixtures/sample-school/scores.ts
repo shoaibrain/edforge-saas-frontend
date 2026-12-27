@@ -68,3 +68,8 @@ export const SCIENCE_SHEET = {
   progress: { students: 18, entered: 12, notTaking: 0, missing: 6 },
   allowed: ['edit', 'submit'],
 }
+
+/** The practical part, which another teacher scores: the school's admin may type it for them. */
+export function sciencePracticalSheet(persona: string | undefined) {
+  return { ...SCIENCE_SHEET, part: 'practical', allowed: persona === 'admin' ? ['edit', 'submit'] : [] }
+}

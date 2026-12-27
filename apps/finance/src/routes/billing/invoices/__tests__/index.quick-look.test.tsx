@@ -8,11 +8,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type * as FinanceServices from '@edforge/finance-services'
-import { state, reset, invoice, navigate, serverList } from './invoices-page-harness'
+import { state, reset, invoice, navigate, serverList, serverTotals } from './invoices-page-harness'
 
 const { issueMock, cancelMock, bulkIssueMock, toastError } = vi.hoisted(() => ({ issueMock: vi.fn(), cancelMock: vi.fn(), bulkIssueMock: vi.fn(), toastError: vi.fn() }))
 vi.mock('sonner', () => ({ toast: { error: (...a: unknown[]) => toastError(...a), success: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
-vi.mock('@edforge/abac', () => ({ usePersonas: () => ['accountant'], useIsConcessionApprover: () => true }))
+vi.mock('@edforge/abac', () => ({ usePermission: () => true, usePersonas: () => ['accountant'], useIsConcessionApprover: () => true }))
 
 vi.mock('@edforge/finance-services', async (importOriginal) => {
   const actual = await importOriginal<typeof FinanceServices>()
@@ -20,6 +20,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     ...actual,
     useAcademicYears: () => ({ data: [{ yearId: 'y-2083', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }], isLoading: false }),
     useInvoicesInfinite: (...a: Parameters<typeof serverList>) => serverList(...a),
+    useInvoiceTotals: (...a: Parameters<typeof serverTotals>) => serverTotals(...a),
     useDashboardSummary: () => ({ data: state.summary, isLoading: false }),
     useGradingPeriods: () => ({ data: [] }),
     useFeeStructures: () => ({ data: [] }),

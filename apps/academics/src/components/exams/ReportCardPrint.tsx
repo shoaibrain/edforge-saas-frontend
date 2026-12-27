@@ -60,7 +60,16 @@ export interface ReportCardPrintLabels {
   lang: string
 }
 
+/** What the school's branding adds to the head of the card. */
+export interface ReportCardLetterhead {
+  name?: string
+  addressLines?: string[]
+  contact?: string
+  logoUrl?: string
+}
+
 interface ReportCardPrintOptions {
+  letterhead?: ReportCardLetterhead
   labels?: Partial<ReportCardPrintLabels>
   printedOn?: string
   examTypeLabel?: string
@@ -215,6 +224,8 @@ export function buildReportCardHtml(
   const labels = { ...DEFAULT_PRINT_LABELS, ...options.labels }
   const division = isDivisionCard(card)
   const printedOn = options.printedOn ?? new Date().toLocaleDateString()
+  const head = options.letterhead
+  const contactLines = [...(head?.addressLines ?? []), head?.contact].filter(Boolean)
   const remarkBlock = (label: string, value?: string | null) =>
     `<div class="remark"><span class="remark-label">${esc(label)}:</span> ${esc(value || '—')}</div>`
 
@@ -230,6 +241,8 @@ export function buildReportCardHtml(
   .card { max-width: 760px; margin: 0 auto; }
   .head { text-align: center; border-bottom: 2px solid #111; padding-bottom: 8px; margin-bottom: 12px; }
   .school { font-size: 20px; font-weight: 700; }
+  .logo { display: block; height: 56px; max-width: 160px; margin: 0 auto 4px; object-fit: contain; }
+  .where { font-size: 11px; color: #555; }
   .doc { font-size: 13px; color: #333; margin-top: 2px; }
   .exam { font-size: 13px; color: #333; margin-top: 2px; }
   .student { display: flex; justify-content: space-between; align-items: baseline; margin: 10px 0; }
@@ -243,12 +256,13 @@ export function buildReportCardHtml(
   td.subj { text-align: left; }
   .components { font-size: 11px; color: #666; margin-top: 2px; }
   tr.total td { font-weight: 700; background: #fafafa; }
+  tr, .closing { break-inside: avoid; }
   .ok { color: #15803d; font-weight: 600; }
   .fail { color: #b91c1c; font-weight: 600; }
   .ab { color: #b45309; font-weight: 600; }
   .summary { display: flex; gap: 18px; flex-wrap: wrap; margin: 14px 0; }
   .sum-cell { min-width: 90px; }
-  .sum-label { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: .03em; }
+  .sum-label { font-size: 11px; color: #666; }
   .sum-value { font-size: 16px; font-weight: 700; }
   .remarks { margin-top: 10px; font-size: 12.5px; }
   .remark { margin-top: 4px; }
@@ -268,7 +282,9 @@ export function buildReportCardHtml(
   </div>
   <div class="card">
     <div class="head">
-      <div class="school">${esc(schoolName || labels.reportCard)}</div>
+      ${head?.logoUrl ? `<img class="logo" src="${esc(head.logoUrl)}" alt="" />` : ''}
+      <div class="school">${esc(head?.name || schoolName || labels.reportCard)}</div>
+      ${contactLines.map((line) => `<div class="where">${esc(line)}</div>`).join('')}
       <div class="doc">${esc(labels.progressReport)}</div>
       <div class="exam">${esc(exam.examName)} &middot; ${esc(options.examTypeLabel ?? humanizeExamType(exam.examType))}</div>
     </div>
@@ -283,6 +299,7 @@ export function buildReportCardHtml(
       <tbody>${subjectRows(card, division, labels)}</tbody>
     </table>
 
+    <div class="closing">
     <div class="summary">${summaryBlock(card, division, labels)}</div>
 
     <div class="remarks">
@@ -296,17 +313,27 @@ export function buildReportCardHtml(
       <div class="sign"><div class="line">${esc(labels.parentGuardian)}</div></div>
     </div>
 
-    <div class="footer">${esc(labels.generatedBy)}${card.status === 'published' ? ` &middot; ${esc(labels.published)}` : ` &middot; ${esc(labels.draftNotPublished)}`}</div>
+    <div class="footer">${esc(studentName(card))} &middot; ${esc(exam.examName)} &middot; ${esc(labels.generatedBy)}${card.status === 'published' ? ` &middot; ${esc(labels.published)}` : ` &middot; ${esc(labels.draftNotPublished)}`}</div>
+    </div>
   </div>
 </body>
 </html>`
 }
 
+/** Each card after the first starts a page of its own, under the first one's head and print button. */
+function buildReportCardsHtml(cards: ResultCardResponseDto[], exam: ExamResponseDto, schoolName?: string, options?: ReportCardPrintOptions): string {
+  const [first, ...rest] = cards.map((c) => buildReportCardHtml(c, exam, schoolName, options))
+  if (!first) return ''
+  const body = (html: string) => html.slice(html.indexOf('<div class="card">'), html.lastIndexOf('</body>'))
+  return first.replace('</style>', '.card + .card { break-before: page; }\n</style>').replace('</body>', () => `${rest.map(body).join('')}</body>`)
+}
+
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
 /** The print options in the reader's language: one set for every place a report card prints. */
-export function reportCardPrintOptions(t: Translate, exam: ExamResponseDto, o: { printedOn: string; lang: string }): ReportCardPrintOptions {
+export function reportCardPrintOptions(t: Translate, exam: ExamResponseDto, o: { printedOn: string; lang: string; letterhead?: ReportCardLetterhead }): ReportCardPrintOptions {
   return {
+    letterhead: o.letterhead,
     printedOn: o.printedOn,
     examTypeLabel: t(`examModule.types.${exam.examType}`, { defaultValue: humanizeExamType(exam.examType) }),
     labels: {
@@ -350,11 +377,11 @@ export function reportCardPrintOptions(t: Translate, exam: ExamResponseDto, o: {
 }
 
 /**
- * Open a print-ready report card in a new window and trigger the print dialog.
- * No-op (returns false) if the popup is blocked.
+ * Open a print-ready report card, or a set of them one to a page, in a new
+ * window and trigger the print dialog. No-op (returns false) if the popup is blocked.
  */
 export function openReportCardPrint(
-  card: ResultCardResponseDto,
+  card: ResultCardResponseDto | ResultCardResponseDto[],
   exam: ExamResponseDto,
   schoolName?: string,
   options?: ReportCardPrintOptions,
@@ -366,7 +393,7 @@ export function openReportCardPrint(
   if (!win) return false
   win.opener = null
   win.document.open()
-  win.document.write(buildReportCardHtml(card, exam, schoolName, options))
+  win.document.write(buildReportCardsHtml([card].flat(), exam, schoolName, options))
   win.document.close()
   // Print once the new document has laid out. The window stays open so the
   // operator can cancel / re-print / Save-as-PDF. Every script runs from

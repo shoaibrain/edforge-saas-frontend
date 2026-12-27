@@ -29,8 +29,11 @@ export default function OnboardingPage() {
   // A confirmed workspace with a school and no completion was set up before this wizard,
   // unless this tab is part-way through it.
   const noSchool = schoolsLoaded && availableSchools.length === 0
-  const done =
-    Boolean(onboardingCompletedAt) || (Boolean(workspaceConfirmedAt) && !noSchool && !hasSession(user?.tenantId ?? ''))
+  const inSession = hasSession(user?.tenantId ?? '')
+  // A failed settings read can't say setup is unfinished, so only a tab already part-way through it stays.
+  const done = workspaceSettingsError
+    ? !inSession
+    : Boolean(onboardingCompletedAt) || (Boolean(workspaceConfirmedAt) && !noSchool && !inSession)
 
   // Decided once, on arrival: the wizard's own saves set both timestamps.
   if (!started && ready && isAdmin && !done) setStarted(true)

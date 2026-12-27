@@ -60,7 +60,8 @@ const PAGE_HEADERS = {
   'X-Frame-Options': 'SAMEORIGIN',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
-  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  // Camera and location for EdForge's own pages only: no embedded page gets either, even if asked to.
+  'Permissions-Policy': 'camera=(self), microphone=(), geolocation=(self)',
 }
 
 describe('vercel.json routes', () => {

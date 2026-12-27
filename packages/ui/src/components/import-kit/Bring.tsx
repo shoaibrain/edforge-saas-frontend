@@ -21,7 +21,17 @@ export interface BringDropZoneProps {
   className?: string
 }
 
-export function BringDropZone({ title, description, onFiles, onPaste, accept, multiple, disabled, icon: Icon = FileSpreadsheet, className }: BringDropZoneProps) {
+export function BringDropZone({
+  title,
+  description,
+  onFiles,
+  onPaste,
+  accept,
+  multiple,
+  disabled,
+  icon: Icon = FileSpreadsheet,
+  className,
+}: BringDropZoneProps) {
   const { t } = useTranslation('common')
   const input = useRef<HTMLInputElement>(null)
   const descId = useId()
@@ -186,6 +196,37 @@ export function BringSheetPicker({
         </button>
       )}
     </section>
+  )
+}
+
+/** The line under the drop zone that offers the template: "Not sure about the columns? Download the template, with…". */
+export function ImportTemplateNote({
+  lead,
+  link,
+  rest,
+  className,
+}: {
+  lead: string
+  link: { label: string; href?: string; onSelect?: () => void }
+  rest?: string
+  className?: string
+}) {
+  return (
+    <p className={cn('m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]', className)}>
+      {lead}
+      <a
+        href={link.href ?? '#'}
+        onClick={(e) => {
+          if (!link.onSelect) return
+          e.preventDefault()
+          link.onSelect()
+        }}
+        className={cn('text-[rgb(var(--tint))] underline', focusRing)}
+      >
+        {link.label}
+      </a>
+      {rest}
+    </p>
   )
 }
 

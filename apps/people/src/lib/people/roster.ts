@@ -7,6 +7,7 @@
  * read these rows, so they always agree.
  */
 import type { LeaveRequestResponseDto, StaffResponseDto } from '@aibrains/shared-types'
+import { schoolDayOf } from '@edforge/date-utils'
 import { CANT_SIGN_IN_STATES } from '@edforge/types'
 import { covers, isHalfDay, isLongLeave, isTaken, isWaiting } from './leave'
 import { familyOf, teaches, type JobFamily } from './jobs'
@@ -22,7 +23,7 @@ export type Today =
   | { kind: 'left'; status: string; on?: string }
 
 /** Login as the operator reads it. `left` people keep their real state so "left, still signs in" can show. */
-export type Login = 'active' | 'invited' | 'none' | 'disabled' | 'unknown'
+type Login = 'active' | 'invited' | 'none' | 'disabled' | 'unknown'
 
 export interface Readiness {
   record: boolean
@@ -33,11 +34,11 @@ export interface Readiness {
 }
 
 /** In priority order: a row's primary `flag` is the first of its `flags` that applies. */
-export const FLAGS = ['leftlogin', 'nologin', 'invited', 'noroom', 'nophone'] as const
-export type StaffFlag = (typeof FLAGS)[number]
+const FLAGS = ['leftlogin', 'nologin', 'invited', 'noroom', 'nophone'] as const
+type StaffFlag = (typeof FLAGS)[number]
 
-export const CHIPS = ['staff', 'working', 'leave', 'suspended', 'new', 'left'] as const
-export type StaffChip = (typeof CHIPS)[number]
+const CHIPS = ['staff', 'working', 'leave', 'suspended', 'new', 'left'] as const
+type StaffChip = (typeof CHIPS)[number]
 
 export interface Teaching {
   classrooms: SectionLite[]
@@ -113,8 +114,9 @@ export function teachingByStaff(sections: readonly SectionLite[]): Map<string, T
 
 /** The start date, unless it is just the day the record was imported (then it says nothing about when they started). */
 export function knownHireDate(s: Pick<StaffResponseDto, 'hireDate' | 'createdAt'>): string | undefined {
-  const hired = s.hireDate?.slice(0, 10)
-  return hired && hired !== s.createdAt?.slice(0, 10) ? hired : undefined
+  const hired = schoolDayOf(s.hireDate)
+  // An import may have stamped its own day in UTC or on the school's clock.
+  return hired && hired !== schoolDayOf(s.createdAt) && hired !== schoolDayOf(s.createdAt, 'UTC') ? hired : undefined
 }
 
 function todayOf(staff: StaffResponseDto, leaves: readonly LeaveRequestResponseDto[], day: string): Today {
@@ -140,7 +142,7 @@ function flagsOf(row: Omit<PersonRow, 'flag' | 'flags'>): StaffFlag[] {
 }
 
 /** Whether `flag` applies to the row (not only its primary flag). */
-export const hasFlag = (row: Pick<PersonRow, 'flags'>, flag: StaffFlag): boolean => row.flags.includes(flag)
+const hasFlag = (row: Pick<PersonRow, 'flags'>, flag: StaffFlag): boolean => row.flags.includes(flag)
 
 export interface RosterInput {
   staff: readonly StaffResponseDto[]

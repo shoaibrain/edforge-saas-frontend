@@ -48,13 +48,14 @@ export function yourClass(o: {
   /** The class's roster: a student with no mark but leave for today is away. */
   roster: readonly { studentId: string; studentName?: string }[]
   marks: readonly ClassMark[]
-  leave: readonly FamilyLeave[]
+  /** Undefined until the leave read succeeds: nobody is said to have sent no note before that. */
+  leave: readonly FamilyLeave[] | undefined
   today: string
   /** "HH:MM" from an ISO instant, in the school's zone. */
   timeOf: (iso: string) => string
 }): YourClassView | null {
   if (o.marks.length === 0) return null
-  const leaveOf = new Map(o.leave.filter((l) => l.status !== 'declined' && l.status !== 'cancelled' && l.fromDate <= o.today && o.today <= l.toDate).map((l) => [l.studentId, l]))
+  const leaveOf = new Map((o.leave ?? []).filter((l) => l.status !== 'declined' && l.status !== 'cancelled' && l.fromDate <= o.today && o.today <= l.toDate).map((l) => [l.studentId, l]))
   const marked = new Map(o.marks.map((m) => [m.studentId, m]))
   const asked = (l: FamilyLeave) => {
     const kind = KIND[l.category] ?? 'leave'
@@ -69,7 +70,9 @@ export function yourClass(o: {
     if (m?.status === 'absent' || m?.status === 'excused' || (!m && l)) {
       absent.push(l
         ? { key: s.studentId, studentId: s.studentId, name: s.studentName, sub: `Absent · ${asked(l)}` }
-        : { key: s.studentId, studentId: s.studentId, name: s.studentName, sub: 'Absent, no note yet', warning: true })
+        : o.leave
+          ? { key: s.studentId, studentId: s.studentId, name: s.studentName, sub: 'Absent, no note yet', warning: true }
+          : { key: s.studentId, studentId: s.studentId, name: s.studentName, sub: 'Absent' })
     }
   }
   // The ones nobody has explained come first.

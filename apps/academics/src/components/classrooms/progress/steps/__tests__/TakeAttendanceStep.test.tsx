@@ -12,6 +12,7 @@ const save = vi.fn(() => Promise.resolve())
 let records: Array<{ studentId: string; status: string; excuseReason?: string; notes?: string; version?: number }> = []
 let calendarDay: { isInstructionalDay: boolean; calendarEvents?: Array<{ description?: string; eventType: string }> } | null = { isInstructionalDay: true }
 let refusal: unknown = null
+let kept: Array<Record<string, unknown>> | null = null
 const THREE = [
   { studentId: 's1', studentName: 'Abby Kent', studentNumber: 'S-141' },
   { studentId: 's2', studentName: 'Ben Garner', studentNumber: 'S-174' },
@@ -38,14 +39,14 @@ vi.mock('../../../../../hooks/useAttendance', () => ({
   usePresenceLocks: () => ({ data: { locks } }),
 }))
 vi.mock('../../../../../hooks/useOfflineAttendance', () => ({
-  useOfflineAttendance: () => ({ saveStatus: 'idle', isOnline: true, persistLocally, save, keepDraft: vi.fn(), dropDraft: vi.fn(), clearSaved: vi.fn(), draft: null, refusal }),
+  useOfflineAttendance: () => ({ saveStatus: 'idle', isOnline: true, persistLocally, save, keepDraft: vi.fn(), dropDraft: vi.fn(), clearSaved: vi.fn(), draft: kept, refusal }),
 }))
 
 const section = { sectionId: 'sec-1', schoolId: SCHOOL } as SectionResponseDto
 
-function Harness({ day = '2026-11-18', canTake = true, closed = false }: { day?: string; canTake?: boolean; closed?: boolean }) {
+function Harness({ day = '2026-11-18', canTake = true, closed = false, onBack = vi.fn(), leaveOf }: { day?: string; canTake?: boolean; closed?: boolean; onBack?: () => void; leaveOf?: (id: string) => string | undefined }) {
   const { t } = useAcademicsI18n()
-  return <TakeAttendanceStep section={section} schoolId={SCHOOL} day={day} today="2026-11-18" calendar="gregorian" canTake={canTake} closed={closed} onBack={vi.fn()} onDay={vi.fn()} t={t} />
+  return <TakeAttendanceStep section={section} schoolId={SCHOOL} day={day} today="2026-11-18" calendar="gregorian" canTake={canTake} closed={closed} onBack={onBack} leaveOf={leaveOf} onDay={vi.fn()} t={t} />
 }
 
 const row = (name: string) => screen.getByRole('radiogroup', { name: `Attendance for ${name}` })
@@ -57,8 +58,16 @@ describe('TakeAttendanceStep', () => {
     calendarDay = { isInstructionalDay: true }
     locks = []
     refusal = null
+    kept = null
     rosterStudents = THREE
     recordsRead = {}
+  })
+
+  it('says a child’s leave beside the name and leaves the mark alone', () => {
+    render(<Harness leaveOf={(id) => (id === 's2' ? 'Leave approved' : undefined)} />)
+    expect(within(row('Ben Garner').closest<HTMLElement>('[data-roll-row]')!).getByText('Leave approved')).toBeInTheDocument()
+    expect(within(row('Ben Garner')).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getAllByText('Leave approved')).toHaveLength(1)
   })
 
   it('reads the classroom as it was on the day being marked, not today', () => {
@@ -90,6 +99,18 @@ describe('TakeAttendanceStep', () => {
       { studentId: 's3', status: 'present', notes: '', excuseReason: undefined, expectedVersion: 0 },
     ])
     expect(save).toHaveBeenCalled()
+  })
+
+  it('leaves an untouched day without asking, and counts only the marks the teacher made', async () => {
+    const user = userEvent.setup()
+    const onBack = vi.fn()
+    render(<Harness onBack={onBack} />)
+    await user.click(screen.getAllByRole('button')[0]!)
+    expect(onBack).toHaveBeenCalledTimes(1)
+    await user.click(within(row('Ben Garner')).getByRole('radio', { name: 'Late' }))
+    await user.click(screen.getAllByRole('button')[0]!)
+    expect(screen.getByText('1 change will be lost.')).toBeInTheDocument()
+    expect(onBack).toHaveBeenCalledTimes(1)
   })
 
   it('blocks Save and mark-all while the saved marks could not be read, and offers a retry', async () => {
@@ -161,18 +182,17 @@ describe('TakeAttendanceStep', () => {
     expect(screen.getByText('3 present · 0 absent · 0 late')).toBeInTheDocument()
   })
 
-  it('takes P/A/L keys on a row and asks for a reason before saving an absence', async () => {
+  it('takes P/A/L keys on a row and saves an absence without a reason', async () => {
     const user = userEvent.setup()
     render(<Harness />)
     within(row('Abby Kent')).getByRole('radio', { name: 'Present' }).focus()
     await user.keyboard('a')
     expect(within(row('Abby Kent')).getByRole('radio', { name: 'Absent' })).toHaveAttribute('aria-checked', 'true')
-    expect(screen.getByText('Needs a reason')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Save attendance' }))
-    expect(persistLocally).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: '1 needs a reason' })).toBeInTheDocument()
+    expect(screen.queryByText('Needs a reason')).not.toBeInTheDocument()
     await user.keyboard('{ArrowDown}l')
     expect(within(row('Ben Garner')).getByRole('radio', { name: 'Late' })).toHaveAttribute('aria-checked', 'true')
+    await user.click(screen.getByRole('button', { name: 'Save attendance' }))
+    expect(persistLocally).toHaveBeenCalledTimes(1)
   })
 
   it('a row another class marked takes this class\'s own mark (edforge#1748)', async () => {
@@ -197,6 +217,13 @@ describe('TakeAttendanceStep', () => {
     expect(persistLocally).toHaveBeenCalledWith([{ studentId: 's3', status: 'late', notes: '', excuseReason: undefined, expectedVersion: 4 }])
   })
 
+  it('reads a stored tardy mark as late', () => {
+    records = [{ studentId: 's1', status: 'tardy' }]
+    render(<Harness day="2026-11-17" />)
+    expect(screen.queryByText(/attendance\.status/)).not.toBeInTheDocument()
+    expect(within(row('Abby Kent')).getByRole('radio', { name: 'Late' })).toHaveAttribute('aria-checked', 'true')
+  })
+
   it('reads only on a day the calendar marks off', () => {
     calendarDay = { isInstructionalDay: false, calendarEvents: [{ description: 'Tihar', eventType: 'holiday' }] }
     render(<Harness />)
@@ -212,4 +239,27 @@ describe('TakeAttendanceStep', () => {
     render(<Harness />)
     expect(screen.queryByRole('button', { name: /Change this day's attendance/ })).not.toBeInTheDocument()
   })
+
+  it("shows what someone else marked, and writes over it only when told to", async () => {
+    const user = userEvent.setup()
+    records = [{ studentId: 's1', status: 'present', version: 1 }, { studentId: 's2', status: 'present', version: 1 }, { studentId: 's3', status: 'present', version: 1 }]
+    const { rerender } = render(<Harness />)
+    await user.click(screen.getByRole('button', { name: /change/i }))
+    await user.click(within(row('Ben Garner')).getByRole('radio', { name: 'Late' }))
+    records = [records[0], { studentId: 's2', status: 'absent', version: 2 }, records[2]]
+    rerender(<Harness />)
+    expect(screen.getByText('Ben Garner: now Absent, yours Late.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Save (attendance|\d)/ })).toBeDisabled()
+    expect(persistLocally).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Save mine' }))
+    expect(persistLocally).toHaveBeenCalledWith([expect.objectContaining({ studentId: 's2', status: 'late', expectedVersion: 2 })])
+  })
+
+  it('still says someone else saved when a tap comes back after a reload', () => {
+    records = [{ studentId: 's1', status: 'present', version: 1 }, { studentId: 's2', status: 'absent', version: 2 }, { studentId: 's3', status: 'present', version: 1 }]
+    kept = [{ studentId: 's2', status: 'late', notes: '', expectedVersion: 1 }]
+    render(<Harness />)
+    expect(screen.getByText('Ben Garner: now Absent, yours Late.')).toBeInTheDocument()
+  })
+
 })

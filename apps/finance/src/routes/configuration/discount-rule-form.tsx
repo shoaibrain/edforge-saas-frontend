@@ -9,13 +9,18 @@ import { InlineAlert } from '@edforge/ui'
 import { readApiError } from '@edforge/api-client/errors'
 import { useDiscountRule } from '@edforge/finance-services'
 import { useAppStore } from '../../stores/app.store'
+import { FeeSetupOnly } from '../../lib/money/FeeSetupOnly'
 import { DiscountRuleFormPage } from '../../components/configuration/discount-rules/DiscountRuleFormPage'
 
 export function NewDiscountRulePage() {
-  return <DiscountRuleFormPage />
+  return <FeeSetupOnly><DiscountRuleFormPage /></FeeSetupOnly>
 }
 
 export function EditDiscountRulePage() {
+  return <FeeSetupOnly><EditDiscountRule /></FeeSetupOnly>
+}
+
+function EditDiscountRule() {
   const { t } = useTranslation('payments')
   const k = (key: string) => t(`discountRules.form.${key}`)
   const { ruleId } = useParams({ strict: false }) as { ruleId: string }

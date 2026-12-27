@@ -152,9 +152,9 @@ const MARK = cn('inline-flex min-h-6 items-center rounded text-sm font-semibold 
 /**
  * Mark in on a Not marked row: one tap records In at the current time. A mark kept on this device
  * shows the waiting line in its place, never as saved (FR-2). A send that failed says so beside
- * the button, which becomes Try again (FR-4).
+ * the button, which becomes Try again (FR-4); `conflict` = someone else saved the day first.
  */
-export function MarkInButton({ name, onPress, busy, kept, failed, onRetry }: { name: string; onPress: () => void; busy: boolean; kept?: WaitingSave; failed?: boolean; onRetry?: () => void }) {
+export function MarkInButton({ name, onPress, busy, kept, failed, onRetry }: { name: string; onPress: () => void; busy: boolean; kept?: WaitingSave; failed?: boolean | 'conflict'; onRetry?: () => void }) {
   const { t } = useTranslation('people')
   const timeZone = useSchoolSettings()?.timezone
   const why = useId()
@@ -166,7 +166,7 @@ export function MarkInButton({ name, onPress, busy, kept, failed, onRetry }: { n
         <span id={why} role="alert" className="inline-flex items-center gap-1.5 text-phone-footnote leading-4.5 text-[rgb(var(--state-danger-fg))]">
           <CircleAlert aria-hidden="true" className="h-4 w-4 flex-none" strokeWidth={1.75} />
           <span>
-            <b className="font-semibold">{t('staffDir.markFailed', { name })}</b> {t('staffDir.markFailedRest')}
+            <b className="font-semibold">{t('staffDir.markFailed', { name })}</b> {t(failed === 'conflict' ? 'staffDir.markFailedClash' : 'staffDir.markFailedRest')}
           </span>
         </span>
         <button

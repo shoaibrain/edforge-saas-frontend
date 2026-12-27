@@ -23,7 +23,7 @@ import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { toast } from 'sonner'
 import { showErrorToast } from '../../../lib/requestIdToast'
-import { Avatar, Button, Skeleton, Textarea } from '@edforge/ui'
+import { Avatar, Button, NoAccess, Skeleton, Textarea } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
 import { UuidBadge } from '@edforge/archetype'
 import { ArrowLeft, AlertTriangle, Loader2, X, Check, Ban, Copy, FileText } from 'lucide-react'
@@ -54,7 +54,7 @@ import { AgreementNext, AgreementPayments } from '../../../components/billing/ag
 import { nextSteps, pageStandard, paymentSearchesOf, paymentsOn } from '../../../components/billing/agreement-page/page-model'
 import { EndAgreementDialog, type EndAgreementRequest } from '../../../components/billing/agreement-page/EndAgreementDialog'
 import { endContractBody } from '../../../components/billing/agreement-page/end-model'
-import { useFinanceFlag, useIsTenantAdmin } from '@edforge/abac'
+import { useFinanceFlag, useIsTenantAdmin, usePermission } from '@edforge/abac'
 import { buttonVariants, cn } from '@edforge/ui'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
@@ -81,12 +81,14 @@ import {
   AgreementStatusBanner,
   AgreementTermsCard,
 } from '../../../components/billing/agreement-detail/AgreementDetailSections'
+import { usePayerReach } from '../../../hooks/usePayerReach'
 import {
   activationOf,
   agreementTotals,
   billedInvoices,
   lateSummary,
 } from '../../../components/billing/agreement-detail/agreement-figures'
+import { ReadFailed, readFailed } from '../../../components/shared/ReadFailed'
 
 /** A cancellation always says why; the history shows it. */
 const MIN_CANCEL_REASON = 5
@@ -97,6 +99,12 @@ interface ActivateAcknowledgements {
 }
 
 export default function AgreementDetailPage() {
+  const canManage = usePermission('manage', 'billing', useAppStore((s) => s.activeSchoolId) ?? undefined)
+  if (!canManage) return <NoAccess />
+  return <AgreementDetailScreen />
+}
+
+function AgreementDetailScreen() {
   const navigate = useNavigate()
   const { agreementId } = useParams({ strict: false }) as { agreementId: string }
   const schoolId = useAppStore((s) => s.activeSchoolId)
@@ -121,7 +129,9 @@ export default function AgreementDetailPage() {
   } = useAgreement(schoolId ?? '', agreementId)
   const searches = paymentSearchesOf(agreement)
   const paymentsRead = usePaymentsOfStudents(schoolId ?? '', searches.terms)
-  const { data: versionsData } = useAgreementVersions(schoolId ?? '', agreementId)
+  const payerReach = usePayerReach(schoolId ?? '', agreement?.studentIds ?? [], agreement?.familyId)
+  const versionsRead = useAgreementVersions(schoolId ?? '', agreementId)
+  const versionsData = versionsRead.data
   const versions = Array.isArray(versionsData) ? versionsData : []
 
   const activateMutation = useActivateAgreement(schoolId ?? '')
@@ -313,7 +323,7 @@ export default function AgreementDetailPage() {
               )}
             </div>
             <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-[rgb(var(--text-secondary))]">
-              <span>{[t('agreementPage.paidBy', { name: detail.payer.name }), detail.payer.phone].filter(Boolean).join(' · ')}</span>
+              <span>{[t('agreementPage.paidBy', { name: detail.payer.name }), payerReach(detail.payer) ? detail.payer.phone : undefined].filter(Boolean).join(' · ')}</span>
               <span>{t(`agreement.type.${detail.agreementType}`)} · {pg('children', { count: detail.studentIds.length })}</span>
               <span>{t('agreementPage.replaces', { fees: detail.coveredFeeTypes.map((ft) => feeTypeLabel(t, ft)).join(', ') })}</span>
               {detail.approvedBy && detail.approvedAt && (
@@ -364,12 +374,13 @@ export default function AgreementDetailPage() {
 
       <AgreementStatusBanner detail={detail} versions={versions} totals={totals} settings={settings} format={format} />
 
-      <AgreementBand detail={detail} term={termYear} standing={standingNow.standing} ending={standingNow.ending} totals={showMoney ? totals : null} standard={standard} calendar={calendar} lang={lang} today={today} money={money} />
+      <AgreementBand detail={detail} term={termYear} standing={standingNow.standing} ending={standingNow.ending} totals={showMoney ? totals : null} standard={standard} calendar={calendar} lang={lang} today={today} money={money} standardUnknown={readFailed(feeQuery)} />
+      <ReadFailed reads={[feeQuery]} title={t('loadFailed.fees')} />
 
       <div className="flex flex-wrap items-start gap-4">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
           <AgreementChildren standard={standard} students={detail.students} money={money} showProgress={showMoney} onTake={can('take-payment') ? takePayment : undefined} />
-          {detail.coveredFeeTypes.length > 0 && <AgreementReplaces standard={standard} money={money} gradeLabel={gradeLabel} />}
+          {detail.coveredFeeTypes.length > 0 && !readFailed(feeQuery) && <AgreementReplaces standard={standard} money={money} gradeLabel={gradeLabel} />}
           {detail.relatedInvoices && (everInForce || detail.relatedInvoices.length > 0) && (
             <AgreementInvoicesCard detail={detail} settings={settings} format={format} />
           )}
@@ -386,8 +397,9 @@ export default function AgreementDetailPage() {
               lang={lang}
             />
           )}
-          <AgreementPayerCard detail={detail} />
+          <AgreementPayerCard schoolId={schoolId ?? ''} detail={detail} />
           <AgreementTermsCard detail={detail} versions={versions} settings={settings} />
+          <ReadFailed reads={[versionsRead]} title={t('loadFailed.versions')} />
           {detail.notes && <AgreementNotesCard notes={detail.notes} />}
         </div>
       </div>

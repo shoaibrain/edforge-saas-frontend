@@ -8,10 +8,12 @@ import { personPicture } from '@edforge/ui/avatar'
 import { Avatar, Button, QuickLookPanel, cn } from '@edforge/ui'
 import { sharesOf, dayLabel, type CalendarKind } from '../../../lib/finance'
 import { feeTypeLabel } from '../../shared/fee-types'
+import { usePayerReach } from '../../../hooks/usePayerReach'
 import type { AgreementRow } from './agreement-view'
 import { PILL, standingLabel } from './standing-label'
 
 export interface AgreementQuickLookProps {
+  schoolId: string
   row: AgreementRow
   calendar: CalendarKind
   lang: 'en' | 'ne'
@@ -24,10 +26,11 @@ export interface AgreementQuickLookProps {
   onBill?: () => void
 }
 
-export function AgreementQuickLook({ row, calendar, lang, money, approverName, onClose, returnFocus, onOpen, onPay, onBill }: AgreementQuickLookProps) {
+export function AgreementQuickLook({ schoolId, row, calendar, lang, money, approverName, onClose, returnFocus, onOpen, onPay, onBill }: AgreementQuickLookProps) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`agreementsList.${key}`, o)
   const a = row.agreement
+  const payerReach = usePayerReach(schoolId, a.studentIds, a.familyId)
   const st = standingLabel(row, k)
   const shares = sharesOf(a.terms)
   const s = row.standing
@@ -59,7 +62,7 @@ export function AgreementQuickLook({ row, calendar, lang, money, approverName, o
             </span>
             <span className="min-w-0">
               <b className="block truncate text-[rgb(var(--text-primary))]">{a.payer?.name}</b>
-              <span className="block truncate text-xs text-[rgb(var(--text-secondary))]">{[k('quick.payer', { count: row.kids.length }), a.payer?.phone].filter(Boolean).join(' · ')}</span>
+              <span className="block truncate text-xs text-[rgb(var(--text-secondary))]">{[k('quick.payer', { count: row.kids.length }), a.payer && payerReach(a.payer) ? a.payer.phone : undefined].filter(Boolean).join(' · ')}</span>
             </span>
           </span>
           <span className="flex items-baseline gap-2">

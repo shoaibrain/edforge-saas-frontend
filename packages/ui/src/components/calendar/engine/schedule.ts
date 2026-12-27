@@ -30,8 +30,11 @@ export interface ScheduleGroup {
 /** What is on one day, in the order a list reads it. A row's id is the item its quick look opens. */
 export function dayRows(items: readonly CalendarItem[], date: string, kinds: KindRegistry): CalendarItem[] {
   const folds = new Set<string>()
-  const rows = items.flatMap((item): CalendarItem[] => {
-    if (item.start > date || (item.end ?? item.start) < date) return []
+  const on = items.filter((item) => item.start <= date && date <= (item.end ?? item.start))
+  // The row a run folds into says what its all-day line would.
+  const said = new Set(on.flatMap((item) => item.fold?.opens ?? []))
+  const rows = on.flatMap((item): CalendarItem[] => {
+    if (item.opens !== undefined && said.has(item.opens)) return []
     if (!item.fold) return [item]
     const { key, opens, title, where, who } = item.fold
     if (folds.has(key)) return []

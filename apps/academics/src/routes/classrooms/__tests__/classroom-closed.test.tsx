@@ -33,7 +33,7 @@ vi.mock('@edforge/abac', async () => {
     ABACContext: createContext(null),
     useAcadFlag: (flag: string) => flags[flag] ?? false,
     useResourcePermissions: () => perms,
-    usePermission: () => perms.create,
+    usePermission: (_action: string, resource: string) => resource === 'scheduling' || perms.create,
   }
 })
 vi.mock('@edforge/date-utils', async () => ({
@@ -117,7 +117,7 @@ describe('a closed classroom on the classroom page', () => {
     renderPage()
     expect(screen.queryByText('Closed on day 2026-11-20')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Reopen classroom' })).not.toBeInTheDocument()
-    expect(screen.getByText('People tab editable')).toBeInTheDocument()
+    expect(await screen.findByText('People tab editable')).toBeInTheDocument()
     expect(await menuItems()).toEqual(['Edit classroom', 'Roster PDF', 'Delete'])
   })
 

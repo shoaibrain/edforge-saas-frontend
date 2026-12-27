@@ -71,6 +71,53 @@ describe("TaskCommit", () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByText("ignored")).not.toBeInTheDocument();
   });
+
+  it("waits while saving, then says the failure beside the button and offers Try again (FR-4)", () => {
+    setDesktop();
+    const onPress = vi.fn();
+    const { rerender } = render(
+      <TaskCommit
+        outcome="14 here"
+        commit={{ label: "Save attendance", onPress }}
+        busy="Saving…"
+      />,
+    );
+    const saving = screen.getByRole("button", { name: "Saving…" });
+    expect(saving).toBeDisabled();
+    expect(saving).toHaveAttribute("aria-busy", "true");
+    rerender(
+      <TaskCommit
+        outcome="14 here"
+        commit={{ label: "Save attendance", onPress }}
+        failed="Not saved: the connection dropped."
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Not saved: the connection dropped.",
+    );
+    expect(screen.queryByText("14 here")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(onPress).toHaveBeenCalledOnce();
+  });
+
+  it("lays the drawn two-layer edge behind the foot, and a footnote name on a computer when asked", () => {
+    setDesktop();
+    const { container } = render(
+      <TaskCommit footnote="always" outcome="Elena Cooper" commit={{ label: "Assign", onPress: vi.fn() }} />,
+    );
+    expect(container.querySelector("[data-task-foot]")?.className).toContain(
+      "linear-gradient(var(--scroll-edge-bg),var(--scroll-edge-bg))",
+    );
+    expect(screen.getByText("Elena Cooper")).toHaveClass("text-phone-footnote");
+    expect(screen.getByText("Elena Cooper")).not.toHaveClass("tabular-nums");
+  });
+
+  it("is the way out alone while there is nothing to commit", () => {
+    setPhone();
+    render(<TaskCommit wayOut={{ label: "Cancel", onPress: vi.fn() }} />);
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+    expect(document.querySelector("[data-task-commit]")).toBeNull();
+  });
 });
 
 describe("TaskOutcome", () => {

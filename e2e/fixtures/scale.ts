@@ -361,6 +361,9 @@ export async function mockSchoolAtScale(
     const params = new URL(r.request().url()).searchParams
     // The dated timetable (#1628 R4B-11): "me" is the signed-in user's staff record; one period each, around lunch.
     if (params.get('view') === 'timetable') {
+      // With a date range the backend answers the week shape a parent's or student's Today reads.
+      const [from, to] = [params.get('from'), params.get('to')]
+      if (from || to) return r.fulfill(json({ schoolId: SCHOOL_ID, from, to, scope: params.get('scope'), items: [], nonSchoolDates: [] }))
       const slots: Array<[string, string, string]> = [['period-1', '10:00', '10:45'], ['period-2', '10:45', '11:30'], ['period-3', '11:30', '12:15'], ['period-5', '13:00', '13:45'], ['period-6', '13:45', '14:30'], ['period-7', '14:30', '15:15']]
       const own = user.staffId ? data.sections.filter((s) => s.primaryTeacherId === user.staffId).slice(0, slots.length) : []
       const periods = own.map((s, i) => ({ classPeriodId: slots[i][0], order: i + 1, startTime: slots[i][1], endTime: slots[i][2], sectionId: s.sectionId, sectionName: s.sectionName, periodName: `Period ${slots[i][0].slice(7)}`, room: null, courseName: null, staff: [{ staffId: user.staffId!, role: 'primary' }], cover: null, attendanceTaken: null }))
@@ -419,6 +422,10 @@ export async function mockSchoolAtScale(
   }))
   await page.route(api('/academics/sections/grade-mismatches'), get((r) => r.fulfill(json({ schoolId: SCHOOL_ID, academicYearId: AY_ID, mismatchCount: 0, sections: [] }))))
   await page.route(api('/academics/courses'), get((r) => paged(r, data.courses, 100)))
+  // A child's own reads, as a parent's and a student's Today ask them, in the backend's shapes (nothing yet).
+  await page.route(api('/academics/students/*/sections'), get((r) => r.fulfill(json([]))))
+  await page.route(api('/academics/students/*/grades'), get((r) => r.fulfill(json({ studentId: new URL(r.request().url()).pathname.split('/').at(-2), academicYearId: AY_ID, grades: [], gpa: null }))))
+  await page.route(api('/academics/students/*/attendance'), get((r) => r.fulfill(json({ items: [], hasMore: false }))))
   // Per-classroom gradebook reads (Classrooms › Attendance and Gradebook): a plain array, as the backend answers.
   await page.route(api('/academics/grades/section/*'), get((r) => r.fulfill(json([]))))
   await page.route(api('/academics/grading-policies'), get((r) => r.fulfill(json({ items: [], hasMore: false }))))
@@ -445,7 +452,8 @@ export async function mockSchoolAtScale(
   // #1628 R4B-3: today's absent and late records with the guardian to call (Today's "Students to follow up").
   await page.route(api('/academics/attendance'), get((r) => {
     const params = new URL(r.request().url()).searchParams
-    if (params.get('status') !== 'absent,late') return r.fallback()
+    // The second is the new Today's read, which names no guardian.
+    if (!['absent,late', 'absent,excused,late,tardy'].includes(params.get('status') ?? '')) return r.fallback()
     const withContact = (params.get('include') ?? '').split(',').includes('guardianContact')
     const items = data.students.slice(0, 3).map((st, i) => ({
       attendanceId: `att-${st.id}`, studentId: st.id, studentName: st.fullName, schoolId: SCHOOL_ID, date: params.get('date') ?? today(),
@@ -568,14 +576,11 @@ export async function mockSchoolAtScale(
     if (studentId) rows = rows.filter((p) => p.studentId === studentId)
     return paged(r, rows, PARITY.financePageLimit)
   }))
-  await page.route(api('/finance/schools/*/payments/summary'), get((r) => {
-    const params = new URL(r.request().url()).searchParams
-    const from = params.get('from') ?? '0000-00-00'
-    const to = params.get('to') ?? '9999-99-99'
+  const paymentsBetween = (from: string, to: string) => {
     const rows = PARITY_PAYMENTS.filter((p) => p.paidAt.slice(0, 10) >= from && p.paidAt.slice(0, 10) <= to)
     const amount = rows.reduce((a, p) => a + p.amount, 0)
     const none = { count: 0, amount: 0 }
-    return r.fulfill(json({
+    return {
       schoolId: SCHOOL_ID,
       completed: { count: rows.length, amount },
       partiallyRefunded: { ...none, refundedAmount: 0, netAmount: 0 },
@@ -588,8 +593,16 @@ export async function mockSchoolAtScale(
       totalCount: rows.length,
       generatedAt: NOW,
       truncated: false,
-    }))
+    }
+  }
+  await page.route(api('/finance/schools/*/payments/summary'), get((r) => {
+    const params = new URL(r.request().url()).searchParams
+    return r.fulfill(json(paymentsBetween(params.get('from') ?? '0000-00-00', params.get('to') ?? '9999-99-99')))
   }))
+  await page.route(api('/finance/flags/my'), get((r) => r.fulfill(json({ switches: { finRemindSend: false, finDeliveryStatus: false } }))))
+  await page.route(api('/finance/schools/*/payment-gateways/counter-methods'), get((r) =>
+    r.fulfill(json({ switchOn: false, methods: { cash: true, cheque: true, bank_transfer: true }, version: 0 })),
+  ))
   await page.route(api('/finance/schools/*/student-accounts'), get((r) => {
     const search = (new URL(r.request().url()).searchParams.get('search') ?? '').toLowerCase()
     return paged(r, search ? PARITY_ACCOUNTS.filter((a) => a.studentName.toLowerCase().includes(search)) : PARITY_ACCOUNTS, PARITY.financePageLimit)
@@ -648,9 +661,17 @@ export async function mockSchoolAtScale(
       truncated: false,
     }))
   }))
+  // The Finance overview's lists ride on this read where the school has that switch (include=overview).
+  const overviewLists = () => ({
+    late: PARITY_ACCOUNTS,
+    today: paymentsBetween(today(), today()),
+    latest: PARITY_PAYMENTS.filter((p) => p.paidAt.slice(0, 10) === today()).slice(0, 5),
+    unread: [],
+  })
   await page.route(api('/finance/schools/*/dashboard/summary'), get((r) =>
     r.fulfill(json({
       ...paritySummary(),
+      ...(new URL(r.request().url()).searchParams.get('include') === 'overview' ? { overview: overviewLists() } : {}),
       collectionRate: Math.round((PARITY.collectedYear / PARITY.billed) * 100),
       pastDuePartiallyPaid: { count: 0, amount: 0 },
       draftTotals: { count: 0, amount: 0 },
@@ -700,6 +721,7 @@ export async function mockSchoolAtScale(
       byEmploymentStatus: { active: PARITY.staffIn, suspended: 0, on_leave: PARITY.staffAway, terminated: 0, retired: 0, resigned: 0 },
       byEmploymentType: { full_time: PARITY.staff, part_time: 0, contract: 0, substitute: 0, volunteer: 0, intern: 0 },
       withoutLogin: PARITY.cantSignIn,
+      leaveWaiting: PARITY.staffLeaveWaiting,
       // Staff on staff by their role here (Today's "N staff", #921).
       byRole: SCALE_STAFF.reduce<Record<string, { active: number; inactive: number }>>((acc, s) => {
         const role = (acc[s.role] ??= { active: 0, inactive: 0 })

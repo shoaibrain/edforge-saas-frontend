@@ -4,7 +4,8 @@
  * still missing at or after the end date (there is no marks-due field, so
  * the end date stands in), marks by grade, and one action: enter the grade
  * furthest behind, or publish a closed exam's results (E3, a bottom sheet).
- * Cards missing a remark or conduct ask "Publish anyway?" first (EXM-2).
+ * Cards missing a remark or conduct ask "Publish anyway?" first (EXM-2), and
+ * so do marks the server says are still missing.
  */
 import { useNavigate } from '@tanstack/react-router'
 import type { ExamResponseDto } from '@aibrains/shared-types'
@@ -49,6 +50,7 @@ export function PhoneExam({ ctx, exam, data, abilities, teacher, draftCards, wit
   const { format, formatRange } = useSchoolDate()
   const [publishing, setPublishing] = useState(false)
   const [askRemarks, setAskRemarks] = useState<number | null>(null)
+  const [askMarks, setAskMarks] = useState<{ left: number; ackRemarks: boolean } | null>(null)
   const k = (key: string, o?: Record<string, unknown>) => t(`examModule.phone.exam.${key}`, o)
 
   const grades = exam.gradeLevels ?? []
@@ -78,20 +80,27 @@ export function PhoneExam({ ctx, exam, data, abilities, teacher, draftCards, wit
   const canEnter = marking && ctx.perms.enterMarks && data.papers.length > 0
   const count = draftCards ?? 0
 
-  const publishNow = (acknowledgeIncompleteRemarks = false) => {
+  const publishNow = (acknowledgeIncompleteRemarks = false, acknowledgeMissingMarks = false) => {
     if (exam.examType === 'final') {
       pending('publishFinal', ['POST /academics/exams/:id/result-cards/publish · publish a Final with its cards at once (B3)'], { everyClick: true })
       return
     }
-    void publish.run({ acknowledgeIncompleteRemarks }).then((r) => {
+    void publish.run({ acknowledgeIncompleteRemarks, acknowledgeMissingMarks }).then((r) => {
       if (r.missingRemarks !== undefined) {
         setPublishing(false)
         setAskRemarks(r.missingRemarks)
         return
       }
+      if (r.missingMarks !== undefined) {
+        setPublishing(false)
+        setAskRemarks(null)
+        setAskMarks({ left: r.missingMarks, ackRemarks: acknowledgeIncompleteRemarks })
+        return
+      }
       if (r.ok) {
         setPublishing(false)
         setAskRemarks(null)
+        setAskMarks(null)
       }
     })
   }
@@ -190,6 +199,23 @@ export function PhoneExam({ ctx, exam, data, abilities, teacher, draftCards, wit
         onConfirm={() => publishNow(true)}
         onCancel={() => {
           setAskRemarks(null)
+          publish.reset()
+        }}
+      />
+      <ConfirmSheet
+        presentation="sheet"
+        tone="danger"
+        open={!!askMarks}
+        title={t('examModule.confirm.missingMarks.title')}
+        body={t('examModule.confirm.missingMarks.body', { left: formatNumber(askMarks?.left ?? 0) })}
+        confirmLabel={t('examModule.confirm.missingMarks.ctaPublish')}
+        cancelLabel={k('notYet')}
+        busy={publish.running}
+        progress={publish.running ? t('examModule.confirm.closed_published.progress', { done: publish.done, total: publish.total }) : undefined}
+        error={publish.failed ? t('examModule.confirm.closed_published.partial', { done: publish.done, total: publish.total }) : undefined}
+        onConfirm={() => askMarks && publishNow(askMarks.ackRemarks, true)}
+        onCancel={() => {
+          setAskMarks(null)
           publish.reset()
         }}
       />

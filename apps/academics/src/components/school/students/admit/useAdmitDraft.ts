@@ -11,10 +11,11 @@ import { IdempotencyKeys } from '@edforge/api-client/idempotency'
 import { toast } from 'sonner'
 import { useAcadFlag } from '@edforge/abac'
 import { useAdmitStudent, useCheckDuplicate, useCreateEnrollment, useCreateStudent, useLinkSharedContact, useStudent } from '../../../../hooks/useStudents'
-import { useAddFamilyMember, useCreateFamily } from '../../../../hooks/useFamily'
+import { useAddFamilyMember, useCreateFamily, useStudentFamily } from '../../../../hooks/useFamily'
 import { GRADE_LEVEL_DESCRIPTORS } from '../../../../schemas/edfi-descriptors'
 import { enrollStudentInSection, getStudent, parseApiError, type CreateEnrollmentDto, type CreateStudentDto } from '../../../../services/academics.service'
 import { studentRefusal } from '../../../../lib/student-refusals'
+import { sameNumber, usePhoneMatch } from './usePhoneMatch'
 import {
   admissionBody,
   emptyDraft,
@@ -43,6 +44,8 @@ export interface Admitted {
   sectionId: string | null
   /** The student is admitted but the class list did not take them. */
   sectionFailed: boolean
+  /** The brother or sister whose family the child really joined; null when none or the link failed. */
+  linkedTo: string | null
 }
 
 function split(full: string): { firstName: string; lastName: string } {
@@ -57,7 +60,6 @@ export function useAdmitDraft({
   finishId,
   siblingId,
   familiesOn,
-  familyIdOf,
   t,
 }: {
   schoolId: string
@@ -66,7 +68,6 @@ export function useAdmitDraft({
   finishId?: string
   siblingId?: string
   familiesOn: boolean
-  familyIdOf: (studentId: string) => string | undefined
   t: Translate
 }) {
   const navigate = useNavigate()
@@ -100,6 +101,15 @@ export function useAdmitDraft({
     set({ siblingId: null, familyMode: 'new', guardians: emptyDraft(today).guardians, fatherName: '', motherName: '' })
   }
 
+  /** The page was opened from this brother's or sister's record: typing a number does not undo that. */
+  const openedWithSibling = !!siblingId && draft.siblingId === siblingId
+  const typeNumber = (value: string) => {
+    setPhone(value)
+    if (openedWithSibling) return
+    setLinked(null)
+    unlink()
+  }
+
   /** A carried guardian left out takes their name field with them, so they are not added back by name. */
   const setIncluded = (index: number, include: boolean) => {
     const g = draft.guardians[index]
@@ -112,7 +122,7 @@ export function useAdmitDraft({
     })
   }
 
-  const finishing = useStudent({ studentId: finishId ?? '', enabled: !!finishId })
+  const finishing = useStudent({ studentId: finishId ?? '', schoolId, enabled: !!finishId })
   const finishStudent = finishing.data
   useEffect(() => {
     if (!finishStudent) return
@@ -131,8 +141,21 @@ export function useAdmitDraft({
     setLinked('different')
   }, [finishStudent])
 
-  const sibling = useStudent({ studentId: draft.siblingId ?? '', enabled: !!draft.siblingId })
-  const siblingData = sibling.data
+  const sibling = useStudent({ studentId: draft.siblingId ?? '', schoolId, enabled: !!draft.siblingId })
+  // A record with no guardian list (the child has left this school) was not read.
+  const siblingData = sibling.data && Array.isArray(sibling.data.guardians) && sibling.data.guardians.length > 0 ? sibling.data : undefined
+  // Asked of the server for this one child: the school's family list stops at 200.
+  const siblingFamily = useStudentFamily(draft.siblingId ?? '', schoolId, { enabled: familiesOn && !!draft.siblingId })
+  const siblingFamilyId = siblingFamily.data?.family?.id
+  const familyUnread = familiesOn && !siblingFamily.data
+  /** The parents and family behind the linked brother or sister. Nothing is admitted or saved without them. */
+  const parents: 'none' | 'reading' | 'failed' | 'read' = !draft.siblingId
+    ? 'none'
+    : siblingData && !familyUnread
+      ? 'read'
+      : sibling.isError || (!!sibling.data && !siblingData) || (familiesOn && siblingFamily.isError)
+        ? 'failed'
+        : 'reading'
   useEffect(() => {
     if (!siblingData) return
     const parents = parentsFromGuardians(siblingData.guardians ?? [])
@@ -146,15 +169,20 @@ export function useAdmitDraft({
     }))
   }, [siblingData])
 
+  const lookup = usePhoneMatch(schoolId, phone)
+  /** A number that belongs to a parent marked no contact: never shown, printed or given to another guardian. */
+  const withheld = (number: string) => (lookup.restricted && sameNumber(number, phone)) || draft.guardians.some((g) => g.contactRestricted && sameNumber(g.phone, number))
+  const mobile = withheld(phone) ? '' : phone
+
   /** A new family's contact is the parent whose number was typed; the other parent is kept by name. */
   const guardians = (() => {
     if (draft.familyMode === 'join' && draft.siblingId) {
-      return draft.guardians.map((g) => (g.isPrimary && !g.phone ? { ...g, phone } : g))
+      return draft.guardians.map((g) => (g.isPrimary && !g.phone ? { ...g, phone: mobile } : g))
     }
     if (finishStudent && draft.guardians.some((g) => g.phone)) return draft.guardians
     const named: PhoneOwner | null = draft.motherName.trim() && draft.fatherName.trim() ? owner : draft.motherName.trim() ? 'mother' : draft.fatherName.trim() ? 'father' : null
-    if (!named) return [{ ...emptyGuardian('mother'), isPrimary: true, phone }]
-    return [{ ...emptyGuardian(named), ...split(named === 'mother' ? draft.motherName : draft.fatherName), phone, isPrimary: true }]
+    if (!named) return [{ ...emptyGuardian('mother'), isPrimary: true, phone: mobile }]
+    return [{ ...emptyGuardian(named), ...split(named === 'mother' ? draft.motherName : draft.fatherName), phone: mobile, isPrimary: true }]
   })()
   const full: AdmissionDraft = { ...draft, guardians }
 
@@ -208,16 +236,17 @@ export function useAdmitDraft({
 
   const admissionFamily = (): AdmissionFamily | undefined => {
     if (draft.familyMode !== 'join' || !draft.siblingId || !familiesOn) return undefined
-    const existing = familyIdOf(draft.siblingId)
-    if (existing) return { familyId: existing }
+    if (siblingFamilyId) return { familyId: siblingFamilyId }
     const p = familyContactGuardian(guardians)
     return { create: { name: familyName(), primaryContact: { name: p ? `${p.firstName} ${p.lastName}` : draft.lastName, phone: p?.phone || undefined } } }
   }
 
-  const linkFamily = async (studentId: string) => {
-    if (draft.familyMode !== 'join' || !draft.siblingId || !familiesOn) return
+  const siblingName = () => (siblingData ? `${siblingData.firstName} ${siblingData.lastName}` : null)
+
+  const linkFamily = async (studentId: string): Promise<string | null> => {
+    if (draft.familyMode !== 'join' || !draft.siblingId || !familiesOn) return null
     try {
-      let familyId = familyIdOf(draft.siblingId)
+      let familyId = siblingFamilyId
       if (!familyId) {
         const p = familyContactGuardian(guardians)
         const made = await createFamily.mutateAsync({ schoolId, name: familyName(), primaryContact: { name: p ? `${p.firstName} ${p.lastName}` : draft.lastName, phone: p?.phone || undefined } })
@@ -225,8 +254,10 @@ export function useAdmitDraft({
         await addMember.mutateAsync({ familyId, data: { studentId: draft.siblingId } })
       }
       await addMember.mutateAsync({ familyId, data: { studentId } })
+      return siblingName()
     } catch {
       // The hooks toast the error; the student and enrollment stand.
+      return null
     }
   }
 
@@ -240,7 +271,7 @@ export function useAdmitDraft({
     }
   }
 
-  const done = async (studentId: string, number: string | null) => {
+  const done = async (studentId: string, number: string | null, linkedTo: string | null) => {
     const placed = await place(studentId)
     setAdmitted({
       studentId,
@@ -250,6 +281,7 @@ export function useAdmitDraft({
       grade: draft.gradeLevel,
       sectionId,
       sectionFailed: !placed,
+      linkedTo,
     })
   }
 
@@ -265,7 +297,7 @@ export function useAdmitDraft({
   }
 
   const admit = async (finishStudentRecord: StudentResponseDto | undefined, confirmNewStudent = false) => {
-    if (busy || !yearId) return
+    if (busy || !yearId || parents === 'reading' || parents === 'failed' || (finishId && !finishStudentRecord)) return
     setBusy(true)
     setRefusal(null)
     setFieldErrors({})
@@ -279,8 +311,8 @@ export function useAdmitDraft({
           fail(err)
           return
         }
-        await linkFamily(finishStudentRecord.studentId)
-        await done(finishStudentRecord.studentId, finishStudentRecord.studentNumber ?? null)
+        const linkedTo = await linkFamily(finishStudentRecord.studentId)
+        await done(finishStudentRecord.studentId, finishStudentRecord.studentNumber ?? null, linkedTo)
         return
       }
       const family = admissionFamily()
@@ -289,11 +321,12 @@ export function useAdmitDraft({
       try {
         const made = await admitStudent.mutateAsync({ schoolId, yearId, body: { ...body, requestId: requestIds.keyFor(body) } })
         requestIds.settle(body)
+        let linkedTo = family ? siblingName() : null
         if (family && 'create' in family && made.familyId && draft.siblingId) {
-          await addMember.mutateAsync({ familyId: made.familyId, data: { studentId: draft.siblingId } }).catch(() => undefined)
+          linkedTo = await addMember.mutateAsync({ familyId: made.familyId, data: { studentId: draft.siblingId } }).then(siblingName, () => null)
         }
         await shareWithSibling(made.studentId)
-        await done(made.studentId, made.studentNumber || null)
+        await done(made.studentId, made.studentNumber || null, linkedTo)
       } catch (err) {
         requestIds.settle(body, err)
         if (isCode(err, 'ADMISSION_POSSIBLE_DUPLICATE')) {
@@ -307,7 +340,7 @@ export function useAdmitDraft({
   }
 
   const saveForLater = async () => {
-    if (busy) return
+    if (busy || parents === 'reading' || parents === 'failed') return
     setBusy(true)
     setRefusal(null)
     try {
@@ -340,6 +373,8 @@ export function useAdmitDraft({
     setPreferredName,
     phone,
     setPhone,
+    typeNumber,
+    openedWithSibling,
     owner,
     setOwner,
     linked,
@@ -350,6 +385,15 @@ export function useAdmitDraft({
     duplicatesAsked,
     finishStudent,
     siblingData,
+    parents,
+    readParentsAgain: () => {
+      void sibling.refetch()
+      if (familiesOn) void siblingFamily.refetch()
+    },
+    lookup,
+    withheld,
+    finishFailed: !!finishId && finishing.isError,
+    readFinishAgain: () => void finishing.refetch(),
     fieldErrors,
     busy,
     refusal,

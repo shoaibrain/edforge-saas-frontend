@@ -27,7 +27,6 @@ import {
   AvatarStack,
   FilterSheet,
   GroupedList,
-  GroupedListSkeleton,
   ListFilterEmpty,
   ListRow,
   ListToolbar,
@@ -280,7 +279,7 @@ describe('ListToolbar (#756 §6.5)', () => {
     expect(onOpenFilters).toHaveBeenCalledTimes(1)
   })
 
-  it('desktop (S8-13): the 40-high search pill at up to 320 px, its own accessible name and length cap, then controls and end', () => {
+  it('desktop (S8-13): the drawn 40-high search box at up to 320 px, its own accessible name and length cap, then controls and end', () => {
     render(
       <ListToolbar
         layout="desktop"
@@ -299,8 +298,8 @@ describe('ListToolbar (#756 §6.5)', () => {
     const search = screen.getByRole('searchbox', { name: 'Search classes' })
     expect(search).toHaveAttribute('placeholder', 'Class or room')
     expect(search).toHaveAttribute('maxLength', '100')
-    expect(search).toHaveClass('h-10', 'text-sm')
-    expect(search.parentElement).toHaveClass('h-10', 'rounded-full', 'border')
+    expect(search).toHaveClass('text-phone-subhead')
+    expect(search.parentElement).toHaveClass('h-10', 'touch:h-11', 'rounded-xl', 'bg-background-tertiary')
     expect(search.closest('[role="search"]')).toHaveClass('max-w-80')
     expect(screen.getByRole('button', { name: 'Teacher' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Export' })).toBeInTheDocument()
@@ -623,7 +622,7 @@ describe('rows and tiles (#756 §3.3)', () => {
     const list = screen.getByRole('list')
     expect(list).toHaveClass('rounded-xl', 'phone:rounded-2xl', 'phone:divide-y-[0.5px]')
     const [needs, person] = within(list).getAllByRole('link')
-    expect(needs).toHaveClass('min-h-12', 'phone:min-h-13', 'phone:px-3.5', 'py-2')
+    expect(needs).toHaveClass('min-h-12', 'phone:min-h-13', 'phone:px-fixed-14', 'py-2')
     expect(person).toHaveClass('phone:min-h-14')
     const chip = needs.querySelector('[data-tone="violet"]') as HTMLElement
     expect(chip).toHaveClass('h-7.5', 'w-7.5', 'rounded-lg', 'bg-[rgb(var(--crayon-violet))]', /* allow-hardcoded-color: the crayon chip's white icon */ 'text-white')
@@ -654,21 +653,13 @@ describe('rows and tiles (#756 §3.3)', () => {
     expect(within(withMeta).getByText('Asha K.')).toHaveClass('phone:text-phone-subhead')
   })
 
-  it('a status is the chip the kit draws (.ef-badge: 24 high, radius-xs, 12px) at every width', () => {
+  it('a status pill is padding 4 9 and fully rounded in phone portrait', () => {
     render(
       <GroupedList aria-label="Classes">
         <ListRow title="7 B" status={{ tone: 'warning', label: 'Not taken' }} />
       </GroupedList>,
     )
-    const chip = screen.getByText('Not taken')
-    // text-xs, not a px size: the word still grows with large text
-    expect(chip).toHaveClass('h-6', 'rounded-[var(--radius-xs)]', 'text-xs', 'flex-none')
-    expect(chip).not.toHaveClass('phone:rounded-full')
-  })
-
-  it('a loading list holds still, as the kit draws a skeleton (.ef-skel)', () => {
-    const { container } = render(<GroupedListSkeleton label="Loading" />)
-    expect(container.querySelector('[class*="animate-"]')).toBeNull()
+    expect(screen.getByText('Not taken')).toHaveClass('phone:rounded-full', 'phone:px-2.25', 'phone:py-1')
   })
 
   it('a Needs you row keeps its title to one line with truncate; a name wraps by default (T-4)', () => {

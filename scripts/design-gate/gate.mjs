@@ -60,7 +60,7 @@ import { countCssDisplayInRows, countCssMicroLabels } from '../guardrails/matche
 import { goldenKey } from '../design-lock/map-check.mjs'
 import { offUnits, onUnits, roleProblems, waitingCaptures, waitProblem } from './reach.mjs'
 import { FIGURE_GAPS } from '../design-parity/structure.mjs'
-import { BUILD_ENV, mappedBefore, sameCapture, sameResult, splitLines, stripIds } from './inherited.mjs'
+import { BUILD_ENV, mappedBefore, mayWaive, notCaptured, sameCapture, sameResult, splitLines, stripIds } from './inherited.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 const argv = process.argv.slice(2)
@@ -86,6 +86,8 @@ const ids = named.filter((a) => !goldenKey(a))
 const GOLDEN = named.filter((a) => goldenKey(a))
 /** Screens not built to their design 2 frame yet whose own page files this branch changes. */
 const UNBUILT = []
+/** Those of them the branch adds a component to: screen id -> that file. A page built and left unmapped. */
+const BUILT = new Map()
 if (CHANGED && RUN_DESIGN) {
   const res = spawnSync('node', [join(ROOT, 'scripts/design-gate/reach.mjs'), '--base', BASE], { cwd: ROOT, encoding: 'utf8' })
   if (res.status !== 0) {
@@ -95,7 +97,11 @@ if (CHANGED && RUN_DESIGN) {
   const out = res.stdout.split('\n').filter(Boolean)
   for (const c of out.filter((c) => !c.startsWith('!') && goldenKey(c))) if (!GOLDEN.includes(c)) GOLDEN.push(c)
   for (const id of new Set(out.filter((c) => !c.startsWith('!') && !goldenKey(c)).map((c) => c.split('--')[0]))) if (!ids.includes(id)) ids.push(id)
-  for (const id of new Set(out.filter((c) => c.startsWith('!')).map((c) => c.slice(1).split('--')[0]))) if (!UNBUILT.includes(id)) UNBUILT.push(id)
+  for (const [capture, file] of out.filter((c) => c.startsWith('!')).map((c) => c.slice(1).split('\t'))) {
+    const id = capture.replace('+', '').split('--')[0]
+    if (!UNBUILT.includes(id)) UNBUILT.push(id)
+    if (capture.startsWith('+')) BUILT.set(id, file)
+  }
   console.log(`gate: ${res.stderr.trim()}; ${ids.length} screen(s) to check${GOLDEN.length ? `, ${GOLDEN.length} golden capture(s)` : ''}`)
 }
 const STATIC = argv.includes('--static') || PART === 'release' || !RUN_DESIGN || (CHANGED && !ids.length && !GOLDEN.length)
@@ -298,7 +304,12 @@ if (RUN_SOURCE) {
     blobAt,
     pr: event && existsSync(event) ? JSON.parse(readFileSync(event, 'utf8')).pull_request?.number : undefined,
   })
-  const lines = UNBUILT.filter((id) => !allowed.has(`unbuilt@${id}`) && !reviewed.has(id)).map(
+  const held = UNBUILT.filter((id) => !allowed.has(`unbuilt@${id}`) && !reviewed.has(id))
+  const unmapped = held.filter((id) => BUILT.has(id)).map(
+    (id) => `${id}: built but not mapped. This branch adds ${BUILT.get(id)} to the page, and map.json still says "not built yet", so nothing scores it. Mark its states and personas "mapped" in this pull request (a reviewed exception: --allow unbuilt@${id})`,
+  )
+  if (unmapped.length) failures.push(`built pages not mapped: ${unmapped.length}`)
+  const lines = held.filter((id) => !BUILT.has(id)).map(
     (id) => `${id}: this branch changes the page that draws it, and map.json still says "not built yet". Build it to its locked frame and map every state and persona here, or leave the page alone (a reviewed exception: --allow unbuilt@${id})`,
   )
   if (lines.length) failures.push(`unbuilt pages: ${lines.length}`)
@@ -313,12 +324,16 @@ if (RUN_SOURCE) {
     console.log(`reviewed exception: ${id} (PR ${e.pr} at ${e.head.slice(0, 9)}, ${e.verdict})`)
   }
   section('2b. No page edited until it is built to its design 2 frame', lines)
+  section('2f. Every built page is mapped', unmapped)
 }
+
+// Pages a checker switched on for uat before every capture of them is mapped (switched-on.json).
+let waived = new Map()
 
 // ── 2c. A place page is shown to exactly the roles it is built for ──────────
 if (RUN_DESIGN) {
   const entries = readSwitchedOn(join(ROOT, SWITCHED_ON))
-  const waived = intoUat(process.env, BASE) ? switchedOn(entries, new Date().toISOString().slice(0, 10)) : new Map()
+  waived = intoUat(process.env, BASE) ? switchedOn(entries, new Date().toISOString().slice(0, 10)) : new Map()
   const noted = []
   const lines = roleProblems(JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8')), undefined, undefined, new Set(waived.keys()), noted)
   // An exception never arrives with the code it might excuse.
@@ -380,6 +395,14 @@ if (!STATIC) {
   const maskLines = []
   const noteLines = []
   const pixelLines = []
+  // The map as the change found it; unreadable, nothing is excused.
+  let baseMap
+  try {
+    baseMap = JSON.parse(git('show', `${mergeBase}:scripts/design-parity/map.json`))
+  } catch {
+    baseMap = { screens: {} }
+  }
+  const waivedLines = []
   const captures = []
   for (const id of ids) {
     const screen = manifests[id]
@@ -402,11 +425,13 @@ if (!STATIC) {
       if (!entries.some((e) => e.persona === persona)) lines.push(`${id}: persona ${persona} is not mapped (add ${id}--as-${persona} to map.json)`)
     }
     for (const e of entries) {
-      if (e.waitsForRole !== undefined && !waitProblem(e, map.personas)) {
-        // Listed in its own section of every report; its devices are still checked below.
-      } else if (e.status === 'not built yet' || !e.route || !e.persona) lines.push(`${e.key}: not captured (needs a route, a persona and a status other than "not built yet")`)
-      else if (e.route.startsWith('/dev/')) lines.push(`${e.key}: route ${e.route} is a dev fixture, not the screen`)
-      for (const [p, st] of Object.entries(e.as ?? {})) if (st === 'not built yet') lines.push(`${e.key}@${p}: not captured (its "as" status for ${p} is "not built yet")`)
+      // A capture that waits for a role is listed in its own section of every report; its devices are still checked below.
+      const waits = (x) => x.waitsForRole !== undefined && !waitProblem(x, map.personas)
+      if (!waits(e) && e.status !== 'not built yet' && e.persona && e.route?.startsWith('/dev/')) lines.push(`${e.key}: route ${e.route} is a dev fixture, not the screen`)
+      const before = COMPARE ? baseMap.screens[e.key] : undefined
+      const gap = splitLines(notCaptured(e, waits(e)), before ? notCaptured({ key: e.key, ...before }, waits(before)) : [])
+      inherited.push(...gap.inherited)
+      ;(mayWaive(e.key, waived.has(id), baseMap) ? waivedLines : lines).push(...gap.own)
       if (e.score === false && e.state !== 'loading') lines.push(`${e.key}: "score": false is only for a loading state; this capture draws ${e.state ?? 'default'} and must be scored`)
       if (e.held && (!['saving', 'sending'].includes(e.state) || !e.steps?.length)) lines.push(`${e.key}: "held": true is only for a saving or sending state reached by steps`)
       if (e.school !== 'review') lines.push(`${e.key}: set "school": "review" so the capture runs on the review school`)
@@ -482,13 +507,6 @@ if (!STATIC) {
       }
     }
   }
-  // The map as the change found it; unreadable, nothing is excused.
-  let baseMap
-  try {
-    baseMap = JSON.parse(git('show', `${mergeBase}:scripts/design-parity/map.json`))
-  } catch {
-    baseMap = { screens: {} }
-  }
   const old = scored.filter((s) => mappedBefore(map, baseMap, s.row.split('|')[0]))
   const url = COMPARE && old.length ? await baseApp() : null
   if (url) {
@@ -501,6 +519,7 @@ if (!STATIC) {
     lines.splice(0, lines.length, ...splitLines(lines, same).own)
   }
   if (lines.length) failures.push(`parity: ${lines.length}`)
+  if (waivedLines.length) section('3d. Not captured, on a page switched on for uat by a reviewed exception (a release into main fails on these)', [...new Set(waivedLines.map((l) => l.split(/[-@:]{2}|[@:]/)[0]))].map((p) => `- ${p}: ${waived.get(p)?.checker}, ${waived.get(p)?.verdict}, until ${waived.get(p)?.until}`).concat(waivedLines))
   section(`3. Parity against the approved HTML (structure pass mark ${calibration.structure.pass}, no hard check failing; pixel floor ${calibration.floor})`, lines)
   if (noteLines.length) section('3a. Structure differences under the pass mark (the verifier looks at each)', noteLines)
   if (pixelLines.length) section('3c. Pixel scores (registration, for the eye pass; gates only through the floor)', pixelLines)

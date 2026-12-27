@@ -31,6 +31,8 @@ export interface ClassRow {
   teacherId: string | null
   teacherName: string | null
   students: number
+  /** One of its classrooms keeps the daily register, where a student sits once. */
+  register?: boolean
   capacity: number | null
   room: string | null
   today: DayState
@@ -61,7 +63,11 @@ export function gradeRank(code: string): number {
 }
 
 export function nearlyFull(students: number, capacity: number | null): boolean {
-  return !!capacity && capacity > 0 && students / capacity >= 0.9
+  return !!capacity && capacity > 0 && students <= capacity && students / capacity >= 0.9
+}
+
+export function overCapacity(students: number, capacity: number | null): boolean {
+  return !!capacity && capacity > 0 && students > capacity
 }
 
 const NE_LETTERS = 'कखगघङचछजझञ'
@@ -125,6 +131,15 @@ export function sortClasses(rows: readonly ClassRow[]): ClassRow[] {
   )
 }
 
+/**
+ * The students in these classes, each counted once: the server's enrolled
+ * count, else the rosters when every class keeps a daily register (a student is
+ * on one). Rosters of subject classes repeat students, so otherwise unknown.
+ */
+export function studentsIn(rows: readonly ClassRow[], enrolled: number | undefined): number | undefined {
+  return enrolled || (rows.every((r) => r.register) ? rows.reduce((sum, r) => sum + r.students, 0) : undefined)
+}
+
 /** A head before each group's first row: "Grade 8 · 3 sections · 72 students · 1 not marked". */
 export function classGroups(
   rows: readonly ClassRow[],
@@ -133,18 +148,21 @@ export function classGroups(
   formatNumber: (n: number) => string,
   digits: (s: string) => string,
   showNotMarked: boolean,
+  byGrade?: Record<string, { total: number }>,
 ): RowGroup[] {
   const out: RowGroup[] = []
   const early = sortClasses(all.filter((x) => x.group === 'pre'))
   rows.forEach((r, at) => {
     if (at > 0 && rows[at - 1]!.group === r.group) return
     const members = all.filter((x) => x.group === r.group)
-    const students = members.reduce((sum, x) => sum + x.students, 0)
+    const grades = new Set(members.map((x) => canonicalGrade(x.grade)))
+    const enrolled = r.group === 'other' ? 0 : Object.entries(byGrade ?? {}).reduce((sum, [code, tally]) => (grades.has(canonicalGrade(code)) ? sum + tally.total : sum), 0)
+    const students = studentsIn(members, enrolled)
     const waiting = members.filter((x) => x.today === 'notTaken').length
     const n = (count: number) => ({ count, value: formatNumber(count) })
     const parts = [
       t(r.group === 'pre' ? 'classes.group.classes' : 'classes.group.sections', n(members.length)),
-      t('classes.group.students', n(students)),
+      ...(students !== undefined ? [t('classes.group.students', n(students))] : []),
       ...(showNotMarked && waiting > 0 ? [t('classes.group.notMarked', n(waiting))] : []),
     ]
     const label =
@@ -159,7 +177,8 @@ export function classGroups(
 }
 
 /** What each preset keeps. `mismatch` is the classes with a student whose enrolled grade isn't the class's grade. */
-export function matchesPreset(row: ClassRow, preset: string | undefined, mismatch: ReadonlySet<string>): boolean {
+export function matchesPreset(row: ClassRow, preset: string | undefined, mismatch: ReadonlySet<string>, noWork: Pick<ReadonlySet<string>, 'has'> = new Set()): boolean {
+  if (preset === 'nowork') return noWork.has(row.id)
   if (preset === 'marked') return row.today === 'taken'
   if (preset === 'not') return row.today === 'notTaken'
   if (preset === 'tofix') return !row.teacherName || mismatch.has(row.id)

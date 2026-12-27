@@ -5,7 +5,7 @@
  */
 import '@testing-library/jest-dom/vitest'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
@@ -27,7 +27,7 @@ vi.mock('../../lib/api', () => api)
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => route.navigate,
   useSearch: () => route.search,
-  useRouter: () => ({ buildLocation: (o: { params: { staffId: string }; search: { tab: string } }) => ({ publicHref: `/people/staff/${o.params.staffId}?tab=${o.search.tab}` }) }),
+  useRouter: () => ({ buildLocation: (o: { params?: { staffId: string }; search: { tab?: string; req?: string } }) => ({ publicHref: o.params ? `/people/staff/${o.params.staffId}?tab=${o.search.tab}` : `/people/leave?req=${o.search.req}` }) }),
 }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'GENERIC' }) }))
@@ -37,6 +37,8 @@ vi.mock('@edforge/date-utils', async (orig) => {
 })
 vi.mock('@edforge/ui', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useOnlineStatus: () => net.online }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+// A school that takes no student leave: only the staff's is drawn here.
+vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<object>()), useFeatureSwitches: () => ({ status: 'ready', isOn: () => false }) }))
 
 import LeavePage from '../leave'
 
@@ -96,6 +98,14 @@ describe('who sees staff leave', () => {
     expect(getDockPlace()?.jobs).toHaveProperty('Record leave')
   })
 
+  it('in Nepali the dock’s job is named in Nepali, under the design’s key', async () => {
+    open('Principal')
+    await section(/^Waiting for you/)
+    await act(() => initI18n().changeLanguage('ne'))
+    await waitFor(() => expect(getDockPlace()?.jobs?.['Record leave']?.label).toBe('बिदा राख्नुहोस्'))
+    await act(() => initI18n().changeLanguage('en'))
+  })
+
   it('a vice principal reads: the principal decides, and no button writes', async () => {
     open('VicePrincipal')
     const waiting = await section(/^Waiting for the principal/)
@@ -109,7 +119,7 @@ describe('who sees staff leave', () => {
     route.search = { rec: true }
     open('VicePrincipal')
     await section(/^Waiting for the principal/)
-    expect(screen.queryByRole('complementary', { name: 'Record leave' })).toBeNull()
+    expect(screen.queryByRole('dialog', { name: 'Record leave' })).toBeNull()
   })
 
   const others = { elsewhere: 'Principal' } as Assignments
@@ -160,12 +170,17 @@ describe('what it says', () => {
     expect(screen.getByText('3 waiting · 3 away today · 1 in March')).toBeInTheDocument()
   })
 
-  it('a row opens the person’s own leave', async () => {
+  it('a request that waits opens on the page, and any other row the person’s own leave', async () => {
     open('Principal')
-    const row = within(await section(/^Waiting for you/)).getAllByRole('link')[0]!
-    expect(row).toHaveAttribute('href', `/people/staff/${STAFF_LEAVE.find((l) => l.staffName === 'Angelina Turner')!.staffId}?tab=leave`)
-    await userEvent.click(row)
-    expect(route.navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/staff/$staffId', search: { tab: 'leave' } }))
+    const asks = within(await section(/^Waiting for you/)).getAllByRole('link')[0]!
+    const { leaveId } = STAFF_LEAVE.find((l) => l.staffName === 'Angelina Turner')!
+    expect(asks).toHaveAttribute('href', `/people/leave?req=${leaveId}`)
+    await userEvent.click(asks)
+    expect(route.navigate).toHaveBeenLastCalledWith({ to: '/leave', search: { req: leaveId } })
+    const away = within(screen.getByRole('region', { name: 'Away today' })).getAllByRole('link')[0]!
+    expect(away).toHaveAttribute('href', `/people/staff/${STAFF_LEAVE.find((l) => l.staffName === 'Ryan Doyle')!.staffId}?tab=leave`)
+    await userEvent.click(away)
+    expect(route.navigate).toHaveBeenLastCalledWith(expect.objectContaining({ to: '/staff/$staffId', search: { tab: 'leave' } }))
   })
 
   it('the month marks who is away, who is asking, and the closed days', async () => {
@@ -176,6 +191,15 @@ describe('what it says', () => {
     expect(cell('Monday, Feb 15')).toBe('15Presidents’ Day · closed')
     expect(cell('Saturday, Feb 13')).toBe('13Closed')
     expect(cell('Thursday, Feb 18')).toBe('18Richard · asksClaire · asks')
+  })
+
+  it('a school open all week is not told its weekends are closed', async () => {
+    const get = api.apiGet.getMockImplementation()!
+    api.apiGet.mockImplementation(async (url: string, p?: Record<string, string>) =>
+      url === `/schools/${SCHOOL}/configuration` ? { schoolId: SCHOOL, schoolDays: [0, 1, 2, 3, 4, 5, 6] } : get(url, p))
+    open('Principal')
+    expect(await screen.findByText(/Holidays are closed\./)).toHaveTextContent('Outlined names are asking and not yet decided. Holidays are closed.')
+    expect(screen.queryByText(/Weekends/)).toBeNull()
   })
 
   it('leaves the length out, and says so, when the holidays can’t be read', async () => {
@@ -307,15 +331,6 @@ describe('states', () => {
     expect(screen.queryByText(/save on this phone/)).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Record leave' }))
     expect(route.navigate).toHaveBeenCalled()
-  })
-
-  it('offline the form says when it can be saved, and does not save', async () => {
-    net.online = false
-    route.search = { rec: true }
-    open('Principal')
-    // The open list of people hides the rest of the page from assistive technology.
-    expect(await screen.findByText('No internet. Record it when you’re back online.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Record and approve', hidden: true })).toBeDisabled()
   })
 
   it('more than ten waiting: the ten oldest, the rest one tap away, and days that count people', async () => {

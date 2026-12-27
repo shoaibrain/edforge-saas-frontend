@@ -87,7 +87,7 @@ describe('every handler and scenario answers in the contract shape', () => {
     expect(residences.body).toHaveLength(2)
     const routes = await get(`/academics/transport/routes?schoolId=${peopleSchool.ids.schoolId}`)
     expect(routes.body.items).toHaveLength(3)
-    const calendar = await get(`/academics/attendance/school-calendar?from=2026-12-16&to=2026-12-31`)
+    const calendar = await get(`/academics/attendance/school-calendar?schoolId=${peopleSchool.ids.schoolId}&from=2026-12-16&to=2026-12-31`)
     expect(calendar.body.days.filter((d: { isInstructionalDay: boolean }) => !d.isInstructionalDay).length).toBe(4)
     expect(check(schoolCalendarDaySchema, calendar.body.days, 'calendar days')).toBe(16)
   })
@@ -122,7 +122,7 @@ describe('every handler and scenario answers in the contract shape', () => {
     server.use(...createPeopleHandlers(peopleSchool))
     const routes = await get(`/academics/transport/routes?schoolId=${peopleSchool.ids.schoolId}`)
     const routeId: string = routes.body.items[0].routeId
-    const roster = await get(`/academics/transport/routes/${routeId}/riders`)
+    const roster = await get(`/academics/transport/routes/${routeId}/riders?schoolId=${peopleSchool.ids.schoolId}`)
     const rider: string = (roster.body.items ?? roster.body)[0].studentId
     const res = await fetch(new URL(`/api/academics/transport/routes/${routeId}/trips/t1/scans`, window.location.href), {
       method: 'POST',
@@ -141,7 +141,7 @@ describe('every handler and scenario answers in the contract shape', () => {
     ])
     server.use(...peopleScenarios['people-transport-parent-bus:on-board'])
     const child = peopleSchool.buses.flatMap((b) => b.riders)[0]!.studentId
-    const bus = await get(`/academics/transport/students/${child}/bus`)
+    const bus = await get(`/academics/transport/students/${child}/bus?schoolId=${peopleSchool.ids.schoolId}`)
     expect(studentBusViewSchema.safeParse(bus.body.bus).success).toBe(true)
     expect(bus.body.bus.ride.boardedAt).toBeTruthy()
   })

@@ -401,7 +401,7 @@ describe('the principal (T2)', () => {
     data.noClasswork = 3
     show('principal')
     expect(needs().map((a) => a.textContent)).toEqual(['2 classes haven’t taken attendance', '2 exams ready to publish', '6 staff can’t sign in', '3 classrooms have no classwork this term'])
-    expect(needs().at(-1)).toHaveAttribute('href', '/academics/classrooms')
+    expect(needs().at(-1)).toHaveAttribute('href', '/academics/classrooms?today=nowork')
   })
 
   it.each([null, undefined, 0])('leaves the classwork row out when the count is %s', (count) => {
@@ -605,6 +605,17 @@ describe('the accountant (T4)', () => {
     const rows = within(screen.getByRole('region', { name: 'Just now' })).getAllByRole('listitem')
     expect(rows).toHaveLength(1)
     expect(rows[0]).toHaveTextContent(/^10:12Asha K\.RCP-0412 · Cash/)
+  })
+
+  it('times a payment saved with only its day by when it was recorded, never midnight UTC', () => {
+    data.finance = {
+      ...data.finance,
+      recentPayments: [
+        { id: 'p1', amount: 12500, gateway: 'cash', status: 'completed', receiptNumber: 'RCP-0412', paidAt: '2026-12-07', createdAt: '2026-12-07T04:27:00Z', studentName: 'Asha K.' },
+      ],
+    }
+    show('accountant')
+    expect(within(screen.getByRole('region', { name: 'Just now' })).getByRole('listitem')).toHaveTextContent(/^10:12Asha K\./)
   })
 
   it('the parity school shows the same late as Finance and Student accounts (S3-08)', () => {

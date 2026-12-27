@@ -15,7 +15,7 @@
  *   no foot, the outcome's own buttons carry on.
  */
 import { useEffect, useState, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { CircleAlert, Loader2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn, focusRingInset } from "../../../utils";
 import { useBreakpoint } from "../../../hooks/useBreakpoint";
@@ -26,6 +26,8 @@ export interface TaskCommitAction {
   label: string;
   /** A shorter name for a phone, where the foot has less room ("Draft"). */
   shortLabel?: string;
+  /** Drawn before the filled button's label; not while it saves or has failed. */
+  icon?: ReactNode;
   onPress: () => void;
   /** @default true */
   enabled?: boolean;
@@ -48,15 +50,18 @@ export interface TaskCommitProps {
   busy?: string;
   /** The save failed (FR-4): this line sits beside the commit, which becomes "Try again". */
   failed?: ReactNode;
-  /** Touch only: the line is a footnote (13/18, plain figures), as Enter scores draws it. */
-  footnote?: boolean;
+  /**
+   * The line is a footnote (13/18, plain figures). `true` on touch only, as Enter scores draws it;
+   * "always" on a computer too, as the cover sheet names the teacher there.
+   */
+  footnote?: boolean | "always";
 }
 
 const TOUCH = "(hover: none) and (pointer: coarse)";
 
 /** The scroll edge behind the bar: content fades under it as it scrolls (BB-1). */
 const EDGE =
-  "before:pointer-events-none before:absolute before:inset-x-0 before:-top-5 before:bottom-0 before:-z-10 before:bg-[var(--scroll-edge-bg)] before:[-webkit-backdrop-filter:var(--scroll-edge-filter)] before:[backdrop-filter:var(--scroll-edge-filter)] before:[mask-image:linear-gradient(to_top,black_calc(100%-24px),transparent)] before:content-['']";
+  "before:pointer-events-none before:absolute before:inset-x-0 before:-top-5 before:bottom-0 before:-z-10 before:[background:linear-gradient(var(--scroll-edge-bg),var(--scroll-edge-bg)),var(--scroll-edge-bg)] before:[-webkit-backdrop-filter:var(--scroll-edge-filter)] before:[backdrop-filter:var(--scroll-edge-filter)] before:[mask-image:linear-gradient(to_top,black_calc(100%-24px),transparent)] before:content-['']";
 
 function useKeyboardInset(open: boolean): number {
   const [inset, setInset] = useState(0);
@@ -97,7 +102,18 @@ export function TaskCommit({
   const tablet = !phone && (touch || bp === "tablet");
   const keyboard = useKeyboardOpen();
   const kbInset = useKeyboardInset(keyboard && (phone || tablet));
-  const line = finished ? null : (failed ?? blocked ?? outcome);
+  const line = finished ? null : failed ? (
+    <>
+      <CircleAlert
+        aria-hidden="true"
+        strokeWidth={1.75}
+        className="mt-0.5 h-4.5 w-4.5 flex-none"
+      />
+      <span className="min-w-0">{failed}</span>
+    </>
+  ) : (
+    (blocked ?? outcome)
+  );
   const enabled = commit?.enabled !== false && !blocked && !busy;
   const lineId = failed
     ? "task-commit-failed"
@@ -119,13 +135,15 @@ export function TaskCommit({
       className={cn(
         "ef-press inline-flex items-center justify-center gap-2 font-semibold",
         "bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] disabled:cursor-not-allowed disabled:opacity-45",
+        busy && "disabled:opacity-100",
         focusRingInset,
         phone || tablet
-          ? "h-13.5 min-w-0 flex-1 basis-0 rounded-full px-3.5 text-phone-body leading-5"
+          ? "min-h-13.5 min-w-0 flex-1 basis-0 rounded-full px-3.5 py-1 text-phone-body leading-5"
           : "min-h-11 rounded-[var(--radius-md)] px-4.5 text-phone-subhead",
         tablet && "min-w-70 flex-initial basis-auto",
       )}
     >
+      {busy ? <Loader2 className="h-4 w-4 flex-none motion-safe:animate-spin" aria-hidden="true" /> : !failed && commit.icon}
       {busy ??
         (failed
           ? t("tryAgain", { defaultValue: "Try again" })
@@ -191,8 +209,14 @@ export function TaskCommit({
             id={lineId}
             role={failed ? "alert" : undefined}
             className={cn(
-              "order-first basis-full px-2.5 text-center leading-4.5 [&_b]:text-[rgb(var(--text-primary))]",
+              "order-first basis-full leading-4.5",
               footnote ? "text-phone-footnote" : "text-sm tabular-nums",
+              failed
+                ? cn(
+                    "flex items-start gap-1.5 rounded-[var(--radius-lg)] px-4 py-3 text-start",
+                    phone && "ef-glass",
+                  )
+                : "px-2.5 text-center [&_b]:text-[rgb(var(--text-primary))]",
               lineTone,
             )}
           >
@@ -221,7 +245,11 @@ export function TaskCommit({
         id={lineId}
         role={failed ? "alert" : undefined}
         className={cn(
-          "min-w-0 flex-1 text-sm leading-4.5 tabular-nums [&_b]:text-[rgb(var(--text-primary))]",
+          "min-w-0 flex-1 leading-4.5",
+          footnote === "always" ? "text-phone-footnote" : "text-sm tabular-nums",
+          failed
+            ? "flex items-start gap-1.5"
+            : "[&_b]:text-[rgb(var(--text-primary))]",
           lineTone,
         )}
       >

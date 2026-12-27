@@ -144,6 +144,16 @@ describe('Invoices list: the list API filters (S4-08)', () => {
     expect(loadMore).toHaveBeenCalled()
   })
 
+  it('never says nothing matches while there are pages left to read', () => {
+    state.invoices = []
+    state.hasMore = true
+    renderPage()
+    expect(screen.getByText(/invoicesMonth\.empty\.soFar/)).toBeTruthy()
+    expect(screen.queryByText(/invoicesMonth\.empty\.(month|filters)/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /invoicesMonth\.phone\.loadMore/ }))
+    expect(loadMore).toHaveBeenCalled()
+  })
+
   it('says how many are loaded while more are left', () => {
     state.hasMore = true
     renderPage()
@@ -202,6 +212,24 @@ describe('Invoices on the list board (S8-04)', () => {
     state.search = { sel: 'a', sort: 'owed' }
     renderPage()
     expect(heads()).not.toContain('invoicesMonth.table.paid')
+    expect(screen.getByRole('columnheader', { name: 'invoicesMonth.table.owed' }).getAttribute('aria-sort')).toBe('descending')
+  })
+})
+
+describe('sorting', () => {
+  it('claims no order while invoices are still to load, even from a sorted link', () => {
+    state.invoices = [invoice({ id: 'a' })]
+    state.search = { sort: 'owed' }
+    state.hasMore = true
+    renderPage()
+    expect(screen.queryByText('invoicesMonth.toolbar.sort')).toBeNull()
+    expect(document.querySelector('th[aria-sort]')).toBeNull()
+  })
+
+  it('offers the sort once every invoice is loaded', () => {
+    state.invoices = [invoice({ id: 'a' })]
+    state.search = { sort: 'owed' }
+    renderPage()
     expect(screen.getByRole('columnheader', { name: 'invoicesMonth.table.owed' }).getAttribute('aria-sort')).toBe('descending')
   })
 })

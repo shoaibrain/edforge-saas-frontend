@@ -13,10 +13,11 @@ import type { PermissionOverrideDto, RoleAssignmentResponseDto, UpdateRoleDto } 
 import { isCode, isRefusal } from '@edforge/api-client/errors'
 import { useIsTenantAdmin } from '@edforge/abac'
 import { formatSchoolDate } from '@edforge/date-utils'
-import { Button, DateInput, IconButton, InlineAlert, Modal, ModalFooter, Select } from '@edforge/ui'
+import { Button, DateInput, IconButton, InlineAlert, Modal, ModalFooter, NativeSelect, Skeleton } from '@edforge/ui'
 import { useRoleMatrix, useSchoolRole, useUpdateSchoolRole } from '@/hooks/useUsers'
 import { useAuthStore } from '@/stores/auth.store'
 import { useSettings, useTenant } from '@/lib/shell-context'
+import { endOfDay, lastDayOf } from '@/lib/role-end'
 import { catalogFor, humanize } from '@/lib/role-matrix'
 import type { SchoolNameOf, Translate } from '@/lib/users-access'
 import { tenantService } from '@/services/tenant.service'
@@ -26,9 +27,6 @@ import { useAccessRefusal } from './useAccountWrites'
 type Person = Pick<UserResponseDto, 'userId' | 'firstName' | 'lastName' | 'email'>
 
 const QUIET = 'text-sm text-[rgb(var(--text-secondary))]'
-
-/** The server stores the end as an instant; the form edits the day. */
-const endOfDay = (day: string) => `${day}T23:59:59.000Z`
 
 /** The actions an exception can name (`permissionActionSchema`); others in the catalog can't be overridden. */
 const OVERRIDE_ACTIONS: readonly string[] = ['view', 'create', 'edit', 'delete', 'manage', 'approve', 'send', 'export']
@@ -70,7 +68,7 @@ export function SchoolRoleDetailDialog({
 
   let body
   if (role.isPending) {
-    body = <div className="h-24 animate-pulse rounded-lg bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
+    body = <div aria-busy="true"><Skeleton className="h-24 rounded-lg" /></div>
   } else if (role.isError) {
     body = (
       <>
@@ -107,7 +105,8 @@ function RoleDetailForm({
   onClose: () => void
 }) {
   const isAdmin = useIsTenantAdmin()
-  const calendarSystem = useSettings()?.calendarSystem ?? 'gregorian'
+  const settings = useSettings()
+  const calendarSystem = settings?.calendarSystem ?? 'gregorian'
   const mutation = useUpdateSchoolRole()
   const { fail, alert, clear } = useAccessRefusal({ person, t, onReloaded: onClose, goneKey: 'usersAccess.drawer.refusal.roleGone' })
   const [refused, setRefused] = useState(false)
@@ -117,7 +116,7 @@ function RoleDetailForm({
     staleTime: 5 * 60 * 1000,
   })
 
-  const initialEnd = assignment.expiresAt?.slice(0, 10) ?? ''
+  const initialEnd = lastDayOf(assignment.expiresAt, settings?.timezone)
   const initialOverrides = useMemo(() => assignment.permissionOverrides ?? [], [assignment.permissionOverrides])
   const [departmentId, setDepartmentId] = useState(assignment.departmentId ?? '')
   const [endsOn, setEndsOn] = useState(initialEnd)
@@ -177,7 +176,7 @@ function RoleDetailForm({
         </section>
 
         <div className="grid grid-cols-2 gap-3">
-          <Select
+          <NativeSelect
             label={t('usersAccess.drawer.roleDetail.department')}
             value={departmentId}
             onChange={(v) => setDepartmentId(v ?? '')}
@@ -268,7 +267,7 @@ function PermissionExceptions({
       )}
       {editable ? (
         <div className="flex flex-wrap items-end gap-2">
-          <Select
+          <NativeSelect
             className="min-w-40 flex-1"
             label={t('usersAccess.drawer.roleDetail.resource')}
             value={resource}
@@ -279,7 +278,7 @@ function PermissionExceptions({
             placeholder={t('usersAccess.drawer.roleDetail.pickResource')}
             options={permissions.map((p) => ({ value: p.resource, label: resourceName(p.resource) }))}
           />
-          <Select
+          <NativeSelect
             className="min-w-32 flex-1"
             label={t('usersAccess.drawer.roleDetail.action')}
             value={action}
@@ -288,7 +287,7 @@ function PermissionExceptions({
             placeholder={t('usersAccess.drawer.roleDetail.pickAction')}
             options={actions.map((a) => ({ value: a, label: actionName(a) }))}
           />
-          <Select
+          <NativeSelect
             aria-label={t('usersAccess.drawer.roleDetail.effect')}
             value={effect}
             onChange={(v) => setEffect((v as 'allow' | 'deny' | null) ?? 'allow')}

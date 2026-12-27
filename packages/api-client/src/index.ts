@@ -8,6 +8,7 @@
  * Shell registers response interceptors (401 redirect, 403 toast) on top.
  */
 
+import { checkPageSize } from './page-limits'
 import axios, {
   type AxiosError,
   type AxiosInstance,
@@ -15,6 +16,7 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from 'axios'
 import { getIdToken, isSessionRevokedError, onUnauthorized } from '@edforge/auth'
+import { installHostingGuard } from './hosting-guard'
 import { installRateLimitBackoff } from './rate-limit'
 import { isApiRequest as isRequestUnderBase } from './request-guard'
 
@@ -74,6 +76,8 @@ export const api: AxiosInstance = axios.create({
 
 // A throttled read waits and tries again; a write never does (S1-12).
 installRateLimitBackoff(api)
+// Before any app's own handler, so none of them reads a hosting answer as a refusal.
+installHostingGuard(api)
 
 // ============================================================================
 // REQUEST INTERCEPTOR — JWT + tenant + correlation ID + role context
@@ -107,6 +111,8 @@ api.interceptors.request.use(
       config.headers.delete('X-Tenant-Id')
       return config
     }
+
+    checkPageSize(config.url ?? '', config.params)
 
     try {
       const token = await getIdToken()

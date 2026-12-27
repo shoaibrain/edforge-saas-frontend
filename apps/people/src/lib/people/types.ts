@@ -28,5 +28,7 @@ export interface SectionLite {
 export interface SchoolConfigLite {
   schoolId: string
   schoolDays?: number[]
+  /** The school day's start, HH:mm. */
+  startTime?: string
   features?: { staffAttendance?: boolean } & Record<string, boolean | undefined>
 }

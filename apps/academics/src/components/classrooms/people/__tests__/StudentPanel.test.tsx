@@ -21,6 +21,8 @@ vi.mock('sonner', () => ({ toast: { success: (...a: unknown[]) => toastSuccess(.
 vi.mock('@edforge/config/school-context-channel', () => ({
   getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat' } }),
 }))
+// The mark across brothers and sisters has its own tests; here only this record's own.
+vi.mock('../../../../hooks/useGuardianReach', () => ({ useGuardianReach: () => (g: { contactRestricted?: boolean }) => (g.contactRestricted ? 'restricted' : 'allowed') }))
 vi.mock('../../../../hooks/useStudents', () => ({ useStudent: (opts: unknown) => useStudent(opts) }))
 vi.mock('../../../../hooks/useSections', async () => ({
   ...(await vi.importActual<object>('../../../../hooks/useSections')),
@@ -134,7 +136,7 @@ describe('StudentPanel', () => {
 
   it('loads the guardian and other classrooms for this student and year, with a Call link', () => {
     renderPanel()
-    expect(useStudent).toHaveBeenCalledWith({ studentId: 's2' })
+    expect(useStudent).toHaveBeenCalledWith({ studentId: 's2', schoolId: SCHOOL })
     expect(useStudentSections).toHaveBeenCalledWith({ studentId: 's2', schoolId: SCHOOL, academicYearId: 'y-2083' })
     expect(screen.getByText('Sara Kent')).toBeInTheDocument()
     expect(screen.getByText(/Mother · primary contact/)).toBeInTheDocument()

@@ -1,5 +1,5 @@
 import { useTranslation } from '@edforge/i18n'
-import { localDigits, useSchoolDate } from '@edforge/date-utils'
+import { localDigits, useSchoolDate, weekdayName } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { coversBySubstitute, leaveTypeKey, type AwayKind, type Back, type StaffCover, type UncoveredClass } from '../../lib/people'
 
@@ -23,7 +23,7 @@ export function useAwayWords() {
         return t('staffDir.kind.away')
     }
   }
-  const weekday = (day: string) => new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`))
+  const weekday = (day: string) => weekdayName(new Date(`${day}T00:00:00Z`).getUTCDay(), lang)
   /** "Tomorrow, Feb 11" in a column; `inLine` for after "back" ("back tomorrow, Feb 11"). */
   const back = (b: Back, inLine = false): string => {
     switch (b.kind) {

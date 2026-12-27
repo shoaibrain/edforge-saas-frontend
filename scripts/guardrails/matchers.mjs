@@ -339,3 +339,13 @@ export function isPersonDataScope(path) {
     /\.md$/.test(path)
   )
 }
+
+/**
+ * A day cut out of a stored moment (`paidAt.slice(0, 10)`, `createdAt.split('T')`): that is the
+ * UTC day, so a morning in Nepal reads as the day before. `schoolDayOf` gives the school's day.
+ */
+const MOMENT_CUT = /\b\w*(?:At|Timestamp)\b(?:\s*(?:\?\?|\|\|)\s*[\w.?'"]+)*\s*\)?\??\.(?:(?:slice|substring)\(\s*0\s*,\s*10\s*\)|split\(\s*['"]T['"]\s*\))/
+
+export function cutsDayFromMoment(line) {
+  return MOMENT_CUT.test(line)
+}

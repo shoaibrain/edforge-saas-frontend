@@ -22,6 +22,7 @@ const state = vi.hoisted(() => ({
   records: null as unknown as SchoolRecords,
   asked: [] as (string | null)[],
   needs: [] as unknown[],
+  jobs: [] as unknown[],
 }))
 const navigate = vi.hoisted(() => vi.fn())
 
@@ -36,7 +37,7 @@ vi.mock('@edforge/abac', async (importOriginal) => {
   return { ...real, usePermissionCheck: () => (ctx: Parameters<typeof real.can>[1]) => real.can(state.user as UserIdentity, ctx) }
 })
 vi.mock('@edforge/ui', async (importOriginal) => ({ ...(await importOriginal<object>()), useIsPhone: () => false, useOnlineStatus: () => state.online }))
-vi.mock('../useNeedsYou', () => ({ useNeedsYou: () => state.needs }))
+vi.mock('../useNeedsYou', () => ({ useNeedsYou: () => ({ needs: state.needs, jobs: state.jobs }) }))
 vi.mock('../useSchoolRecords', () => ({
   useSchoolRecords: (_about: unknown, _on: boolean, again: string | null) => {
     state.asked.push(again)

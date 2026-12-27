@@ -109,7 +109,7 @@ function PhoneYearList(props: PlannerProps) {
     >
       <div className="flex flex-wrap items-center gap-2 px-1">
         <StatusWord tone={STATUS_TONE[status]} label={t(`year.status.${status}`)} />
-        <span className="text-[0.9375rem] text-[rgb(var(--text-secondary))]">{lead}</span>
+        <span className="text-[0.9375rem] leading-snug text-[rgb(var(--text-secondary))]">{lead}</span>
       </div>
 
       {props.ledgerFailed && <InlineAlert variant="warning">{t('year.noLedger')}</InlineAlert>}

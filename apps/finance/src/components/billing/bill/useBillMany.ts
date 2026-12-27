@@ -16,6 +16,14 @@ import type { CustomLine, InvoiceSettings } from '../generate-invoice/types'
 import { useDebouncedValue } from '../generate-invoice/use-debounced'
 import { PartialRunError, waitForJob } from './bill-run'
 
+type PreviewRow = NonNullable<BulkPreviewResponse['students']>[number]
+export interface BillSample {
+  studentId: string
+  grade: string
+  lines: NonNullable<PreviewRow['lines']>
+  total: number
+}
+
 /** The server answers a run of up to 25 students at once; more go to a background job. */
 const SYNC_GROUP = 25
 import type { BillChoices, BillSide, SideRow } from './bill-side'
@@ -29,7 +37,7 @@ export function useBillMany(args: {
   choices: BillChoices
   settings: Omit<InvoiceSettings, 'billingPeriod'>
   enabled: boolean
-}): BillSide & { grades: GradeCheck[]; unavailable: number; /** Students who already have a draft for the label; null when the preview does not say. */ draftStudents: number | null } {
+}): BillSide & { grades: GradeCheck[]; unavailable: number; /** Students who already have a draft for the label; null when the preview does not say. */ draftStudents: number | null; /** What each billed student's invoice holds, from the server's check. */ samples: BillSample[]; /** Students who still owe from before; null when the preview does not say. */ owing: number | null } {
   const { schoolId, who, catalog, labels, periodKind, choices, settings, enabled } = args
   const { t } = useTranslation('payments')
   const generate = useBulkGenerateInvoices(schoolId)
@@ -53,7 +61,7 @@ export function useBillMany(args: {
   const inputs = JSON.stringify({ requests, label: labels[0] ?? '', year: settings.academicYear, oneOffs: resolveCustomLineItems(choices.oneOffs as CustomLine[], fallbackName) })
   const settled = useDebouncedValue(inputs, 500)
   const parsed = JSON.parse(settled) as { requests: GradePreviewRequest[]; label: string; year: string; oneOffs: ReturnType<typeof resolveCustomLineItems> }
-  const ready = enabled && requests.length > 0 && ticked.length + choices.oneOffs.length > 0 && !!labels[0] && !who.pending
+  const ready = enabled && requests.length > 0 && ticked.length > 0 && !!labels[0] && !who.pending
   const preview = useBulkPreviewByGrade(schoolId, parsed.requests, { billingPeriod: parsed.label, academicYear: parsed.year, customLineItems: parsed.oneOffs, detail: 'lines' }, { enabled: ready && settled === inputs })
 
   const grades = useMemo(
@@ -110,7 +118,7 @@ export function useBillMany(args: {
         // The run was accepted and goes on on the server; only its progress could not be read.
         throw new Error(t('bill.done.backgroundUnknown', { label }))
       }
-      if (job.status !== 'succeeded') throw new Error(job.error ?? t('bill.done.backgroundUnknown', { label }))
+      if (job.status !== 'succeeded') throw new Error(t('bill.done.failed'))
       return { created: job.succeeded, skipped: job.skipped, failed: job.failed, invoiceIds: job.invoiceIds ?? [] }
     } catch (err) {
       if (!keepsIdempotencyKey(err)) keys.current.delete(signature)
@@ -142,6 +150,13 @@ export function useBillMany(args: {
   }
 
   const unavailable = reach.unavailable.length
+  const samples = (preview.data ?? []).flatMap((p) =>
+    (p.preview.students ?? [])
+      .filter((s) => s.status === 'billable' && !!s.lines?.length)
+      .map((s) => ({ studentId: s.studentId, grade: p.grade, lines: (s.lines ?? []).filter((l) => !l.suppressed), total: s.total ?? 0 })),
+  )
+  const balances = (preview.data ?? []).map((p) => p.preview.studentsWithBalance)
+  const owing = balances.length > 0 && balances.every((n) => n !== undefined) ? balances.reduce<number>((a, n) => a + (n ?? 0), 0) : null
   return {
     rows,
     loading: false,
@@ -153,6 +168,8 @@ export function useBillMany(args: {
     grades,
     unavailable,
     draftStudents,
+    samples,
+    owing,
   }
 }
 

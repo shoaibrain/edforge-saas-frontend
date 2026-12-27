@@ -6,6 +6,7 @@
  * API is mocked with the settings a Nepal tenant is seeded with.
  */
 
+import { SAFARI_VIEWPORT_NOTE } from '../fixtures/roles'
 import { test, expect } from '../fixtures/test'
 import { E2E_TENANT } from '../fixtures/role-data.mjs'
 import { mockFinanceApi, payment, pinSchoolDay } from '../fixtures/finance'
@@ -58,7 +59,11 @@ test.describe('Nepal school onboarding', () => {
     await toWorkspaceStep(page)
 
     await expect(page.getByText('Configured for Nepal')).toBeVisible()
-    for (const value of ['NPR', 'Bikram Sambat', 'Asia/Kathmandu', 'South Asian (10,00,000)']) {
+    // Currency and time zone are choosers, already set; the other two are only shown.
+    for (const value of ['NPR', 'Asia/Kathmandu']) {
+      await expect(page.locator('select', { has: page.locator(`option[value="${value}"]`) })).toHaveValue(value)
+    }
+    for (const value of ['Bikram Sambat', 'South Asian (10,00,000)']) {
       await expect(page.getByText(value).first()).toBeVisible()
     }
     await page.getByRole('button', { name: 'Confirm & Continue' }).click()
@@ -106,7 +111,7 @@ test.describe('Nepal school onboarding', () => {
       page.on('pageerror', (e) => errors.push(e.message))
       // The local server has no Vercel analytics scripts; nothing else may 404.
       page.on('console', (m) => {
-        if (m.type() === 'error' && !m.location().url.includes('/_vercel/')) errors.push(m.text())
+        if (m.type() === 'error' && !m.location().url.includes('/_vercel/') && !m.text().includes(SAFARI_VIEWPORT_NOTE)) errors.push(m.text())
       })
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
@@ -126,7 +131,7 @@ test.describe('Nepal school onboarding', () => {
     await pinSchoolDay(page)
     await mockFinanceApi(page, { payments: [payment({ paidAt: '2026-01-15T06:00:00.000Z', createdAt: '2026-01-15T06:00:00.000Z' })] })
     await page.goto('/finance/payments?month=all')
-    await page.getByRole('cell', { name: /RCT-2082-0001/ }).last().click()
+    await page.getByRole('gridcell', { name: /^RCT-2082-0001/ }).click()
     // 15 January 2026 is 1 Magh 2082, 11:45 in Kathmandu.
     await expect(page.getByText(/Magh.*11:45/)).toBeVisible()
   })

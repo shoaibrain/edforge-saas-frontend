@@ -6,7 +6,7 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
-import { Button, Select } from '@edforge/ui'
+import { Button, NativeSelect } from '@edforge/ui'
 import { usePermission } from '@edforge/abac'
 import type { FeeStructure } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
@@ -17,6 +17,7 @@ import { schoolDateOptions } from '../../../utils/format-date'
 import { perBill } from '../../../lib/finance'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { optInCatalog, optionalFeeChoices } from './optional-fees'
+import { ReadFailed, readFailed } from '../../shared/ReadFailed'
 
 type Pending = { kind: 'add' } | { kind: 'change'; feeId: string } | { kind: 'end'; feeId: string } | null
 
@@ -31,7 +32,8 @@ export function AccountOptionalFees({ schoolId, studentId, settings, format }: {
   const today = useSchoolToday()
   const canEdit = usePermission('edit', 'billing', schoolId)
   const query = useStudentFeeAssignments(schoolId, studentId)
-  const fees = useFeeStructures(schoolId).data ?? []
+  const feesRead = useFeeStructures(schoolId)
+  const fees = feesRead.data ?? []
   const bulk = useBulkFeeAssignments(schoolId)
   const end = useEndFeeAssignment(schoolId)
   const [pending, setPending] = useState<Pending>(null)
@@ -50,24 +52,36 @@ export function AccountOptionalFees({ schoolId, studentId, settings, format }: {
     setChoice(null)
   }
 
+  /** False when the server refused this student: the bulk call still resolves. */
   const assign = async (feeId: string) => {
-    await bulk.mutateAsync({ feeStructureId: feeId, dto: { studentIds: [studentId], action: 'assign', effectiveFrom: today } })
+    const res = await bulk.mutateAsync({ feeStructureId: feeId, dto: { studentIds: [studentId], action: 'assign', effectiveFrom: today } })
+    return res.failed.length === 0
   }
 
   const confirm = async () => {
     if (!pending) return
+    // A change that stopped the old fee leaves only the new one to add.
+    let stopped = false
+    const notAdded = () => {
+      if (stopped) setPending({ kind: 'add' })
+      toast.error(k(stopped ? 'stoppedNotAdded' : 'notAdded'))
+    }
     try {
       if (pending.kind === 'end') {
         await end.mutateAsync({ feeStructureId: pending.feeId, studentId })
         toast.success(k('ended'))
       } else if (choice) {
         // A change ends the current assignment today and starts the new one today.
-        if (pending.kind === 'change') await end.mutateAsync({ feeStructureId: pending.feeId, studentId })
-        await assign(choice)
+        if (pending.kind === 'change') {
+          await end.mutateAsync({ feeStructureId: pending.feeId, studentId })
+          stopped = true
+        }
+        if (!(await assign(choice))) return notAdded()
         toast.success(k(pending.kind === 'change' ? 'changed' : 'added'))
       }
       close()
     } catch (err) {
+      if (stopped) return notAdded()
       refused(err)
     }
   }
@@ -75,7 +89,7 @@ export function AccountOptionalFees({ schoolId, studentId, settings, format }: {
   const options = (fromFeeId?: string) => optionalFeeChoices(fees, assignedIds, today, fromFeeId).map((f) => ({ value: f.id, label: label(f) }))
   const toAdd = options()
 
-  if (!query.isLoading && assigned.length === 0 && optInCatalog(fees, today).length === 0) return null
+  if (!query.isLoading && !readFailed(feesRead) && assigned.length === 0 && optInCatalog(fees, today).length === 0) return null
 
   return (
     <section aria-label={k('title')} className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]">
@@ -87,6 +101,7 @@ export function AccountOptionalFees({ schoolId, studentId, settings, format }: {
           </button>
         )}
       </div>
+      <ReadFailed reads={[feesRead]} title={t('loadFailed.fees')} />
       {query.isLoading ? (
         <p role="status" className="px-4 py-3 text-sm text-[rgb(var(--text-tertiary))]">{k('loading')}</p>
       ) : query.isError ? (
@@ -126,7 +141,7 @@ export function AccountOptionalFees({ schoolId, studentId, settings, format }: {
           {pending.kind === 'end' ? (
             <p className="text-[rgb(var(--text-primary))]">{k('endConfirm', { fee: byId.get(pending.feeId)?.name ?? k('unknownFee') })}</p>
           ) : (
-            <Select
+            <NativeSelect
               aria-label={k(pending.kind === 'change' ? 'changeTo' : 'addWhich')}
               placeholder={k(pending.kind === 'change' ? 'changeTo' : 'addWhich')}
               options={pending.kind === 'change' ? options(pending.feeId) : toAdd}

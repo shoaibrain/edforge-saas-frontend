@@ -335,13 +335,18 @@ class ShellScrollStore {
   private bands(y: number, pane: HTMLElement, paneRect: DOMRect, bar: HTMLElement | null, barRect: DOMRect | undefined): { band: HTMLElement | null; flat: boolean; top: number } {
     const none = { band: null, flat: false, top: 0 }
     if (!bar || !barRect || y <= 0 || typeof document.elementFromPoint !== 'function') return none
-    const x = paneRect.left + Math.min(160, paneRect.width / 4)
-    const s = this.stuckAt(pane, paneRect.top, barRect.bottom + 6, x)
+    // Near the leading edge first; on a wide pane the column is centred and that point is its margin.
+    let x = paneRect.left + Math.min(160, paneRect.width / 4)
+    let s = this.stuckAt(pane, paneRect.top, barRect.bottom + 6, x)
+    if (!s) {
+      x = paneRect.left + paneRect.width / 2
+      s = this.stuckAt(pane, paneRect.top, barRect.bottom + 6, x)
+    }
     if (!s || s.r.top > barRect.bottom + 8) return none
     const bg = s.cs.backgroundColor
     const barZ = Number(getComputedStyle(bar).zIndex) || 5
     const onGround = bg === 'transparent' || /^rgba\(.*,\s*0\)$/.test(bg) || bg === this.groundColour(pane)
-    if (s.r.width >= paneRect.width * 0.5 && (Number(s.cs.zIndex) || 0) < barZ && onGround) {
+    if (s.r.width >= Math.min(paneRect.width * 0.5, 640) && (Number(s.cs.zIndex) || 0) < barZ && onGround) {
       const f = this.stuckAt(pane, paneRect.top, s.r.bottom + 4, x)
       return { band: s.el, flat: !!(f && f.r.top <= s.r.bottom + 2), top: s.t }
     }

@@ -4,8 +4,12 @@
  * Shaped like TanStack Router's ErrorComponentProps so it can be passed as
  * `defaultErrorComponent` directly; it logs only the error's name, never the
  * message or stack, which can carry data.
+ *
+ * A page that failed while the device was offline tries again by itself when
+ * the connection returns, as Try again would: the card holds nothing typed and
+ * running the page again saves nothing.
  */
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronLeft, RefreshCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ErrorState } from './ErrorState'
@@ -30,6 +34,15 @@ function goBack() {
 
 export function RouteError({ error, reset, title, description, onBack, children }: RouteErrorProps) {
   const { t } = useTranslation('common')
+  const retry = useRef(reset)
+  retry.current = reset
+  const [failedOffline] = useState(() => !navigator.onLine)
+  useEffect(() => {
+    if (!failedOffline) return
+    const again = () => (retry.current ?? (() => window.location.reload()))()
+    window.addEventListener('online', again, { once: true })
+    return () => window.removeEventListener('online', again)
+  }, [failedOffline])
   useEffect(() => {
     if (error === undefined) return
     const name = error instanceof Error && error.name ? error.name : typeof error

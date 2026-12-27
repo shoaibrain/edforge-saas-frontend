@@ -35,6 +35,8 @@ const h = vi.hoisted(() => ({ apiGet: vi.fn(), agreement: {} as Record<string, u
 vi.mock('@edforge/api-client', () => ({ apiGet: (...a: unknown[]) => h.apiGet(...a), apiPost: vi.fn(), apiPatch: vi.fn(), apiDelete: vi.fn(), apiPut: vi.fn(), api: { get: vi.fn() } }))
 vi.mock('@edforge/finance-services', async (importOriginal) => ({
   ...(await importOriginal<typeof FinanceServices>()),
+  useContactReach: () => ({ known: true, mayReach: () => true }),
+  useStudentFamily: () => ({ data: undefined }),
   useAgreement: () => ({ data: h.agreement, isLoading: false, isPending: false, error: null, refetch: vi.fn() }),
   useAgreementVersions: () => ({ data: [] }),
   useActivateAgreement: () => ({ mutateAsync: vi.fn(), isPending: false }),
