@@ -29,10 +29,11 @@ export async function mockFamilyDay(page: Page): Promise<void> {
   })
   await get(/\/api\/academics\/students\/stu-aarav\/attendance\/summary/, {
     totalDays: 100,
-    presentDays: 94,
-    absentDays: 6,
-    lateDays: 0,
-    excusedDays: 0,
+    present: 94,
+    absent: 6,
+    late: 0,
+    excused: 0,
+    halfDay: 0,
     attendanceRate: 94,
   })
   await get(/\/api\/academics\/students\/stu-aarav\/grades/, { studentId: 'stu-aarav', gpa: { cumulativeGpa: 3.6 }, grades: [] })

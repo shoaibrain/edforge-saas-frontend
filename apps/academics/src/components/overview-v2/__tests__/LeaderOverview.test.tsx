@@ -1,6 +1,8 @@
+import type * as DateUtils from '@edforge/date-utils'
 import type * as Ui from '@edforge/ui'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
+import { initI18n } from '@edforge/i18n'
 import { LeaderOverview } from '../LeaderOverview'
 
 const state = vi.hoisted(() => ({ remind: vi.fn(), canRemind: true, attendanceError: null as unknown, unavailable: false, inboxFailed: false, noClasses: false, phone: false }))
@@ -9,7 +11,7 @@ const read = vi.hoisted(() => <T,>(data: T) => ({ data, error: null, isError: fa
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('@edforge/ui', async (actual) => ({ ...(await actual<typeof Ui>()), useIsPhone: () => state.phone }))
 vi.mock('@edforge/abac', () => ({ usePermission: () => true }))
-vi.mock('@edforge/date-utils', () => ({ useSchoolToday: () => '2027-02-10', useSchoolSettings: () => ({ timezone: 'UTC' }) }))
+vi.mock('@edforge/date-utils', async (actual) => ({ ...(await actual<typeof DateUtils>()), useSchoolToday: () => '2027-02-10', useSchoolSettings: () => ({ timezone: 'UTC' }) }))
 vi.mock('@edforge/api-client/features', () => ({ useFeature: () => state.canRemind }))
 vi.mock('@edforge/api-client/hooks', () => ({
   useApprovalsInbox: () => (state.inboxFailed ? { ...read(undefined), state: 'failed' } : read({ items: [{ kind: 'results_publish', id: 'x1', title: 'Publish results: Unit test 2' }] })),
@@ -33,6 +35,9 @@ vi.mock('../../../hooks/useExamsContext', () => ({ useExamPermissions: () => ({ 
 vi.mock('../../../hooks/useScheduleResources', () => ({ useSchoolClassPeriods: () => read({ items: [] }) }))
 
 describe('LeaderOverview', () => {
+  beforeAll(async () => {
+    await initI18n()
+  })
   beforeEach(() => {
     state.remind.mockReset()
     state.canRemind = true

@@ -310,7 +310,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
           .join(' · ')}
       </p>
     ) : null
-  const morning = !out.taken || out.taken.due === 0 ? 'unread' : waiting.length === out.taken.due ? 'early' : waiting.length === 0 ? 'allIn' : 'soFar'
+  const morning = !out.taken || out.taken.due === 0 ? 'unread' : waiting.length === out.taken.due && !out.taken.started ? 'early' : waiting.length === 0 ? 'allIn' : 'soFar'
   const nobodyView = nobody ? (
     <EmptyState
       size="inline"

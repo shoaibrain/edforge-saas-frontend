@@ -179,6 +179,8 @@
     "askOffice": "Ask the office before calling",
     "contactRestricted": "Restricted",
     "contactRestrictedHint": "Contact restricted: don't share these details with other guardians.",
+    "contactElsewhere": "Check before calling",
+    "contactElsewhereHint": "This person or number is marked \"no contact\" on another record. Ask the office before using it.",
     "link": {
       "linked": "Portal linked",
       "invited": "Invited",
@@ -5227,7 +5229,6 @@
           "ambiguous": "Matches more than one record, one of them a student who left: admit or re-enroll them one by one",
           "section": "No class “{{value}}” this year"
         },
-        "admit": "Admit new students into {{year}} in their grade",
         "downloadFixes": "Download the {{count}} row to fix",
         "downloadFixes_other": "Download the {{count}} rows to fix",
         "added": "{{n}} student added",
@@ -5287,7 +5288,11 @@
           "noClass": "Add without a class",
           "classDetail": "There is no {{missing}} this year. Your classes in {{grade}} are {{list}}.",
           "classNone": "There are no classes in {{grade}} this year.",
-          "orderDetail": "Read month first, {{value}} is {{date}}."
+          "orderDetail": "Read month first, {{value}} is {{date}}.",
+          "same": "2 rows are {{name}}, same birthday",
+          "sameDetail": "Rows {{first}} and {{second}}.",
+          "keepRow": "Keep row {{row}}",
+          "twoChildren": "They are two children"
         },
         "clear": {
           "title": "{{n}} row is ready",
@@ -5340,13 +5345,16 @@
           "failed": "The import couldn't be undone: {{message}}"
         },
         "progressNote": "{{done}} of {{total}} done.",
-        "admitWithClass": "Admit new students into {{year}} in their grade and class",
         "grid": {
           "name": "Name",
           "class": "Class",
           "born": "Date of birth",
           "mobile": "Parent's mobile"
-        }
+        },
+        "admit_one": "Admit this {{n}} student to {{year}}",
+        "admit_other": "Admit these {{n}} students to {{year}}",
+        "admitHelp": "Each one is admitted into their grade and shows up in attendance and bills. Without this, they're added to Students only.",
+        "admitWithClassHelp": "Each one joins the class in your list and shows up in attendance and bills. Without this, they're added to Students but not to a class."
       },
       "report": {
         "title": "Student reports",
@@ -5740,6 +5748,24 @@
         "gone": {
           "title": "This student isn't here any more",
           "detail": "{{name}} has already left. The record is kept."
+        },
+        "letter": {
+          "title": "Leaving letter",
+          "number": "Number",
+          "numberHelp": "Leave empty to record leaving without a letter.",
+          "issued": "Date of issue",
+          "outcome": "Records leaving letter {{number}}.",
+          "recorded": "Leaving letter {{number}} is on the record, dated {{date}}.",
+          "why": "Why give it while fees are owed",
+          "whyHelp": "Kept with the record for the school's leaders. Never printed on the letter.",
+          "whyShort": "Write at least {{min}} characters.",
+          "owes": "The family has fees owing. A principal or organization admin can still give the letter, with a reason.",
+          "taken": "Another student has this number. Use a different one.",
+          "leadersOnly": "Only a principal or organization admin can give a letter while fees are owed.",
+          "off": "Leaving letters aren't turned on for your school. Clear the number to record leaving.",
+          "unchecked": "The fee balance couldn't be checked. A principal or organization admin can still give the letter, with a reason.",
+          "whyUnchecked": "Why give it without the fee check",
+          "leadersOnlyUnchecked": "The fee balance couldn't be checked, so only a principal or organization admin can give the letter."
         }
       },
       "admit": {
@@ -6482,6 +6508,18 @@
     }
   },
   "classes": {
+    "choose": {
+      "title": "Choose a homeroom teacher for {{class}}",
+      "body": "The homeroom teacher takes the class’s daily attendance.",
+      "pick": "Choose a teacher",
+      "pickFirst": "Choose a teacher first.",
+      "save": "Save",
+      "done": "{{teacher}} is now the homeroom teacher of {{class}}.",
+      "alsoTeaches": "{{teacher}} will also teach {{subject}} in this class.",
+      "insteadOf": "This replaces {{current}} there.",
+      "noStaff": "Couldn’t load the staff list. Close and try again.",
+      "noOne": "No staff to choose yet. Add staff in People."
+    },
     "title": "Classes",
     "teacherTitle": "Your classes",
     "noun": "classes",
@@ -6677,7 +6715,7 @@
       "room": {
         "label": "Room",
         "none": "Choose one later, or add a room in Settings.",
-        "allTaken": "Every room has a class this year. Choose one later, or add a room in Settings."
+        "allTaken": "Every classroom has a homeroom this year. Choose one later, or add a room in Settings."
       },
       "subjects": {
         "title": "Subjects",
@@ -6858,6 +6896,7 @@
     "notShown": "Not shown to you",
     "askOffice": "Ask the office before calling",
     "contactRestricted": "Do not contact",
+    "contactElsewhere": "Check before calling: \"no contact\" on another record",
     "alsoHere": "Also at this school",
     "home": "Home",
     "manageGuardians": "Manage guardians",
@@ -6885,6 +6924,7 @@
     "enteredGrade": "Entered {{grade}}",
     "printCard": "Print report card",
     "printBlocked": "The print window was blocked. Allow pop-ups and try again.",
+    "letterheadFailed": "The school's logo and address did not load, so a report card printed now shows only the school's name.",
     "support": "Support",
     "staffNote": "Staff note",
     "bloodType": "Blood type",
@@ -7179,6 +7219,7 @@
     "noGrade": "No grade",
     "ready": "{{value}} ready",
     "sent": "{{value}} sent",
+    "sentOf": "{{sent}} of {{total}} sent",
     "student": "Student",
     "buildingTitle": "Making the report cards",
     "buildingBody": "This page fills in when they are done.",
@@ -7206,6 +7247,7 @@
     "find": "Find a student"
   },
   "bringScores": {
+    "crumb": "Spreadsheet",
     "title": "Bring scores from a spreadsheet",
     "back": "Back to Enter scores",
     "cancel": "Cancel",
@@ -7434,5 +7476,92 @@
     "halfHourBreak": "Half an hour for lunch between shifts.",
     "break_one": "{{value}} minute between shifts.",
     "break_other": "{{value}} minutes between shifts."
+  },
+  "overviewV2": {
+    "head": {
+      "needOne": "{{n}} thing needs you",
+      "needMany": "{{n}} things need you",
+      "today": "{{needs}} today.",
+      "nothing": "Nothing needs you today.",
+      "unchecked": "Today in Academics",
+      "tomorrow": "tomorrow",
+      "examsStart": "Exams start {{when}}.",
+      "first": "{{needs}} first.",
+      "nothingFirst": "Nothing needs you first."
+    },
+    "track": {
+      "named": "{{name}} exams",
+      "brief": "Exams, {{from}} to {{to}}",
+      "says": "{{name}}, {{from}} to {{to}}"
+    },
+    "list": {
+      "more": "{{names}}, and {{n}} more."
+    },
+    "periodEnded": "First period ended at {{time}}.",
+    "home": {
+      "notTaken": "attendance isn’t taken yet.",
+      "absent": "{{n}} absent today",
+      "late": "{{n}} came in late",
+      "allHere": "all here today.",
+      "students_one": "{{n}} student",
+      "students_other": "{{n}} students"
+    },
+    "todayIs": "Today is {{date}}. {{line}}.",
+    "today": "Today",
+    "loading": "Loading the overview…",
+    "reminderSent": "Reminder sent",
+    "remindedSome": "{{sent}} of {{total}} reminded. The rest have no one to remind.",
+    "remindedNone": "No one could be reminded.",
+    "remindFailed": "Couldn’t send the reminder. Try again.",
+    "now": "Now",
+    "reminded": "Reminded",
+    "remind": "Remind",
+    "remindBoth": "Remind both",
+    "remindAll": "Remind all {{n}}",
+    "seeWhich": "See which",
+    "resultsReady": "{{exam}} results are ready to publish",
+    "waitingSince": "Waiting since {{day}}",
+    "checkPublish": "Check and publish",
+    "applicationOne": "{{n}} enrollment application",
+    "applicationMany": "{{n}} enrollment applications",
+    "oldest": "Oldest is from {{date}}",
+    "attendance": "Attendance",
+    "uncheckedResults": "results waiting to publish",
+    "uncheckedApplications": "enrollment applications",
+    "noAccessTitle": "Academics isn't part of your work here",
+    "noAccessWho": "You can still open Students. Ask your school admin if you need more.",
+    "errorTitle": "Today's Academics couldn't load",
+    "errorBody": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again.",
+    "couldNotCheck": "Couldn’t check just now: {{what}}.",
+    "needsYou": "Needs you",
+    "alsoWaiting": "Also waiting",
+    "title": "Academics",
+    "yourHomeroom": "Your homeroom",
+    "openClass": "Open {{name}}",
+    "enterScores": "Enter scores",
+    "setHomework": "Set homework",
+    "yourDay": "Your day",
+    "timetableFailed": "Your timetable couldn’t load.",
+    "noMore": "No more classes today.",
+    "noClasses": "No classes today.",
+    "scoresToFinish": "Scores to finish",
+    "allEntered": "All {{n}} entered",
+    "someEntered": "{{entered}} of {{total}} entered",
+    "enterLast": "Enter the last {{n}}",
+    "done": "Done",
+    "steps": {
+      "classes": "Add your classes",
+      "classesLine": "Grades, sections and homeroom teachers. Unlocks attendance and timetables. About {{time}} minutes.",
+      "students": "Bring in students",
+      "studentsLine": "Import a spreadsheet or admit one at a time.",
+      "exam": "Plan your first exam",
+      "examLine": "After classes and courses are in.",
+      "done": "{{n}} of {{of}} done",
+      "seeAll": "See all steps",
+      "add": "Add classes",
+      "later": "Not now"
+    },
+    "missing_one": "{{n}} class hasn’t taken attendance",
+    "missing_other": "{{n}} classes haven’t taken attendance"
   }
 }

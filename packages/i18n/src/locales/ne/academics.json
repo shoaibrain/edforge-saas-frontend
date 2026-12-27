@@ -179,6 +179,8 @@
     "askOffice": "फोन गर्नु अघि कार्यालयमा सोध्नुहोस्",
     "contactRestricted": "प्रतिबन्धित",
     "contactRestrictedHint": "सम्पर्क प्रतिबन्धित: यी विवरण अन्य अभिभावकलाई नदिनुहोस्।",
+    "contactElsewhere": "फोन गर्नु अघि जाँच्नुहोस्",
+    "contactElsewhereHint": "यो व्यक्ति वा नम्बर अर्को अभिलेखमा \"सम्पर्क नगर्ने\" चिन्ह लगाइएको छ। प्रयोग गर्नु अघि कार्यालयमा सोध्नुहोस्।",
     "link": {
       "linked": "पोर्टल जोडिएको",
       "invited": "निमन्त्रणा पठाइएको",
@@ -5227,7 +5229,6 @@
           "ambiguous": "एकभन्दा बढी अभिलेखसँग मिल्छ, जसमध्ये एक छाडेका विद्यार्थी: एक-एक गरी भर्ना वा पुनः भर्ना गर्नुहोस्",
           "section": "यस वर्ष “{{value}}” सेक्सन छैन"
         },
-        "admit": "नयाँ विद्यार्थीलाई {{year}} मा उनको कक्षामा भर्ना गर्नुहोस्",
         "downloadFixes": "सच्याउने {{count}} पङ्क्ति डाउनलोड",
         "downloadFixes_other": "सच्याउने {{count}} पङ्क्ति डाउनलोड",
         "added": "{{n}} विद्यार्थी थपिए",
@@ -5287,7 +5288,11 @@
           "noClass": "सेक्सन बिना थप्ने",
           "classDetail": "यस वर्ष {{missing}} छैन। {{grade}} मा {{list}} छन्।",
           "classNone": "यस वर्ष {{grade}} मा कुनै सेक्सन छैन।",
-          "orderDetail": "महिना पहिले पढ्दा {{value}} भनेको {{date}} हो।"
+          "orderDetail": "महिना पहिले पढ्दा {{value}} भनेको {{date}} हो।",
+          "same": "२ पङ्क्ति {{name}} का छन्, जन्ममिति उही",
+          "sameDetail": "पङ्क्ति {{first}} र {{second}}।",
+          "keepRow": "पङ्क्ति {{row}} राख्नुहोस्",
+          "twoChildren": "यी दुई जना बच्चा हुन्"
         },
         "clear": {
           "title": "{{n}} पङ्क्ति तयार छ",
@@ -5340,13 +5345,16 @@
           "failed": "आयात फिर्ता गर्न सकिएन: {{message}}"
         },
         "progressNote": "{{total}} मध्ये {{done}} सकियो।",
-        "admitWithClass": "नयाँ विद्यार्थीलाई {{year}} मा उनीहरूको कक्षा र सेक्सनमा भर्ना गर्ने",
         "grid": {
           "name": "नाम",
           "class": "कक्षा",
           "born": "जन्म मिति",
           "mobile": "अभिभावकको मोबाइल"
-        }
+        },
+        "admit_one": "यो {{n}} विद्यार्थीलाई {{year}} मा भर्ना गर्नुहोस्",
+        "admit_other": "यी {{n}} विद्यार्थीलाई {{year}} मा भर्ना गर्नुहोस्",
+        "admitHelp": "प्रत्येक आफ्नो कक्षामा भर्ना हुन्छ र हाजिरी तथा शुल्कमा देखिन्छ। यो नगरे विद्यार्थी सूचीमा मात्र थपिन्छन्।",
+        "admitWithClassHelp": "प्रत्येक तपाईंको सूचीको सेक्सनमा जान्छ र हाजिरी तथा शुल्कमा देखिन्छ। यो नगरे विद्यार्थी सूचीमा मात्र थपिन्छन्, सेक्सनमा होइन।"
       },
       "report": {
         "title": "विद्यार्थी प्रतिवेदन",
@@ -5740,6 +5748,24 @@
         "gone": {
           "title": "यो विद्यार्थी अब यहाँ हुनुहुन्न",
           "detail": "{{name}} ले पहिले नै छोड्नुभएको छ। अभिलेख राखिएको छ।"
+        },
+        "letter": {
+          "title": "विद्यालय छाडेको पत्र",
+          "number": "नम्बर",
+          "numberHelp": "पत्र बिना छाडेको अभिलेख गर्न खाली राख्नुहोस्।",
+          "issued": "जारी मिति",
+          "outcome": "विद्यालय छाडेको पत्र {{number}} अभिलेख हुन्छ।",
+          "recorded": "विद्यालय छाडेको पत्र {{number}} अभिलेखमा छ, मिति {{date}}।",
+          "why": "शुल्क बाँकी हुँदा पनि किन दिने",
+          "whyHelp": "विद्यालयका नेतृत्वका लागि अभिलेखसँग राखिन्छ। पत्रमा कहिल्यै छापिँदैन।",
+          "whyShort": "कम्तीमा {{min}} अक्षर लेख्नुहोस्।",
+          "owes": "परिवारको शुल्क बाँकी छ। प्रधानाध्यापक वा संस्थाका प्रशासकले कारण लेखेर पत्र दिन सक्नुहुन्छ।",
+          "taken": "यो नम्बर अर्को विद्यार्थीको छ। अर्को प्रयोग गर्नुहोस्।",
+          "leadersOnly": "शुल्क बाँकी हुँदा प्रधानाध्यापक वा संस्थाका प्रशासकले मात्र पत्र दिन सक्नुहुन्छ।",
+          "off": "तपाईंको विद्यालयका लागि छाडेको पत्र खुला छैन। छाडेको अभिलेख गर्न नम्बर हटाउनुहोस्।",
+          "unchecked": "शुल्कको बाँकी जाँच्न सकिएन। प्रधानाध्यापक वा संस्थाका प्रशासकले कारण लेखेर पत्र दिन सक्नुहुन्छ।",
+          "whyUnchecked": "शुल्क नजाँचीकन किन दिने",
+          "leadersOnlyUnchecked": "शुल्कको बाँकी जाँच्न सकिएन, त्यसैले प्रधानाध्यापक वा संस्थाका प्रशासकले मात्र पत्र दिन सक्नुहुन्छ।"
         }
       },
       "admit": {
@@ -6482,6 +6508,18 @@
     }
   },
   "classes": {
+    "choose": {
+      "title": "{{class}} का लागि कक्षा शिक्षक छान्नुहोस्",
+      "body": "कक्षा शिक्षकले कक्षाको दैनिक हाजिरी लिनुहुन्छ।",
+      "pick": "शिक्षक छान्नुहोस्",
+      "pickFirst": "पहिले शिक्षक छान्नुहोस्।",
+      "save": "सेभ गर्नुहोस्",
+      "done": "{{teacher}} अब {{class}} को कक्षा शिक्षक हुनुहुन्छ।",
+      "alsoTeaches": "{{teacher}} ले यो कक्षामा {{subject}} पनि पढाउनुहुनेछ।",
+      "insteadOf": "त्यहाँ {{current}} को ठाउँमा।",
+      "noStaff": "कर्मचारी सूची लोड गर्न सकिएन। बन्द गरेर फेरि प्रयास गर्नुहोस्।",
+      "noOne": "छान्न मिल्ने कर्मचारी छैनन्। People मा थप्नुहोस्।"
+    },
     "title": "कक्षाहरू",
     "teacherTitle": "तपाईंका कक्षाहरू",
     "noun": "कक्षाहरू",
@@ -6858,6 +6896,7 @@
     "notShown": "तपाईंलाई देखाइएको छैन",
     "askOffice": "फोन गर्नु अघि कार्यालयमा सोध्नुहोस्",
     "contactRestricted": "सम्पर्क नगर्नुहोस्",
+    "contactElsewhere": "फोन गर्नु अघि जाँच्नुहोस्: अर्को अभिलेखमा \"सम्पर्क नगर्ने\"",
     "alsoHere": "यसै विद्यालयमा",
     "home": "घर",
     "manageGuardians": "अभिभावक व्यवस्थापन",
@@ -6885,6 +6924,7 @@
     "enteredGrade": "{{grade}} मा भर्ना",
     "printCard": "रिपोर्ट कार्ड छाप्नुहोस्",
     "printBlocked": "छाप्ने विन्डो रोकियो। पप-अप अनुमति दिई फेरि प्रयास गर्नुहोस्।",
+    "letterheadFailed": "विद्यालयको लोगो र ठेगाना लोड भएन, त्यसैले अहिले छापिने प्रगति पत्रमा विद्यालयको नाम मात्र देखिन्छ।",
     "support": "सहयोग",
     "staffNote": "कर्मचारीको टिप्पणी",
     "bloodType": "रक्त समूह",
@@ -7179,6 +7219,7 @@
     "noGrade": "No grade",
     "ready": "{{value}} ready",
     "sent": "{{value}} sent",
+    "sentOf": "{{total}} मध्ये {{sent}} पठाइयो",
     "student": "Student",
     "buildingTitle": "Making the report cards",
     "buildingBody": "This page fills in when they are done.",
@@ -7206,6 +7247,7 @@
     "find": "Find a student"
   },
   "bringScores": {
+    "crumb": "स्प्रेडसिट",
     "title": "Bring scores from a spreadsheet",
     "back": "Back to Enter scores",
     "cancel": "Cancel",
@@ -7434,5 +7476,92 @@
     "halfHourBreak": "Half an hour for lunch between shifts.",
     "break_one": "{{value}} minute between shifts.",
     "break_other": "{{value}} minutes between shifts."
+  },
+  "overviewV2": {
+    "head": {
+      "needOne": "{{n}} thing needs you",
+      "needMany": "{{n}} things need you",
+      "today": "{{needs}} today.",
+      "nothing": "हेर्नुपर्ने केही छैन।",
+      "unchecked": "Today in Academics",
+      "tomorrow": "tomorrow",
+      "examsStart": "Exams start {{when}}.",
+      "first": "{{needs}} first.",
+      "nothingFirst": "Nothing needs you first."
+    },
+    "track": {
+      "named": "{{name}} exams",
+      "brief": "Exams, {{from}} to {{to}}",
+      "says": "{{name}}, {{from}} to {{to}}"
+    },
+    "list": {
+      "more": "{{names}}, and {{n}} more."
+    },
+    "periodEnded": "First period ended at {{time}}.",
+    "home": {
+      "notTaken": "attendance isn’t taken yet.",
+      "absent": "{{n}} absent today",
+      "late": "{{n}} came in late",
+      "allHere": "all here today.",
+      "students_one": "{{n}} विद्यार्थी",
+      "students_other": "{{n}} विद्यार्थी"
+    },
+    "todayIs": "Today is {{date}}. {{line}}.",
+    "today": "आज",
+    "loading": "लोड हुँदैछ…",
+    "reminderSent": "सम्झना पठाइयो।",
+    "remindedSome": "{{sent}} of {{total}} reminded. The rest have no one to remind.",
+    "remindedNone": "No one could be reminded.",
+    "remindFailed": "Couldn’t send the reminder. Try again.",
+    "now": "अहिले",
+    "reminded": "सम्झाइयो",
+    "remind": "सम्झाउनुहोस्",
+    "remindBoth": "Remind both",
+    "remindAll": "Remind all {{n}}",
+    "seeWhich": "See which",
+    "resultsReady": "{{exam}} results are ready to publish",
+    "waitingSince": "Waiting since {{day}}",
+    "checkPublish": "Check and publish",
+    "applicationOne": "{{n}} enrollment application",
+    "applicationMany": "{{n}} enrollment applications",
+    "oldest": "Oldest is from {{date}}",
+    "attendance": "हाजिरी",
+    "uncheckedResults": "results waiting to publish",
+    "uncheckedApplications": "enrollment applications",
+    "noAccessTitle": "शैक्षिक तपाईंको कामको भाग होइन",
+    "noAccessWho": "You can still open Students. Ask your school admin if you need more.",
+    "errorTitle": "Today's Academics couldn't load",
+    "errorBody": "विद्यालयको सर्भरले जवाफ दिएन। तपाईंले लेखेको केही हराएको छैन। जडान जाँचेर फेरि प्रयास गर्नुहोस्।",
+    "couldNotCheck": "Couldn’t check just now: {{what}}.",
+    "needsYou": "तपाईंले हेर्नुपर्ने",
+    "alsoWaiting": "Also waiting",
+    "title": "शैक्षिक",
+    "yourHomeroom": "Your homeroom",
+    "openClass": "{{name}} खोल्नुहोस्",
+    "enterScores": "अंक भर्नुहोस्",
+    "setHomework": "Set homework",
+    "yourDay": "तपाईंको दिन",
+    "timetableFailed": "Your timetable couldn’t load.",
+    "noMore": "No more classes today.",
+    "noClasses": "आज कक्षा छैन।",
+    "scoresToFinish": "Scores to finish",
+    "allEntered": "All {{n}} entered",
+    "someEntered": "{{total}} मध्ये {{entered}} भरियो",
+    "enterLast": "Enter the last {{n}}",
+    "done": "सकियो",
+    "steps": {
+      "classes": "Add your classes",
+      "classesLine": "Grades, sections and homeroom teachers. Unlocks attendance and timetables. About {{time}} minutes.",
+      "students": "Bring in students",
+      "studentsLine": "Import a spreadsheet or admit one at a time.",
+      "exam": "Plan your first exam",
+      "examLine": "After classes and courses are in.",
+      "done": "{{n}} of {{of}} done",
+      "seeAll": "See all steps",
+      "add": "Add classes",
+      "later": "अहिले होइन"
+    },
+    "missing_one": "{{n}} कक्षाको हाजिरी लिइएको छैन",
+    "missing_other": "{{n}} कक्षाको हाजिरी लिइएको छैन"
   }
 }
