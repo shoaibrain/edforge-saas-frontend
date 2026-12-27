@@ -80,7 +80,8 @@ export interface MobilePageFrameProps {
    * (settings and setup: no big titles, #1264). `subtitle` stays as a quiet line.
    * `content`: a pushed screen whose own head is its h1 and registers as the
    * shell's title part (a table's record, `RecordHead`): the frame draws no
-   * title, and the bar shows the name once that head is under it.
+   * title, and the bar shows the name once that head is under it. On a root
+   * screen the shell then draws its bar alone and the page its own head.
    */
   titleDisplay?: 'large' | 'hidden' | 'content'
   /** One line of context in plain words, e.g. "Class 5 A · Today". */
@@ -264,6 +265,7 @@ export function MobilePageFrame({
       ? {
           chrome,
           title,
+          ownTitle: (root && titleDisplay === 'content') || undefined,
           hideTabBar: hideTabBar ?? bottomBar !== undefined,
           accessory: accessory !== undefined || undefined,
           primaryAction: pushed ? primaryAction : undefined,

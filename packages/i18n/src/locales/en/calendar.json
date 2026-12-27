@@ -63,6 +63,24 @@
     "comingUp": "Coming up"
   },
   "year": {
+    "drawn": {
+      "theYear": "The year",
+      "terms": "Terms",
+      "nextYear": "Next year",
+      "runs": "The {{year}} school year runs from {{from}} to {{to}}",
+      "has": "It has {{terms}}",
+      "daysOff": "Days off come from the calendar: {{closed}} this year, so {{school}} school days.",
+      "openCalendar": "Open Calendar",
+      "now": "now",
+      "addTerm": "Add a term",
+      "planner": "Holidays, school week and more",
+      "seePlanner": "See the whole year",
+      "notSetUp": "The next year isn’t set up yet.",
+      "setUp": "Set it up",
+      "planning": "{{year}} is being set up.",
+      "show": "Show it",
+      "readOnly": "An organization admin changes these."
+    },
     "title": "School year",
     "yearTitle": "School year {{year}}",
     "back": "Academics",
@@ -77,7 +95,6 @@
       "title": "School week",
       "range": "{{from}} to {{to}}",
       "off": "{{days}} off",
-      "readOnly": "Only organization admins change the school week.",
       "change": "Change",
       "sheetTitle": "School week",
       "foot": "The days the school is open. School days and attendance follow it.",
@@ -557,23 +574,7 @@
     "loadFailed": "The periods couldn't be loaded.",
     "edit": "Edit",
     "bellSet": {
-      "newTitle": "Add bell set",
-      "editTitle": "Edit {{name}}",
-      "startFrom": "Start from",
-      "from": {
-        "academic": "School day",
-        "exam_day": "Exam day",
-        "blank": "Blank"
-      },
-      "name": "Name",
-      "makeDefault": "Make it the default",
-      "isDefault": "Default bell set",
-      "save": "Save bell set",
-      "delete": "Delete bell set",
-      "created": "{{name}} added",
-      "saved": "{{name}} saved",
-      "deleted": "{{name}} deleted",
-      "conflict": "Another bell set clashes with this one. Check the name and try again."
+      "name": "Name"
     },
     "write": {
       "cancel": "Cancel",

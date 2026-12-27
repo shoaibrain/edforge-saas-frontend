@@ -3,7 +3,7 @@
 // person, and that no generated /avatar/ picture is drawn there.
 import type { Locator, Page, Route } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
-import { mockFinanceApi, payment, SCHOOL_ID } from '../../fixtures/finance'
+import { mockFinanceApi, payment, pinSchoolDay, SCHOOL_ID } from '../../fixtures/finance'
 import { mockPeopleApi, PEOPLE_LEAVE, staff } from '../../fixtures/people'
 import { mockAcademicsApi, ACADEMICS_ROSTER, ACADEMICS_SECTION_ID } from '../../fixtures/academics'
 
@@ -93,10 +93,9 @@ test.describe('Avatars: finance (Accountant)', () => {
   })
 
   test('Payments names each payer beside their initials, never a drawn face @smoke', async ({ page }) => {
-    // The tablet and desktop table names who paid in words (S8-01: no picture column);
-    // the phone list leads each row with the student's initials.
+    await pinSchoolDay(page, '2026-06-01')
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/finance/payments')
+    await page.goto('/finance/payments?show=today')
     await expect(page.getByText('Chandra Thapa').first()).toBeVisible()
     await expectInitialsOf(page, 'Aarav Sharma')
     await expectInitialsOf(page, 'Bhavna Poudel')

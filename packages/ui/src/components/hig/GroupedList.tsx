@@ -169,8 +169,10 @@ export function RowInitials({ name, src, className }: { name: string; src?: stri
 export interface ListRowProps {
   /** 16px, primary. Wraps to two lines; a name never truncates. */
   title: ReactNode
-  /** 14px, secondary, one line. */
+  /** 14px, secondary, one line unless `wrapSubtitle`. */
   subtitle?: ReactNode
+  /** The second line wraps: facts that must all be read, such as each subject's grade. */
+  wrapSubtitle?: boolean
   /** A monochrome lucide icon in the 32px neutral tile … */
   icon?: LucideIcon
   /** … in a crayon chip instead (30px, radius 8, white 16px icon at stroke 2.2): Needs you, setup groups. */
@@ -209,6 +211,7 @@ export interface ListRowProps {
 export function ListRow({
   title,
   subtitle,
+  wrapSubtitle = false,
   icon: Icon,
   iconTone,
   leading,
@@ -228,6 +231,8 @@ export function ListRow({
   className,
 }: ListRowProps) {
   const hasValue = value !== undefined && value !== null
+  const hasBadge = badge !== undefined && badge !== null && !status
+  const hasMore = hasValue || hasBadge || !!status
   const pressable = !control && (href !== undefined || onPress !== undefined)
   const shown = accessory ?? (selected ? 'check' : pressable && !destructive ? 'chevron' : 'none')
 
@@ -259,9 +264,9 @@ export function ListRow({
         ) : (
           initials !== undefined && <RowInitials name={initials} />
         )}
-        {/* Large text: the value moves under a title it would otherwise print over. */}
-        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-fixed-12">
-          <span className={cn('flex-1 break-words', hasValue && !truncate ? 'min-w-min' : 'min-w-0')}>
+        {/* Large text: what sits beside the title (value, badge, state) moves under a title it would otherwise print over. */}
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-fixed-12 gap-y-1">
+          <span className={cn('flex-1 break-words', hasMore && !truncate ? 'min-w-min' : 'min-w-0')}>
             <span
               className={cn(
                 'block text-base leading-snug phone:text-phone-subhead',
@@ -272,17 +277,17 @@ export function ListRow({
             >
               {title}
             </span>
-            {subtitle && <span className={cn(hasValue && 'w-0 min-w-full', "block truncate text-sm text-[rgb(var(--text-secondary))] phone:text-phone-footnote phone:text-[rgb(var(--text-tertiary))]")}>{subtitle}</span>}
+            {subtitle && <span className={cn(hasMore && 'w-0 min-w-full', wrapSubtitle ? 'break-words' : 'truncate', "block text-sm text-[rgb(var(--text-secondary))] phone:text-phone-footnote phone:text-[rgb(var(--text-tertiary))]")}>{subtitle}</span>}
             {disabled && disabledReason && (
               <span className="block text-xs leading-snug text-[rgb(var(--text-tertiary))]">{disabledReason}</span>
             )}
           </span>
           {hasValue && <span className="max-w-full flex-none break-words text-sm text-[rgb(var(--text-secondary))]">{value}</span>}
+          {hasBadge && <span className="flex-none">{badge}</span>}
+          {status && (
+            <StatusWord tone={status.tone} label={status.label} glyph={null} className="rounded-full phone:rounded-full phone:px-2.25 phone:py-1" />
+          )}
         </span>
-        {badge !== undefined && badge !== null && !status && <span className="flex-none">{badge}</span>}
-        {status && (
-          <StatusWord tone={status.tone} label={status.label} glyph={null} className="phone:rounded-full phone:px-2.25 phone:py-1" />
-        )}
         {shown === 'chevron' && (
           <ChevronRight aria-hidden="true" size={18} className="flex-none text-[rgb(var(--text-tertiary))]" />
         )}

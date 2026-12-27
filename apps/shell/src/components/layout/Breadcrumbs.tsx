@@ -185,6 +185,9 @@ const SPLAT_PARAMS = new Set(['*', '_splat'])
  */
 const DROP_LAST_CRUMB: RegExp[] = [/^\/settings\/organization\/schools\/(?!new$)[^/]+$/]
 
+/** Pages a segment alone names too loosely ("new" is many pages). */
+const PATH_CRUMBS: Record<string, string> = { '/academics/students/new': 'breadcrumb.admitStudent' }
+
 /** Records whose approved frame draws no trail: the page names its way back itself. */
 const NO_TRAIL: RegExp[] = [/^\/finance\/payments\/[^/]+\/receipt$/, /^\/finance\/invoices\/(?!(?:generate|repeats)$)[^/]+$/]
 
@@ -219,7 +222,8 @@ interface BreadcrumbItem {
  * A remote names one URL segment (a person, a classroom) with `edforge:crumb`
  * { segment, label, page? }. `page` names what is open under that record without
  * an address of its own (`?state=`), as the last crumb. `record`: the design
- * draws the last crumb of a record's page at the weight of the rest.
+ * draws the last crumb of a record's page at the weight of the rest. An empty
+ * `label` takes the name back.
  */
 const CRUMB_EVENT = 'edforge:crumb'
 
@@ -259,7 +263,8 @@ function useCrumbLabels(): Record<string, CrumbName> {
   useEffect(() => {
     const onCrumb = (e: Event) => {
       const { segment, label, page, record } = (e as CustomEvent<{ segment?: string } & Partial<CrumbName>>).detail ?? {}
-      if (segment && label) setLabels((prev) => (prev[segment]?.label === label && prev[segment]?.page === page ? prev : { ...prev, [segment]: { label, page, record } }))
+      // An empty label takes the name back, for a segment other pages share (`create`).
+      if (segment && label !== undefined) setLabels((prev) => (prev[segment]?.label === label && prev[segment]?.page === page ? prev : { ...prev, [segment]: { label, page, record } }))
     }
     window.addEventListener(CRUMB_EVENT, onCrumb)
     return () => window.removeEventListener(CRUMB_EVENT, onCrumb)
@@ -322,6 +327,7 @@ function v2Trail(trail: BreadcrumbItem[], pathname: string, role: V2Role, t: (ke
 export function Breadcrumbs() {
   const matches = useMatches()
   const { t: tNav } = useTranslation('nav')
+  const { t: tPortal } = useTranslation('portal')
   const named = useCrumbLabels()
   const sent = useSentTrail()
   const user = useAuthStore((s) => s.user)
@@ -393,7 +399,9 @@ export function Breadcrumbs() {
       const matchingRoute = matches.find(m => m.pathname === path)
 
       let label: string
-      if (named[segment]) {
+      if (PATH_CRUMBS[path]) {
+        label = tNav(PATH_CRUMBS[path])
+      } else if (named[segment]?.label) {
         label = named[segment].label
       } else if (isDynamic) {
         label = paramKey ? getParamLabel(paramKey) : tNav('breadcrumb.details', { defaultValue: 'Details' })
@@ -459,7 +467,7 @@ export function Breadcrumbs() {
   const role = v2FrameOn() ? v2Role(user, activeSchoolId) : null
   const pathname = matches[matches.length - 1]?.pathname ?? '/'
   const breadcrumbs = useMemo((): BreadcrumbItem[] => {
-    if (sent && pathname.endsWith(sent.path)) {
+    if (sent && pathname.replace(/\/+$/, '').endsWith(sent.path)) {
       return sent.items.map((item, index) => ({
         id: `crumb-sent-${index}`,
         label: item.label,
@@ -472,11 +480,30 @@ export function Breadcrumbs() {
     return role ? v2Trail(trail, pathname, role, tNav) : personaTrail(trail, persona, tNav)
   }, [trail, pathname, role, persona, tNav, sent])
 
-  // A family's class page hangs off no list they can open ("Classrooms" is for teaching staff).
-  const familyClass = !!portalPersona(user, activeSchoolId) && /^\/academics\/classrooms\/[^/]+$/.test(pathname)
+  // A family reads a record or a class from Today, and has no staff list to go back to.
+  const familyPage =
+    portalPersona(user, activeSchoolId) !== null &&
+    (pathname.startsWith('/academics/students/') || /^\/academics\/classrooms\/[^/]+$/.test(pathname))
+
+  // A student's scores hang off Today, as drawn: the exams list above the address is for staff.
+  if (portalPersona(user, activeSchoolId) === 'student' && /^\/academics\/exams\/[^/]+$/.test(pathname)) {
+    return (
+      <nav aria-label="Breadcrumb navigation" className="min-w-0 text-[0.8125rem] leading-5.5 text-[rgb(var(--text-secondary))]">
+        <ol className="m-0 flex min-w-0 list-none items-center gap-1 p-0">
+          <li className="flex items-center gap-1">
+            <Link to="/home" className="rounded-sm font-medium text-tint-ink no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tint">{String(tPortal('myScores.back'))}</Link>
+          </li>
+          <li className="flex items-center gap-1">
+            <span aria-hidden="true">›</span>
+            <span aria-current="page" className="font-semibold text-[rgb(var(--text-primary))]">{String(tPortal('myScores.title'))}</span>
+          </li>
+        </ol>
+      </nav>
+    )
+  }
 
   // A trail of the page alone says nothing the title does not.
-  if (familyClass || breadcrumbs.length < 2) {
+  if (familyPage || breadcrumbs.length < 2) {
     return null
   }
 

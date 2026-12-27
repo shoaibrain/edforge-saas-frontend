@@ -32,6 +32,7 @@
     "test:e2e:preview": "playwright test --project=preview",
     "test:e2e:screens": "playwright test --project=screens",
     "design:parity": "node scripts/design-parity/run.mjs parity",
+    "design:parts": "node scripts/design-parity/run.mjs parts",
     "design:sweep": "node scripts/design-parity/run.mjs sweep",
     "design:coverage": "node scripts/design-parity/coverage.mjs",
     "design:calibrate": "node scripts/design-parity/run.mjs calibrate",

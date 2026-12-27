@@ -15,11 +15,11 @@ export interface Need {
 export function NeedList({ title, rows, lead = false }: { title: string; rows: readonly Need[]; lead?: boolean }) {
   const id = useId()
   return (
-    <section aria-labelledby={id} className="mb-6">
+    <section aria-labelledby={id} className={lead ? 'mb-7' : 'mb-6'}>
       <h2 id={id} className="ef-display mb-2 mt-0 px-1 text-lg font-semibold leading-6.5">{title}</h2>
       <div className="overflow-hidden rounded-[var(--radius-md)] bg-background-secondary">
         {rows.map((r, i) => (
-          <div key={r.key} className="flex items-center gap-3 border-t-[0.5px] border-separator px-4 py-3.5 first:border-t-0 max-md:flex-wrap">
+          <div key={r.key} className="flex items-center gap-3 border-t border-separator px-4 py-3.5 first:border-t-0 max-md:flex-wrap">
             {r.when && (
               <span className="flex w-18 flex-none flex-col text-phone-footnote leading-4.5 text-text-secondary">
                 <b className={cn('text-phone-subhead font-semibold leading-5 tabular-nums', r.when.now ? 'text-state-danger-fg' : 'text-text-primary')}>{r.when.time}</b>

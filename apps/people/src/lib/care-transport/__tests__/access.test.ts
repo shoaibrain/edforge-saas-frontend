@@ -57,18 +57,19 @@ describe('rtAccess', () => {
 })
 
 describe('healthRoomAccess', () => {
-  it('belongs to the nurse by day and the warden by night', () => {
-    expect(healthRoomAccess(['nurse'], 'day')).toBe('act')
-    expect(healthRoomAccess(['nurse'], 'night')).toBe('read')
-    expect(healthRoomAccess(['warden'], 'night')).toBe('act')
-    expect(healthRoomAccess(['warden'], 'day')).toBe('read')
-    expect(healthRoomAccess(['admin'], 'day')).toBe('read')
+  it('lets the nurse and an organization admin write', () => {
+    expect(healthRoomAccess(['nurse'])).toBe('act')
+    expect(healthRoomAccess(['admin'])).toBe('act')
   })
 
-  it('stays closed to leaders and teachers, who learn of a visit elsewhere', () => {
-    for (const p of ['principal', 'vice-principal', 'teacher', 'parent', 'driver'] as Persona[]) {
-      expect(healthRoomAccess([p], 'day')).toBe('none')
-      expect(healthRoomAccess([p], 'night')).toBe('none')
+  it('lets leaders read', () => {
+    expect(healthRoomAccess(['principal'])).toBe('read')
+    expect(healthRoomAccess(['vice-principal'])).toBe('read')
+  })
+
+  it('gives everyone else nothing, a residence head included', () => {
+    for (const p of ['warden', 'teacher', 'staff', 'accountant', 'counselor', 'parent', 'student', 'driver', 'helper', 'librarian'] as const) {
+      expect(healthRoomAccess([p]), p).toBe('none')
     }
   })
 })

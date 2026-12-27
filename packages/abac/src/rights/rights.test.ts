@@ -10,6 +10,11 @@ const user = (over: Partial<UserIdentity>): UserIdentity =>
 const at = (role: UserIdentity['assignments'][string], extra?: Partial<UserIdentity>) => user({ assignments: { s1: role }, ...extra })
 
 describe('personasAt', () => {
+  it('transport crew hold no persona but driver, and only when a bus names them', () => {
+    expect(personasAt(at('TransportCrew' as never), 's1')).toEqual([])
+    expect(personasAt(at('TransportCrew' as never), 's1', { driver: true, warden: true })).toEqual(['driver'])
+  })
+
   it('maps server roles to personas, leaders first', () => {
     expect(personasAt(at('VicePrincipal'), 's1')).toEqual(['vice-principal'])
     expect(personasAt(at('Teacher', { schoolRoles: { s1: ['Teacher', 'Principal'] } }), 's1')).toEqual(['principal', 'teacher'])
@@ -88,16 +93,16 @@ describe('the money rule (R-9)', () => {
       expect(dockJob('payment', 'refund-asked', { personas: ['principal'] })?.actions).toEqual(['approve', 'decline'])
     }
   })
-  it('the principal alone approves', () => {
+  it('the principal and the tenant admin approve', () => {
     expect(isMoneyApprover(at('Principal'), 's1')).toBe(true)
     expect(isMoneyApprover(at('Principal'), 's2')).toBe(false)
-    expect(isMoneyApprover(user({ globalRole: 'TenantAdmin' }), 's1')).toBe(false)
+    expect(isMoneyApprover(user({ globalRole: 'TenantAdmin' }), 's1')).toBe(true)
     expect(isMoneyApprover(user({ globalRole: 'TenantAdmin', assignments: { s1: 'Principal' } }), 's1')).toBe(true)
     for (const r of ['VicePrincipal', 'Accountant', 'Teacher'] as const) expect(isMoneyApprover(at(r), 's1')).toBe(false)
   })
-  it('the admin and accountant ask; the vice principal and teachers ask for nothing', () => {
+  it('the accountant asks; the admin, the vice principal and teachers ask for nothing', () => {
     expect(canProposeMoney(at('Accountant'), 's1', 'refund')).toBe(true)
-    expect(canProposeMoney(user({ globalRole: 'TenantAdmin' }), 's1', 'credit-note')).toBe(true)
+    expect(canProposeMoney(user({ globalRole: 'TenantAdmin' }), 's1', 'credit-note')).toBe(false)
     expect(canProposeMoney(at('Accountant'), 's1', 'payment-plan')).toBe(true)
     expect(canProposeMoney(at('Principal'), 's1', 'refund')).toBe(false)
     for (const r of ['VicePrincipal', 'Teacher'] as const) {

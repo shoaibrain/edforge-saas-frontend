@@ -25,6 +25,17 @@ const scoring = vi.hoisted(() => ({ value: [] as object[] }))
 const mismatch = vi.hoisted(() => ({ grade: '10' }))
 const flags = vi.hoisted(() => ({ on: true }))
 const writes = vi.hoisted(() => ({ move: vi.fn(), grade: vi.fn() }))
+const sectionApi = vi.hoisted(() => ({ get: vi.fn(), update: vi.fn() }))
+vi.mock('../../../../services/academics.service', async (orig) => ({ ...(await orig<object>()), getSection: sectionApi.get, updateSection: sectionApi.update }))
+vi.mock('../../../../hooks/useStaff', async (orig) => ({
+  ...(await orig<object>()),
+  useSchoolStaff: () => ({ data: undefined, isLoading: false, isError: false }),
+  flattenStaffData: () => [
+    { staffId: 't-new', firstName: 'Nina', lastSurname: 'Park' },
+    { staffId: 't-claire', firstName: 'Claire', lastSurname: 'Greene' },
+  ],
+  getStaffDisplayName: (s: { firstName: string; lastSurname: string }) => `${s.firstName} ${s.lastSurname}`,
+}))
 vi.mock('../../../../services/class-fix.service', () => ({ moveStudentToClass: writes.move, correctStudentGrade: writes.grade }))
 
 const remindMutate = vi.fn()
@@ -191,6 +202,8 @@ describe('Classes', () => {
     actions.value = null
     mismatch.grade = '10'
     flags.on = true
+    // Fewer than the rosters add up to: a student sits in a class for each subject.
+    Object.assign(data, { enrolled: 36, byGrade: { K: { total: 6 }, '1': { total: 7 }, '2': { total: 5 }, '9': { total: 12 }, '10': { total: 6 } } })
     for (const id of Object.keys(classwork)) delete classwork[id]
   })
 
@@ -199,13 +212,19 @@ describe('Classes', () => {
     expect(screen.getByRole('heading', { name: 'Classes' })).toBeInTheDocument()
     expect(screen.getByText('Winter term')).toBeInTheDocument()
     const facts = screen.getByText(/not marked today/).closest('p')!
-    expect(facts).toHaveTextContent('5 grades · 7 classes · 156 students · 1 not marked today')
+    expect(facts).toHaveTextContent('5 grades · 7 classes · 36 students · 1 not marked today')
     expect(screen.getByText('Kindergarten to Grade 2')).toBeInTheDocument()
-    expect(screen.getByText('3 classes · 59 students')).toBeInTheDocument()
-    expect(screen.getByText('2 sections · 49 students · 1 not marked')).toBeInTheDocument()
+    expect(screen.getByText('3 classes · 18 students')).toBeInTheDocument()
+    expect(screen.getByText('2 sections · 12 students · 1 not marked')).toBeInTheDocument()
     for (const name of [/^All/, /^Attendance in/, /^Not marked/, /^To fix/]) expect(screen.getAllByRole('button', { name }).length).toBeGreaterThan(0)
     expect(screen.getAllByText('No homeroom teacher').length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: 'Remind Bella Rivera about Grade 9 B' })).toBeInTheDocument()
+  })
+
+  it('adds up rosters only where every class keeps a daily register, else says no count', () => {
+    Object.assign(data, { enrolled: undefined, byGrade: undefined })
+    renderPage()
+    expect(screen.getByText(/not marked today/).closest('p')).toHaveTextContent('5 grades · 7 classes · 156 students · 1 not marked today')
   })
 
   it('Remind sends one nudge, then the row says when the teacher was reminded', async () => {
@@ -226,6 +245,12 @@ describe('Classes', () => {
     actions.value = null
     renderPage()
     expect(actions.value).toBeNull()
+  })
+
+  it('opens the one-save page from Add a section when its switch is on and a class can be copied', () => {
+    renderPage()
+    ;(actions.value as { onPress: () => void }[])[0]!.onPress()
+    expect(navigate).toHaveBeenCalledWith({ to: '/classrooms/create', search: { add: 'section' } })
   })
 
   it('lists every class holding a classroom with no classwork, and says both numbers', () => {
@@ -291,21 +316,21 @@ describe('Classes', () => {
     expect(screen.getByText('12 of 18')).toBeInTheDocument()
     expect(screen.queryByText('3 of 18')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Enter scores' }))
-    expect(navigate).toHaveBeenCalledWith({ to: '/exams/$examId', params: { examId: 'e1' }, search: { tab: 'marks', paper: 'paper-1' } })
+    expect(navigate).toHaveBeenCalledWith({ to: '/classrooms/$sectionId/marks', params: { sectionId: '9b-math' }, search: { exam: 'e1' } })
   })
 
-  it('keeps a teacher a way to Exams, the Gradebook and Grading policies, which no place of theirs holds', () => {
+  it('keeps a teacher a way to Exams and Grading policies, which no place of theirs holds', () => {
     Object.assign(who, { role: 'Teacher', lead: false })
     renderPage()
     expect(screen.getByRole('link', { name: 'Exams' })).toHaveAttribute('href', '/exams')
-    expect(screen.getByRole('link', { name: 'Gradebook' })).toHaveAttribute('href', '/classrooms')
+    expect(screen.queryByRole('link', { name: 'Gradebook' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Grading policies' })).toBeInTheDocument()
   })
 
   it('gives a leader no Exams link, since Academics has the place', () => {
     renderPage()
     expect(screen.queryByRole('link', { name: 'Exams' })).toBeNull()
-    expect(screen.getByRole('link', { name: 'Gradebook' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Grading policies' })).toBeInTheDocument()
   })
 
   it("gives a teacher a card per class, with Take attendance where the roll isn't in", () => {
@@ -378,6 +403,48 @@ describe('Classes', () => {
       renderPage()
       expect(screen.getByText('Grade mismatch')).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /^(Move to a|Change enrollment)/ })).not.toBeInTheDocument()
+    })
+  })
+
+  describe('Choose a homeroom teacher', () => {
+    async function choose(classCode: string, teacher: string) {
+      sectionApi.get.mockResolvedValue({ version: 4 })
+      sectionApi.update.mockResolvedValue({})
+      search.value = { sel: classCode }
+      renderPage()
+      fireEvent.click(screen.getByRole('button', { name: 'Choose a homeroom teacher' }))
+      const dialog = await screen.findByRole('alertdialog')
+      fireEvent.change(within(dialog).getByRole('combobox'), { target: { value: teacher } })
+      return dialog
+    }
+
+    it('saves the teacher on the register classroom without leaving the list', async () => {
+      const dialog = await choose('9a', 't-new')
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(sectionApi.update).toHaveBeenCalledWith('9a', SCHOOL, { primaryTeacherId: 't-new', expectedVersion: 4 }))
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Nina Park is now the homeroom teacher of Grade 9 A.'))
+      expect(navigate).not.toHaveBeenCalledWith(expect.objectContaining({ to: '/classrooms/$sectionId/edit' }))
+    })
+
+    it('makes the chosen teacher’s own classroom the register where the class has none', async () => {
+      const before = ROWS[6]!.register
+      ROWS[6]!.register = false
+      try {
+        const dialog = await choose('9a', 't-new')
+        expect(within(dialog).getByRole('status')).toHaveTextContent('Nina Park will also teach Homeroom in this class.')
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+        await waitFor(() => expect(sectionApi.update).toHaveBeenCalledWith('9a', SCHOOL, { primaryTeacherId: 't-new', keepsDailyRegister: true, expectedVersion: 4 }))
+      } finally {
+        ROWS[6]!.register = before
+      }
+    })
+
+    it('keeps the question open and says why when the server refuses', async () => {
+      const dialog = await choose('9a', 't-new')
+      sectionApi.update.mockRejectedValue({ response: { status: 409, data: { message: 'Nina Park already teaches then' } } })
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent('Nina Park already teaches then')
+      expect(toast.success).not.toHaveBeenCalled()
     })
   })
 })

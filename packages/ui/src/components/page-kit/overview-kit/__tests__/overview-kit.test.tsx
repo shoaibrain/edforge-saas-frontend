@@ -99,9 +99,11 @@ describe('OverviewNeeds', () => {
         rows={[{ key: 'late', tile: <svg />, title: '24 invoices are late', action: <OverviewPill href="/late">See 24 late invoices</OverviewPill>, open: { href: '/late', label: 'See 24 late invoices' } }]}
       />,
     )
-    const row = screen.getByRole('link', { name: 'See 24 late invoices' })
-    expect(row).toHaveTextContent('24 invoices are late')
-    expect(screen.queryByText('See 24 late invoices')).toBeNull()
+    // The name starts with what the row shows (label in name), then says where it goes.
+    const row = screen.getByRole('link', { name: /^24 invoices are late.*See 24 late invoices$/ })
+    expect(row).not.toHaveAttribute('aria-label')
+    expect(screen.getByText('See 24 late invoices')).toHaveClass('sr-only')
+    expect(screen.queryByRole('button')).toBeNull()
     vi.unstubAllGlobals()
   })
 
@@ -147,5 +149,14 @@ describe('OverviewTask', () => {
     expect(within(card).getByText('Next exam')).toBeInTheDocument()
     expect(within(card).getByRole('list', { name: 'Stage' })).toBeInTheDocument()
     expect(within(card).getAllByRole('link')).toHaveLength(1)
+  })
+})
+
+describe('OverviewSection heading link', () => {
+  it('takes only its words when it has no address, so the heading keeps its line', () => {
+    render(<OverviewSection title="On duty tonight" link={{ label: 'Duty for the week', onSelect: vi.fn(), plain: true }} />)
+    const link = screen.getByRole('button', { name: 'Duty for the week' })
+    expect(link.className).not.toContain('w-full')
+    expect(link.querySelector('svg')).toBeNull()
   })
 })

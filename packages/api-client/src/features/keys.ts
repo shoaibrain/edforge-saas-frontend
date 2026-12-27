@@ -41,7 +41,9 @@ export const FEATURE_KEYS = [
   'acadMessagePrefs',
   'acadSmsWallet',
   'acadStudentLeave',
+  'acadHealthAlert',
   'acadDayState',
+  'acadHealthRoom',
   'acadGuardianForms',
   'acadResidential',
   'acadHostelFees',
@@ -49,6 +51,7 @@ export const FEATURE_KEYS = [
   'acadDining',
   'acadWardens',
   'acadWardenDecides',
+  'acadResidentialFamily',
   'acadRollCallAlerts',
   'acadInquiries',
   'acadGuardianLinkGrant',
@@ -97,8 +100,12 @@ export const FEATURE_KEYS = [
   'acadClassTeacherRead',
   'acadRolloverOfferings',
   'acadBusAides',
+  'acadTransportRules',
+  'acadTransportHandovers',
   'acadLessonPlan',
   'acadClassroomStream',
+  // shoaibrain/edforge PR 2650; dark until the server answers it.
+  'acadScoreSharing',
   'acadDuplicateDismiss',
   'acadVehicleDocuments',
   'acadExamRoutinePdf',
@@ -120,6 +127,7 @@ export const FEATURE_KEYS = [
   'acadFeeReminders',
   // Backend release 2 (edforge 4491d229).
   'acadCalendarAddEvent',
+  // From open shoaibrain/edforge PR 2461 (#2392, backend release 2); dark until the server answers it.
   'acadCoverOffers',
   // Proposed for backend release 2, not built yet: the UI follows the proposed schema in
   // hooks/kinds/proposed.ts and stays dark until the server answers them.
@@ -132,6 +140,7 @@ export const FEATURE_KEYS = [
   // switch: on by default, off only in a local build (PUBLIC_FEATURE_SWITCHES=-v2Frame). It comes
   // out before the final uat to main pull request.
   'v2Frame',
+  'acadAddClass',
 ] as const
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number]

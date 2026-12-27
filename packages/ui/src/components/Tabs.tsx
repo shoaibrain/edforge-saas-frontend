@@ -40,7 +40,8 @@ function tabItemClasses(variant: 'line' | 'segmented', selected: boolean) {
   if (variant === 'segmented') {
     // The kit's segment (.ef-seg button, theme components.css): 36px, 14/600, the chosen one lifts.
     return cn(
-      'inline-flex items-center justify-center disabled:pointer-events-none disabled:opacity-50',
+      // A segment not reached yet is the tertiary text the kit draws, never a faded control (DR-072).
+      'inline-flex items-center justify-center disabled:pointer-events-none disabled:text-[rgb(var(--text-tertiary))]',
       'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--tint))]'
     )
   }

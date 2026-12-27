@@ -7,6 +7,7 @@ import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import { SAMPLE, sessionPersona } from '../../../../../../../test-utils/fixtures/sample-school'
+import { shiftProfileDto } from '../../../../../../../test-utils/fixtures/sample-school/calendar'
 import { sampleSchoolHandlers } from '../../../../../../../test-utils/mocks/sample-school'
 import { server } from '../../../../../../../test-utils/mocks/server'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../../test-utils/phone'
@@ -96,6 +97,15 @@ describe('what opens', () => {
   })
 })
 
+describe('what is coming', () => {
+  it.each(['2027-02-12', '2027-02-13'])('reaches into next week when %s leaves too little of this one', async (day) => {
+    open('parent', `?day=${day}`)
+    await ready()
+    // A day of the week after, which starts on the 14th.
+    await waitFor(() => expect([...document.querySelectorAll('section')].some((each) => /February (1[4-9]|20)/.test(each.textContent ?? ''))).toBe(true))
+  })
+})
+
 describe('moving through time', () => {
   it('keeps the view and the day in the address', async () => {
     open('admin', '?view=week')
@@ -127,6 +137,43 @@ describe('moving through time', () => {
     await waitFor(() => expect(at().get('day')).toBe('2027-03-01'))
     fireEvent.keyDown(document.body, { key: 't' })
     await waitFor(() => expect(at().get('day')).toBeNull())
+  })
+})
+
+describe('the period under a time', () => {
+  const named = (day: string) => [...document.querySelectorAll('[data-item]')].filter((each) => each.closest('section')?.textContent?.includes(day) && /Period \d/.test(each.textContent ?? ''))
+
+  it.each<V2Role>(['principal', 'parent', 'student'])('is named on a later day of a %s’s Schedule', async (role) => {
+    open(role, '?view=schedule')
+    await ready()
+    await waitFor(() => expect(named('February 12')).not.toHaveLength(0))
+  })
+
+  it('tells a family no period that a grade rings differently', async () => {
+    open('parent')
+    const other = [{ classPeriodId: null, name: 'Block A', startTime: '08:00', endTime: '15:30', periodType: 'instructional', isAcademic: true, order: 1 }]
+    server.use(
+      http.get('/api/schools/:schoolId/shift-profile', () => {
+        const items = ['2027-02-11', '2027-02-12'].map((date) => ({ ...shiftProfileDto(date), gradeBells: [{ gradeLevels: ['1'], bell: { ...shiftProfileDto(date).bell!, periods: other } }] }))
+        return HttpResponse.json({ items })
+      }),
+    )
+    await ready()
+    expect(named('February 12')).toHaveLength(0)
+  })
+
+  it('leaves the list standing when the bell did not load', async () => {
+    open('parent')
+    server.use(http.get('/api/schools/:schoolId/shift-profile', () => HttpResponse.json({ message: 'Unavailable' }, { status: 503 })))
+    await ready()
+    expect(screen.queryByRole('button', { name: /try again/i })).toBeNull()
+  })
+
+  it.each(['week', 'month', 'schedule'])('is named in a phone’s %s list', async (view) => {
+    setPhone()
+    open('principal', `?view=${view}`)
+    await ready()
+    await waitFor(() => expect([...document.querySelectorAll('[data-item]')].some((each) => /Period \d/.test(each.textContent ?? ''))).toBe(true))
   })
 })
 
@@ -285,5 +332,66 @@ describe('adding an event', () => {
     expect(within(form).queryByRole('combobox', { name: 'Kind' })).toBeNull()
     expect(within(form).getByText('Fees')).toBeInTheDocument()
     expect(within(form).getByRole('switch', { name: 'All day' })).toBeChecked()
+  })
+})
+
+describe('the school calendar in another app', () => {
+  const TOKEN = 'q'.repeat(43)
+  const feed = { schoolId: SAMPLE.school.id, createdAt: '2027-02-03T15:00:00Z', lastRotatedAt: null }
+  const press = async (name: string | RegExp) => fireEvent.click(await screen.findByRole('button', { name }))
+  const sheetFromShowing = async () => {
+    await ready()
+    await press(/^Showing/)
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Add to your calendar app' }))
+    return screen.findByRole('dialog')
+  }
+
+  it('makes a link, shows it once and offers to open it', async () => {
+    const made: unknown[] = []
+    open('parent')
+    server.use(
+      http.get('*/calendar-feeds', () => HttpResponse.json({ items: [] })),
+      http.post('*/calendar-feeds', async ({ request }) => {
+        made.push(await request.json())
+        return HttpResponse.json({ feedUrl: `/calendar-feeds/${TOKEN}.ics`, token: TOKEN })
+      }),
+    )
+    const sheet = await sheetFromShowing()
+    await press('Make your link')
+    expect(await within(sheet).findByLabelText('Link')).toHaveValue(`${window.location.origin}/api/calendar-feeds/${TOKEN}.ics`)
+    expect(within(sheet).getByRole('link', { name: 'Open in calendar app' }).getAttribute('href')).toMatch(/^webcal:/)
+    expect(made).toEqual([{ schoolId: SAMPLE.school.id }])
+  })
+
+  it('says a link is on, with the day it was made, and turns it off', async () => {
+    let items: unknown[] = [feed]
+    open('admin')
+    server.use(
+      http.get('*/calendar-feeds', () => HttpResponse.json({ items })),
+      http.delete('*/calendar-feeds', () => {
+        items = []
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    const sheet = await sheetFromShowing()
+    expect(await within(sheet).findByText('Your link is on. Made Wednesday, Feb 3.')).toBeInTheDocument()
+    await press('Turn off')
+    expect(await within(sheet).findByRole('button', { name: 'Make your link' })).toBeInTheDocument()
+  })
+
+  it('says why when the link cannot be made, and when the role may not have one', async () => {
+    let status = 500
+    open('parent')
+    server.use(
+      http.get('*/calendar-feeds', () => HttpResponse.json({ items: [] })),
+      http.post('*/calendar-feeds', () => HttpResponse.json(status === 403 ? { code: 'CALENDAR_FEED_FORBIDDEN' } : {}, { status })),
+    )
+    const sheet = await sheetFromShowing()
+    await press('Make your link')
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent('Couldn’t make the link.')
+    status = 403
+    await press('Try again')
+    expect(await within(sheet).findByText('You need a role at this school to add its calendar.')).toBeInTheDocument()
+    expect(within(sheet).queryByRole('button', { name: /link|Try again/ })).toBeNull()
   })
 })
