@@ -7,7 +7,7 @@
  */
 import { CircleCheck } from 'lucide-react'
 import type { ComponentType, ReactNode } from 'react'
-import { DaySpine, DaySpineSkeleton, ErrorState, JobChip, OverviewColumns, OverviewLead, OverviewLeadSkeleton, OverviewNeeds, OverviewPill, OverviewSection, SkeletonRows, SkeletonStatus, useIsPhone, type LeadFigure, type NeedRow, type OverviewRow } from '@edforge/ui'
+import { DaySpine, DaySpineSkeleton, ErrorState, JobChip, OverviewColumns, OverviewLead, OverviewLeadSkeleton, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, SkeletonRows, SkeletonStatus, useIsPhone, type LeadFigure, type NeedRow, type OverviewRow } from '@edforge/ui'
 import type { ItemAction, LeaderRowView } from './model/leader-view'
 import { useSaid } from './said'
 
@@ -38,6 +38,8 @@ export interface LeaderTodayView {
   unread?: { line: string; retry: () => void }
   /** The day can't be drawn yet: the lead and spine show their skeletons. */
   loading?: boolean
+  /** A day with no school: its card stands in place of the figures and the day. */
+  closed?: ReactNode
   eyebrow: string
   sentence: string
   /** Where the attendance sentence opens: today's absent students; unset leaves it plain. */
@@ -76,14 +78,7 @@ export function LeaderToday({ view, parts, sideRef }: { view: LeaderTodayView; p
       {listed && unchecked}
     </>
   )
-  const side = (
-    <>
-      {/* A mark at the head of the column: what is below it is read once this shows. */}
-      <span ref={sideRef} aria-hidden="true" />
-      {!phone && urgent}
-      {!phone && jobs}
-      <OverviewNeeds beside title="Not on the clock" rows={view.needs} />
-      {view.blocks.map((b) => (
+  const blocks = view.blocks.map((b) => (
         <OverviewSection
           key={b.key}
           title={said(b.title)}
@@ -103,7 +98,29 @@ export function LeaderToday({ view, parts, sideRef }: { view: LeaderTodayView; p
             </p>
           )}
         </OverviewSection>
-      ))}
+      ))
+  if (view.closed && !view.loading) {
+    return (
+      <>
+        {view.closed}
+        {view.unread && <ErrorState size="inline" title={view.unread.line} onRetry={view.unread.retry} />}
+        {urgent}
+        {jobs}
+        <OverviewPair>
+          <OverviewNeeds title="Needs you" rows={view.needs} />
+          {blocks}
+        </OverviewPair>
+      </>
+    )
+  }
+  const side = (
+    <>
+      {/* A mark at the head of the column: what is below it is read once this shows. */}
+      <span ref={sideRef} aria-hidden="true" />
+      {!phone && urgent}
+      {!phone && jobs}
+      <OverviewNeeds beside title="Not on the clock" rows={view.needs} />
+      {blocks}
     </>
   )
   return (

@@ -39,6 +39,8 @@ const PEOPLE_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10
 // The design's .ef-tile glyph is white in every theme; --on-tint turns dark, --on-badge stays white.
 const EYEBROW_TILE = 'grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-tile text-on-badge [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2'
 
+const JOBS_ROW = 'mb-4.5 flex gap-2 phone:-mx-4 phone:-mt-1 phone:mb-3.5 phone:overflow-x-auto phone:px-4 phone:py-1 phone:[scrollbar-width:none] [&>*]:flex-none flex-wrap phone:flex-nowrap'
+
 export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceHref }) {
   const { date } = useHomeGreeting()
   const { zone, unread } = useSchoolZone()
@@ -67,7 +69,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
   const papers = useMemo(() => yourPapers(ownPapers.data?.items, today), [ownPapers.data, today])
   // Coming up is at the foot of the page: its reads wait until it comes into view.
   const [upRef, upSeen] = useSeen()
-  const context = read.state === 'ready' || read.state === 'failed' ? read.context : undefined
+  const context = read.state === 'loading' ? undefined : read.context
   const up = useComingUp(schoolId, today, now, userId ?? '', upSeen ? context : undefined)
   const seeWeek = href('calendar/week') ?? href('calendar/day')
 
@@ -92,7 +94,21 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
         />
       )
     }
-    if (read.state === 'no-school') return <NoSchool />
+    if (read.state === 'no-school') {
+      const stream = read.homeroom && href('classroom/stream', { sectionId: read.homeroom.sectionId })
+      return (
+        <>
+          <NoSchool schoolId={schoolId} today={today} />
+          {(scores || stream) && (
+            <nav aria-label="Your usual jobs" className={JOBS_ROW}>
+              {scores && <JobChip href={scores} icon={<Pencil aria-hidden="true" />}>{said('Enter scores')}</JobChip>}
+              {stream && <JobChip href={stream} icon={<BookOpen aria-hidden="true" />}>Give homework</JobChip>}
+              {messageParents && read.homeroom && <JobChip href={messageParents} icon={<MessageSquare aria-hidden="true" />}>{`Message ${read.homeroom.name} parents`}</JobChip>}
+            </nav>
+          )}
+        </>
+      )
+    }
     const home = read.homeroom
     const openClass = home && href('classroom/stream', { sectionId: home.sectionId })
     // The card stands for a request even before the register gives it anything to say.
@@ -153,7 +169,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
           />
         )}
         {homework && (
-          <nav aria-label="Your usual jobs" className="mb-4.5 flex gap-2 phone:-mx-4 phone:overflow-x-auto phone:px-4 phone:[scrollbar-width:none] [&>*]:flex-none flex-wrap phone:flex-nowrap">
+          <nav aria-label="Your usual jobs" className={JOBS_ROW}>
             <JobChip href={homework} icon={<BookOpen aria-hidden="true" />}>Give homework</JobChip>
             {scores && <JobChip href={scores} icon={<Pencil aria-hidden="true" />}>{said('Enter scores')}</JobChip>}
             {messageParents && home && <JobChip href={messageParents} icon={<MessageSquare aria-hidden="true" />}>{`Message ${home.view.title.replace('Your class, ', '')} parents`}</JobChip>}
@@ -177,7 +193,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
         )}
       </>
     )
-  }, [read, href, scores, messageParents, asks, said, up.state])
+  }, [read, href, scores, messageParents, asks, said, up.state, schoolId, today])
 
   return (
     <>
