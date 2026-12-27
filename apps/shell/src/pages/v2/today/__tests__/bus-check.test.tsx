@@ -28,15 +28,21 @@ beforeEach(() => {
 
 describe('busCheck', () => {
   it('names a finished trip with a child still on board, not one still running', () => {
-    const items = busCheck([], [check('open', ['a']), check('missed', ['a']), check('checked', [])], () => 'North route', () => '')
-    expect(items).toEqual([{ key: 'left-missed', title: '1 child is still marked on North route', sub: 'Trip home ended without them marked off' }])
+    const items = busCheck([], [check('open', ['a']), check('missed', ['a']), check('checked', [])], [], () => 'North', () => '')
+    expect(items).toEqual([{ key: 'left-missed', kind: 'left', title: '1 student may still be on the North bus', sub: 'The afternoon trip ended and no one recorded the student getting off. Have someone check the bus now.' }])
+  })
+
+  it('keeps yesterday’s student after midnight, on a trip never ended too', () => {
+    const [item] = busCheck([], [], [check('open', ['a', 'b'])], () => undefined, () => '')
+    expect(item.title).toBe('2 students may still be on a bus')
+    expect(item.sub).toBe('Yesterday’s afternoon trip was never ended and no one recorded them getting off. Have someone check the bus now.')
   })
 })
 
 describe('useBusCheck', () => {
   it('lists a call for help at the school’s time', () => {
     server.live.data.items = [{ tripId: 't', routeId: 'r', direction: 'from_school', help: { at: '2027-02-10T23:12:00Z' } }]
-    expect(run().items).toEqual([{ key: 'help-t', title: 'The driver on North route asked for help', sub: 'At 4:12 PM · Trip home' }])
+    expect(run().items).toEqual([{ key: 'help-t', kind: 'help', title: 'The driver on North route asked for help', sub: 'At 4:12 PM, on the way home. This stays here until the trip ends.' }])
   })
 
   it('asks for no route names, and no checks, where there is nothing to ask', () => {
@@ -48,7 +54,8 @@ describe('useBusCheck', () => {
   it('offers to ask again when a read fails, and not where the server has nothing for this school', () => {
     server.checks = { data: undefined, isError: true, error: { response: { status: 500 } }, refetch: vi.fn() }
     run().retry!()
-    expect(server.checks.refetch).toHaveBeenCalledOnce()
+    // Today’s and yesterday’s.
+    expect(server.checks.refetch).toHaveBeenCalledTimes(2)
     server.checks = { data: undefined, isError: true, error: { response: { status: 404 } }, refetch: vi.fn() }
     expect(run().retry).toBeUndefined()
   })
