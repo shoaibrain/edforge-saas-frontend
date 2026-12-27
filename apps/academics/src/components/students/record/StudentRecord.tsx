@@ -143,7 +143,7 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit, on
       ? { label: student.fullName ?? student.firstName, onPress: () => open(null) }
       : sees.family
         ? { label: k('today'), href: '/home' }
-        : { label: k('students'), href: '/students' },
+        : { label: k('students'), href: '/academics/students' },
   })
 
   const home = homeClassroom(student.classrooms)
