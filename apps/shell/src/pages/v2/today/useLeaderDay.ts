@@ -32,6 +32,8 @@ export interface LeaderDay {
   attendanceFailed?: () => void
   /** The parts the day is built from that didn't load, by name. */
   unread?: string[]
+  /** False while any of the day's reads is still out. */
+  settled?: boolean
 }
 
 const ok = (s: ReadState) => s === 'ready'
@@ -161,6 +163,8 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
       broke(events) && 'today’s events',
       !!timetable.data.coverUnavailable && 'covers',
     ].filter((x): x is string => !!x)
-    return { state: 'ready', rows: leaderRows(hung, now, breakLines, quiet, timeless), offClock: hung.offClock, inSession, attendanceFailed, unread }
+    // False while any of the day's reads is still out: until then an empty row is not a quiet one.
+    const settled = [classes, register, marks, away, waiting, events, inbox].every((r) => r.state !== 'loading')
+    return { state: 'ready', rows: leaderRows(hung, now, breakLines, quiet, timeless), offClock: hung.offClock, inSession, attendanceFailed, unread, settled }
   }, [register, timetable.state, timetable.data, bell.isLoading, bell.data, classes, marks, away, waiting, events, dayItems, agendas, notSeen, aideGaps, staffList.rows, today, now, decidesLeave, teaches, timeless, studentLeaveOn, inbox])
 }
