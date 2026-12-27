@@ -9,3 +9,10 @@ export const roles: V2Role[] = []
 
 /** On trial: shown on uat only (bundler/uat-build.ts) until the page passes the design check. */
 export const uatOnly = true
+
+export const units = {
+  'final-notices-board': [],
+  // Off until every capture is mapped and passes the design check.
+  'pending-forms-responses': [],
+  'pending-forms-list': [],
+}
