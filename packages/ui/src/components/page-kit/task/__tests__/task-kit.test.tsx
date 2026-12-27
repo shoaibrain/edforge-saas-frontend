@@ -100,6 +100,18 @@ describe("TaskCommit", () => {
     expect(onPress).toHaveBeenCalledOnce();
   });
 
+  it("lays the drawn two-layer edge behind the foot, and a footnote name on a computer when asked", () => {
+    setDesktop();
+    const { container } = render(
+      <TaskCommit footnote="always" outcome="Elena Cooper" commit={{ label: "Assign", onPress: vi.fn() }} />,
+    );
+    expect(container.querySelector("[data-task-foot]")?.className).toContain(
+      "linear-gradient(var(--scroll-edge-bg),var(--scroll-edge-bg))",
+    );
+    expect(screen.getByText("Elena Cooper")).toHaveClass("text-phone-footnote");
+    expect(screen.getByText("Elena Cooper")).not.toHaveClass("tabular-nums");
+  });
+
   it("is the way out alone while there is nothing to commit", () => {
     setPhone();
     render(<TaskCommit wayOut={{ label: "Cancel", onPress: vi.fn() }} />);

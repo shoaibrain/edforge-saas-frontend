@@ -79,8 +79,10 @@ export function usePortalGradingPeriods(schoolId: string, yearId: string) {
       const res = await apiGet<{ items: GradingPeriod[] } | GradingPeriod[]>(
         `/schools/${schoolId}/academic-years/${yearId}/grading-periods`
       )
-      // Removed periods stay in the list with isActive false (there is no delete).
-      return (Array.isArray(res) ? res : res?.items ?? []).filter((p) => p.isActive !== false)
+      // Removed periods stay in the list with isActive false (there is no delete). The server keys a period by termId.
+      return ((Array.isArray(res) ? res : res?.items ?? []) as (GradingPeriod & { termId?: string })[])
+        .filter((p) => p.isActive !== false)
+        .map((p) => ({ ...p, id: p.termId || p.id }))
     },
     enabled: !!schoolId && !!yearId,
     staleTime: 10 * 60 * 1000,
