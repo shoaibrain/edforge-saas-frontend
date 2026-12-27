@@ -238,6 +238,7 @@
     "loading": "Loading your fees"
   },
   "classroom": {
+    "message": "Message {{name}}",
     "today": "Today",
     "yesterday": "Yesterday",
     "earlier": "Earlier posts",

@@ -46,6 +46,7 @@ import {
 } from '../../../components/billing/invoice-detail'
 import { InvoiceRecord } from '../../../components/billing/invoice-page/InvoiceRecord'
 import { useVoidRequest } from '../../../components/billing/invoice-page/useVoidRequest'
+import { IssueConfirm } from '../../../components/billing/invoice-detail/IssueConfirm'
 import { isPayable } from '../../../components/billing/invoice-detail/invoice-detail-utils'
 import { AuditTrailCard } from '../../../components/billing/audit/AuditTrailCard'
 import type { ActionsMenuItem } from '../../../components/shared'
@@ -91,6 +92,7 @@ export default function InvoiceDetailPage() {
   const applyCredit = useApplyCreditNote(schoolId ?? '')
 
   const [showCancelDialog, setShowCancelDialog] = useState(false)
+  const [confirmingIssue, setConfirmingIssue] = useState(false)
   const [coversDraft, setCoversDraft] = useState<AgreementCoversDraftError | null>(null)
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
   const can = useCanMoney(schoolId)
@@ -264,7 +266,7 @@ export default function InvoiceDetailPage() {
         <InvoiceDetailHeader
           invoice={invoice}
           schoolId={schoolId ?? ''}
-          onIssue={can('bill-students') ? () => handleIssue() : undefined}
+          onIssue={can('bill-students') ? () => setConfirmingIssue(true) : undefined}
           issuePending={issueMutation.isPending}
           offline={offline}
           onCancel={can(invoice.status === 'draft' ? 'bill-students' : 'void-invoice') ? () => setShowCancelDialog(true) : undefined}
@@ -339,6 +341,14 @@ export default function InvoiceDetailPage() {
             />
           )}
         </AnimatePresence>
+
+        <IssueConfirm
+          invoice={confirmingIssue ? invoice : null}
+          format={format}
+          busy={issueMutation.isPending}
+          onConfirm={() => void handleIssue().finally(() => setConfirmingIssue(false))}
+          onCancel={() => setConfirmingIssue(false)}
+        />
 
         <AnimatePresence>
           {coversDraft && schoolId && (
