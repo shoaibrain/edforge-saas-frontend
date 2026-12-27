@@ -5,7 +5,7 @@
  * role itself stays with Change and End.
  */
 
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -13,7 +13,7 @@ import type { PermissionOverrideDto, RoleAssignmentResponseDto, UpdateRoleDto } 
 import { isCode, isRefusal } from '@edforge/api-client/errors'
 import { useIsTenantAdmin } from '@edforge/abac'
 import { formatSchoolDate } from '@edforge/date-utils'
-import { Button, DateInput, IconButton, InlineAlert, Modal, ModalFooter, NativeSelect, Skeleton } from '@edforge/ui'
+import { Button, DateInput, IconButton, InlineAlert, Modal, ModalFooter, NativeSelect, Skeleton, SkeletonStatus } from '@edforge/ui'
 import { useRoleMatrix, useSchoolRole, useUpdateSchoolRole } from '@/hooks/useUsers'
 import { useAuthStore } from '@/stores/auth.store'
 import { useSettings, useTenant } from '@/lib/shell-context'
@@ -21,7 +21,9 @@ import { endOfDay, lastDayOf } from '@/lib/role-end'
 import { catalogFor, humanize } from '@/lib/role-matrix'
 import type { SchoolNameOf, Translate } from '@/lib/users-access'
 import { tenantService } from '@/services/tenant.service'
-import type { UserResponseDto } from '@/services/users.service'
+import { getSchoolRole, type UserResponseDto } from '@/services/users.service'
+import { SaveConflictSheet } from '@/components/settings/SaveConflictSheet'
+import { sameValue, saveOverLatest } from '@/lib/settings/save-over-latest'
 import { useAccessRefusal } from './useAccountWrites'
 
 type Person = Pick<UserResponseDto, 'userId' | 'firstName' | 'lastName' | 'email'>
@@ -45,8 +47,20 @@ function groupGrants<R>(grants: Grant<R>[]): { role: R; sources: Omit<Grant<R>, 
   return [...rows].map(([role, sources]) => ({ role, sources }))
 }
 
-const sameOverrides = (a: readonly PermissionOverrideDto[], b: readonly PermissionOverrideDto[]) =>
-  a.length === b.length && a.every((o, i) => o.resource === b[i].resource && o.action === b[i].action && o.effect === b[i].effect)
+type Editable = { departmentId: string; expiresAt: string; permissionOverrides: PermissionOverrideDto[] }
+
+const sorted = (list: readonly PermissionOverrideDto[]) =>
+  [...list].sort((a, b) => `${a.resource}:${a.action}`.localeCompare(`${b.resource}:${b.action}`))
+
+/** The values this dialog can change, as it shows them. */
+const editable = (role: RoleAssignmentResponseDto, timeZone: string | undefined): Editable => ({
+  departmentId: role.departmentId ?? '',
+  expiresAt: lastDayOf(role.expiresAt, timeZone),
+  permissionOverrides: sorted(role.permissionOverrides ?? []),
+})
+
+const pickKeys = (from: Editable, keys: readonly (keyof Editable)[]) =>
+  Object.fromEntries(keys.map((key) => [key, from[key]])) as Partial<Editable>
 
 export function SchoolRoleDetailDialog({
   person,
@@ -68,7 +82,11 @@ export function SchoolRoleDetailDialog({
 
   let body
   if (role.isPending) {
-    body = <div aria-busy="true"><Skeleton className="h-24 rounded-lg" /></div>
+    body = (
+      <SkeletonStatus>
+        <Skeleton className="h-24 rounded-lg" />
+      </SkeletonStatus>
+    )
   } else if (role.isError) {
     body = (
       <>
@@ -116,17 +134,17 @@ function RoleDetailForm({
     staleTime: 5 * 60 * 1000,
   })
 
-  const initialEnd = lastDayOf(assignment.expiresAt, settings?.timezone)
-  const initialOverrides = useMemo(() => assignment.permissionOverrides ?? [], [assignment.permissionOverrides])
-  const [departmentId, setDepartmentId] = useState(assignment.departmentId ?? '')
-  const [endsOn, setEndsOn] = useState(initialEnd)
-  const [overrides, setOverrides] = useState<PermissionOverrideDto[]>(initialOverrides)
+  // As it was when the dialog opened; `assignment` follows later reads.
+  const [base, setBase] = useState(() => editable(assignment, settings?.timezone))
+  const [departmentId, setDepartmentId] = useState(base.departmentId)
+  const [endsOn, setEndsOn] = useState(base.expiresAt)
+  const [overrides, setOverrides] = useState<PermissionOverrideDto[]>(base.permissionOverrides)
+  const [conflict, setConflict] = useState<{ saved: Editable; changed: (keyof Editable)[] } | null>(null)
+  const [saving, setSaving] = useState(false)
 
-  const changes: UpdateRoleDto = {}
-  if (departmentId !== (assignment.departmentId ?? '')) changes.departmentId = departmentId
-  if (endsOn && endsOn !== initialEnd) changes.expiresAt = endOfDay(endsOn)
-  if (!sameOverrides(overrides, initialOverrides)) changes.permissionOverrides = overrides
-  const dirty = Object.keys(changes).length > 0
+  const mine: Editable = { departmentId, expiresAt: endsOn || base.expiresAt, permissionOverrides: sorted(overrides) }
+  const changedKeys = (Object.keys(mine) as (keyof Editable)[]).filter((key) => !sameValue(mine[key], base[key]))
+  const dirty = changedKeys.length > 0
 
   const grants = groupGrants(
     assignment.grants?.length
@@ -134,23 +152,69 @@ function RoleDetailForm({
       : (assignment.roles ?? [assignment.role]).map((r) => ({ role: r, source: null, since: assignment.assignedAt })),
   )
 
-  const save = () => {
+  const save = async (from: Editable, to: Editable) => {
     clear()
     setRefused(false)
-    mutation.mutate(
-      { userId: person.userId, schoolId: assignment.schoolId, data: changes },
-      {
-        onSuccess: () => {
-          toast.success(t('usersAccess.drawer.roleDetail.saved'))
-          onClose()
-        },
-        onError: (err) => {
-          // A plain 403 (no code) is the server's "only a tenant admin or the school's principal" rule.
-          if (isRefusal(err) && !isCode(err, 'DELEGATION_DENIED')) setRefused(true)
-          else fail(err)
-        },
-      },
-    )
+    setSaving(true)
+    const keys = (Object.keys(to) as (keyof Editable)[]).filter((key) => !sameValue(to[key], from[key]))
+    const data: UpdateRoleDto = {}
+    if (keys.includes('departmentId')) data.departmentId = to.departmentId
+    if (keys.includes('expiresAt')) data.expiresAt = endOfDay(to.expiresAt)
+    if (keys.includes('permissionOverrides')) data.permissionOverrides = to.permissionOverrides
+    try {
+      const outcome = await saveOverLatest({
+        base: pickKeys(from, keys),
+        mine: pickKeys(to, keys),
+        read: () => getSchoolRole(person.userId, assignment.schoolId),
+        pick: (role) => editable(role, settings?.timezone),
+        write: (version) =>
+          mutation.mutateAsync({ userId: person.userId, schoolId: assignment.schoolId, data: { ...data, ...(version !== undefined && { expectedVersion: version }) } as UpdateRoleDto }),
+      })
+      if (!outcome.saved) {
+        setConflict({ saved: editable(outcome.latest, settings?.timezone), changed: outcome.changed })
+        return
+      }
+      toast.success(t('usersAccess.drawer.roleDetail.saved'))
+      onClose()
+    } catch (err) {
+      // A plain 403 (no code) is the server's "only a tenant admin or the school's principal" rule.
+      if (isRefusal(err) && !isCode(err, 'DELEGATION_DENIED')) setRefused(true)
+      else fail(err)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  // Takes the saved values for every field this person has not changed.
+  const rebased = (saved: Editable, keepChanged: boolean): Editable => {
+    const next = { ...saved }
+    for (const key of changedKeys) {
+      if (keepChanged || !conflict?.changed.includes(key)) Object.assign(next, { [key]: mine[key] })
+    }
+    return next
+  }
+  const resolve = (keepMine: boolean) => {
+    if (!conflict) return
+    const next = rebased(conflict.saved, keepMine)
+    setBase(conflict.saved)
+    setDepartmentId(next.departmentId)
+    setEndsOn(next.expiresAt)
+    setOverrides(next.permissionOverrides)
+    setConflict(null)
+    if (keepMine) void save(conflict.saved, next)
+  }
+
+  const shown = (key: keyof Editable, value: Editable) => {
+    if (key === 'departmentId') return departments.data?.find((d) => d.id === value.departmentId)?.name ?? ''
+    if (key === 'expiresAt') return value.expiresAt ? formatSchoolDate(value.expiresAt, 'medium', { language }) : ''
+    return value.permissionOverrides
+      .map((o) => t(`usersAccess.drawer.roleDetail.${o.effect}`, { resource: t(`rbac.resources.${o.resource}`, { defaultValue: humanize(o.resource) }), action: t(`rbac.actions.${o.action}`, { defaultValue: humanize(o.action) }) }))
+      .join(', ')
+  }
+  const fieldLabel: Record<keyof Editable, string> = {
+    departmentId: t('usersAccess.drawer.roleDetail.department'),
+    expiresAt: t('usersAccess.drawer.roleDetail.endsOn'),
+    permissionOverrides: t('usersAccess.drawer.roleDetail.exceptions'),
   }
 
   return (
@@ -178,12 +242,12 @@ function RoleDetailForm({
         <div className="grid grid-cols-2 gap-3">
           <NativeSelect
             label={t('usersAccess.drawer.roleDetail.department')}
+            optionalText={null}
             value={departmentId}
             onChange={(v) => setDepartmentId(v ?? '')}
-            options={[
-              { value: '', label: t('usersAccess.drawer.roleDetail.noDepartment') },
-              ...(departments.data ?? []).filter((d) => d.isActive !== false).map((d) => ({ value: d.id, label: d.name })),
-            ]}
+            clearable
+            placeholder={t('usersAccess.drawer.roleDetail.noDepartment')}
+            options={(departments.data ?? []).filter((d) => d.isActive !== false).map((d) => ({ value: d.id, label: d.name }))}
           />
           <DateInput
             label={t('usersAccess.drawer.roleDetail.endsOn')}
@@ -199,10 +263,19 @@ function RoleDetailForm({
 
         {refused && <InlineAlert variant="warning">{t('usersAccess.drawer.roleDetail.refused')}</InlineAlert>}
         {alert}
+        {conflict && (
+          <SaveConflictSheet
+            rows={conflict.changed.map((key) => ({ label: fieldLabel[key], latest: shown(key, conflict.saved), mine: shown(key, mine) }))}
+            busy={saving}
+            onClose={() => setConflict(null)}
+            onSaveMine={() => resolve(true)}
+            onUseLatest={() => resolve(false)}
+          />
+        )}
       </div>
       <ModalFooter>
         <Button variant="outline" onClick={onClose}>{t('usersAccess.dialog.cancel')}</Button>
-        <Button onClick={save} disabled={!dirty} isLoading={mutation.isPending}>{t('usersAccess.drawer.roleDetail.save')}</Button>
+        <Button onClick={() => void save(base, mine)} disabled={!dirty || !!conflict} isLoading={saving}>{t('usersAccess.drawer.roleDetail.save')}</Button>
       </ModalFooter>
     </>
   )
@@ -270,6 +343,7 @@ function PermissionExceptions({
           <NativeSelect
             className="min-w-40 flex-1"
             label={t('usersAccess.drawer.roleDetail.resource')}
+            optionalText={null}
             value={resource}
             onChange={(v) => {
               setResource(v)
@@ -281,6 +355,7 @@ function PermissionExceptions({
           <NativeSelect
             className="min-w-32 flex-1"
             label={t('usersAccess.drawer.roleDetail.action')}
+            optionalText={null}
             value={action}
             onChange={setAction}
             disabled={!resource}

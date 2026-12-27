@@ -16,7 +16,7 @@ export function NewSchoolPage({ today, now, children }: { today: string; now: st
   const online = useOnlineStatus()
   return (
     <div className="px-8 pb-8 pt-2 max-md:px-4">
-      <PageTitle title="Today" line={`${longDay(today).replace(/, \d{4}$/, '')} · ${clock(now)}`} />
+      <PageTitle dated title="Today" line={`${longDay(today).replace(/,? \d{4}(?= ·|$)/, '')} · ${clock(now)}`} />
       {!online && <OfflineBanner />}
       {children}
     </div>
@@ -70,7 +70,7 @@ export function NewSchoolSetup({ school: read, who, today, now }: {
   if (read.state === 'failed') return page(<ErrorState title="Today couldn't load" description="The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again." onRetry={read.retry} />)
 
   const { view, classes, done } = read
-  const copy = setupCopy(view.next, view.later, who, read.school, classes.length)
+  const copy = setupCopy(view.next, view.later, who, read.school, classes.length, classes.filter((c) => c.teacher).length)
   if (!copy) return null
   const board: DayClass[] = classes.map((c) => ({ name: c.name, grade: c.grade, teacher: { name: c.teacher } }))
   return page(
