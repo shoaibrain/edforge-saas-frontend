@@ -231,6 +231,7 @@ function Grades({ student, data }: RecordSubPageProps) {
   const print = usePrintReportCard(data.sees.family ? undefined : card, student.schoolId)
   const prints = data.persona === 'admin' || data.persona === 'principal' || data.persona === 'vice-principal'
   if (data.cardsFailed) return <Note>{k('loadFailed')}</Note>
+  if (data.cardsPending) return <Note>{k('loading')}</Note>
   if (!card) return <><Note>{k('gradesNone')}</Note><ComingUp data={data} /></>
   return (
     <>
