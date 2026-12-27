@@ -73,7 +73,7 @@ test.describe('School year page — principal', () => {
 
   test('the year dates wrap without printing over each other at 200% text @phone', async ({ page }) => {
     await mockYear(page)
-    await page.goto('/academics/setup/year')
+    await page.goto('/academics/setup/year?manage=true')
     const lead = page.getByText(/school days$/).first()
     await expect(lead).toBeVisible()
     await page.addStyleTag({ content: 'html{font-size:200% !important}' })
