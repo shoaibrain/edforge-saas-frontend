@@ -1,4 +1,5 @@
 {
+  "settingsUnread": "The school's settings didn't load. Dates and times are from this device.",
   "access": {
     "scopeUnavailable": "We couldn't check what you can see just now.",
     "scopeUnavailableHint": "This is usually brief. Try again in a moment.",
