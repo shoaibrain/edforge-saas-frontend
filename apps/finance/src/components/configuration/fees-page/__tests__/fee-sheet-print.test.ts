@@ -3,7 +3,10 @@
  * script: the page is written without one and printed from here.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { printFeeSchedule, type SheetModel } from '../fee-sheet'
+import type { FeeStructure } from '@edforge/types'
+import { catalogEntries } from '../../../../lib/finance'
+import { printFeeSchedule, sheetModel, type SheetModel } from '../fee-sheet'
+import { buildFeesView } from '../fees-view'
 
 const model: SheetModel = {
   groups: [{ group: 'tuition', optIn: false, rows: [{ name: '<b>Tuition</b>', per: 'per month', cells: [{ amount: 2800, whole: false }] }] }],
@@ -75,5 +78,20 @@ describe('printFeeSchedule', () => {
   it('says so when the popup is blocked', () => {
     vi.spyOn(window, 'open').mockReturnValue(null)
     expect(printFeeSchedule(input)).toBe(false)
+  })
+})
+
+describe('a sign-up fee on the price sheet', () => {
+  const fee = (id: string, over: Partial<FeeStructure> = {}): FeeStructure => ({
+    id, schoolId: 's', name: id, academicYear: '2083', academicYearId: 'y', feeType: 'tuition', amount: 1000, currency: 'NPR', taxRate: 0, taxType: 'none',
+    frequency: 'monthly', gradeLevels: [], isActive: true, effectiveFrom: '2026-04-14', createdAt: '2026-04-01T00:00:00Z', updatedAt: '', ...over,
+  })
+
+  it('is listed and marked, and left out of the year’s total', () => {
+    const view = buildFeesView({ entries: catalogEntries([fee('Tuition'), fee('Club', { amount: 300, feeType: 'miscellaneous', assignmentMode: 'opt_in' })], null), grades: ['1'], search: {} })
+    const sheet = sheetModel(view, ['1'], 'year', () => 'per month')
+
+    expect(sheet.totals).toEqual([12000])
+    expect(sheet.groups.flatMap((g) => g.rows).map((r) => [r.name, r.optIn])).toEqual([['Tuition', false], ['Club', true]])
   })
 })

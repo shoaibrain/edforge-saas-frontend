@@ -157,6 +157,23 @@ describe('Fee setup by grade', () => {
     expect(document.body.textContent).not.toContain('3,300')
   })
 
+  it('does not add a new-students-only tuition to the grade’s monthly tuition', () => {
+    h.search = { view: undefined }
+    h.extra = [fee('join', { name: 'Joining tuition', amount: 500, gradeLevels: ['1'], enrollmentTypes: ['new_admission'] })]
+    render(<Page />)
+    expect(document.body.textContent).toContain('2,800')
+    expect(document.body.textContent).not.toContain('3,300')
+  })
+
+  it('never says "No tuition" of a grade whose tuition bills each term', () => {
+    h.search = { view: undefined, grade: '2' }
+    h.extra = [fee('termly', { name: 'Term tuition', amount: 9000, frequency: 'quarterly', gradeLevels: ['2'] })]
+    render(<Page />)
+    expect(screen.getByText('Term tuition')).toBeInTheDocument()
+    const heading = screen.getByRole('heading', { level: 2 })
+    expect(heading.parentElement!.textContent).not.toContain('noTuition')
+  })
+
   it('shows no figure when the school years cannot be read', () => {
     h.search = { view: undefined }
     h.yearsFailed = true

@@ -44,8 +44,8 @@ export function appliesToGrade(fee: Pick<FeeStructure, 'gradeLevels'>, grade: st
 }
 
 /** Paid by every child of the grades it covers: recurring, not chosen, not only for new admissions. */
-export function everyChildPays(fee: Pick<FeeStructure, 'frequency' | 'feeType' | 'enrollmentTypes'>): boolean {
-  if (fee.frequency === 'one_time' || CHOSEN.has(fee.feeType)) return false
+export function everyChildPays(fee: Pick<FeeStructure, 'frequency' | 'feeType' | 'enrollmentTypes' | 'assignmentMode'>): boolean {
+  if (fee.frequency === 'one_time' || fee.assignmentMode === 'opt_in' || CHOSEN.has(fee.feeType)) return false
   return !fee.enrollmentTypes?.length
 }
 

@@ -27,6 +27,7 @@ describe('costByGrade', () => {
       fee('adm', { amount: 20000, frequency: 'one_time', feeType: 'admission' }),
       fee('bus', { amount: 900, feeType: 'transport' }),
       fee('new', { amount: 500, feeType: 'lab', enrollmentTypes: ['new_admission'] }),
+      fee('club', { amount: 300, feeType: 'miscellaneous', assignmentMode: 'opt_in' }),
     ]
     expect(costByGrade(fees, ['1', '11'])).toEqual([
       { grade: '1', tuition: 33600, exam: 6000, other: 600, total: 40200 },

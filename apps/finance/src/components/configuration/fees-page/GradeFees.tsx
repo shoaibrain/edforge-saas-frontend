@@ -25,9 +25,9 @@ export interface GradeFeesProps {
 const feesOfGrade = (entries: readonly CatalogEntry[], grade: string) =>
   entries.filter((e) => e.fee.isActive && e.standing !== 'test' && appliesToGrade(e.fee, grade))
 
-/** What every student of the grade is billed each month: an opt-in tuition is only some of theirs. */
+/** What every student of the grade is billed each month: an opt-in or new-students-only tuition is only some of theirs. */
 const monthlyTuition = (entries: readonly CatalogEntry[], grade: string) =>
-  roundMoney(feesOfGrade(entries, grade).reduce((n, e) => (e.fee.feeType === 'tuition' && e.fee.frequency === 'monthly' && e.fee.assignmentMode !== 'opt_in' ? n + perBill(e.fee) : n), 0))
+  roundMoney(feesOfGrade(entries, grade).reduce((n, e) => (e.fee.feeType === 'tuition' && e.fee.frequency === 'monthly' && e.fee.assignmentMode !== 'opt_in' && !e.fee.enrollmentTypes?.length ? n + perBill(e.fee) : n), 0))
 
 const CARD = 'overflow-hidden rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))]'
 const ROW = cn('ef-press flex w-full items-center gap-3 border-b border-[rgb(var(--separator))] px-4 py-2.5 text-left last:border-b-0', focusRingInset)
@@ -36,16 +36,18 @@ export function GradeFees(p: GradeFeesProps) {
   const phone = useIsPhone()
   const rows = feesOfGrade(p.entries, p.grade)
   const tuition = monthlyTuition(p.entries, p.grade)
+  // A grade whose tuition bills each term or year has tuition, but no monthly figure to name.
+  const noTuition = (g: string) => (feesOfGrade(p.entries, g).some((e) => e.fee.feeType === 'tuition') ? '' : p.k('byGrade.noTuition'))
   const figure = (g: string) => {
     const n = monthlyTuition(p.entries, g)
-    return n > 0 ? p.money(n) : p.k('byGrade.noTuition')
+    return n > 0 ? p.money(n) : noTuition(g)
   }
 
   const fees = (
     <div>
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2 px-1">
         <h2 className="m-0 font-display text-lg font-semibold text-[rgb(var(--text-primary))]">{p.gradeLabel(p.grade)}</h2>
-        <span className="text-sm tabular-nums text-[rgb(var(--text-secondary))]">{tuition > 0 ? p.k('byGrade.tuition', { amount: p.money(tuition) }) : p.k('byGrade.noTuition')}</span>
+        <span className="text-sm tabular-nums text-[rgb(var(--text-secondary))]">{tuition > 0 ? p.k('byGrade.tuition', { amount: p.money(tuition) }) : noTuition(p.grade)}</span>
       </div>
       {rows.length === 0 ? (
         <p className="m-0 px-1 text-sm text-[rgb(var(--text-secondary))]">{p.k('byGrade.none')}</p>

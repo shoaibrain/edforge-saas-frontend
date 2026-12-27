@@ -8,15 +8,16 @@ import { GROUP_ORDER, type FeesView } from './fees-view'
 const PARTS: Record<SheetPer, number> = { year: 1, term: 3, month: 12 }
 
 export interface SheetModel {
-  groups: { group: string; optIn: boolean; rows: { name: string; per: string; cells: ({ amount: number; whole: boolean } | null)[] }[] }[]
+  groups: { group: string; optIn: boolean; rows: { name: string; per: string; optIn?: boolean; cells: ({ amount: number; whole: boolean } | null)[] }[] }[]
   totals: number[]
 }
 
 export function sheetModel(view: FeesView, grades: readonly string[], per: SheetPer, perLabel: (fee: CatalogEntry) => string): SheetModel {
   const live = view.all.filter((e) => e.fee.isActive && e.standing !== 'test')
-  const shown = live.filter((e) => everyChildPays(e.fee) || feeGroupOf(e.fee) === 'transport')
+  // A sign-up fee stays listed, marked, though no total counts it.
+  const shown = live.filter((e) => everyChildPays({ ...e.fee, assignmentMode: undefined }) || feeGroupOf(e.fee) === 'transport')
   const groups = GROUP_ORDER.map((group) => {
-    const rows = shown.filter((e) => feeGroupOf(e.fee) === group).map((e) => ({ name: e.fee.name, per: perLabel(e), cells: grades.map((g) => sheetCell(e.fee, g, per)) }))
+    const rows = shown.filter((e) => feeGroupOf(e.fee) === group).map((e) => ({ name: e.fee.name, per: perLabel(e), optIn: group !== 'transport' && e.fee.assignmentMode === 'opt_in', cells: grades.map((g) => sheetCell(e.fee, g, per)) }))
     return { group, optIn: group === 'transport', rows }
   }).filter((g) => g.rows.length > 0)
   const totals = view.band.cost.map((c) => c.total / PARTS[per])
@@ -44,7 +45,7 @@ export function printFeeSchedule(input: { title: string; subtitle: string; schoo
   const table = ([from, to]: [number, number]) => {
     const head = `<tr><th>${esc(labels.fee)}</th>${grades.slice(from, to).map((g) => `<th>${esc(gradeLabel(g))}</th>`).join('')}</tr>`
     const body = model.groups
-      .map((g) => `<tr class="grp"><th colspan="${to - from + 1}">${esc(labels.group(g.group))}${g.optIn ? ` · ${esc(labels.optIn)}` : ''}</th></tr>` + g.rows.map((r) => `<tr><th>${esc(r.name)}<small>${esc(r.per)}</small></th>${r.cells.slice(from, to).map((c) => `<td>${esc(cell(c))}</td>`).join('')}</tr>`).join(''))
+      .map((g) => `<tr class="grp"><th colspan="${to - from + 1}">${esc(labels.group(g.group))}${g.optIn ? ` · ${esc(labels.optIn)}` : ''}</th></tr>` + g.rows.map((r) => `<tr><th>${esc(r.name)}<small>${esc(r.per)}${r.optIn ? ` · ${esc(labels.optIn)}` : ''}</small></th>${r.cells.slice(from, to).map((c) => `<td>${esc(cell(c))}</td>`).join('')}</tr>`).join(''))
       .join('')
     const total = `<tr class="tot"><th>${esc(labels.total)}</th>${model.totals.slice(from, to).map((n) => `<td>${esc(amount(Math.round(n)))}</td>`).join('')}</tr>`
     return `<table><colgroup><col class="name">${'<col>'.repeat(to - from)}</colgroup><thead>${head}</thead><tbody>${body}${total}</tbody></table>`

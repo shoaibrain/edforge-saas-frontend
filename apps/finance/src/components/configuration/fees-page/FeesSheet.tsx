@@ -67,7 +67,7 @@ export function FeesSheet({ view, grades, per, onPer, gradeLabel, money, selecte
                 <tr key={r.name}>
                   <th scope="row" className="sticky left-0 bg-[rgb(var(--background-secondary))] px-2.5 py-2 text-left font-medium text-[rgb(var(--text-primary))]">
                     {r.name}
-                    <span className="block text-xs font-normal text-[rgb(var(--text-tertiary))]">{r.per}</span>
+                    <span className="block text-xs font-normal text-[rgb(var(--text-tertiary))]">{r.per}{r.optIn ? ` · ${k('sheet.optIn')}` : ''}</span>
                   </th>
                   {r.cells.map((c, i) => {
                     const gap = c === null && g.group === 'tuition' && ri === 0 && noTuition.has(grades[i])
