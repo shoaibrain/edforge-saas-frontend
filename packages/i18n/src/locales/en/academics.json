@@ -6789,6 +6789,7 @@
     "absentIn": "Absent in {{month}}",
     "lateIn": "Late in {{month}}",
     "inAt": "In at {{time}}",
+    "lateNotLoaded": "Late marks didn't load. Open the record again to retry.",
     "key": {
       "present": "At school",
       "absent": "Absent",

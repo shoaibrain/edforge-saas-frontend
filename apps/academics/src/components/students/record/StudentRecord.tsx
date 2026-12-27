@@ -144,7 +144,7 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit, on
       ? { label: student.fullName ?? student.firstName, onPress: () => open(null) }
       : sees.family
         ? { label: k('today'), href: '/home' }
-        : { label: k('students'), href: '/students' },
+        : { label: k('students'), href: '/academics/students' },
   })
 
   const home = homeClassroom(student.classrooms)
@@ -304,6 +304,7 @@ type Words = ReturnType<typeof useRecordFormat>['k']
 /** The latest published results: which exam, where the reader can be told, and the day they came out. */
 function gradesLine(data: StudentRecordData, k: Words, day: (date: string) => string, timeZone?: string): string {
   if (data.cardsFailed) return k('loadFailed')
+  if (data.cardsPending) return k('loading')
   const card = data.cards[data.cards.length - 1]
   if (!card) return k('gradesNone')
   const published = card.publishedAt ? k('published', { date: day(schoolDayOf(card.publishedAt, timeZone) ?? '') }) : k('gradesPublished')

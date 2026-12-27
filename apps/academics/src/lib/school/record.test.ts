@@ -32,6 +32,21 @@ describe('the term in figures', () => {
     expect(t.rate).toBe(33)
   })
 
+  // The school's day mark reads "present" for a student who came late.
+  it('reads a day as late when a class period has it late, with the first arrival', () => {
+    const day = term(
+      [{ date: '2027-01-11', status: 'present' }, { date: '2027-01-12', status: 'absent' }],
+      [
+        { date: '2027-01-11', status: 'late', checkInTime: '10:20' },
+        { date: '2027-01-11', status: 'tardy', checkInTime: '09:42' },
+        { date: '2027-01-12', status: 'late' },
+      ],
+    )
+    expect(day.late).toEqual([expect.objectContaining({ date: '2027-01-11', at: '09:42' })])
+    expect(day.absent.map((d) => d.date)).toEqual(['2027-01-12'])
+    expect(day.rate).toBe(50)
+  })
+
   it('asks only about absences nobody gave a reason for', () => {
     expect(unexplained(t).map((d) => d.date)).toEqual(['2027-01-12'])
   })

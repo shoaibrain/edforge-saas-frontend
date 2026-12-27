@@ -662,6 +662,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       if (times.some((t) => t.teacherUserId === time.teacherUserId && t.bookedStudentId === studentId)) return conflict('PTM_ALREADY_BOOKED')
       return keep({ ...time, booked: true, bookedStudentId: studentId, bookedAt: now, version: time.version + 1 })
     }),
+    // The sample school's day marks already say who came late.
+    http.get(`${A}/section-attendance/student/:studentId`, () => HttpResponse.json([])),
     http.get(`${A}/section-attendance`, ({ request }) => {
       const url = new URL(request.url)
       const s = sectionById(url.searchParams.get('sectionId'))
