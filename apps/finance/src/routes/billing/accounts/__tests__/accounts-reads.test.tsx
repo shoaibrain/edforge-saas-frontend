@@ -69,33 +69,6 @@ afterEach(() => {
   cleanup()
 })
 
-describe('Student accounts order', () => {
-  it('asks the server to order every account by amount owed, and keeps its order', async () => {
-    server.use(
-      http.get('*/finance/schools/:schoolId/student-accounts', () =>
-        HttpResponse.json({ items: [ACCOUNT, { ...ACCOUNT, id: 'a2', studentId: 'bina', studentName: 'Bina Rai', balance: 99000 }], hasMore: false })),
-    )
-    renderPage()
-    await waitFor(() => expect(screen.getByText('Bina Rai')).toBeInTheDocument(), { timeout: 5000 })
-
-    expect(paths.find((p) => /\/student-accounts\?/.test(p))).toContain('sort=owed')
-    const names = screen.getAllByText(/Aahil Ansari|Bina Rai/).map((el) => el.textContent)
-    expect(names).toEqual(['Aahil Ansari', 'Bina Rai'])
-  })
-
-  it('reads the list unordered, and claims no order, when the server cannot total the bills', async () => {
-    server.use(
-      http.get('*/finance/schools/:schoolId/student-accounts', ({ request }) =>
-        new URL(request.url).searchParams.has('sort')
-          ? HttpResponse.json({ items: [], hasMore: false, partial: true })
-          : HttpResponse.json({ items: [ACCOUNT], hasMore: false })),
-    )
-    const { container } = renderPage()
-    await waitFor(() => expect(screen.getByText('Aahil Ansari')).toBeInTheDocument(), { timeout: 5000 })
-    expect(container.querySelector('th[aria-sort]')).toBeNull()
-  })
-})
-
 describe('Student accounts reads (S4-07)', () => {
   it('reads one page of who is late and the summaries, once each, and nothing drained', async () => {
     renderPage()

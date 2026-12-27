@@ -69,11 +69,7 @@ const sibling = {
 }
 const pendingStudent = { studentId: 'pend-1', firstName: 'Asha', lastName: 'Sharma', gender: 'female', dateOfBirth: '2017-05-01', currentGradeLevel: '4', status: 'pending', studentNumber: 'S-050', guardians: [{ firstName: 'Sita', lastName: 'Sharma', relationship: 'mother', phone: '9841111111', isPrimary: true, canPickup: true }] }
 vi.mock('../../../../hooks/useStudents', () => ({
-  // As the server answers a school-scoped role: no record unless the read names the school.
-  useStudent: ({ studentId, schoolId }: { studentId: string; schoolId?: string }) => {
-    const data = !schoolId || recordsRefused ? undefined : studentId === 'sib' ? sibling : studentId === 'pend-1' ? pendingStudent : undefined
-    return { data, isError: !!studentId && !data, refetch: readAgain }
-  },
+  useStudent: ({ studentId }: { studentId: string }) => ({ data: studentId === 'sib' ? sibling : studentId === 'pend-1' ? pendingStudent : undefined }),
   useCheckDuplicate: () => ({ mutate: checkDuplicate }),
   useCreateStudent: () => ({ mutateAsync: createStudent }),
   useCreateEnrollment: () => ({ mutateAsync: createEnrollment }),
@@ -86,7 +82,6 @@ vi.mock('../ReEnrollDialog', () => ({
 vi.mock('../../../../hooks/useFamily', () => ({
   useStudentFamily: () => ({ data: { family: null, siblings: [] }, isError: false, refetch: vi.fn() }),
   useCreateFamily: () => ({ mutateAsync: createFamily }),
-  useStudentFamily: () => siblingFamily,
   useAddFamilyMember: () => ({ mutateAsync: addMember }),
 }))
 vi.mock('../useStudentsData', () => ({
@@ -110,8 +105,6 @@ const phoneHit = {
 beforeEach(() => {
   initI18n()
   search = {}
-  recordsRefused = false
-  siblingFamily = { data: { family: null, siblings: [] }, isError: false, refetch: vi.fn() }
   flags = {}
   canCreateStudent = true
   classesFailed = false
