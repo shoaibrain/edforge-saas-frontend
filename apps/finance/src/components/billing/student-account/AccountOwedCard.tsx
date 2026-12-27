@@ -41,16 +41,11 @@ export function AccountOwedCard({
   const differs = balance !== null && balance >= 0 && Math.abs(total - balance) > 0.01
 
   return (
-    <section
-      id="account-owed"
-      aria-labelledby="account-owed-title"
-      className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]"
-    >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-[rgb(var(--border-primary))] px-4 py-3">
-        <h2 id="account-owed-title" className="text-sm font-semibold text-[rgb(var(--text-primary))]">
-          {t('studentAccount.owed.title')}
-        </h2>
-      </div>
+    <section id="account-owed" aria-labelledby="account-owed-title" className="space-y-2">
+      <h2 id="account-owed-title" className="text-sm font-semibold text-[rgb(var(--text-primary))]">
+        {t('studentAccount.owed.title')}
+      </h2>
+      <div className="overflow-hidden rounded-xl bg-[rgb(var(--background-primary))]">
 
       {loading ? (
         <div className="flex flex-col gap-4 p-4" aria-busy="true">
@@ -100,6 +95,7 @@ export function AccountOwedCard({
           )}
         </>
       )}
+      </div>
     </section>
   )
 }

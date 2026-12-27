@@ -23,6 +23,7 @@ import {
   type LedgerRow,
   type StatementBreakdown,
 } from './ledger-rows'
+import { ledgerWords } from './ledger-words'
 import type { PeriodKey, StatementPeriod } from './statement-periods'
 import { periodName } from './period-label'
 import { StatementTooLong, statementTooLong } from './StatementTooLong'
@@ -376,16 +377,7 @@ function LedgerLine({
   formatDay: (isoDay: string) => string
 }) {
   const { t } = useTranslation('payments')
-  const many = row.descriptions.length > 1
-  // The server's line says what a payment was made by and which paper it is: "Payment R-1 via Card · invoice …".
-  const paid = !many && row.kind === 'payment' ? /^Payment (\S+) via (.+?)(?: [·→]|$)/.exec(row.descriptions[0] ?? '') : null
-  const billed = !many && row.kind === 'invoice' ? /^Invoice (\S+)/.exec(row.descriptions[0] ?? '') : null
-  const number = paid?.[1] ?? billed?.[1]
-  const title = many
-    ? t('studentAccount.ledger.kindAcross', { kind: t(`studentAccount.ledger.kinds.${row.kind}`), count: row.descriptions.length })
-    : paid
-      ? t('studentAccount.ledger.paidBy', { method: paid[2] })
-      : (row.kind === 'invoice' && row.link && titles?.get(row.link.id)) || t(`studentAccount.ledger.kinds.${row.kind}`)
+  const { title, number } = ledgerWords(row, titles, t)
 
   return (
     <tr className="border-b border-[rgb(var(--border-primary))] align-top last:border-b-0">

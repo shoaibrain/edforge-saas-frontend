@@ -158,7 +158,9 @@ function DesktopStudentAccount() {
 
   const validPeriod = !!period.from && !!period.to && period.from <= period.to
   // The same read the ledger shows: the totals beside it are its totals.
-  const statement = useAccountStatement(schoolId, studentAccount?.id ?? '', period, { enabled: !!studentAccount && validPeriod }).data
+  const statementRead = useAccountStatement(schoolId, studentAccount?.id ?? '', period, { enabled: !!studentAccount && validPeriod })
+  // A failed read is said by the statement itself; the totals beside it stay away.
+  const statement = statementRead.error ? undefined : statementRead.data
   const invoicesRef = useRef<HTMLElement>(null)
   // A link to a student's bills (?tab=invoices) lands on them.
   const toInvoices = search.tab === 'invoices' && !!studentAccount && history.isSuccess
@@ -357,7 +359,7 @@ function DesktopStudentAccount() {
               <h2 id="account-since" className="text-sm font-semibold text-[rgb(var(--text-primary))]">
                 {periodKey === 'all' ? t('studentAccount.ledger.periods.allSub') : t('accountPage.band.since', { date: dayLabel(period.from, calendarKind(settings.calendarSystem), lang) })}
               </h2>
-              <dl className="grid grid-cols-3 gap-2 rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">
+              <dl className="grid grid-cols-3 gap-2 rounded-xl bg-[rgb(var(--background-primary))] px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">
                 {([['billed', statement.periodCharges], ['paid', statement.periodPayments], ['owes', statement.closingBalance]] as const).map(([key, value]) => (
                   <div key={key}>
                     <dt>{t(`accountPage.totals.${key}`)}</dt>
