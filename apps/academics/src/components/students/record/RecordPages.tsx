@@ -207,7 +207,7 @@ export function ComingUp({ data, onOpen }: { data: RecordSubPageProps['data']; o
           sub={h.about}
           value={day(h.dueDate)}
           // A family's way into a classroom is their own Today, not the staff's classroom page.
-          onPress={data.sees.family ? undefined : () => navigate({ to: '/academics/classrooms/$sectionId', params: { sectionId: h.sectionId } } as never)}
+          onPress={data.sees.family ? undefined : () => navigate({ to: '/classrooms/$sectionId', params: { sectionId: h.sectionId } } as never)}
         />
       ))}
       {data.upcoming.map((e) => (

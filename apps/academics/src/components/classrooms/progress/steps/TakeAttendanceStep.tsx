@@ -281,7 +281,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
       ) : shown.length === 0 ? (
         <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('p5.roll.noMatch')}</p>
       ) : (
-        <div ref={listRef} className={cn('grid items-start gap-3', columns.length > 1 && 'grid-cols-2')}>
+        <div ref={listRef} className={cn('grid items-start gap-3', columns.length > 1 && 'grid-cols-[repeat(auto-fit,minmax(min(100%,30rem),1fr))]')}>
           {columns.map((column, c) => (
             <div key={c} data-roll-column className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
               {column.map((s) => {
@@ -420,14 +420,14 @@ function RollRow({
               </span>
             )}
             {missingReason && !saved && <span className="inline-flex h-6 flex-none items-center rounded-full bg-[rgb(var(--state-danger-bg))] px-2 text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{t('classrooms.progress.roll.needsReason')}</span>}
+            {lock && (
+              <span className="inline-flex h-6 flex-none items-center gap-1 rounded-full bg-[rgb(var(--state-info-bg))] px-2 text-xs font-semibold text-[rgb(var(--state-info-fg))]" title={t('classrooms.progress.roll.lockTitle', { where: lock.where })}>
+                <Info className="h-3 w-3" aria-hidden="true" />{t('classrooms.progress.roll.locked')}
+              </span>
+            )}
+            {changed && <span className="inline-flex h-6 flex-none items-center rounded-full bg-[rgb(var(--tint-soft))] px-2 text-xs font-semibold text-[rgb(var(--tint-ink))]">{t('classrooms.progress.roll.changed')}</span>}
           </span>
         </span>
-        {lock && (
-          <span className="inline-flex h-6 flex-none items-center gap-1 rounded-full bg-[rgb(var(--state-info-bg))] px-2 text-xs font-semibold text-[rgb(var(--state-info-fg))]" title={t('classrooms.progress.roll.lockTitle', { where: lock.where })}>
-            <Info className="h-3 w-3" aria-hidden="true" />{t('classrooms.progress.roll.locked')}
-          </span>
-        )}
-        {changed && <span className="inline-flex h-6 flex-none items-center rounded-full bg-[rgb(var(--tint-soft))] px-2 text-xs font-semibold text-[rgb(var(--tint-ink))]">{t('classrooms.progress.roll.changed')}</span>}
       </span>
       {saved ? (
         <RollPill status={entry.status} t={t} />
