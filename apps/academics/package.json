@@ -22,6 +22,7 @@
     "@edforge/date-utils": "workspace:*",
     "@edforge/finance-services": "workspace:*",
     "@edforge/i18n": "workspace:*",
+    "@edforge/identity-services": "workspace:*",
     "@edforge/theme": "workspace:*",
     "@edforge/types": "workspace:*",
     "@edforge/ui": "workspace:*",

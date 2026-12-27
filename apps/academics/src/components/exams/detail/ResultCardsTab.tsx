@@ -23,6 +23,7 @@ import type { ExamDetailSearch } from '../../../lib/exams/search'
 import { getResultCard, parseApiError } from '../../../services/academics.service'
 import { downloadCsv } from '../../../lib/school/classrooms'
 import { openReportCardPrint } from '../ReportCardPrint'
+import { useReportCardLetterhead } from '../../../hooks/useReportCardLetterhead'
 import { useAcademicsI18n } from '../../../lib/i18n'
 
 export interface ResultCardsTabProps {
@@ -230,6 +231,7 @@ export function ResultCardsTab({ ctx, exam, abilities, search, set, schoolName }
 }
 
 export function ResultCardQuickLook({ ctx, exam, card, canEdit, schoolName, onClose }: { ctx: ExamsContext; exam: ExamResponseDto; card: ResultCardResponseDto; canEdit: boolean; schoolName?: string; onClose: () => void }) {
+  const letterhead = useReportCardLetterhead(exam.schoolId, true)
   const { t, formatNumber } = useAcademicsI18n()
   const k = (key: string, o?: Record<string, unknown>) => t(`examModule.cards.quick.${key}`, o)
   const policyLine = (c: ResultCardResponseDto) => (c.gradingPolicyName ? (typeof c.minimumPassingGrade === 'number' ? k('policyPass', { name: c.gradingPolicyName, min: c.minimumPassingGrade }) : c.gradingPolicyName) : '')
@@ -328,7 +330,7 @@ export function ResultCardQuickLook({ ctx, exam, card, canEdit, schoolName, onCl
               {k('save')}
             </button>
           )}
-          <button type="button" onClick={() => openReportCardPrint(card, exam, schoolName)} className="inline-flex h-10 items-center justify-center rounded-xl border border-[rgb(var(--border-primary))] px-3.5 text-sm font-semibold text-[rgb(var(--text-primary))]">
+          <button type="button" onClick={() => openReportCardPrint(card, exam, schoolName, { letterhead })} className="inline-flex h-10 items-center justify-center rounded-xl border border-[rgb(var(--border-primary))] px-3.5 text-sm font-semibold text-[rgb(var(--text-primary))]">
             {k('print')}
           </button>
         </>

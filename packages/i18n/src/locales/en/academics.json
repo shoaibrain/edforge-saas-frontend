@@ -5224,7 +5224,6 @@
           "ambiguous": "Matches more than one record, one of them a student who left: admit or re-enroll them one by one",
           "section": "No class “{{value}}” this year"
         },
-        "admit": "Admit new students into {{year}} in their grade",
         "downloadFixes": "Download the {{count}} row to fix",
         "downloadFixes_other": "Download the {{count}} rows to fix",
         "added": "{{n}} student added",
@@ -5284,7 +5283,11 @@
           "noClass": "Add without a class",
           "classDetail": "There is no {{missing}} this year. Your classes in {{grade}} are {{list}}.",
           "classNone": "There are no classes in {{grade}} this year.",
-          "orderDetail": "Read month first, {{value}} is {{date}}."
+          "orderDetail": "Read month first, {{value}} is {{date}}.",
+          "same": "2 rows are {{name}}, same birthday",
+          "sameDetail": "Rows {{first}} and {{second}}.",
+          "keepRow": "Keep row {{row}}",
+          "twoChildren": "They are two children"
         },
         "clear": {
           "title": "{{n}} row is ready",
@@ -5337,13 +5340,16 @@
           "failed": "The import couldn't be undone: {{message}}"
         },
         "progressNote": "{{done}} of {{total}} done.",
-        "admitWithClass": "Admit new students into {{year}} in their grade and class",
         "grid": {
           "name": "Name",
           "class": "Class",
           "born": "Date of birth",
           "mobile": "Parent's mobile"
-        }
+        },
+        "admit_one": "Admit this {{n}} student to {{year}}",
+        "admit_other": "Admit these {{n}} students to {{year}}",
+        "admitHelp": "Each one is admitted into their grade and shows up in attendance and bills. Without this, they're added to Students only.",
+        "admitWithClassHelp": "Each one joins the class in your list and shows up in attendance and bills. Without this, they're added to Students but not to a class."
       },
       "report": {
         "title": "Student reports",
@@ -5718,6 +5724,24 @@
         "gone": {
           "title": "This student isn't here any more",
           "detail": "{{name}} has already left. The record is kept."
+        },
+        "letter": {
+          "title": "Leaving letter",
+          "number": "Number",
+          "numberHelp": "Leave empty to record leaving without a letter.",
+          "issued": "Date of issue",
+          "outcome": "Records leaving letter {{number}}.",
+          "recorded": "Leaving letter {{number}} is on the record, dated {{date}}.",
+          "why": "Why give it while fees are owed",
+          "whyHelp": "Kept with the record for the school's leaders. Never printed on the letter.",
+          "whyShort": "Write at least {{min}} characters.",
+          "owes": "The family has fees owing. A principal or organization admin can still give the letter, with a reason.",
+          "taken": "Another student has this number. Use a different one.",
+          "leadersOnly": "Only a principal or organization admin can give a letter while fees are owed.",
+          "off": "Leaving letters aren't turned on for your school. Clear the number to record leaving.",
+          "unchecked": "The fee balance couldn't be checked. A principal or organization admin can still give the letter, with a reason.",
+          "whyUnchecked": "Why give it without the fee check",
+          "leadersOnlyUnchecked": "The fee balance couldn't be checked, so only a principal or organization admin can give the letter."
         }
       },
       "admit": {
@@ -6460,6 +6484,18 @@
     }
   },
   "classes": {
+    "choose": {
+      "title": "Choose a homeroom teacher for {{class}}",
+      "body": "The homeroom teacher takes the class’s daily attendance.",
+      "pick": "Choose a teacher",
+      "pickFirst": "Choose a teacher first.",
+      "save": "Save",
+      "done": "{{teacher}} is now the homeroom teacher of {{class}}.",
+      "alsoTeaches": "{{teacher}} will also teach {{subject}} in this class.",
+      "insteadOf": "This replaces {{current}} there.",
+      "noStaff": "Couldn’t load the staff list. Close and try again.",
+      "noOne": "No staff to choose yet. Add staff in People."
+    },
     "title": "Classes",
     "teacherTitle": "Your classes",
     "noun": "classes",
@@ -6655,7 +6691,7 @@
       "room": {
         "label": "Room",
         "none": "Choose one later, or add a room in Settings.",
-        "allTaken": "Every room has a class this year. Choose one later, or add a room in Settings."
+        "allTaken": "Every classroom has a homeroom this year. Choose one later, or add a room in Settings."
       },
       "subjects": {
         "title": "Subjects",
@@ -6863,6 +6899,7 @@
     "enteredGrade": "Entered {{grade}}",
     "printCard": "Print report card",
     "printBlocked": "The print window was blocked. Allow pop-ups and try again.",
+    "letterheadFailed": "The school's logo and address did not load, so a report card printed now shows only the school's name.",
     "support": "Support",
     "staffNote": "Staff note",
     "bloodType": "Blood type",
@@ -7184,6 +7221,7 @@
     "find": "Find a student"
   },
   "bringScores": {
+    "crumb": "Spreadsheet",
     "title": "Bring scores from a spreadsheet",
     "back": "Back to Enter scores",
     "cancel": "Cancel",
