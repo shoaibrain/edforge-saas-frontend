@@ -60,7 +60,7 @@ import { ChildStep } from './admit/ChildStep'
 import { ClassStep } from './admit/ClassStep'
 import { PapersStep, HealthStep, ServicesStep, tooLong } from './admit/ExtraSteps'
 import { AdmitPreview, AdmitRow, InvoiceTile, checkLead, idCardFields } from './admit/AdmitPreview'
-import { classCode, classTitle, classesWith, openSeats, registerSections } from './admit/classes'
+import { classCode, classTitle, classesWith, openSeats, registerSections, studentChooses } from './admit/classes'
 import type { StudentDocumentType } from '../../../types/wave1'
 
 // A school that has not chosen a colour prints in the paper's own ink (SP-3): any non-colour falls back to it.
@@ -85,7 +85,8 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
   const { data: profile } = useSchoolProfile(schoolId)
   const grades: string[] = useSchoolEnabledGradeOptions(schoolId).options.map((o) => o.value)
   const allSections = useAllSchoolSections(schoolId, year?.yearId)
-  const { courses } = useAllSchoolCourses(schoolId)
+  const courseList = useAllSchoolCourses(schoolId)
+  const coursesRead = !courseList.isLoading && !courseList.isError && !courseList.paused
   const phoneLayout = useIsPhone()
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
   const title = t('school.students.admit.title')
@@ -102,8 +103,13 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
     classesWithRegister: (registerId) => {
       const register = allSections.sections.find((s) => s.sectionId === registerId)
       if (!register) return []
-      const chosenByStudent = (courseId: string) => ['elective', 'enrichment', 'remedial'].includes(courses.find((c) => c.courseId === courseId)?.courseType ?? '')
-      return classesWith(allSections.sections, register, chosenByStudent).map((s) => ({ sectionId: s.sectionId, name: s.courseName ?? classTitle(s, t) }))
+      const course = (courseId: string) => (coursesRead ? courseList.courses.find((c) => c.courseId === courseId) : undefined)
+      const chosenByStudent = (courseId: string) => {
+        const read = course(courseId)
+        return !!read && studentChooses(read)
+      }
+      // A class whose course isn't read may be one to choose: it is named, not joined.
+      return classesWith(allSections.sections, register, chosenByStudent).map((s) => ({ sectionId: s.sectionId, name: s.courseName ?? classTitle(s, t), leftOut: !course(s.courseId ?? '') }))
     },
     t,
   })

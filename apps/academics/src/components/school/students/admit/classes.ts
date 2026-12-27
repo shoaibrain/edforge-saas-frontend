@@ -1,6 +1,7 @@
 /** The class sections a child can be admitted into, and how one is named in short. */
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { sectionLetter } from '../../../../lib/grade-sections'
+import { requirement, type CurriculumCourse } from '../../../../lib/school/curriculum'
 import { gradeName } from '../../curriculum/labels'
 
 export function registerSections(sections: readonly SectionResponseDto[], grade: string): SectionResponseDto[] {
@@ -23,6 +24,13 @@ export function openSeats(sections: readonly SectionResponseDto[]): number | nul
   const counted = sections.filter((s) => s.maxEnrollment)
   if (!counted.length) return null
   return counted.reduce((n, s) => n + Math.max(0, (s.maxEnrollment ?? 0) - (s.currentEnrollment ?? 0)), 0)
+}
+
+const CHOSEN_TYPES = new Set(['elective', 'enrichment', 'remedial', 'honors', 'ap', 'ib', 'dual_enrollment', 'vocational'])
+
+/** A course someone picks for a student, so admitting never adds them to it. */
+export function studentChooses(course: CurriculumCourse): boolean {
+  return CHOSEN_TYPES.has(course.courseType ?? '') || requirement(course) === 'optional'
 }
 
 /**

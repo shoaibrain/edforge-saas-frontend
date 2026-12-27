@@ -26,6 +26,8 @@ let flags: Record<string, boolean> = {}
 let canCreateStudent = true
 let classesFailed = false
 let subjectClasses: Array<Record<string, unknown>> = []
+const COURSES = [{ courseId: 'c-art', courseType: 'elective' }, { courseId: 'c-eng', courseType: 'required' }, { courseId: 'c-sci', courseType: 'required' }]
+let courseList: { courses: Array<Record<string, unknown>>; isLoading?: boolean; isError?: boolean } = { courses: COURSES }
 let personas: string[] = []
 
 vi.mock('@edforge/finance-services', () => ({ useFeeStructures: () => ({ data: [] }) }))
@@ -45,7 +47,7 @@ vi.mock('@edforge/abac', () => ({
   usePermission: () => canCreateStudent,
   usePersonas: () => personas,
 }))
-vi.mock('../../../../hooks/useCourses', () => ({ useAllSchoolCourses: () => ({ courses: [{ courseId: 'c-art', courseType: 'elective' }] }) }))
+vi.mock('../../../../hooks/useCourses', () => ({ useAllSchoolCourses: () => courseList }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 vi.mock('../../../../lib/api', () => ({ api: {}, apiGet: (...a: unknown[]) => apiGet(...a), apiPost: (...a: unknown[]) => apiPost(...a), apiPatch: vi.fn(), apiDelete: vi.fn() }))
 vi.mock('@edforge/config/school-context-channel', async (importOriginal) => ({ ...(await importOriginal<object>()), getSchoolContext: () => ({ resolvedSettings: { currency: 'USD', calendarSystem: 'gregorian' } }) }))
@@ -113,6 +115,7 @@ beforeEach(() => {
   canCreateStudent = true
   classesFailed = false
   subjectClasses = []
+  courseList = { courses: COURSES }
   personas = []
   for (const m of [navigate, createStudent, createEnrollment, admitStudent, checkDuplicate, addMember, createFamily, linkContact, apiGet, apiPost]) m.mockReset()
   vi.mocked(toast.error).mockReset()
@@ -469,6 +472,39 @@ describe('Admit a student', () => {
     await user.click(admit())
     expect(await screen.findByText(/Not added to Science\. Add them from the class\./)).toBeInTheDocument()
     expect(apiPost.mock.calls.map((c) => c[0]).filter((u) => String(u).includes('/sections/')).map((u) => String(u).split('/')[3])).toEqual(['s4a', 'eng4a', 'sci4a'])
+  })
+
+  const classesJoined = () => apiPost.mock.calls.map((c) => String(c[0])).filter((u) => u.includes('/sections/')).map((u) => u.split('/')[3])
+
+  it('adds only the register class when the courses could not be read, and names the rest', async () => {
+    courseList = { courses: [], isError: true }
+    subjectClasses = [
+      { sectionId: 'eng4a', courseId: 'c-eng', courseName: 'English', gradeLevel: '4', sectionNumber: 'A' },
+      { sectionId: 'art4a', courseId: 'c-art', courseName: 'Art', gradeLevel: '4', sectionNumber: 'A' },
+    ]
+    const user = userEvent.setup()
+    show()
+    await ready(user)
+    await user.click(admit())
+    expect(await screen.findByText(/Not added to English, Art\. Add them from the class\./)).toBeInTheDocument()
+    expect(classesJoined()).toEqual(['s4a'])
+  })
+
+  it('leaves optional, honors and remedial classes, and names a class whose course is unknown', async () => {
+    courseList = { courses: [...COURSES, { courseId: 'c-acc', courseType: 'required', requirement: 'optional' }, { courseId: 'c-hon', courseType: 'honors' }, { courseId: 'c-rem', courseType: 'remedial' }] }
+    subjectClasses = [
+      { sectionId: 'eng4a', courseId: 'c-eng', courseName: 'English', gradeLevel: '4', sectionNumber: 'A' },
+      { sectionId: 'acc4a', courseId: 'c-acc', courseName: 'Accounting', gradeLevel: '4', sectionNumber: 'A' },
+      { sectionId: 'hon4a', courseId: 'c-hon', courseName: 'Honors Math', gradeLevel: '4', sectionNumber: 'A' },
+      { sectionId: 'rem4a', courseId: 'c-rem', courseName: 'Reading Help', gradeLevel: '4', sectionNumber: 'A' },
+      { sectionId: 'new4a', courseId: 'c-new', courseName: 'Music', gradeLevel: '4', sectionNumber: 'A' },
+    ]
+    const user = userEvent.setup()
+    show()
+    await ready(user)
+    await user.click(admit())
+    expect(await screen.findByText(/Not added to Music\. Add them from the class\./)).toBeInTheDocument()
+    expect(classesJoined()).toEqual(['s4a', 'eng4a'])
   })
 
   it('leads from the finished page to the bus routes and the fee account', async () => {

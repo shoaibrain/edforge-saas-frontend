@@ -71,8 +71,8 @@ export function useAdmitDraft({
   finishId?: string
   siblingId?: string
   familiesOn: boolean
-  /** The classes the child joins along with their register class. */
-  classesWithRegister: (sectionId: string) => ReadonlyArray<{ sectionId: string; name: string }>
+  /** The classes that go with the register class; a `leftOut` one is only named as not added. */
+  classesWithRegister: (sectionId: string) => ReadonlyArray<{ sectionId: string; name: string; leftOut?: boolean }>
   t: Translate
 }) {
   const navigate = useNavigate()
@@ -271,7 +271,7 @@ export function useAdmitDraft({
   const place = async (studentId: string): Promise<{ sectionFailed: boolean; notJoined: string[] }> => {
     if (!sectionId) return { sectionFailed: false, notJoined: [] }
     if (!(await join(sectionId, studentId))) return { sectionFailed: true, notJoined: [] }
-    const others = await Promise.all(classesWithRegister(sectionId).map(async (c) => ((await join(c.sectionId, studentId)) ? null : c.name)))
+    const others = await Promise.all(classesWithRegister(sectionId).map(async (c) => (!c.leftOut && (await join(c.sectionId, studentId)) ? null : c.name)))
     return { sectionFailed: false, notJoined: others.flatMap((name) => (name ? [name] : [])) }
   }
 
