@@ -2,7 +2,7 @@
 import { useEffect } from 'react'
 import { useDockPlace, type DockPlace } from '@edforge/config/dock-place'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
-import { Tabs, useIsPhone } from '@edforge/ui'
+import { PageSchoolLine, Segmented, useIsPhone } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { publishTrail } from '../../../lib/classroom-title'
 
@@ -33,6 +33,7 @@ export function Title({ title, sub }: { title: string; sub: string }) {
   return (
     <div className={phone ? 'mb-4 pt-[calc(var(--safe-top)+8px)]' : 'mb-4'}>
       <h1 className="large-title m-0 text-text-primary">{title}</h1>
+      <PageSchoolLine className="[&>button]:mt-2.75" />
       {sub ? <p className="mb-0 mt-2 text-phone-subhead text-text-secondary">{sub}</p> : null}
     </div>
   )
@@ -45,13 +46,11 @@ export const SECTION_HEADING = "font-display text-lg font-semibold leading-6.5 t
 export function Stages({ at, note, words, onScoring, onSchedule }: { at: 'schedule' | 'scoring' | 'results'; note?: string; words: (key: string) => string; onScoring?: () => void; onSchedule?: () => void }) {
   return (
     <div className="mb-5 flex flex-wrap items-center gap-3">
-      <Tabs
-        className="[&_button:disabled]:opacity-100"
-        variant="segmented"
+      <Segmented
         aria-label={words('stage')}
         value={at}
-        onChange={(to) => { if (to === at) return; if (to === 'scoring') onScoring?.(); if (to === 'schedule') onSchedule?.() }}
-        tabs={(['schedule', 'scoring', 'results'] as const).map((id) => ({ id, label: words(id), disabled: id !== at && !(id === 'scoring' && onScoring) && !(id === 'schedule' && onSchedule) }))}
+        onChange={(to) => { if (to === 'scoring') onScoring?.(); if (to === 'schedule') onSchedule?.() }}
+        options={(['schedule', 'scoring', 'results'] as const).map((value) => ({ value, label: words(value), disabled: value !== at && !(value === 'scoring' && onScoring) && !(value === 'schedule' && onSchedule) }))}
       />
       {note ? <span className="text-phone-footnote text-text-secondary">{note}</span> : null}
     </div>

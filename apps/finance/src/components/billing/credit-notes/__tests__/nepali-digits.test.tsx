@@ -29,7 +29,7 @@ afterEach(cleanup)
 describe('Nepali digits on Finance bands', () => {
   it('writes the Credit notes counts and day in Devanagari', () => {
     h.language = 'ne'
-    render(<CreditNotesBand band={band} todayLabel={dayLabel('2026-11-24', 'bs', 'ne')} money={() => 'रू ३४,०००'} loading={false} partial={false} />)
+    render(<CreditNotesBand band={band} todayLabel={dayLabel('2026-11-24', 'bs', 'ne')} money={() => 'रू ३४,०००'} applies loading={false} partial={false} />)
     const region = screen.getByRole('region', { name: 'creditNotes.title' })
     expect(within(region).getByText('२')).toBeTruthy()
     expect(within(region).getByText(/creditNotes\.band\.active\.students २$/)).toBeTruthy()
@@ -48,7 +48,7 @@ describe('Nepali digits on Finance bands', () => {
 
   it('keeps English as it was', () => {
     h.language = 'en'
-    render(<CreditNotesBand band={band} todayLabel={dayLabel('2026-11-24', 'bs', 'en')} money={(n) => `Rs ${n}`} loading={false} partial={false} />)
+    render(<CreditNotesBand band={band} todayLabel={dayLabel('2026-11-24', 'bs', 'en')} money={(n) => `Rs ${n}`} applies loading={false} partial={false} />)
     const region = screen.getByRole('region', { name: 'creditNotes.title' })
     expect(within(region).getByText('2')).toBeTruthy()
     expect(within(region).getByText(/8 Mangsir 2083/)).toBeTruthy()

@@ -23,7 +23,7 @@ describe('TeacherScoring', () => {
     fireEvent.click(within(open).getAllByRole('button', { name: /Enter scores/ })[0]!)
     expect(navigate).toHaveBeenCalledWith({ to: '/classrooms/$sectionId/marks', params: { sectionId: '8 A' }, search: { exam: 'e1' } })
     expect(screen.getByRole('region', { name: 'Checked' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('tab', { name: 'Schedule' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Schedule' }))
     expect(navigate).toHaveBeenCalledWith({ to: '/exams/$examId', params: { examId: 'e1' }, search: { stage: 'schedule' } })
   })
 

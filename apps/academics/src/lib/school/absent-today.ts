@@ -1,6 +1,7 @@
 /**
  * Students, preset "Absent today" (design v2 students/list, state absent-today):
- * who is out this morning, what home has said, and the guardian to call.
+ * who is out this morning, what home has said, and the guardian to call; then
+ * who came in late.
  */
 
 import type { LeaveWord } from '@edforge/api-client/hooks'
@@ -10,6 +11,8 @@ export interface AbsenceRecord {
   status: string
   excuseReason?: string
   notes?: string
+  /** "09:36" on the school's clock. */
+  checkInTime?: string
   guardianContact?: { name: string | null; phone: string | null } | null
 }
 
@@ -22,6 +25,8 @@ export interface Absence {
   leave?: LeaveWord
   /** The leave requests couldn't be read, so "no word from home" can't be said. */
   unsure?: boolean
+  /** Came in late and was not marked out at all; `at` is when, where it was recorded. */
+  late?: { at: string | null }
   guardian: { name: string | null; phone: string | null } | null
 }
 
@@ -29,17 +34,25 @@ export function absencesByStudent(
   records: readonly AbsenceRecord[],
   leave: { certain: boolean; by: ReadonlyMap<string, LeaveWord> } = { certain: true, by: new Map() },
 ): Map<string, Absence> {
-  return new Map(
-    records.map((r) => {
-      const word = r.excuseReason?.trim() || r.notes?.trim() || null
-      const asked = word ? undefined : leave.by.get(r.studentId)
-      return [r.studentId, { word, excused: !word && r.status === 'excused', ...(asked && { leave: asked }), ...(!leave.certain && { unsure: true }), guardian: r.guardianContact ?? null }]
-    }),
-  )
+  const out = new Map<string, Absence>()
+  const late = new Map<string, Absence>()
+  for (const r of records) {
+    const guardian = r.guardianContact ?? null
+    if (r.status === 'late' || r.status === 'tardy') {
+      // The first time they came in, across the periods that marked them.
+      const at = [late.get(r.studentId)?.late?.at, r.checkInTime].filter((t): t is string => !!t).sort()[0] ?? null
+      late.set(r.studentId, { word: null, excused: false, late: { at }, guardian })
+      continue
+    }
+    const word = r.excuseReason?.trim() || r.notes?.trim() || null
+    const asked = word ? undefined : leave.by.get(r.studentId)
+    out.set(r.studentId, { word, excused: !word && r.status === 'excused', ...(asked && { leave: asked }), ...(!leave.certain && { unsure: true }), guardian })
+  }
+  return new Map([...late, ...out])
 }
 
 /** Nobody has said why: the call to make. */
-export const noWord = (a: Absence) => !a.word && !a.excused && !a.leave
+export const noWord = (a: Absence) => !a.late && !a.word && !a.excused && !a.leave
 
 /**
  * The guardian a list row names and whose number it may offer: the primary, else
