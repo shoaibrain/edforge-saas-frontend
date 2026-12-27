@@ -413,12 +413,29 @@ describe('Take attendance', () => {
     expect(persistLocally).toHaveBeenCalledWith([expect.objectContaining({ studentId: 's2', status: 'absent' })])
   })
 
-  it('a student with leave asked for today is off the seats, named in one line under them', async () => {
+  it('a student with leave asked for today keeps the seat, unmarked by the leave, and is named under the seats', async () => {
     leave.on = true
     leave.items = [{ leaveId: 'l1', studentId: 's2', fromDate: '2027-02-10', toDate: '2027-02-12', days: 3, category: 'sick', status: 'pending' }]
     show()
     expect(await screen.findByText('Sick leave asked until Friday: Simon Myers')).toBeInTheDocument()
-    expect(screen.queryAllByRole('button', { name: /^Simon Myers/ })).toHaveLength(0)
+    expect(screen.getByRole('button', { name: /^Simon Myers, here/ })).toBeInTheDocument()
+  })
+
+  it('a student on approved leave keeps the seat, and the seat says so', async () => {
+    leave.on = true
+    leave.items = [{ leaveId: 'l1', studentId: 's2', fromDate: '2027-02-10', toDate: '2027-02-12', days: 3, category: 'sick', status: 'approved' }]
+    show()
+    expect(await screen.findByText('Sick leave until Friday: Simon Myers')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /^Simon Myers.*On leave/ })).toBeInTheDocument()
+  })
+
+  it('a day already marked for everyone opens as saved, however the page was reached', async () => {
+    records.value = [
+      { studentId: 's1', status: 'present', version: 1 },
+      { studentId: 's2', status: 'absent', version: 1 },
+    ]
+    show()
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '.', replace: true })))
   })
 
   it('a refused save says so beside the button, keeps the marks, and the button tries again', async () => {

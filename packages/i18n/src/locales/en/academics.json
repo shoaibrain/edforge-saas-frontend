@@ -6148,7 +6148,8 @@
         "rest": "Tap A or L for anyone who isn't; ⋯ has Excused and Remote."
       },
       "state": {
-        "notSaved": "Not saved yet. Saving marks the class as taken; until then it is kept on this device."
+        "notSaved": "Not saved yet. Saving marks the class as taken; until then it is kept on this device.",
+        "notSavedChange": "Not saved yet. The change is kept on this device until you save it."
       },
       "pastUnrecorded": "Not yet recorded for this date — marks below are pre-filled as Present until saved.",
       "change": "Change",
@@ -6430,6 +6431,7 @@
       "here": "{{name}} here"
     },
     "leave": {
+      "seat": "On leave",
       "asked": "{{kind}} leave asked until {{until}}: {{names}}",
       "granted": "{{kind}} leave until {{until}}: {{names}}",
       "kind": {

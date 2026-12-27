@@ -255,12 +255,12 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
     if (Object.keys(saved).length) setArrivals((prev) => ({ ...saved, ...prev }))
   }, [roll.server, day, timeZone])
 
-  // Leave asked for or granted today takes the student off the seats, into one line under them.
+  // Leave is said under the seats and never changes a mark: the student stays on the roll.
   const leave = useMemo(
     () => onLeaveToday(leaveQuery.data?.items ?? [], day, new Set(roll.students.map((s) => s.studentId))),
     [leaveQuery.data, day, roll.students],
   )
-  const leaveIds = useMemo(() => new Set(leave.map((l) => l.studentId)), [leave])
+  const grantedIds = useMemo(() => new Set(leave.filter((l) => l.status === 'approved').map((l) => l.studentId)), [leave])
   const leaveLines = useMemo(() => {
     const names = new Map(roll.students.map((s) => [s.studentId, s.name]))
     const list = new Intl.ListFormat(locale, { type: 'conjunction' })
@@ -304,13 +304,17 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
     (next: string) => void navigate({ to: '.', search: ((prev: Record<string, unknown>) => ({ ...prev, day: next === today ? undefined : next, saved: 1 })) as never }),
     [navigate, today],
   )
-  // A chosen day with nothing saved is there to be taken, not read.
+  // A chosen day with nothing saved is there to be taken, not read; a roll already marked for
+  // everyone is opened as saved, so no entry point offers to take it a second time.
   const opened = useRef(false)
   useEffect(() => {
-    if (opened.current || roll.loading || roll.failed) return
+    if (opened.current || roll.loading || roll.failed || !roll.rulesReady) return
     opened.current = true
-    if (search.saved === 1 && !readOnly && roll.server.size === 0 && !roll.offline.pending?.length) setSaved(false)
-  }, [roll.loading, roll.failed, roll.server, roll.offline.pending, readOnly, search.saved, setSaved])
+    if (readOnly || roll.offline.pending?.length || roll.dirty && roll.lostIds.length > 0) return
+    const marked = roll.server.size > 0 && roll.ids.every((id) => roll.server.has(id) || roll.lockedIds.has(id))
+    if (search.saved === 1 && roll.server.size === 0) setSaved(false)
+    else if (search.saved !== 1 && marked) setSaved(true)
+  }, [roll, readOnly, search.saved, setSaved])
   // Changing what is saved: a mark can be cleared, and the page says which save it changes.
   const changing = !saved && roll.server.size > 0 && (reopened || past)
   // A day that has passed with nothing saved: nobody is taken to have been here, and Save waits for a mark.
@@ -359,14 +363,15 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
   const alerts = useHealthAlerts(schoolId)
   const entries = useMemo(
     () =>
-      rollEntries(roll.students, roll.entries, arrivals, leaveIds).map((e) => ({
+      rollEntries(roll.students, roll.entries, arrivals).map((e) => ({
         ...e,
         reason: reasonLine(e.personId),
         note: alerts.byStudent.has(e.personId)
           ? t('takeAttendance.alerts.seat')
+          : grantedIds.has(e.personId) ? t('takeAttendance.leave.seat')
           : !past && absentBefore.has(e.personId) ? t('takeAttendance.absentYesterday') : undefined,
       })),
-    [roll.students, roll.entries, arrivals, leaveIds, reasonLine, past, absentBefore, alerts.byStudent, t],
+    [roll.students, roll.entries, arrivals, grantedIds, reasonLine, past, absentBefore, alerts.byStudent, t],
   )
 
   // Add reason: the answer goes on the student's mark and saves at once, the saved page stays.
