@@ -50,15 +50,18 @@ export interface TaskCommitProps {
   busy?: string;
   /** The save failed (FR-4): this line sits beside the commit, which becomes "Try again". */
   failed?: ReactNode;
-  /** Touch only: the line is a footnote (13/18, plain figures), as Enter scores draws it. */
-  footnote?: boolean;
+  /**
+   * The line is a footnote (13/18, plain figures). `true` on touch only, as Enter scores draws it;
+   * "always" on a computer too, as the cover sheet names the teacher there.
+   */
+  footnote?: boolean | "always";
 }
 
 const TOUCH = "(hover: none) and (pointer: coarse)";
 
 /** The scroll edge behind the bar: content fades under it as it scrolls (BB-1). */
 const EDGE =
-  "before:pointer-events-none before:absolute before:inset-x-0 before:-top-5 before:bottom-0 before:-z-10 before:bg-[var(--scroll-edge-bg)] before:[-webkit-backdrop-filter:var(--scroll-edge-filter)] before:[backdrop-filter:var(--scroll-edge-filter)] before:[mask-image:linear-gradient(to_top,black_calc(100%-24px),transparent)] before:content-['']";
+  "before:pointer-events-none before:absolute before:inset-x-0 before:-top-5 before:bottom-0 before:-z-10 before:[background:linear-gradient(var(--scroll-edge-bg),var(--scroll-edge-bg)),var(--scroll-edge-bg)] before:[-webkit-backdrop-filter:var(--scroll-edge-filter)] before:[backdrop-filter:var(--scroll-edge-filter)] before:[mask-image:linear-gradient(to_top,black_calc(100%-24px),transparent)] before:content-['']";
 
 function useKeyboardInset(open: boolean): number {
   const [inset, setInset] = useState(0);
@@ -242,7 +245,8 @@ export function TaskCommit({
         id={lineId}
         role={failed ? "alert" : undefined}
         className={cn(
-          "min-w-0 flex-1 text-sm leading-4.5 tabular-nums",
+          "min-w-0 flex-1 leading-4.5",
+          footnote === "always" ? "text-phone-footnote" : "text-sm tabular-nums",
           failed
             ? "flex items-start gap-1.5"
             : "[&_b]:text-[rgb(var(--text-primary))]",

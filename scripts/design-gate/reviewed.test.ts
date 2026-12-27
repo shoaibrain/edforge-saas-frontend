@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { intoUat, readReviewed, readSwitchedOn, reviewedPages, switchedOn } from './reviewed.mjs'
+import { intoUat, readReviewed, readSwitchedOn, readUndrawn, reviewedPages, switchedOn, undrawn } from './reviewed.mjs'
 
 const HEAD = 'a'.repeat(40)
 const list = [{ pr: 7, head: HEAD, verdict: 'PR-7-aaaaaaa.md', pages: ['people-leave-leave'] }]
@@ -79,5 +79,41 @@ describe('a page switched on for uat before it is fully mapped', () => {
     expect(intoUat({ ...ci, GITHUB_REF_NAME: 'main' }, 'origin/uat')).toBe(false)
     expect(intoUat({ BASE_BRANCH: 'main' }, 'origin/uat')).toBe(false)
     expect(intoUat({}, 'origin/uat')).toBe(true)
+  })
+})
+
+describe('drawn states a release goes out without', () => {
+  const entry = { id: 'shell-today-today--teaches', reason: 'r', checker: 'c', verdict: 'PR-1-abcdef0.md', from: '2026-12-27', until: '2027-01-02' }
+  const captures = (status: string) => new Map([[entry.id, { status }]])
+  const read = (over: object) => {
+    const file = join(mkdtempSync(join(tmpdir(), 'undrawn-')), 'undrawn.json')
+    writeFileSync(file, JSON.stringify([{ ...entry, ...over }]))
+    return () => readUndrawn(file)
+  }
+
+  it('excuses a named capture that is not built, until its date', () => {
+    const got = undrawn([entry], captures('not built yet'), '2027-01-02')
+    expect([...got.ids]).toEqual([entry.id])
+    expect(got.problems).toEqual([])
+  })
+
+  it('fails once the date passes', () => {
+    const got = undrawn([entry], captures('not built yet'), '2027-01-03')
+    expect(got.ids.size).toBe(0)
+    expect(got.problems[0]).toContain('ended on 2027-01-02')
+  })
+
+  it('fails once the capture is mapped, or when there is none', () => {
+    expect(undrawn([entry], captures('mapped'), '2026-12-28').problems[0]).toContain('mapped now')
+    expect(undrawn([entry], new Map(), '2026-12-28').problems[0]).toContain('no such capture')
+  })
+
+  it('needs one capture, a reason, a verdict and at most a week', () => {
+    expect(read({})()).toHaveLength(1)
+    for (const over of [{ id: 'shell-today-today' }, { reason: '' }, { verdict: 'ok' }, { until: '2027-01-04' }]) expect(read(over)).toThrow('entry 1')
+  })
+
+  it('has a well formed committed list', () => {
+    expect(() => readUndrawn(fileURLToPath(new URL('./undrawn.json', import.meta.url)))).not.toThrow()
   })
 })

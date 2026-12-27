@@ -384,7 +384,7 @@ function pageOf(pages, route) {
  * is either on and every capture of it mapped (scored at the pass mark), or off with every capture still
  * "not built yet" (offUnits lists those a live role could reach, for the gate to prove they still don't show).
  */
-export function roleProblems(map, contractOf = placeContract, shown = runtimeRole, waived = new Set(), noted = []) {
+export function roleProblems(map, contractOf = placeContract, shown = runtimeRole, waived = new Set(), noted = [], excused = new Set()) {
   const pages = pageFiles()
   const out = []
   const places = new Map()
@@ -408,7 +408,7 @@ export function roleProblems(map, contractOf = placeContract, shown = runtimeRol
     const screen = id.split('--')[0].split('@')[0]
     const open = waived.has(screen) ? noted : out
     if (on && (built || waived.has(screen))) places.get(page.place).mapped.add(role)
-    if (on && !built) open.push(`${id}: ${id.split('--')[0]} is on for ${who} in ${where}, but this capture is "not built yet". Map every state and device of the unit, or switch it off`)
+    if (on && !built && !excused.has(id)) open.push(`${id}: ${id.split('--')[0]} is on for ${who} in ${where}, but this capture is "not built yet". Map every state and device of the unit, or switch it off`)
     if (built && !on) out.push(`${id}: mapped, but ${id.split('--')[0]} is not on for ${who} in ${where}, so ${e.route} doesn't draw it from the v2 page`)
     const unit = `${id.split('--')[0].split('@')[0]}|${page.place}`
     if (!judged.has(unit)) judged.set(unit, { states: new Set(), roles: new Map(), where })

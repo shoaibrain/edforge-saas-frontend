@@ -4,6 +4,7 @@
 import { test, expect } from '../../fixtures/test'
 import { mockFamilyDay } from '../../fixtures/family'
 import { collectConsoleErrors, expectNoConsoleErrors } from '../../fixtures/roles'
+import { turnMessagingOn } from '../../fixtures/network'
 
 test.describe('Today on a desktop', () => {
   test('opens on the title and the usual jobs @smoke', async ({ page }) => {
@@ -56,6 +57,7 @@ test.describe('Role-flavored home — Parent', () => {
   test.use({ role: 'Parent' })
 
   test('a parent’s Today is at /home, with their children on it', async ({ page }) => {
+    await turnMessagingOn(page)
     await page.goto('/home')
     await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
     await expect(page).toHaveURL(/\/home$/)

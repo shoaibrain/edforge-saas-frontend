@@ -7,14 +7,14 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import {
   HEALTH_ACTIONS, HEALTH_NEXT, HEALTH_REASONS, useHealthVisit, useRecordVisit, useStudentList, useUpdateVisit,
-  type HealthAction, type HealthNext, type HealthReason, type HealthVisitDetail, type HealthVisitSummary,
+  type HealthAction, type HealthNext, type HealthReason, type HealthRoomSetup, type HealthVisitDetail, type HealthVisitSummary,
 } from '@edforge/api-client/hooks'
 import { readApiError } from '@edforge/api-client/errors'
 import { useSchoolSettings } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, ChoiceChips, ErrorState, LoadingState, RecordGroup, RecordRow, SearchPill, Segmented, Sheet } from '@edforge/ui'
 import { PlainInput } from '@edforge/ui/forms'
-import { familyMessage, firstName, hasDetail } from '../../lib/care-transport/health-room'
+import { familyMessage, firstName, hasDetail, placeKey, placesOf, shownDegrees, typedCelsius, usesFahrenheit } from '../../lib/care-transport/health-room'
 import { clockLabel } from '../../lib/care-transport/pass-words'
 
 interface VisitSheetProps {
@@ -23,10 +23,12 @@ interface VisitSheetProps {
   visit?: HealthVisitSummary | HealthVisitDetail
   /** Who is in the room already, so a second visit is not opened for them. */
   open: readonly HealthVisitSummary[]
+  /** The room's places, once set up. */
+  room: HealthRoomSetup | null
   onClose: () => void
 }
 
-export function VisitSheet({ schoolId, visit, open, onClose }: VisitSheetProps) {
+export function VisitSheet({ schoolId, visit, open, room, onClose }: VisitSheetProps) {
   const { t } = useTranslation('people')
   const needsRead = !!visit && !hasDetail(visit)
   const read = useHealthVisit(schoolId, needsRead ? visit.visitId : undefined)
@@ -54,6 +56,8 @@ export function VisitSheet({ schoolId, visit, open, onClose }: VisitSheetProps) 
       title={title}
       visit={visit}
       detail={detail}
+      open={open}
+      room={room}
       studentId={visit?.studentId ?? picked!.studentId}
       name={visit?.studentName ?? picked!.name}
       onClose={onClose}
@@ -94,12 +98,16 @@ interface FormProps {
   detail?: HealthVisitDetail
   studentId: string
   name: string
+  open: readonly HealthVisitSummary[]
+  room: HealthRoomSetup | null
   onClose: () => void
 }
 
-function Form({ schoolId, title, visit, detail, studentId, name, onClose }: FormProps) {
+function Form({ schoolId, title, visit, detail, studentId, name, open, room, onClose }: FormProps) {
   const { t, i18n } = useTranslation('people')
-  const timeZone = useSchoolSettings()?.timezone
+  const settings = useSchoolSettings()
+  const timeZone = settings?.timezone
+  const fahrenheit = usesFahrenheit(settings?.locale)
   const record = useRecordVisit(schoolId)
   const update = useUpdateVisit(schoolId)
   const [why, setWhy] = useState<HealthReason | undefined>(detail?.why ?? undefined)
@@ -110,6 +118,17 @@ function Form({ schoolId, title, visit, detail, studentId, name, onClose }: Form
   // One key per sheet, so trying again never opens a second visit.
   const [key] = useState(() => crypto.randomUUID())
   const [failed, setFailed] = useState<string>()
+  const had = visit?.place ? placeKey(visit.place) : ''
+  const [where, setWhere] = useState(had)
+  const [degrees, setDegrees] = useState('')
+  const [dropped, setDropped] = useState<string[]>([])
+  const taken = new Set(open.filter((v) => v.visitId !== visit?.visitId && v.place).map((v) => placeKey(v.place!)))
+  const places = room ? placesOf(room).filter((p) => !taken.has(placeKey(p))) : []
+  const readings = (detail?.readings ?? []).filter((r) => !dropped.includes(r.at))
+  const temperatureC = typedCelsius(degrees, fahrenheit)
+  const badDegrees = !!degrees.trim() && temperatureC === undefined
+  // Readings are offered once the server keeps them (the room is how that shows).
+  const takesTemperature = !!room && (done.includes('took_temperature') || readings.length > 0)
 
   const first = firstName(name)
   const told = !!detail?.family
@@ -118,7 +137,7 @@ function Form({ schoolId, title, visit, detail, studentId, name, onClose }: Form
   const busy = record.isPending || update.isPending
 
   const save = async () => {
-    if (busy || needsWhy) return
+    if (busy || needsWhy || badDegrees) return
     setFailed(undefined)
     const written = {
       ...(why && { why }),
@@ -126,6 +145,8 @@ function Form({ schoolId, title, visit, detail, studentId, name, onClose }: Form
       ...(done.length && { done }),
       ...(then && { then }),
       ...(message && { familyMessage: message }),
+      ...(where !== had && { place: places.find((p) => placeKey(p) === where) ?? null }),
+      ...(takesTemperature && temperatureC !== undefined && { temperatureC }),
     }
     try {
       let saved = visit ? await update.mutateAsync({ visitId: visit.visitId, ...written }) : await record.mutateAsync({ studentId, idempotencyKey: key, ...written })
@@ -135,6 +156,16 @@ function Form({ schoolId, title, visit, detail, studentId, name, onClose }: Form
       onClose()
     } catch (error) {
       setFailed(readApiError(error).message || t('health.saveFailed', { name: first }))
+    }
+  }
+
+  const drop = async (at: string) => {
+    if (!visit || busy) return
+    try {
+      await update.mutateAsync({ visitId: visit.visitId, removeReadingAt: at })
+      setDropped((all) => [...all, at])
+    } catch (error) {
+      toast.error(readApiError(error).message || t('health.saveFailed', { name: first }))
     }
   }
 
@@ -152,7 +183,7 @@ function Form({ schoolId, title, visit, detail, studentId, name, onClose }: Form
         <div className="flex flex-col gap-2">
           {needsWhy && <p className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">{t('health.sayWhy')}</p>}
           {failed && <p role="alert" className="m-0 text-phone-footnote text-[rgb(var(--danger))]">{failed}</p>}
-          <button type="button" className="ef-btn filled w-full" aria-disabled={busy || needsWhy || undefined} onClick={() => void save()}>
+          <button type="button" className="ef-btn filled w-full" aria-disabled={busy || needsWhy || badDegrees || undefined} onClick={() => void save()}>
             {failed ? t('health.tryAgain') : message ? t('health.saveTell') : t('health.save')}
           </button>
         </div>
@@ -170,6 +201,32 @@ function Form({ schoolId, title, visit, detail, studentId, name, onClose }: Form
             </button>
           ))}
         </div>
+        {takesTemperature && (
+          <>
+            {label(t(fahrenheit ? 'health.temperatureF' : 'health.temperatureC'))}
+            <PlainInput aria-label={t(fahrenheit ? 'health.temperatureF' : 'health.temperatureC')} inputMode="decimal" value={degrees} maxLength={5} onChange={(e) => setDegrees(e.target.value)} />
+            {badDegrees && <p role="alert" className="m-0 text-phone-footnote text-[rgb(var(--danger))]">{t('health.checkTemperature')}</p>}
+            {readings.length > 0 && (
+              <RecordGroup aria-label={t('health.readings', { name: first })} className="mb-0">
+                {readings.map((r) => {
+                  const at = clockLabel(r.at, i18n.language, timeZone)
+                  return <RecordRow key={r.at} title={shownDegrees(r.temperatureC, fahrenheit)} sub={at} job={{ label: t('health.remove'), onPress: () => void drop(r.at) }} />
+                })}
+              </RecordGroup>
+            )}
+          </>
+        )}
+        {places.length > 0 && (
+          <>
+            {label(t('health.whereLabel'))}
+            <ChoiceChips
+              aria-label={t('health.whereLabel')}
+              options={[{ value: '', label: t('health.noPlace') }, ...places.map((p) => ({ value: placeKey(p), label: t(`health.place.${p.kind}`, { n: p.number }) }))]}
+              value={where}
+              onChange={(v) => setWhere(v as string)}
+            />
+          </>
+        )}
         {label(t('health.thenLabel'))}
         <Segmented aria-label={t('health.thenLabel')} value={then ?? null} onChange={setThen} options={HEALTH_NEXT.map((n) => ({ value: n, label: t(`health.next.${n}`) }))} />
         {label(t('health.told'))}

@@ -99,10 +99,44 @@ describe('the configuration write (PATCH)', () => {
     await waitFor(() => expect(api.writes).toHaveLength(1))
     expect(api.writes[0]).toEqual({ method: 'PATCH', path: `/schools/${SCHOOL}/configuration`, body: { schoolDays: [0, 1, 2, 3, 4] } })
     expect(api.writes.some((w) => w.path.includes('calendar-dates'))).toBe(false)
-    await waitFor(() => expect(api.reads.filter((r) => r === 'configuration')).toHaveLength(2))
+    // The page's read, one before the write to see nobody changed the week, and one after.
+    await waitFor(() => expect(api.reads.filter((r) => r === 'configuration')).toHaveLength(3))
     expect(qc.getQueryState(schoolConfigurationKey(SCHOOL))?.status).toBe('success')
     expect(toast.success).toHaveBeenCalledWith('School week saved.')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  const conflict = () => screen.findByRole('dialog', { name: 'These settings have changed' })
+
+  it('shows a week someone else saved meanwhile and writes only on Save mine', async () => {
+    const api = servePlanner({ years: SETTING_UP })
+    renderPage()
+    const sheet = await openWeek()
+    fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Friday' }))
+    api.saveWeekElsewhere([1, 2, 3])
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
+    const ask = await conflict()
+    expect(within(ask).getByText('Monday, Tuesday, Wednesday')).toBeInTheDocument()
+    expect(within(ask).getByText('removes Sunday, Thursday, and Friday')).toBeInTheDocument()
+    expect(within(ask).getByText('Sunday, Monday, Tuesday, Wednesday, Thursday')).toBeInTheDocument()
+    expect(api.writes).toHaveLength(0)
+    fireEvent.click(within(ask).getByRole('button', { name: 'Save mine' }))
+    await waitFor(() => expect(api.writes).toHaveLength(1))
+    expect(api.writes[0]!.body).toEqual({ schoolDays: [0, 1, 2, 3, 4] })
+  })
+
+  it('takes the latest week on Use the latest, writing nothing', async () => {
+    const api = servePlanner({ years: SETTING_UP })
+    renderPage()
+    const sheet = await openWeek()
+    fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Friday' }))
+    api.saveWeekElsewhere([1, 2, 3])
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
+    fireEvent.click(within(await conflict()).getByRole('button', { name: 'Use the latest' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'These settings have changed' })).not.toBeInTheDocument())
+    expect(within(sheet).getByRole('checkbox', { name: 'Thursday' })).toHaveAttribute('aria-checked', 'false')
+    expect(within(sheet).getByRole('checkbox', { name: 'Monday' })).toHaveAttribute('aria-checked', 'true')
+    expect(api.writes).toHaveLength(0)
   })
 
   it('asks for at least one day and sends nothing', async () => {
@@ -146,6 +180,67 @@ describe('when the week can change', () => {
     renderPage()
     const week = await screen.findByRole('region', { name: 'School week' })
     expect(await within(week).findByRole('note')).toHaveTextContent('Locked for 2083. Change it in 2084.')
+    expect(within(week).queryByRole('button', { name: 'Change' })).not.toBeInTheDocument()
+  })
+})
+
+/** A server that takes a start date: the running year's week can change (shell/settings/school-day, `days`). */
+describe('school days while a year is running', () => {
+  const STARTS = { schoolDaysFromMaxDaysAhead: 366 }
+  const open = async () => {
+    const week = await screen.findByRole('region', { name: 'School week' })
+    fireEvent.click(await within(week).findByRole('button', { name: 'Change' }))
+    return screen.findByRole('dialog', { name: 'School days' })
+  }
+
+  it('sends the days with the date they start, and waits for a change first', async () => {
+    const api = servePlanner({ config: STARTS })
+    renderPage()
+    const sheet = await open()
+    expect(within(sheet).getByRole('button', { name: 'Save' })).toBeDisabled()
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Friday' }))
+    fireEvent.change(within(sheet).getByLabelText('Starts'), { target: { value: '2027-01-04' } })
+    expect(within(sheet).getByText('Attendance and percentages stay as they are')).toBeInTheDocument()
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(api.writes).toEqual([{ method: 'PATCH', path: `/schools/${SCHOOL}/configuration`, body: { schoolDays: [0, 1, 2, 3, 4], schoolDaysFrom: '2027-01-04' } }]))
+  })
+
+  it('refuses a day that has begun beside the date', async () => {
+    servePlanner({ config: STARTS })
+    renderPage()
+    const sheet = await open()
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Friday' }))
+    fireEvent.change(within(sheet).getByLabelText('Starts'), { target: { value: TODAY } })
+    expect(within(sheet).getByRole('alert')).toHaveTextContent('Today has already started. Pick tomorrow or a later day.')
+    expect(within(sheet).getByRole('button', { name: 'Save' })).toBeDisabled()
+  })
+
+  it('says another change is under way and keeps what was typed', async () => {
+    const api = servePlanner({ config: STARTS })
+    api.answer('PATCH', `/schools/${SCHOOL}/configuration`, { status: 409, body: { code: 'SCHOOL_WEEK_CHANGE_IN_PROGRESS', message: 'busy' } })
+    renderPage()
+    const sheet = await open()
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Friday' }))
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
+    expect(await within(sheet).findByText('The school days are already being changed. Try again in a minute.')).toBeInTheDocument()
+    expect(within(sheet).getByRole('button', { name: 'Try again' })).toBeEnabled()
+    expect(within(sheet).getByRole('button', { name: 'Friday' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('shows a saved change that has not started, and takes it back with the week in force', async () => {
+    const api = servePlanner({ config: { ...STARTS, schoolDaysChange: { from: '2027-01-04', schoolDays: [0, 1, 2, 3, 4] } } })
+    renderPage()
+    const sheet = await open()
+    expect(within(sheet).getByRole('button', { name: 'Save' })).toBeDisabled()
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Keep / }))
+    await waitFor(() => expect(api.writes[0]?.body).toEqual({ schoolDays: [0, 1, 2, 3, 4, 5], schoolDaysFrom: '2026-12-02' }))
+  })
+
+  it('stays locked for someone who is not an organization admin', async () => {
+    auth.admin = false
+    servePlanner({ config: STARTS })
+    renderPage()
+    const week = await screen.findByRole('region', { name: 'School week' })
     expect(within(week).queryByRole('button', { name: 'Change' })).not.toBeInTheDocument()
   })
 })

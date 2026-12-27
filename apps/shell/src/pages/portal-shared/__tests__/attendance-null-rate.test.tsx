@@ -49,6 +49,29 @@ describe('PortalAttendanceHero, null rate', () => {
   })
 })
 
+describe('PortalAttendanceHero, what reads as perfect', () => {
+  it('says it when every marked day was present', () => {
+    render(<PortalAttendanceHero summary={summary(100, 30)} />)
+    expect(screen.getByText('Perfect attendance')).toBeInTheDocument()
+    expect(screen.getByText('All on-time')).toBeInTheDocument()
+  })
+
+  it('claims nothing when no day has a mark', () => {
+    render(<PortalAttendanceHero summary={summary(null, 0)} />)
+    expect(screen.queryByText('Perfect attendance')).not.toBeInTheDocument()
+    expect(screen.queryByText('All on-time')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['an absence', { presentDays: 29, absentDays: 1 }],
+    ['an excused day', { presentDays: 29, excusedDays: 1 }],
+    ['a half day', { presentDays: 29 }],
+  ])('is not perfect with %s', (_name, counts) => {
+    render(<PortalAttendanceHero summary={{ ...summary(96, 30), ...counts }} />)
+    expect(screen.queryByText('Perfect attendance')).not.toBeInTheDocument()
+  })
+})
+
 describe('AttendancePatterns, null rate', () => {
   it('raises no "no concerns" card from a null rate', () => {
     const { container } = render(<AttendancePatterns summary={summary(null, 0)} records={[]} />)

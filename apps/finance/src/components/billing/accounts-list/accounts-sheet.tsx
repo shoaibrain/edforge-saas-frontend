@@ -15,9 +15,13 @@ type Translate = (key: string, options?: Record<string, unknown>) => string
 export interface AccountsSheetOptions {
   t: Translate
   money: (n: number) => string
+  /** A table figure under a column of money: the figure alone, as drawn. */
+  figure: (n: number) => string
   day: (iso: string) => string
   gradeLabel: (g: string) => string
   accountant: boolean
+  /** The promises view is open: a leader has no pill for it otherwise. */
+  promised: boolean
   /** The late threshold of this viewer's opening preset: 30 for the accountant, 60 for the others. */
   lateFrom: number
   grades: readonly string[]
@@ -33,7 +37,9 @@ export function lastContact(row: AccountRow, t: Translate, day: (iso: string) =>
   const promise = row.account.promise
   if (promise) return t('accountsFamily.promised', { date: day(promise.promisedDate) })
   const notice = row.account.lastNotice
-  return notice ? t('accountsFamily.messaged', { date: day(notice.sentAt) }) : null
+  if (!notice) return null
+  const how = notice.channel === 'phone' ? 'called' : notice.channel === 'visit' ? 'visited' : notice.channel === 'other' ? 'contacted' : 'messaged'
+  return t(`accountsFamily.${how}`, { date: day(notice.sentAt) })
 }
 
 export function accountsSheet(o: AccountsSheetOptions): TableSheet<AccountRow> {
@@ -50,7 +56,7 @@ export function accountsSheet(o: AccountsSheetOptions): TableSheet<AccountRow> {
     )
   const owed = (r: AccountRow) => (
     <>
-      <span data-clarity-mask="true" className="whitespace-nowrap tabular-nums">{o.money(r.owed)}</span>
+      <span data-clarity-mask="true" className="whitespace-nowrap tabular-nums">{o.figure(r.owed)}</span>
       {r.previous > 0 && <span className="block whitespace-nowrap text-xs text-[rgb(var(--text-secondary))]">{l('table.inclPrevious', { amount: o.money(r.previous) })}</span>}
     </>
   )
@@ -114,11 +120,11 @@ export function accountsSheet(o: AccountsSheetOptions): TableSheet<AccountRow> {
       all: k('preset.all'),
       choices: [
         { value: 'late', label: k('preset.late', { count: o.lateFrom }) },
-        { value: 'promised', label: k('preset.promised') },
+        ...(o.accountant || o.promised ? [{ value: 'promised', label: k('preset.promised') }] : []),
       ],
     },
     filters: [
-      { key: 'grade', label: l('toolbar.grade'), all: l('toolbar.anyGrade'), choices: o.grades.map((g) => ({ value: g, label: o.gradeLabel(g) })) },
+      { key: 'grade', label: l('toolbar.grade'), all: k('preset.all'), choices: o.grades.map((g) => ({ value: g, label: o.gradeLabel(g) })) },
       ...(o.phone
         ? [
       { key: 'status', label: l('toolbar.status'), all: l('toolbar.enrolled'), choices: [{ value: 'all', label: l('toolbar.anyStatus') }] },

@@ -9,6 +9,7 @@ import { CircleCheck } from 'lucide-react'
 import type { ComponentType, ReactNode } from 'react'
 import { DaySpine, DaySpineSkeleton, ErrorState, JobChip, OverviewColumns, OverviewLead, OverviewLeadSkeleton, OverviewNeeds, OverviewPill, OverviewSection, SkeletonRows, SkeletonStatus, useIsPhone, type LeadFigure, type NeedRow, type OverviewRow } from '@edforge/ui'
 import type { ItemAction, LeaderRowView } from './model/leader-view'
+import { useSaid } from './said'
 
 export interface TodayParts {
   /** The page's one filled button. */
@@ -33,6 +34,8 @@ interface LeaderBlock {
 }
 
 export interface LeaderTodayView {
+  /** What didn't load and has no block of its own: said above the day, with one way to read it again. */
+  unread?: { line: string; retry: () => void }
   /** The day can't be drawn yet: the lead and spine show their skeletons. */
   loading?: boolean
   eyebrow: string
@@ -58,9 +61,10 @@ function act(a: ItemAction | undefined, parts: TodayParts): ReactNode {
 export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: TodayParts }) {
   // On a phone the usual jobs sit under the lead, in reach, in one row that scrolls (design today.js).
   const phone = useIsPhone()
+  const { said } = useSaid()
   const jobs = view.jobs.length > 0 && (
     <nav aria-label="Your usual jobs" className={phone ? '-mx-4 mb-4.5 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&>*]:flex-none' : 'flex flex-wrap gap-2'}>
-      {view.jobs.map((j) => <JobChip key={j.key} href={j.to} icon={j.icon}>{j.label}</JobChip>)}
+      {view.jobs.map((j) => <JobChip key={j.key} href={j.to} icon={j.icon}>{said(j.label)}</JobChip>)}
     </nav>
   )
   // Said beside the rows too: a list with one check unread is not the whole list.
@@ -80,20 +84,20 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
       {view.blocks.map((b) => (
         <OverviewSection
           key={b.key}
-          title={b.title}
+          title={said(b.title)}
           link={b.link && { label: b.link.label, href: b.link.to }}
           summary={b.summary}
           rows={b.rows}
           foot={b.foot && { text: b.foot.text, label: b.foot.label, href: b.foot.to }}
           error={b.failed && (
-            <ErrorState size="inline" title={`Couldn't load ${b.failed.what}. The rest of Today is up to date.`} onRetry={b.failed.retry} />
+            <ErrorState size="inline" title={`Couldn't load ${b.failed.what}.${view.unread || view.blocks.filter((x) => x.failed).length > 1 ? '' : ' The rest of Today is up to date.'}`} onRetry={b.failed.retry} />
           )}
         >
           {b.loading && <SkeletonStatus><SkeletonRows rows={2} /></SkeletonStatus>}
           {b.quiet && (
             <p className="m-0 flex items-center gap-1.5 text-sm leading-5 text-text-secondary">
               {b.quiet.done && <CircleCheck aria-hidden="true" className="h-4.5 w-4.5 flex-none text-state-success-fg" />}
-              {b.quiet.text}
+              {said(b.quiet.text)}
             </p>
           )}
         </OverviewSection>
@@ -112,13 +116,14 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
         </div>
       ) : (
         <>
-          <OverviewLead eyebrow={view.eyebrow} sentence={view.sentence} sentenceHref={view.sentence ? view.sentenceHref : undefined} figures={view.figures} />
+          <OverviewLead eyebrow={view.eyebrow} sentence={view.sentence && said(view.sentence)} sentenceHref={view.sentence ? view.sentenceHref : undefined} figures={view.figures} />
+          {view.unread && <ErrorState size="inline" title={view.unread.line} onRetry={view.unread.retry} />}
           {phone && urgent}
           {phone && jobs}
           <DaySpine
             label="The school day, period by period"
             nowWord=", now"
-            rows={view.rows.map((r) => ({ ...r, items: r.items.map((it) => ({ key: it.key, title: it.title, sub: it.sub, at: it.at, tone: it.tone === 'warning' ? 'warning' : undefined, action: act(it.action, parts), body: it.asks && parts.Asks && it.action ? <parts.Asks to={it.action.to} /> : undefined })) }))}
+            rows={view.rows.map((r) => ({ ...r, items: r.items.map((it) => ({ key: it.key, title: said(it.title), sub: it.sub, at: it.at, tone: it.tone === 'warning' ? 'warning' : undefined, action: act(it.action, parts), body: it.asks && parts.Asks && it.action ? <parts.Asks to={it.action.to} /> : undefined })) }))}
           />
         </>
       )}
