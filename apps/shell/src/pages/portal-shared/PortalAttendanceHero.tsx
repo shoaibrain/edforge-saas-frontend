@@ -47,6 +47,11 @@ export function PortalAttendanceHero({ summary, loading }: PortalAttendanceHeroP
           ? '"A few absences are adding up. Let\'s keep an eye out."'
           : '"Attendance pattern needs attention."'
 
+  const marked = totalDays > 0
+  const perfect = marked && presentDays === totalDays
+  const absentNote = absentDays > 0 ? 'Needs explanation' : perfect ? 'Perfect attendance' : null
+  const lateNote = lateDays > 0 ? 'Tardies recorded' : marked ? 'All on-time' : null
+
   return (
     <section className="fp-a-hero">
       {/* Left Gradient Banner */}
@@ -106,7 +111,7 @@ export function PortalAttendanceHero({ summary, loading }: PortalAttendanceHeroP
            <div style={{ marginTop: 'auto' }}>
              <div className="fp-a-tile-label">Absent</div>
              <div className="fp-a-tile-num">{absentDays}</div>
-             <div className="fp-a-tile-sub">{absentDays > 0 ? 'Needs explanation' : 'Perfect attendance'}</div>
+             <div className="fp-a-tile-sub">{absentNote}</div>
            </div>
         </div>
 
@@ -118,7 +123,7 @@ export function PortalAttendanceHero({ summary, loading }: PortalAttendanceHeroP
            <div style={{ marginTop: 'auto' }}>
              <div className="fp-a-tile-label">Late</div>
              <div className="fp-a-tile-num">{lateDays}</div>
-             <div className="fp-a-tile-sub">{lateDays === 0 ? 'All on-time' : 'Tardies recorded'}</div>
+             <div className="fp-a-tile-sub">{lateNote}</div>
            </div>
         </div>
 
