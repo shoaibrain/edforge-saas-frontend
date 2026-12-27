@@ -316,7 +316,7 @@ export function importPayload(r: ReadRow, place = false): Record<string, string>
 }
 
 /** A server reason in our words, with what the file held; codes we don't know keep the server's message. */
-export function reasonNote(reason: ImportRowReason, r: Pick<ReadRow, 'dateRaw' | 'genderRaw' | 'gradeRaw' | 'section'>, numberOf: (studentId: string) => string | undefined): RowNote {
+export function reasonNote(reason: ImportRowReason, r: Pick<ReadRow, 'dateRaw' | 'genderRaw' | 'gradeRaw' | 'section'>, numberOf: (studentId: string) => string | undefined, sent: readonly ReadRow[] = []): RowNote {
   const id = reason.studentIds?.[0] ? numberOf(reason.studentIds[0]) : undefined
   const server: RowNote = { key: 'server', values: { message: reason.message } }
   // The published codes; the page's local type stops short of the class ones.
@@ -335,7 +335,7 @@ export function reasonNote(reason: ImportRowReason, r: Pick<ReadRow, 'dateRaw' |
     case 'section_not_found':
       return { key: 'section', values: { value: r.section } }
     case 'repeated_in_file':
-      return reason.otherRow ? { key: 'sameInFile', values: { row: reason.otherRow + 1 } } : server
+      return reason.otherRow ? { key: 'sameInFile', values: { row: sent[reason.otherRow - 1]?.row ?? reason.otherRow + 1 } } : server
     case 'already_here':
       return id ? { key: 'alreadyHere', values: { id } } : server
     case 'possible_duplicate':
@@ -366,7 +366,8 @@ export function serverRows(rows: readonly ReadRow[], results: readonly ImportRow
       gradeRaw: r.gradeRaw,
       guardian: r.guardianName,
       kind: res?.outcome ?? 'skip',
-      notes: (res?.reasons ?? []).map((reason) => reasonNote(reason, r, numberOf)),
+      // The server counts the rows it was sent; the office knows the file's own numbers.
+      notes: (res?.reasons ?? []).map((reason) => reasonNote(reason, r, numberOf, rows)),
     }
   })
 }

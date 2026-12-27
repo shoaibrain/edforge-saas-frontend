@@ -1,6 +1,9 @@
 /** Weekend passes: who is asking, who is leaving, who is out. */
 import type { ResidentialLeaveResponseDto } from '@aibrains/shared-types'
 
+/** Where a student's own ask stands with their family (edforge 2646); the published type lacks it. */
+export const familyOf = (pass: ResidentialLeaveResponseDto) => (pass as { familyAgreement?: 'waiting' | 'agreed' | 'declined' }).familyAgreement
+
 export interface PassGroups {
   asking: ResidentialLeaveResponseDto[]
   /** Agreed, not gone yet. */
