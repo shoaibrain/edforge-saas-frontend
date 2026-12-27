@@ -29,7 +29,7 @@ import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { usePresenceSummary } from '../../../hooks/usePresenceSummary'
 import { FamilyGroupPanel } from './FamilyGroupPanel'
 import { GuardianContactMarker } from './GuardianContactMarker'
-import { callablePhone } from '../../../lib/school/students'
+import { callablePhone, markedElsewhere } from '../../../lib/school/students'
 import { useGuardianReach, type GuardianReach as Reach } from '../../../hooks/useGuardianReach'
 import { GuardianLinkBadge } from './GuardianLinkBadge'
 
@@ -174,7 +174,7 @@ function GuardianRow({
                 {t('guardian.pickupAuth')}
               </span>
             )}
-            {!(family && may === 'restricted') && (
+            {!(family && (may === 'restricted' || markedElsewhere(guardian))) && (
               <GuardianContactMarker guardian={may === 'restricted' ? { ...guardian, contactRestricted: true } : guardian} />
             )}
             {may === 'unchecked' && <span className="text-xs text-text-secondary">{t('guardian.askOffice')}</span>}

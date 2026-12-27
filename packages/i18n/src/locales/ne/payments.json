@@ -2965,6 +2965,7 @@
     }
   },
   "accountsFamily": {
+    "noneLate": "{{days}} दिन वा सोभन्दा बढी ढिलो कोही छैन। बक्यौता भएका सबै देखाइएको छ।",
     "footFollowUp": "पहिले सम्पर्क गर्नुपर्ने माथि।",
     "byFollowUp": "सम्पर्कको क्रम",
     "footPromised": "म्याद नाघेको बिल भएका परिवारका वाचा।",
@@ -2994,6 +2995,14 @@
     "days_one": "{{count}} दिन",
     "days_other": "{{count}} दिन",
     "promised": "{{date}} को वाचा",
+    "called": "{{date}} मा फोन",
+    "visited": "{{date}} मा भेट",
+    "contacted": "{{date}} मा सम्पर्क",
+    "asOf": "{{time}} सम्मको",
+    "footCounted_one": "{{count}} विद्यार्थी, धेरै दिन ढिलो भएको पहिले।",
+    "footCounted_other": "{{count}} विद्यार्थी, धेरै दिन ढिलो भएको पहिले।",
+    "footFollowUpCounted_one": "{{count}} विद्यार्थी, पहिले सम्पर्क गर्नुपर्ने माथि।",
+    "footFollowUpCounted_other": "{{count}} विद्यार्थी, पहिले सम्पर्क गर्नुपर्ने माथि।",
     "messaged": "{{date}} मा सन्देश",
     "showOwes": "रकम बाँकी",
     "foot": "धेरै दिन ढिलो भएको पहिले।"
