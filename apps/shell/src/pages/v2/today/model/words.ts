@@ -67,7 +67,7 @@ export function notMarkedWords(classes: readonly NotMarked[], period: string, en
 }
 
 /** A class with nobody teaching it now. */
-export function noTeacherWords(o: { className: string; subject: string; teacher: string; room: string; waiting?: number; away?: 'absent' | 'on_leave' }) {
+export function noTeacherWords(o: { className: string; subject: string; teacher: string; room?: string; waiting?: number; away?: 'absent' | 'on_leave' }) {
   return {
     title: `${o.className} has no teacher for ${o.subject}`,
     sub: [`${o.teacher} ${o.away === 'absent' ? 'is marked absent' : o.away === 'on_leave' ? 'is on leave' : 'isn’t in yet'}`, o.room, o.waiting != null ? `${o.waiting} children waiting` : null].filter(Boolean).join(' · '),

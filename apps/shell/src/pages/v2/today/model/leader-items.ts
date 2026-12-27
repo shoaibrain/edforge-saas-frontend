@@ -112,13 +112,13 @@ export function noTeacherItems(periods: readonly DayClassPeriod[], marks: readon
   const out: LeaderItem[] = []
   for (const p of open) {
     const teacher = p.staff.find((s) => s.role === 'primary')
-    if (!teacher?.name || !p.courseName || !p.room) continue
+    if (!teacher?.name || !p.courseName) continue
     const mark = status.get(teacher.staffId)
     const away = mark === 'absent' || mark === 'on_leave' ? mark : !mark && onLeave.has(teacher.staffId) ? 'on_leave' : undefined
     const live = time(p.startTime) <= at
     if (away ? said.has(teacher.staffId) : !!mark || !live || marks.length === 0) continue
     if (away) said.add(teacher.staffId)
-    const w = noTeacherWords({ className: p.sectionName, subject: p.courseName, teacher: teacher.name, room: p.room, waiting: live ? size.get(p.sectionId) : undefined, away })
+    const w = noTeacherWords({ className: p.sectionName, subject: p.courseName, teacher: teacher.name, room: p.room ?? undefined, waiting: live ? size.get(p.sectionId) : undefined, away })
     out.push({ key: `no-teacher-${p.sectionId}-${p.classPeriodId}`, periodId: p.classPeriodId, tone: 'warning', title: w.title, sub: w.sub, action: { label: w.action, look: 'filled', to: LEADER_LINKS.findCover } })
   }
   return out

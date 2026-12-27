@@ -74,6 +74,8 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
     // What a row with nothing on it may say, only where the read behind it was read.
     const inboxRead = ok(inbox.state) ? inbox.data : undefined
     const studentsKnown = !studentLeaveOn || (!!inboxRead && !inbox.stale && !inboxRead.unavailable?.includes('student_leave'))
+    // False while a class that keeps a register in the period, with or without a teacher, hasn't taken it.
+    let registers = (_periodId: string) => false
     const known = { marked: false, waiting: decidesLeave && ok(waiting.state) && !!waiting.data && studentsKnown }
     if (ok(classes.state) && classes.data) {
       const list = classes.data.items
@@ -86,6 +88,8 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
         const own = teaches ? ownClassItems(periods, list, teaches, now, expected) : undefined
         items.push(...(own?.items ?? []), ...notMarkedItems(periods, own ? due.filter((c) => !own.unmarked.has(c.sectionId)) : due, now, timeless))
         known.marked = true
+        const state = new Map(list.map((c) => [c.sectionId, c.attendance.state]))
+        registers = (periodId) => periods.every((m) => m.classPeriodId !== periodId || expected?.get(m.sectionId) === false || ['complete', 'empty'].includes(state.get(m.sectionId) ?? ''))
       }
     }
     const leave = ok(away.state) && away.data ? new Set(away.data.items.filter((l) => l.status === 'approved').map((l) => l.staffId)) : undefined
@@ -139,7 +143,7 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
     const first = [...periods].filter((p) => p.startTime && p.endTime).sort((a, b) => mins(a.startTime) - mins(b.startTime))[0]
     for (const r of hung.rows) {
       if (r.items.length) continue
-      if (known.marked && first && r.st === 'past' && r.periodId === first.classPeriodId) quiet[r.key] = quietWords.marked(first.endTime!)
+      if (known.marked && first && r.st === 'past' && r.periodId === first.classPeriodId && registers(first.classPeriodId)) quiet[r.key] = quietWords.marked(first.endTime!)
       else if (r.through && staffed(r.key)) quiet[r.key] = QUIET_FOLD
       else if (r.st === 'now' && inSession !== undefined && inSession > 1 && staffed(r.key)) quiet[r.key] = quietWords.taught(inSession)
       else if (known.waiting && r.st === 'end') quiet[r.key] = quietWords.dismissal

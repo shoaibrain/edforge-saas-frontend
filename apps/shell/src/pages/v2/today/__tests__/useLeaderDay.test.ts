@@ -89,7 +89,7 @@ describe('useLeaderDay', () => {
   })
 
   it('says what each quiet row found, only from the reads behind it (2.0.2 Today, empty)', () => {
-    reads.classes = { state: 'ready', data: { items: (reads.classes.data as { items: object[] }).items.map((c) => ({ ...c, attendance: { state: 'recorded' } })) } }
+    reads.classes = { state: 'ready', data: { items: (reads.classes.data as { items: object[] }).items.map((c) => ({ ...c, attendance: { state: 'complete' } })) } }
     const quiet = () => renderHook(() => useLeaderDay('s', '2027-02-10', '10:48')).result.current.rows.map((r) => [r.name, r.quiet])
     expect(quiet()).toEqual([['Period 1', 'Every class took attendance by 10:15 AM.'], ['Period 2', undefined], ['Dismissal', 'Nothing is waiting for you before dismissal.']])
     reads.waiting = { state: 'failed' }
@@ -205,5 +205,17 @@ describe('what the day says about teachers and unread parts', () => {
     expect(day().unread).toEqual([])
     reads.marks = { state: 'refused', error: new Error('403') } as never
     expect(day().unread).toEqual(['staff attendance'])
+  })
+
+  it('never says every class took attendance while one with no teacher hasn’t', () => {
+    const items = (reads.classes.data as { items: object[] }).items
+    reads.classes = { state: 'ready', data: { items: [{ ...items[0], attendance: { state: 'complete' } }, { ...items[1], primaryTeacherName: undefined }] } }
+    expect(lines()).not.toContain('took attendance')
+  })
+
+  it('warns of an absent teacher’s class that has no room', () => {
+    reads.timetable = { state: 'ready', data: { isSchoolDay: true, periods: [{ ...meet(P2, '9b', '9b'), room: null, staff: teacher }] } }
+    mark('absent')
+    expect(warnings()).toEqual(['June Park is marked absent · 18 children waiting'])
   })
 })
