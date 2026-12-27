@@ -2077,6 +2077,7 @@
       "one": "What the guardian will see",
       "many": "What goes out",
       "empty": "Pick who to bill.",
+      "failed": "Couldn’t check the bills",
       "invoice": "Invoice",
       "draft": "draft until issued",
       "newNumber": "New invoice",
@@ -2135,7 +2136,8 @@
       "oneOffOnly": "Tick a fee too. A one-off charge is added to a fee bill.",
       "loading": "Loading…",
       "checking": "Checking the bill…",
-      "nothingNew": "Everyone picked is already billed for {{label}}"
+      "nothingNew": "Everyone picked is already billed for {{label}}",
+      "checkFailed": "The bills couldn’t be checked. Try again."
     },
     "confirm": {
       "title_one": "Issue {{count}} invoice?",
