@@ -16,6 +16,7 @@ import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
 import { childBus, tripAt, TRANSPORT_RULES } from '../fixtures/sample-school/transport'
 import { CHANGED_BODY, DRAWN_NOTICE, drawnNotice, sampleTags } from '../fixtures/sample-school/notices'
+import { PHOTO_FORM, TRIP_FORM, sentResponse } from '../fixtures/sample-school/forms'
 import { SAMPLE_OCCUPANCY, passesAt, sheetFor } from '../fixtures/sample-school/residence'
 import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
 import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
@@ -373,6 +374,19 @@ function staffAllIn(): HttpHandler[] {
   ]
 }
 const staffList = (answer: Parameters<typeof http.get>[1]) => http.get('/api/staff', answer)
+
+const FORM = 'pending-forms-answer'
+const FORMS = '/api/academics/forms'
+/** The school sends forms here; its other screens are drawn with them off. */
+const formsOn = http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { ...SWITCHES_ON, acadGuardianForms: true } }))
+const unsent = http.get(`${FORMS}/:formId/responses/:studentId`, () => HttpResponse.json({ code: 'NOT_FOUND', message: 'No response yet' }, { status: 404 }))
+const sent = http.get(`${FORMS}/:formId/responses/:studentId`, ({ params }) => HttpResponse.json(sentResponse(String(params.formId), String(params.studentId))))
+/** One form as the family gets it; `answered` names the children already sent for. */
+const formRead = (form: typeof TRIP_FORM, { closed = false, answered = [] as string[] } = {}) =>
+  http.get(`${FORMS}/:formId`, () => HttpResponse.json({ ...form, status: closed ? 'closed' : form.status, children: form.children?.map((c) => ({ ...c, ...(answered.includes(c.studentId) && { submittedAt: sentResponse(form.formId, c.studentId).submittedAt }) })) }))
+const ethanId = studentNamed('Ethan Carter').id
+const fresh = [formsOn, formRead(TRIP_FORM), unsent]
+const answered = [formsOn, formRead(TRIP_FORM, { answered: [ethanId] }), sent]
 
 /** Add a section's drawing copies 7 B's eight subjects and finds every room in use; the school's own data names neither. */
 const SEVEN_B = ['English', 'Spanish', 'Math', 'Science', 'History', 'Computing', 'Health', 'Art'].map((subject, i) => ({
@@ -753,6 +767,17 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${NOTICE}:offline`]: [drawn('bus')],
   [`${NOTICE}:conflict`]: changedUnderneath(),
   [`${NOTICE}:off`]: [noticesOff],
+  [`${FORM}:default`]: fresh,
+  [`${FORM}:offline`]: fresh,
+  [`${FORM}:save-error`]: [...fresh, http.put(`${FORMS}/:formId/responses/:studentId`, noNetwork)],
+  [`${FORM}:done`]: answered,
+  [`${FORM}:edit`]: answered,
+  [`${FORM}:closed`]: [formsOn, formRead(TRIP_FORM, { closed: true, answered: [ethanId] }), sent],
+  [`${FORM}:two-children`]: [formsOn, formRead(PHOTO_FORM, { answered: [ethanId] }), http.get(`${FORMS}/:formId/responses/:studentId`, ({ params }) => (params.studentId === ethanId ? HttpResponse.json(sentResponse(PHOTO_FORM.formId, ethanId)) : HttpResponse.json({ code: 'NOT_FOUND', message: 'No response yet' }, { status: 404 })))],
+  [`${FORM}:empty`]: [formsOn, http.get(FORMS, () => HttpResponse.json({ items: [] }))],
+  [`${FORM}:loading`]: [formsOn, http.get(`${FORMS}/:formId`, held)],
+  [`${FORM}:error`]: [formsOn, http.get(`${FORMS}/:formId`, () => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 }))],
+  [`${FORM}:off`]: [],
   [`${MESSAGES}:big`]: [],
   [`${MESSAGES}:second`]: [],
   [`${ABSENCE}:default`]: absentMorning,
@@ -804,6 +829,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
     http.get('/api/finance/schools/:schoolId/payments/summary', ({ request }) => (new URL(request.url).searchParams.has('to') ? undefined : held())),
   ],
   [`${TODAY_PAGE}:empty`]: QUIET_MORNING,
+  // A student's own scores read the school as it is.
+  'academics-exams-my-scores:default': [],
   ['shell-today-counselor:default']: [],
   ['shell-today-counselor:offline']: [],
   ['shell-today-counselor:empty']: [http.get(`${A}/attendance/follow-ups`, () => HttpResponse.json({ schoolId: 's', date: '2027-02-10', schoolDays: [], items: [], total: 0, hasMore: false, sources: { absences: 'available', referrals: 'not_recorded', selfRequests: 'not_recorded' } }))],
