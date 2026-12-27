@@ -9,6 +9,7 @@ import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { CalendarMonth, Sheet, cn, useIsPhone } from '@edforge/ui'
 import { bsMonthMatrix, bsMonthName, gregorianToBs, localDigits, useSchoolSettings } from '@edforge/date-utils'
 import { useSchoolCalendarRange } from '../../../hooks/useDayStatus'
+import { useWeekend } from '../../../hooks/useSchoolDays'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { monthDays, shiftMonth, weekdayNames } from '../../../lib/take-attendance'
 import { useDayWords } from './day-words'
@@ -54,6 +55,7 @@ export function DayPicker({ schoolId, day, today, last, note, onChoose }: DayPic
   const first = bsDays?.[0] ?? days.first
   const end = bsDays?.[bsDays.length - 1] ?? days.last
   const calendar = useSchoolCalendarRange(schoolId, first, end < last ? end : last, open)
+  const { weekend } = useWeekend(schoolId, open && bs)
   const barred = (d: string) => {
     if (d > last) return t(last === today ? 'takeAttendance.day.ahead' : 'takeAttendance.day.closed')
     if (calendar.data?.get(d)?.isInstructionalDay === false) return t('takeAttendance.day.noSchool')
@@ -110,6 +112,7 @@ export function DayPicker({ schoolId, day, today, last, note, onChoose }: DayPic
           today={today}
           selected={day}
           legend={false}
+          daysOff={weekend}
           disabledDay={barred}
           onSelect={choose}
           onMonthChange={(next) => setBsMonth(next)}

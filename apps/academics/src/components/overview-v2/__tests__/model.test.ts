@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { classList, firstPeriodEnded, headline, missingClasses, nextExam, openInquiries, track, clockWords, homeroomLine } from '../model'
+import { classList, firstPeriodEnded, headline, missingClasses, nextExam, openInquiries, track, homeroomLine } from '../model'
+import { english, wordsFor } from '../words'
 
 const today = '2027-02-10'
 const winter = { name: 'Winter term', start: '2027-02-12', end: '2027-02-22' }
@@ -65,6 +66,16 @@ describe('the homeroom line', () => {
   })
 
   it('writes the time as the school reads it', () => {
-    expect(clockWords('13:00')).toBe('1:00 PM')
+    expect(english.clock('13:00')).toBe('1:00 PM')
+  })
+})
+
+describe('in Nepali on a Bikram Sambat school', () => {
+  const ne = wordsFor((_key, text, values) => text.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(values?.[name] ?? '')), 'ne', 'bikram_sambat')
+
+  it('writes dates in the school’s calendar with Nepali weekdays and digits', () => {
+    expect(ne.long('2027-02-10')).toBe('बुधबार, २७ माघ २०८३')
+    expect(ne.short('2027-02-10')).toBe('२७ माघ')
+    expect(ne.num(17)).toBe('१७')
   })
 })

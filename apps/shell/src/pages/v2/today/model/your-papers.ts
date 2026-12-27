@@ -4,11 +4,11 @@
  * problem for the office, not a reminder here, and the design draws nothing
  * for it on Today, so it stays off.
  */
+import { formatSchoolDate } from '@edforge/date-utils'
 import { plural } from './words'
 
 export const PAPERS_TITLE = 'Your papers'
 const WARN_DAYS = 60
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 export interface OwnPaper {
   documentId: string
@@ -27,10 +27,7 @@ function dayNumber(iso: string): number {
   return Date.UTC(y, m - 1, d) / 86_400_000
 }
 
-function shortDate(iso: string): string {
-  const [, m, d] = iso.slice(0, 10).split('-').map(Number)
-  return `${MONTHS[m - 1]} ${d}`
-}
+const shortDate = (iso: string) => formatSchoolDate(iso.slice(0, 10), 'monthDay')
 
 function own(title: string): string {
   return `Your ${title.charAt(0).toLowerCase()}${title.slice(1)}`
