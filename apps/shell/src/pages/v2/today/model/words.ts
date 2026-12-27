@@ -67,10 +67,10 @@ export function notMarkedWords(classes: readonly NotMarked[], period: string, en
 }
 
 /** A class with nobody teaching it now. */
-export function noTeacherWords(o: { className: string; subject: string; teacher: string; room: string; waiting?: number }) {
+export function noTeacherWords(o: { className: string; subject: string; teacher: string; room?: string; waiting?: number; away?: 'absent' | 'on_leave' }) {
   return {
     title: `${o.className} has no teacher for ${o.subject}`,
-    sub: [`${o.teacher} isn’t in yet`, o.room, o.waiting != null ? `${o.waiting} children waiting` : null].filter(Boolean).join(' · '),
+    sub: [`${o.teacher} ${o.away === 'absent' ? 'is marked absent' : o.away === 'on_leave' ? 'is on leave' : 'isn’t in yet'}`, o.room, o.waiting != null ? `${o.waiting} children waiting` : null].filter(Boolean).join(' · '),
     action: 'Find a cover',
   }
 }
@@ -135,6 +135,12 @@ export const quietWords = {
   marked: (endedAt: string) => `Every class took attendance by ${clock(endedAt)}.`,
   taught: (classes: number) => `All ${classes} classes have their teacher.`,
   dismissal: 'Nothing is waiting for you before dismissal.',
+}
+
+/** A school day with no mark at all, rather than an empty lead. */
+export function noneMarkedSentence(a: { in: Figure }, enrolled: Figure): string | null {
+  const n = figureValue(enrolled)
+  return a.in.state === 'not-taken' && n !== undefined && n > 0 ? 'No class has taken attendance yet' : null
 }
 
 /** "All 438 students are marked": once every enrolled student has a mark, in or absent. */

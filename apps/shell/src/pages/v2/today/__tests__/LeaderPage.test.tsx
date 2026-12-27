@@ -3,17 +3,17 @@ import { describe, expect, it, vi } from 'vitest'
 
 import type * as Hooks from '@edforge/api-client/hooks'
 // Alder Ridge School at 10:48 AM, Wednesday February 10 2027: the admin's Today (admin23 dump).
-const attendance = vi.hoisted(() => ({ notMarked: 26, quiet: false }))
+const attendance = vi.hoisted(() => ({ notMarked: 26, quiet: false, none: false }))
 const flags = vi.hoisted(() => ({ sample: false }))
-const school = vi.hoisted(() => ({ noYear: false, yearFailed: false, askAgain: vi.fn() }))
+const school = vi.hoisted(() => ({ noYear: false, yearFailed: false, staffFailed: false, askAgain: vi.fn() }))
 vi.mock('@edforge/abac', () => ({ usePermissionCheck: () => () => true, useAcadFlag: () => flags.sample }))
 vi.mock('@edforge/api-client/hooks', async (orig) => {
   const real = await orig<typeof Hooks>()
   return {
     ...real,
     useStudentsEnrolled: () => (school.noYear ? { state: 'loading' } : real.known(438)),
-    useAttendanceToday: () => ({ in: real.known(attendance.notMarked ? 412 : 414), absent: real.known(24), notMarked: real.known(attendance.notMarked) }),
-    useStaffToday: () => ({ in: real.known(44), onStaff: real.known(48) }),
+    useAttendanceToday: () => attendance.none ? { in: real.NOT_TAKEN, absent: real.NOT_TAKEN, notMarked: real.NOT_TAKEN } : ({ in: real.known(attendance.notMarked ? 412 : 414), absent: real.known(24), notMarked: real.known(attendance.notMarked) }),
+    useStaffToday: () => (school.staffFailed ? { in: { state: 'unavailable' }, onStaff: { state: 'unavailable' } } : { in: real.known(44), onStaff: real.known(48) }),
   }
 })
 const counterRead = { failed: false, refetch: vi.fn() }
@@ -28,7 +28,7 @@ vi.mock('@edforge/finance-services', async () => {
     paymentKeys: { all: ['payments'] },
   }
 })
-vi.mock('@tanstack/react-query', async (orig) => ({ ...(await orig<object>()), useQuery: () => ({ data: [{ name: 'Fall term', startDate: '2026-08-24', endDate: '2026-11-24' }, { name: 'Winter term', startDate: '2026-11-30', endDate: '2027-02-26' }] }) }))
+vi.mock('@tanstack/react-query', async (orig) => ({ ...(await orig<object>()), useQueryClient: () => ({ refetchQueries: school.askAgain }), useQuery: () => ({ data: [{ name: 'Fall term', startDate: '2026-08-24', endDate: '2026-11-24' }, { name: 'Winter term', startDate: '2026-11-30', endDate: '2027-02-26' }] }) }))
 vi.mock('../../../../hooks/useHomeData', () => ({ useHomeAcademicYear: () => ({ data: school.noYear || school.yearFailed ? undefined : { yearId: 'y' }, isLoading: false, isError: school.yearFailed, refetch: school.askAgain }) }))
 vi.mock('../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'America/Denver', weekStartsOn: 'sunday' }) }))
 const screenIs = vi.hoisted(() => ({ phone: false }))
@@ -120,6 +120,23 @@ describe('LeaderPage (admin)', () => {
   it.each(['admin', 'principal', 'vice-principal'] as const)('opens today’s absent students from the attendance sentence, for the %s', (persona) => {
     render(<LeaderPage persona={persona} schoolId="s" href={(to) => `/${to}`} />)
     expect(screen.getByRole('link', { name: '412 of 438 students are in' })).toHaveAttribute('href', '/students?show=today')
+  })
+
+  it('says no class has taken attendance yet, rather than a blank lead, before the first mark', () => {
+    attendance.none = true
+    render(<LeaderPage persona="admin" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByRole('heading', { name: 'No class has taken attendance yet' })).toBeInTheDocument()
+    attendance.none = false
+  })
+
+  it('names what couldn’t load, with one way to read it again', () => {
+    school.staffFailed = true
+    school.askAgain.mockClear()
+    render(<LeaderPage persona="admin" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByText('Couldn\'t load staff attendance.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /try again/i }))
+    expect(school.askAgain).toHaveBeenCalled()
+    school.staffFailed = false
   })
 
   it('draws the title, the lead, the figures, the day, the jobs, late invoices and the counter', () => {

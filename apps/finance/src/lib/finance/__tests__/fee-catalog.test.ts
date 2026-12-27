@@ -16,6 +16,19 @@ describe('yearlyOf and sheetCell', () => {
     expect(sheetCell(fee('l', { amount: 600, frequency: 'annual', feeType: 'library' }), '1', 'month')).toEqual({ amount: 600, whole: true })
     expect(sheetCell(fee('t', { amount: 2800, gradeLevels: ['1'] }), '9', 'year')).toBeNull()
   })
+
+  it.each([
+    ['monthly', 1000, { year: [12000, false], term: [4000, false], month: [1000, false] }],
+    ['quarterly', 9000, { year: [36000, false], term: [9000, true], month: [9000, true] }],
+    ['annual', 600, { year: [600, false], term: [600, true], month: [600, true] }],
+    ['one_time', 20000, { year: [20000, false], term: [20000, true], month: [20000, true] }],
+  ] as const)('shows a %s fee of %i as a family is billed it', (frequency, amount, cells) => {
+    for (const per of ['year', 'term', 'month'] as const) {
+      const c = sheetCell(fee('f', { amount, frequency }), '1', per)!
+      expect([c.amount, c.whole]).toEqual(cells[per])
+      expect(!!c.quarter).toBe(frequency === 'quarterly' && per !== 'year')
+    }
+  })
 })
 
 describe('costByGrade', () => {
@@ -27,6 +40,7 @@ describe('costByGrade', () => {
       fee('adm', { amount: 20000, frequency: 'one_time', feeType: 'admission' }),
       fee('bus', { amount: 900, feeType: 'transport' }),
       fee('new', { amount: 500, feeType: 'lab', enrollmentTypes: ['new_admission'] }),
+      fee('club', { amount: 300, feeType: 'miscellaneous', assignmentMode: 'opt_in' }),
     ]
     expect(costByGrade(fees, ['1', '11'])).toEqual([
       { grade: '1', tuition: 33600, exam: 6000, other: 600, total: 40200 },

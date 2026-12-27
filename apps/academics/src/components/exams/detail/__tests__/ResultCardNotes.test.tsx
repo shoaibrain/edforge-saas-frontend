@@ -15,6 +15,7 @@ const card = {
   studentIdentity: { legalName: 'Aarav Sharma', gradeLevel: '5' },
 } as unknown as ResultCardResponseDto
 
+vi.mock('../../../../hooks/useReportCardLetterhead', () => ({ useReportCardLetterhead: () => undefined }))
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn() }) }))
 vi.mock('../../../../services/academics.service', async () => ({
   ...(await vi.importActual<object>('../../../../services/academics.service')),

@@ -11,7 +11,7 @@ import { Avatar, Figure, Skeleton, OfflineBanner, OverviewPill, buttonVariants, 
 import { useAttendanceToday, useStaffToday, useStudentsEnrolled, figureValue, known } from '@edforge/api-client/hooks'
 import { schoolToday, weekDays } from '@edforge/date-utils'
 import { getStudentAccounts, paymentKeys, useLateBills, usePaymentsSummary } from '@edforge/finance-services'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApprovalsPanel } from './approvals/ApprovalsPanel'
 import { DECISIONS_HREF, useDecisionsPanel } from './approvals/useDecisionsPanel'
 import { useHomeAcademicYear } from '../../../hooks/useHomeData'
@@ -25,7 +25,7 @@ import { StudentAsks } from './approvals/StudentAsks'
 import { dayIn, takenSince } from './useReceiptsToday'
 import { useWaitingDecisions } from './useWaitingDecisions'
 import { useExamsToWrite } from './useExamsToWrite'
-import { allMarkedSentence, clock, leadFigures, leadSentence } from './model/words'
+import { allMarkedSentence, clock, leadFigures, leadSentence, noneMarkedSentence } from './model/words'
 import { useLeaderDay } from './useLeaderDay'
 import { useThisWeek, type ThisWeek } from './useThisWeek'
 import { WEEK_TITLE, calmWeek } from './model/this-week'
@@ -42,6 +42,7 @@ import { useHomeGreeting } from '../../../hooks/useHomeGreeting'
 import { useFramePage } from '@edforge/config/dock-place'
 import { dayHref } from './day-href'
 import { useSchedulingAccess } from '../../../lib/scheduling/access'
+import { useSaid } from './said'
 
 const GLYPH: Record<JobGlyph, ReactNode> = {
   payment: <Banknote aria-hidden="true" />,
@@ -148,6 +149,7 @@ const PARTS: TodayParts = {
 const QUIET_PARTS: typeof PARTS = { ...PARTS, Filled: ({ to, children }) => <OverviewPill href={to}>{children}</OverviewPill> }
 
 export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admin' | 'principal' | 'vice-principal'; schoolId: string; href: PlaceHref }) {
+  const { said } = useSaid()
   const { date } = useHomeGreeting()
   const findCover = useAcadFlag('acadTodayFindCover')
   const messageParents = useAcadFlag('acadTodayMessageParents')
@@ -233,6 +235,20 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   const readAt = useRef<string | null>(null)
   if (online && day.state === 'ready') readAt.current = now
 
+  // A part with its own block says for itself that it didn't load. What has none is named once, above the day.
+  const client = useQueryClient()
+  const headline = !yearFailed && !day.attendanceFailed ? [enrolled, attendance.in, attendance.absent] : []
+  const unreadParts = [...new Set([
+    headline.some((f) => f.state === 'unavailable') && 'student attendance',
+    [staff.in, staff.onStaff].some((f) => f.state === 'unavailable') && 'staff attendance',
+    ...(day.unread ?? []),
+    ([late.count, late.amount].some((f) => f.state === 'unavailable') || oldest.isError) && 'late invoices',
+    (collected.isError || latest.isError) && 'payments',
+    inboxOn && waiting.failed && 'approvals',
+  ].filter((x): x is string => !!x))]
+  const unreadLine = unreadParts.length ? `Couldn't load ${unreadParts.length > 1 ? `${unreadParts.slice(0, -1).join(', ')} and ${unreadParts.at(-1)}` : unreadParts[0]}.` : undefined
+  const readAgain = useCallback(() => void client.refetchQueries({ type: 'active', predicate: (q) => q.state.status === 'error' }), [client])
+
   const view = useMemo<LeaderTodayView>(() => {
     // A disabled read can still hold another page's cached answer: money shows only where this person sees it.
     const office = canMoney && persona === 'admin'
@@ -242,7 +258,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
     const attendanceRetry = yearFailed ? () => void askYear() : day.attendanceFailed
     // "Nothing else needs you" is said only once the children's checks have answered and found nothing.
     const clear = online && night.settled && bus.settled && !night.missing.length && !night.notTaken.length && !night.retry && !bus.items.length && !bus.retry
-    const calm = clear && !!toWrite && !exams && !attendanceRetry && (!inboxOn || waiting.answered) && !waiting.results && !waiting.refunds && day.state === 'ready' && day.rows.every((r) => r.items.every((it) => !it.action && it.tone !== 'warning'))
+    const calm = clear && !!toWrite && !exams && !attendanceRetry && (!inboxOn || waiting.answered) && !waiting.results && !waiting.refunds && day.state === 'ready' && !unreadLine && day.rows.every((r) => r.items.every((it) => !it.action && it.tone !== 'warning'))
     const need = office && !quiet ? lateBillsNeed(late.count, late.amount, money, oldest.data?.items?.[0]?.daysLate) : null
     const collecting = office && !collected.data && !collected.isError
     const counting = office && !till && !tillFailed
@@ -251,8 +267,9 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
       // With no current year (404) the year's reads are never asked, so they are not waited for.
       loading: day.state === 'loading' || year.isLoading || (!!yearId && enrolled.state === 'loading'),
       eyebrow: leaderEyebrow(now) ?? '',
-      sentence: day.state === 'no-school' ? 'No school today' : allMarkedSentence(attendance, enrolled) ?? leadSentence(attendance.in, enrolled) ?? '',
+      sentence: day.state === 'no-school' ? 'No school today' : allMarkedSentence(attendance, enrolled) ?? leadSentence(attendance.in, enrolled) ?? (day.state === 'ready' ? noneMarkedSentence(attendance, enrolled) : null) ?? '',
       sentenceHref: day.state === 'no-school' ? undefined : absentToday ?? undefined,
+      unread: unreadLine ? { line: unreadLine, retry: readAgain } : undefined,
       figures: [
         // Its place is held while it is read, so the line doesn't move under the eye.
         ...(collecting ? [{ value: <Skeleton className="w-20" />, label: 'collected this week' }] : []),
@@ -284,7 +301,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
             ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], loading: true }, ...(onDock ? weekBlock(ahead, href, false) : [])]
             : [...followUpBlock(followUp, href), ...staffBlock(away, href), ...weekBlock(ahead, href, calm)])],
     }
-  }, [night, bus, year.isLoading, yearFailed, askYear, yearId, toWrite, today, followUp, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday, waiting, inboxOn, online])
+  }, [night, bus, year.isLoading, yearFailed, askYear, yearId, toWrite, today, followUp, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday, waiting, inboxOn, online, unreadLine, readAgain])
 
   // While the night alert shows, its button is the page's one filled button.
   const alerting = night.missing.length > 0 || night.notTaken.length > 0 || bus.items.length > 0
@@ -292,7 +309,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
 
   return (
     <>
-      <PageTitle today title="Today" line={term ? <>{date} <span className="text-text-tertiary">· {term}</span></> : date} />
+      <PageTitle today title={said('Today')} line={term ? <>{date} <span className="text-text-tertiary">· {term}</span></> : date} />
       {/* The page draws its own offline line, so the shell draws none (AppShell `data-page-offline`). */}
       <div data-page-offline="" className="contents">
         <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} limits className="mb-5" />
