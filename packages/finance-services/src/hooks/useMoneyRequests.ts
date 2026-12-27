@@ -113,13 +113,14 @@ export function useAskForMoneyChange(schoolId: Id) {
       keys.settle(sent, error)
       throw error
     }
-  }, touched(schoolId))
+  }, touched(schoolId), { neverHeld: true })
 }
 
 function useStep<Body extends object>(schoolId: Id, step: 'approve' | 'decline' | 'withdraw') {
   return useKindWrite(
     ({ requestId, ...body }: Body & { requestId: string }) => apiPost<MoneyRequestRecord>(`${requests(schoolId)}/${seg(requestId)}/${step}`, body, quiet),
     touched(schoolId),
+    { neverHeld: true },
   )
 }
 
@@ -152,5 +153,6 @@ export function useAgreeToPlan(schoolId: Id, { role }: Pick<Access, 'role'> = {}
   return useKindWrite(
     ({ planId, ...body }: { planId: string; note?: string }) => apiPost<PaymentPlan>(`${plans(schoolId)}/${seg(planId)}/agree`, body, metaFor(role)),
     touched(schoolId),
+    { neverHeld: true },
   )
 }
