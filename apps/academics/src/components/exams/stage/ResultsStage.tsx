@@ -178,7 +178,7 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
                 {phone ? (
                   <GroupedList aria-label={stack.name}>
                     {rows.map((c) => (
-                      <ListRow key={c.cardId} title={c.studentIdentity?.legalName} subtitle={grading(c)} onPress={() => setOpenId(c.cardId)} />
+                      <ListRow key={c.cardId} title={c.studentIdentity?.legalName} subtitle={grading(c)} wrapSubtitle onPress={() => setOpenId(c.cardId)} />
                     ))}
                   </GroupedList>
                 ) : (
