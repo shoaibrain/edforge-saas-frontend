@@ -1,7 +1,6 @@
 {
   "phone": {
     "today": {
-      "chooseTitle": "विद्यालय छान्नुहोस्",
       "today": "आज",
       "present": "{{rate}}% उपस्थित",
       "seeClasses_one": "{{n}} कक्षा हेर्नुहोस्",

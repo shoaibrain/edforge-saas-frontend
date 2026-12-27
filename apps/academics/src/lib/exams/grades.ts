@@ -59,7 +59,8 @@ export function examGradeGroups<C extends { value: string }>(choices: readonly C
 
 /**
  * Grades as a short list in the school's order: runs of numbered grades
- * collapse ("1–10"), others are listed ("Nursery, LKG, 1–5").
+ * collapse ("1–10"), others are listed ("Nursery, LKG, 1–5"). `through` words
+ * a run where a sentence needs it ("6 to 12").
  */
 export function gradeListLabel(
   codes: readonly string[],

@@ -578,7 +578,7 @@
     "retry": "Try again",
     "add": "Add staff",
     "loading": "Loading staff…",
-    "leaveMissing": "Leave could not be read, so everyone shows as working today.",
+    "leaveMissing": "Leave could not be read, so who is on leave is not known.",
     "leaveUnknown": "Couldn't load leave.",
     "truncated": "This school has more staff than one view can hold. Search to find someone not listed.",
     "band": {
@@ -1262,6 +1262,7 @@
       }
     },
     "room": {
+      "unknown": "Not known",
       "band": "The staff room today",
       "title": "Staff room",
       "onStaff_one": "{{n}} on staff",
@@ -1585,7 +1586,7 @@
         "half": "Half a day is for one school day. Pick one day."
       },
       "pickFirst": "Pick a leave and a day",
-      "goesTo": "Goes to <b>{{name}}</b>. You’ll see the answer here and in your notifications.",
+      "goesTo": "Goes to <b>{{name}}</b>. You’ll see the answer here.",
       "offline": "No internet. Ask when you’re back online.",
       "failed": "Didn’t send.",
       "failedRest": "Your ask is still here, and {{name}} hasn’t got it.",
@@ -2965,7 +2966,24 @@
     "allOff": "Everyone gets off",
     "allOn": "Everyone gets on"
   },
+  "whoRides": {
+    "chosen": "Riding this route",
+    "stop": "Stop",
+    "find": "Find a student by name",
+    "none": "No student by that name is left to add",
+    "unread": "Students couldn’t be read. Try again.",
+    "add": "Put {{name}} on at {{stop}}",
+    "putOn": "Put on",
+    "remove": "Take {{name}} off this route",
+    "takeOff": "Take off",
+    "move": "{{name}} rides another route. Move them to this one?",
+    "moveYes": "Move",
+    "done": "Done",
+    "full": "The bus has no seat left",
+    "notAdded": "The route is saved. Not added: {{names}}. Add them from the route."
+  },
   "addRoute": {
+    "stepRiders": "Who rides",
     "nameHint": "Where it goes, like Birch Lane",
     "afterName": "Comes after the name.",
     "parent": "Transport",
