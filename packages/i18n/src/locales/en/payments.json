@@ -2965,6 +2965,7 @@
     }
   },
   "accountsFamily": {
+    "noneLate": "Nobody is {{days}}+ days late. Showing everyone who owes.",
     "footFollowUp": "Those to follow up first.",
     "byFollowUp": "Follow-up order",
     "footPromised": "Promises from families with a bill past due.",
@@ -2994,6 +2995,14 @@
     "days_one": "{{count}} day",
     "days_other": "{{count}} days",
     "promised": "Promised {{date}}",
+    "called": "Called {{date}}",
+    "visited": "Visited {{date}}",
+    "contacted": "Contacted {{date}}",
+    "asOf": "As of {{time}}",
+    "footCounted_one": "{{count}} student, most days late first.",
+    "footCounted_other": "{{count}} students, most days late first.",
+    "footFollowUpCounted_one": "{{count}} student, those to follow up first.",
+    "footFollowUpCounted_other": "{{count}} students, those to follow up first.",
     "messaged": "Messaged {{date}}",
     "showOwes": "Owes money",
     "foot": "Most days late first."
