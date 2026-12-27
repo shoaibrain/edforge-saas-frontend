@@ -35,12 +35,12 @@ describe('TeacherCountdown', () => {
   it('shows the class to try attendance on before the first day, saving nothing', () => {
     page()
     expect(screen.getByRole('heading', { name: 'Grade 8 B, Monday at 9:30 AM' })).toBeInTheDocument()
-    expect(screen.getByText('All 2 are here')).toBeInTheDocument()
+    expect(screen.getByText('2 students')).toBeInTheDocument()
     expect(screen.getByText('Attendance, then Math · Room 203')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Zoe/ }))
     expect(screen.getByText('1 here, 1 absent')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Zoe/ }))
-    expect(screen.getByText('All 2 are here')).toBeInTheDocument()
+    expect(screen.getByText('2 students')).toBeInTheDocument()
   })
 
   it('keeps the ordinary Today once school has begun, or without a class of their own', () => {

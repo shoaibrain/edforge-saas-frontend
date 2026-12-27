@@ -1,5 +1,6 @@
 /**
- * A month of the child's school calendar with the asked days drawn on it. Days
+ * A month of the child's school calendar with the asked days drawn on it, the
+ * month being the school's own (Bikram Sambat or Gregorian). Days
  * the school is closed stay hollow; a day the calendar doesn't hold is drawn
  * plain, and no count of school days is given for a run that has one.
  */
@@ -8,13 +9,35 @@ import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@edforge/ui'
-import { formatSchoolDate } from '@edforge/date-utils'
+import { bsOf, formatSchoolDate, getBsMonthNames, getDaysInBSMonth, localDigits, useSchoolSettings } from '@edforge/date-utils'
 import { getCalendarDates } from '../../../services/calendar.service'
 
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10)
 const DAY = 86_400_000
 const at = (day: string) => Date.parse(`${day}T00:00:00Z`)
 const between = (first: string, last: string) => Array.from({ length: Math.round((at(last) - at(first)) / DAY) + 1 }, (_, i) => iso(at(first) + i * DAY))
+
+/** The month a day falls in: its first and last day, its heading and the number each day is drawn with. */
+function monthOf(day: string, bikramSambat: boolean, language: string) {
+  const bs = bikramSambat ? bsOf(day) : null
+  if (bs) {
+    const first = iso(at(day) - (bs.day - 1) * DAY)
+    return {
+      first,
+      last: iso(at(first) + (getDaysInBSMonth(bs.year, bs.month) - 1) * DAY),
+      title: localDigits(`${getBsMonthNames(language.startsWith('ne') ? 'ne' : 'en')[bs.month - 1]} ${bs.year}`, language),
+      num: (d: string) => localDigits(String(bsOf(d)?.day ?? ''), language),
+    }
+  }
+  const [y, m] = day.split('-').map(Number) as [number, number]
+  const first = `${day.slice(0, 7)}-01`
+  return {
+    first,
+    last: iso(Date.UTC(y, m, 0)),
+    title: new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(at(first)),
+    num: (d: string) => String(Number(d.slice(8))),
+  }
+}
 
 export function useSchoolDays(schoolId: string, first: string, last: string) {
   const query = useQuery({
@@ -34,19 +57,17 @@ export function useSchoolDays(schoolId: string, first: string, last: string) {
 
 export function LeaveCalendar({ schoolId, from, to, today, onPick }: { schoolId: string; from: string; to: string; today: string; onPick?: (day: string) => void }) {
   const { t, i18n } = useTranslation('messages')
-  const [month, setMonth] = useState(from.slice(0, 7))
-  const first = `${month}-01`
-  const [y, m] = month.split('-').map(Number) as [number, number]
-  const last = iso(Date.UTC(y, m, 0))
+  const [shown, setShown] = useState(from)
+  const bikramSambat = useSchoolSettings()?.calendarSystem === 'bikram_sambat'
+  const { first, last, title, num } = monthOf(shown, bikramSambat, i18n.language || 'en')
   const { closed } = useSchoolDays(schoolId, first, last)
   const lead = new Date(at(first)).getUTCDay()
   const style = { language: i18n.language, timeZone: 'UTC' }
-  const title = new Intl.DateTimeFormat(i18n.language, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(at(first))
-  const turn = (by: number) => setMonth(iso(Date.UTC(y, m - 1 + by, 1)).slice(0, 7))
+  const turn = (by: -1 | 1) => setShown(iso(by < 0 ? at(first) - DAY : at(last) + DAY))
   /** A day of the month before or after, there to fill the week. */
   const outside = (day: string) => (
     <span key={day} aria-hidden="true" className="grid min-h-11 place-items-center text-base tabular-nums text-[rgb(var(--text-tertiary))]">
-      {Number(day.slice(8))}
+      {num(day)}
     </span>
   )
   const nav = 'grid h-11 w-11 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-[rgb(var(--tint))]'
@@ -89,11 +110,11 @@ export function LeaveCalendar({ schoolId, from, to, today, onPick }: { schoolId:
                 inside && day === to && 'rounded-r-[10px] shadow-[inset_0_0_0_1.5px_rgb(var(--tint-ink))]',
               )}
             >
-              {Number(day.slice(8))}
+              {num(day)}
             </button>
           )
         })}
-        {Array.from({ length: (7 - ((lead + Number(last.slice(8))) % 7)) % 7 }, (_, i) => outside(iso(at(last) + (i + 1) * DAY)))}
+        {Array.from({ length: (7 - ((lead + between(first, last).length) % 7)) % 7 }, (_, i) => outside(iso(at(last) + (i + 1) * DAY)))}
       </div>
     </div>
   )

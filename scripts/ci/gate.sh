@@ -110,6 +110,8 @@ case "$step" in
     (
       # TURBO_FORCE: the VITE_* values are not in turbo's cache key, so a cached build of another sign-in pool must not be replayed.
       export VITE_COGNITO_DOMAIN=auth.budget.invalid VITE_API_URL=https://api.budget.invalid TURBO_FORCE=true
+      # The mocked build lists the sample school (e2e_env); a build for a real API must not.
+      unset VITE_INTERNAL_TENANT_IDS CAPTURE_TURBO_FLAGS
       bash scripts/build-deploy.sh
       pnpm bundle:budget
     )

@@ -77,7 +77,7 @@ export function MyScores({ studentId, schoolId, academicYearId, retryYear, child
     </section>
   ) : null
 
-  const paper = cards.isError ? (
+  const paper = cards.data === null ? null : cards.isError ? (
     <ErrorState title={k('cardsError')} size="card" onRetry={() => void cards.refetch()} />
   ) : !cards.data ? (
     wait(k('loading'))
