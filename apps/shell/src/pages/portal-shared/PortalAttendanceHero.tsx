@@ -57,8 +57,8 @@ export function PortalAttendanceHero({ summary, loading }: PortalAttendanceHeroP
       {/* Left Gradient Banner */}
       <div className="fp-a-hero-banner">
         <div>
-          <div style={{ fontFamily: 'var(--fp-font-mono)', fontSize: '10px', textTransform: 'uppercase', letterSpacing: '.1em', color: 'var(--fp-butter)', marginBottom: '16px' }}>
-            <span style={{ display: 'inline-block', width: '6px', height: '6px', borderRadius: '50%', background: 'var(--fp-butter)', marginRight: '8px', verticalAlign: 'middle' }} />
+          <div className="mb-4 font-[family-name:var(--fp-font-mono)] text-xs text-[var(--fp-butter)]">
+            <span className="mr-2 inline-block size-1.5 rounded-full bg-[var(--fp-butter)] align-middle" />
             Term Rate
           </div>
           <h2>{rateDisplay}<span></span></h2>
@@ -93,10 +93,10 @@ export function PortalAttendanceHero({ summary, loading }: PortalAttendanceHeroP
         
         {/* Present */}
         <div className="fp-a-tile">
-           <div className="fp-a-tile-top" style={{ color: 'var(--fp-sage)', background: 'var(--fp-sage-soft)', border: '1px solid rgba(86, 126, 68, 0.2)' }}>
+           <div className="fp-a-tile-top border border-[color-mix(in_srgb,var(--fp-sage)_20%,transparent)] bg-[var(--fp-sage-soft)] text-[var(--fp-sage)]">
               <CheckCircle2 size={24} strokeWidth={2.5} />
            </div>
-           <div style={{ marginTop: 'auto' }}>
+           <div className="mt-auto">
              <div className="fp-a-tile-label">Present</div>
              <div className="fp-a-tile-num">{presentDays}</div>
              <div className="fp-a-tile-sub">Days this term</div>
@@ -105,10 +105,10 @@ export function PortalAttendanceHero({ summary, loading }: PortalAttendanceHeroP
 
         {/* Absent */}
         <div className="fp-a-tile">
-           <div className="fp-a-tile-top" style={{ color: 'var(--fp-terracotta)', background: 'var(--fp-terracotta-soft)', border: '1px solid rgba(220, 107, 85, 0.2)' }}>
+           <div className="fp-a-tile-top border border-[color-mix(in_srgb,var(--fp-terracotta)_20%,transparent)] bg-[var(--fp-terracotta-soft)] text-[var(--fp-terracotta)]">
               {absentDays > 0 ? <AlertCircle size={24} strokeWidth={2.5} /> : <CheckCircle2 size={24} strokeWidth={2.5} />}
            </div>
-           <div style={{ marginTop: 'auto' }}>
+           <div className="mt-auto">
              <div className="fp-a-tile-label">Absent</div>
              <div className="fp-a-tile-num">{absentDays}</div>
              <div className="fp-a-tile-sub">{absentNote}</div>
@@ -117,10 +117,10 @@ export function PortalAttendanceHero({ summary, loading }: PortalAttendanceHeroP
 
         {/* Late */}
         <div className="fp-a-tile">
-           <div className="fp-a-tile-top" style={{ color: 'var(--fp-butter)', background: 'var(--fp-butter-soft)', border: '1px solid rgba(240, 190, 95, 0.2)' }}>
+           <div className="fp-a-tile-top border border-[color-mix(in_srgb,var(--fp-butter)_20%,transparent)] bg-[var(--fp-butter-soft)] text-[var(--fp-butter)]">
               <Clock size={24} strokeWidth={2.5} />
            </div>
-           <div style={{ marginTop: 'auto' }}>
+           <div className="mt-auto">
              <div className="fp-a-tile-label">Late</div>
              <div className="fp-a-tile-num">{lateDays}</div>
              <div className="fp-a-tile-sub">{lateNote}</div>
@@ -129,10 +129,10 @@ export function PortalAttendanceHero({ summary, loading }: PortalAttendanceHeroP
 
         {/* Excused */}
         <div className="fp-a-tile">
-           <div className="fp-a-tile-top" style={{ color: 'var(--fp-indigo)', background: 'var(--fp-indigo-soft)', border: '1px solid rgba(80, 100, 180, 0.2)' }}>
+           <div className="fp-a-tile-top border border-[color-mix(in_srgb,var(--fp-indigo)_20%,transparent)] bg-[var(--fp-indigo-soft)] text-[var(--fp-indigo)]">
               <FileText size={24} strokeWidth={2.5} />
            </div>
-           <div style={{ marginTop: 'auto' }}>
+           <div className="mt-auto">
              <div className="fp-a-tile-label">Excused</div>
              <div className="fp-a-tile-num">{excusedDays}</div>
              <div className="fp-a-tile-sub">{excusedDays === 0 ? 'No notes' : 'Total excused'}</div>
