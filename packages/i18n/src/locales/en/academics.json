@@ -6353,12 +6353,19 @@
       "noReasonCount_other": "{{n}} have no reason recorded",
       "noWord_one": "{{n}} has no word from home",
       "noWord_other": "{{n}} have no word from home",
+      "sheetLate_one": "{{n}} came in late on a class sheet",
+      "sheetLate_other": "{{n}} came in late on class sheets",
       "waiting_one": "{{classes}} hasn’t taken attendance",
       "waiting_other": "{{classes}} haven’t taken attendance",
       "waitingMany_one": "{{n}} class hasn’t taken attendance",
       "waitingMany_other": "{{n}} classes haven’t taken attendance",
       "asOf": "As of {{time}}",
       "empty": {
+        "late": {
+          "title_one": "{{n}} came in late",
+          "title_other": "{{n}} came in late",
+          "body": "Late marks on class sheets aren’t listed here."
+        },
         "early": {
           "title": "No attendance yet today",
           "body": "Absent students show here as each class saves."
