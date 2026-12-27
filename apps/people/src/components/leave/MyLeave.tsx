@@ -10,16 +10,15 @@ import { formatSchoolTime, localDigits, schoolDayOf, useSchoolDate } from '@edfo
 import { useFeature } from '@edforge/api-client/features'
 import { rowPhotoPath, useApiImage } from '@edforge/api-client/photos'
 import { useDockPlace } from '@edforge/config/dock-place'
-import { Avatar, EmptyState, ErrorState, OfflineLine, QueueListSkeleton, StatusWord, cn, focusRingInset, useHigToast, useIsPhone, useOnlineStatus, useQueueDevice } from '@edforge/ui'
+import { Avatar, EmptyState, ErrorState, OfflineLine, QueueListSkeleton, StatusWord, cn, focusRingInset, useIsPhone, useOnlineStatus, useQueueDevice } from '@edforge/ui'
 import { usePrincipalName } from '../../hooks/usePeopleData'
-import { useAskLeave } from '../../hooks/useAskLeave'
 import { useOwnLeave } from '../../hooks/useOwnLeave'
 import { calendarKindOf, dayNumber, monthName, schoolMonthOf, type LeaveRow, type OwnDayState, type OwnLeave } from '../../lib/people'
 import { usePush } from '../../routes/phone/push'
 import { AskForLeave } from './ask/AskForLeave'
 import { LeaveFrame, type WhoseChoice } from './LeaveFrame'
 import { useLeaveWords } from './leave-words'
-import { useConfirm } from '../people-ui/confirm'
+import { TakeBackLeave } from './TakeBackLeave'
 
 const LOOK: Record<OwnDayState, string> = {
   taken: 'bg-[rgb(var(--text-primary))] text-[rgb(var(--background-secondary))]',
@@ -142,34 +141,12 @@ export function MyLeave({ schoolId, whose }: { schoolId: string; whose: WhoseCho
   const action = asks && !nothing
   const offDock = device === 'desktop' || isError
   const ask = () => setAsking(true)
-  const { takeBack } = useAskLeave(staffId ?? '')
-  const { ask: confirm, sheet: confirmSheet } = useConfirm()
-  const toast = useHigToast()
-  const [taking, setTaking] = useState(false)
-  const withdraw = async (r: LeaveRow) => {
-    const sure = await confirm({
-      title: t('leaveBoard.my.takeBackTitle'),
-      body: `${type(r)} · ${range(r)}`,
-      confirmLabel: t('leaveBoard.my.takeItBack'),
-      cancelLabel: t('leaveBoard.my.keep'),
-      tone: 'danger',
-    })
-    if (!sure) return
-    setTaking(true)
-    try {
-      await takeBack(r.leave.leaveId, t('leaveBoard.ask.undoReason'))
-      toast({ message: t('leaveBoard.ask.undone', { name: principal }) })
-    } catch {
-      toast({ message: t('leaveBoard.ask.undoFailed', { name: principal }) })
-    } finally {
-      setTaking(false)
-    }
-  }
+  const [taking, setTaking] = useState<LeaveRow | null>(null)
   useDockPlace({ shape: 'list', kind: 'Leave', self: true, asks: isError || nothing, jobs: action && !offDock ? { 'Ask for leave': { onPress: ask, icon: Plus } } : {} })
 
   const takeBackButton = (r: LeaveRow) =>
     r.state === 'wait' ? (
-      <button type="button" className="ef-btn plain mx-2" disabled={!online || taking} onClick={() => void withdraw(r)}>
+      <button type="button" className="ef-btn plain px-4" aria-label={t('leaveBoard.my.takeItBackNamed', { what: `${type(r)} · ${range(r)}` })} disabled={!online} onClick={() => setTaking(r)}>
         {t('leaveBoard.my.takeItBack')}
       </button>
     ) : null
@@ -263,7 +240,7 @@ export function MyLeave({ schoolId, whose }: { schoolId: string; whose: WhoseCho
       {body()}
       {asking && !online && <span data-page-offline="" hidden />}
       {asks && <AskForLeave open={asking} onClose={() => setAsking(false)} schoolId={schoolId} staffId={staffId} principal={principal} />}
-      {confirmSheet}
+      {taking && staffId && <TakeBackLeave key={taking.leave.leaveId} row={taking} staffId={staffId} principal={principal} onClose={() => setTaking(null)} />}
     </LeaveFrame>
   )
 }

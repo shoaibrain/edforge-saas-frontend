@@ -257,13 +257,13 @@ describe('taking a request back', () => {
       return HttpResponse.json(YEAR[0])
     }) }
   }
-  const button = () => within(screen.getByRole('region', { name: 'Coming up' })).getByRole('button', { name: 'Take it back' })
+  const button = () => within(screen.getByRole('region', { name: 'Coming up' })).getByRole('button', { name: 'Take it back, Personal · Feb 18' })
 
   it('is offered on the waiting request alone, and sends only after a yes', async () => {
     const { sent, handler } = cancels()
     open('staff', { handlers: [handler] })
     await lead(LEAD)
-    expect(screen.getAllByRole('button', { name: 'Take it back' })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: /^Take it back, / })).toHaveLength(1)
     await userEvent.click(button())
     const sheet = await screen.findByRole('alertdialog')
     expect(sheet).toHaveTextContent('Take back this leave?')
@@ -272,6 +272,41 @@ describe('taking a request back', () => {
     await userEvent.click(button())
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Take it back' }))
     await waitFor(() => expect(sent).toHaveBeenCalledWith({ cancellationReason: 'Taken back by the person who asked' }))
+  })
+
+  it('says it did not save, keeps the box open and tries again', async () => {
+    let tries = 0
+    open('staff', { handlers: [http.patch('/api/staff/:staffId/leave/:leaveId/cancel', () => (++tries === 1 ? HttpResponse.json({ message: 'no' }, { status: 400 }) : HttpResponse.json(YEAR[0])))] })
+    await lead(LEAD)
+    await userEvent.click(button())
+    const box = await screen.findByRole('alertdialog')
+    await userEvent.click(within(box).getByRole('button', { name: 'Take it back' }))
+    await waitFor(() => expect(box).toHaveTextContent('Your request is still waiting on Margaret Whitfield.'))
+    await userEvent.click(within(box).getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(tries).toBe(2)
+  })
+
+  it('approved in the meantime: says who approved it, and offers only Close', async () => {
+    let approved = false
+    const leaves = () => YEAR.map((l) => (approved && l.status === 'pending' ? { ...l, status: 'approved' as const, approvedByName: 'Dana Cole' } : l))
+    open('staff', {
+      handlers: [
+        own(() => HttpResponse.json({ items: leaves(), hasMore: false })),
+        http.patch('/api/staff/:staffId/leave/:leaveId/cancel', () => {
+          approved = true
+          return HttpResponse.json({ message: 'decided' }, { status: 403 })
+        }),
+      ],
+    })
+    await lead(LEAD)
+    await userEvent.click(button())
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Take it back' }))
+    await waitFor(() => expect(screen.getByRole('alertdialog')).toHaveTextContent('Dana Cole approved Personal · Feb 18'))
+    const box = screen.getByRole('alertdialog')
+    expect(within(box).getAllByRole('button').map((b) => b.textContent)).toEqual(['Close'])
+    await userEvent.click(within(box).getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Take it back/ })).toBeNull())
   })
 
   it('is off with no internet, and absent where the school has not switched asking on', async () => {
@@ -284,6 +319,6 @@ describe('taking a request back', () => {
     flags.on = []
     open('staff')
     await lead(LEAD)
-    expect(screen.queryByRole('button', { name: 'Take it back' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Take it back/ })).toBeNull()
   })
 })
