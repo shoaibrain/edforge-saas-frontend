@@ -415,6 +415,15 @@ describe('Students, Absent today', { timeout: 20_000 }, () => {
     expect(screen.queryByText('No one is absent today')).not.toBeInTheDocument()
   })
 
+  it('does not say nothing was taken once a class has saved something', async () => {
+    search.value = { show: 'today' }
+    absent.byStudent = new Map()
+    absent.taken = { due: 2, waiting: ['s-8A', 's-8B'], started: true }
+    await show()
+    expect(screen.getByText('No one is marked absent yet')).toBeInTheDocument()
+    expect(screen.queryByText('No attendance yet today')).not.toBeInTheDocument()
+  })
+
   it('is a preset on the list as it opens, which reads nothing for it', async () => {
     await show()
     expect(preset(/^Absent today$/)).toBeInTheDocument()
