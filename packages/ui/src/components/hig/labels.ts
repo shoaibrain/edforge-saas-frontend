@@ -72,7 +72,7 @@ export function useHigLabels(overrides?: Partial<HigLabels>): HigLabels {
       notSaved: t('hig.notSaved', { defaultValue: 'Not saved: check your connection' }),
       tryAgain: t('hig.tryAgain', { defaultValue: 'Try again' }),
       undo: t('hig.undo', { defaultValue: 'Undo' }),
-      offline: t('hig.offline', { defaultValue: 'No internet. Your work is kept on this phone.' }),
+      offline: t('hig.offline', { defaultValue: "No internet. Some things won't load or save until you are back online." }),
       loading: t('hig.loading', { defaultValue: 'Loading' }),
       done: t('hig.done', { defaultValue: 'Done' }),
       cancel: t('hig.cancel', { defaultValue: 'Cancel' }),

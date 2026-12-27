@@ -39,7 +39,7 @@ export {
   type AvatarProps,
   type AvatarGroupProps,
 } from './components/Avatar'
-export { Monogram, initialsOf, type MonogramProps } from './components/Monogram'
+export { Monogram, initialsOf, personInitialsOf, type MonogramProps } from './components/Monogram'
 export {
   IdentityCell,
   type IdentityCellProps,
@@ -142,6 +142,9 @@ export {
   EmptyLine,
   EmptyListShape,
   ErrorState,
+  ReadState,
+  type Read,
+  type ReadStateProps,
   RouteError,
   NoAccess,
   InlineAlert,
@@ -324,6 +327,8 @@ export {
   type EventChipProps,
   type CalendarEvent,
   type CalendarRole,
+  CalendarSystemProvider,
+  useSchoolMonths,
   type CalendarView,
   type WeekViewProps,
   type DayViewProps,
@@ -496,7 +501,10 @@ export {
 } from './components/PresenceDot'
 
 // Kits exported whole, sorted by path. Add a kit's line in its sorted place, never at the end.
-export * from './components/attendance'
+// RollCall and the search surface are large and used by one lazy page each: import them from their
+// own paths, or every page pays for them in the first chunk.
+export * from './components/attendance/roll-call-model'
+export type { AttendanceMarkWords, AttendanceOnLeave, AttendanceView, RollCallProps } from './components/attendance/RollCall'
 export * from './components/calendar/engine'
 export * from './components/calendar/views'
 export * from './components/fresh'
@@ -508,7 +516,7 @@ export * from './components/page-kit/conversation'
 export * from './components/page-kit/live'
 export * from './components/page-kit/overview-kit'
 export * from './components/page-kit/queue'
-export * from './components/page-kit/search'
+export type { SearchSurfaceProps, SearchFieldProps, SearchOptionProps, SearchList } from './components/page-kit/search'
 export * from './components/page-kit/time'
 export * from './components/papers'
 export * from './components/scheduling'

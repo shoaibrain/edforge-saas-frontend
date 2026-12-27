@@ -28,11 +28,21 @@ export interface SpineRow {
 
 const BREAKS = new Set(['lunch', 'recess'])
 
-/** The periods of one bell schedule: a school with several sets runs the set its first period belongs to. */
-function oneSet<T extends DayPeriod & { periodSet?: string }>(periods: readonly T[]): T[] {
+/**
+ * The periods of one bell schedule. A school with several named sets (shifts)
+ * runs the one on now, else the next to start, else the last to end; a period
+ * in no set belongs to none of the shifts.
+ */
+function oneSet<T extends DayPeriod & { periodSet?: string }>(periods: readonly T[], at: number): T[] {
   const sorted = [...periods].sort((a, b) => minutesOf(a.startTime) - minutesOf(b.startTime) || (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
-  const set = sorted.find((p) => p.periodSet)?.periodSet
-  return sorted.filter((p) => !p.periodSet || p.periodSet === set)
+  const sets = [...new Set(sorted.flatMap((p) => (p.periodSet ? [p.periodSet] : [])))]
+  if (sets.length < 2) return sorted
+  const spans = sets.map((set) => {
+    const own = sorted.filter((p) => p.periodSet === set)
+    return { own, start: minutesOf(own[0]!.startTime), end: Math.max(...own.map((p) => minutesOf(p.endTime))) }
+  })
+  const shown = spans.find((s) => s.start <= at && at < s.end) ?? spans.find((s) => s.start > at) ?? spans.reduce((a, b) => (b.end > a.end ? b : a))
+  return shown.own
 }
 
 /**
@@ -40,9 +50,9 @@ function oneSet<T extends DayPeriod & { periodSet?: string }>(periods: readonly 
  * period. Passing time is left out; home time follows the last period.
  */
 export function daySpine(periods: ReadonlyArray<DayPeriod & { periodSet?: string }>, now: string): SpineRow[] {
-  const list = oneSet(periods).filter((p) => p.periodType !== 'passing' && !Number.isNaN(minutesOf(p.startTime)) && !Number.isNaN(minutesOf(p.endTime)))
-  if (list.length === 0) return []
   const at = minutesOf(now)
+  const list = oneSet(periods, at).filter((p) => p.periodType !== 'passing' && !Number.isNaN(minutesOf(p.startTime)) && !Number.isNaN(minutesOf(p.endTime)))
+  if (list.length === 0) return []
   let nextTaken = false
   const rows: SpineRow[] = list.map((p) => {
     const start = minutesOf(p.startTime)

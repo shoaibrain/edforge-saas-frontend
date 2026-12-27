@@ -142,7 +142,7 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
     ['/academics/classrooms/cls-1', { mode: 'attendance' }],
     ['/academics/classrooms/cls-1', { mode: 'marks' }],
     ['/academics/exams/exam-1', { tab: 'marks' }],
-    ['/finance/payments/record', {}],
+    ['/finance/counter', {}],
     ['/people/attendance', { mode: 'mark' }],
     ['/academics/students/new', {}],
     ['/academics/classrooms/create', {}],
@@ -383,8 +383,7 @@ describe('deriveDockV2: the design app\'s docks (app/host.js on 2.0.1)', () => {
     ['nurse', '/home', ['today', 'students', 'calendar'], 'today'],
     ['counselor', '/home', ['today', 'students', 'calendar'], 'today'],
     ['student', '/home', ['today', 'calendar'], 'today'],
-    // A family's calendar isn't on uat yet: /calendar sends a parent to attendance.
-    ['parent', '/parent-portal', ['today', 'family-fees'], 'today'],
+    ['parent', '/parent-portal', ['today', 'family-fees', 'calendar'], 'today'],
   ] as const)('%s at %s: its own places as the design lists them, what is on uat only', (role, path, places, active) => {
     const model = v2(path, role)
     expect(model.level).toBe('root')
@@ -449,7 +448,7 @@ describe('deriveDockV2: the design app\'s docks (app/host.js on 2.0.1)', () => {
   })
 
   it('the counter and a task have no dock; nor does an open keyboard or a page that hides it', () => {
-    expect(v2('/finance/payments/record', 'accountant').level).toBe('hidden')
+    expect(v2('/finance/counter', 'accountant').level).toBe('hidden')
     expect(v2('/home', 'admin', undefined, { keyboardOpen: true }).level).toBe('hidden')
     expect(v2('/home', 'admin', undefined, { hideTabBar: true }).level).toBe('hidden')
   })

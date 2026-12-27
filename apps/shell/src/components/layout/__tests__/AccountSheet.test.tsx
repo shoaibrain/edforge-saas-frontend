@@ -24,6 +24,7 @@ const state = vi.hoisted(() => ({ user: null as UserIdentity | null, activeSchoo
 const setActiveSchool = vi.hoisted(() => vi.fn())
 const getSchools = vi.hoisted(() => vi.fn())
 const updatePreferences = vi.hoisted(() => vi.fn())
+const installer = vi.hoisted(() => ({ way: null as 'prompt' | 'ios' | null, install: vi.fn(async () => 'accepted' as const) }))
 
 vi.mock('../../../stores/auth.store', () => ({
   useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: state.user, signOut: state.signOut }),
@@ -38,6 +39,7 @@ vi.mock('../../../lib/shell-context', () => ({
 }))
 vi.mock('../../../services/tenant.service', () => ({ tenantService: { getSchools } }))
 vi.mock('../../../services/users.service', () => ({ usersService: { updatePreferences } }))
+vi.mock('../../../hooks/useInstallPrompt', () => ({ useInstallPrompt: () => ({ way: installer.way, install: installer.install }) }))
 vi.mock('../../../hooks/useCurrentUserAvatar', () => ({ useCurrentUserAvatar: () => undefined }))
 vi.mock('sonner', () => ({ toast: { info: vi.fn(), error: vi.fn(), success: vi.fn() } }))
 
@@ -129,6 +131,7 @@ beforeEach(async () => {
   delete (globalThis as Record<string, unknown>).__edforgeAccountSheet
   getSchools.mockResolvedValue(ALL)
   updatePreferences.mockResolvedValue({ language: 'ne' })
+  installer.way = null
   useThemeStore.getState().setTheme('light')
   await i18n.changeLanguage('en')
 })
@@ -151,6 +154,19 @@ describe('AccountSheet: the rows', () => {
     fireEvent.click(await within(sheet).findByRole('button', { name: /Himalayan Model School/ }))
     expect(setActiveSchool).toHaveBeenCalledWith(SCHOOLS.himalayan.id)
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('keeps Add to Home Screen where it can be added: Safari’s three steps, or the browser’s own dialog', async () => {
+    installer.way = 'ios'
+    let sheet = await openSheet(PERSONAS.teacher)
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Add to Home Screen' }))
+    for (const step of ['Tap Share', 'Choose Add to Home Screen', 'Tap Add']) expect(await within(sheet).findByText(step)).toBeInTheDocument()
+    cleanup()
+    router?.history.destroy()
+    installer.way = 'prompt'
+    sheet = await openSheet(PERSONAS.teacher)
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Add to Home Screen' }))
+    expect(installer.install).toHaveBeenCalledTimes(1)
   })
 
   it('reads in Nepali', async () => {
@@ -195,6 +211,7 @@ describe('AccountMenu: the desktop menu', () => {
 
 describe('AccountSheet: Display (A-15)', () => {
   afterEach(() => {
+    cleanup()
     useThemeStore.getState().setContrast('standard')
     useThemeStore.getState().setGlass('clear')
   })

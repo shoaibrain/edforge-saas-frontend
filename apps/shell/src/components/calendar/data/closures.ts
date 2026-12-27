@@ -44,7 +44,7 @@ export function closuresOf({ days, blocks = [] }: Pick<SchoolYear, 'days' | 'blo
     title: block.blockName,
     ...spanOf(block.startDate, block.endDate),
     ...(isStaffDay(block) && { staffIn: true }),
-    ...(block.blockDescriptor === 'school_vacation' && plain(block.blockName) && { common: true }),
+    ...((isStaffDay(block) || block.blockDescriptor === 'school_vacation') && plain(block.blockName) && { common: true }),
   }))
   const covered = (day: string) => shut.some((each) => each.start <= day && day <= (each.end ?? each.start))
   const runs: Shut[] = []

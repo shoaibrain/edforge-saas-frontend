@@ -7,6 +7,7 @@
 
 import { useContext, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
+import { SectionLoadFailed } from './SectionLoadFailed'
 import { useTranslation } from '@edforge/i18n'
 import { ABACContext, useIsTenantAdmin } from '@edforge/abac'
 import {
@@ -132,7 +133,7 @@ function TimelineEntry({ entry, isLast, recordedBy }: { entry: EmploymentHistory
 
 export function EmploymentHistory({ staff }: { staff: StaffResponseDto }) {
   const { t } = useTranslation('people')
-  const { data: history, isLoading } = useStaffEmploymentHistory(staff.staffId)
+  const { data: history, isLoading, isError, refetch } = useStaffEmploymentHistory(staff.staffId)
   const canChange = useIsTenantAdmin()
   const me = useContext(ABACContext)?.user
   const [modalOpen, setModalOpen] = useState(false)
@@ -174,12 +175,14 @@ export function EmploymentHistory({ staff }: { staff: StaffResponseDto }) {
         {isLoading ? (
           <div className="space-y-4">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="animate-pulse flex gap-4">
+              <div key={i} className="flex gap-4">
                 <div className="w-3 h-3 rounded-full bg-[rgb(var(--background-secondary))] mt-1.5" />
                 <div className="flex-1 h-24 bg-[rgb(var(--background-secondary))] rounded-xl" />
               </div>
             ))}
           </div>
+        ) : isError && !history ? (
+          <SectionLoadFailed onRetry={() => void refetch()} />
         ) : newestFirst.length === 0 ? (
           <div className="text-center py-16 bg-[rgb(var(--background-secondary))] rounded-xl border-2 border-dashed border-[rgb(var(--border-secondary))]">
             <History className="w-12 h-12 mx-auto mb-4 text-[rgb(var(--text-tertiary))] opacity-40" />

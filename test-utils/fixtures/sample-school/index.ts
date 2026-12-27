@@ -9,19 +9,21 @@
 
 import type {
   AcademicYearResponseDto,
+  CredentialResponseDto,
   CurrentUserProfileDto,
   DepartmentResponseDto,
   EnrollmentResponseDto,
   FamilyListItemDto,
   SchoolResponseDto,
   SectionResponseDto,
+  StaffDirectoryItemDto,
   StaffResponseDto,
   StudentResponseDto,
   UserPermissionsResponseDto,
   WorkspaceSettingsResponseDto,
 } from '@aibrains/shared-types'
 import data from './sample-school.json' with { type: 'json' }
-import { DRAWN_TITLE, JOINED_ON, LEFT_ON, NOT_IN_YET, NO_HOMEROOM_TEACHER, STAFF_LIST, seatsIn } from './drawn'
+import { JOINED_ON, LEFT_ON, NOT_IN_YET, NO_HOMEROOM_TEACHER, PROFILES, STAFF_LIST, seatsIn, DRAWN_TITLE } from './drawn'
 
 export interface SampleClass { id: string; key: string; name: string; short: string; gradeLevel: string; section: string; size: number; homeroomStaffId: string; room: string }
 export interface SampleStaff {
@@ -174,22 +176,34 @@ export const departmentDtos = (): DepartmentResponseDto[] =>
 // The design shows school photos; a flat tile stands in, as the captures mask every photo.
 export const SAMPLE_PHOTO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72"><rect width="72" height="72" fill="#9a958f"/></svg>')}`
 
+/** The design words a page by who it is about (Decide leave: "Her leave this year"). */
+const DRAWN_GENDER: Record<string, StaffResponseDto['gender']> = { 'Angelina Turner': 'female', 'Paul Rivera': 'male' }
+
 export function staffDto(p: SampleStaff): StaffResponseDto {
   const drawn = drawnStaff.get(name(p))
+  const profile = PROFILES[name(p)]
   const signsIn = drawn?.seen !== 'never'
+  const phone = drawn?.phone ?? (profile?.phone && `(970) 555-${profile.phone}`)
+  const [street, city] = profile?.home.split(', ') ?? []
   return {
     staffId: p.id,
     staffUniqueId: p.staffUniqueId,
     tenantId: SAMPLE.tenant.id,
     firstName: p.firstName,
     lastSurname: p.lastName,
+    ...(DRAWN_GENDER[name(p)] && { gender: DRAWN_GENDER[name(p)] }),
     email: p.email,
     primarySchoolId: SAMPLE.school.id,
     primarySchoolName: SAMPLE.school.name,
     role: p.role,
     title: drawn?.job ?? DRAWN_TITLE[name(p)] ?? p.job.replace(', ', ' · '),
     ...(drawn && { departmentId: departmentId(drawn.department), departmentName: drawn.department }),
-    ...(drawn?.phone && { phone: drawn.phone }),
+    ...(phone && { phone }),
+    ...(profile && {
+      gender: profile.gender,
+      addresses: [{ addressTypeDescriptor: 'home' as const, streetNumberName: street, city }],
+      emergencyContacts: [profile.emergency],
+    }),
     ...(signsIn && { userId: userIdOf(p) }),
     accessStatus: signsIn ? 'active' : 'none',
     employmentType: 'full_time',
@@ -198,6 +212,39 @@ export function staffDto(p: SampleStaff): StaffResponseDto {
     status: 'active',
     ...stamp,
   }
+}
+
+/** GET /staff/:id as a colleague reads it (the directory projection): no phone, address or emergency contact. */
+export function staffDirectoryDto(p: SampleStaff): StaffDirectoryItemDto {
+  const { staffId, userId, firstName, lastSurname, middleName, email, primarySchoolId, primarySchoolName, schoolAssignments, role, departmentId, departmentName, title, status, photoVersion, photoUrl } = staffDto(p)
+  return { staffId, userId, firstName, lastSurname, middleName, email, primarySchoolId, primarySchoolName, schoolAssignments, role, departmentId, departmentName, title, status, photoVersion, photoUrl, projection: 'directory' }
+}
+
+const DAY_MS = 86_400_000
+
+/** The papers the school keeps as credentials (GET /staff/:id/credentials), for the people the profile draws. */
+export function credentialDtos(p: SampleStaff): CredentialResponseDto[] {
+  return (PROFILES[name(p)]?.papers ?? []).map(([title, kind, issued, ends], i) => {
+    const left = ends ? Math.round((Date.parse(`${ends}T00:00:00Z`) - Date.parse(`${SAMPLE.now.date}T00:00:00Z`)) / DAY_MS) : undefined
+    return {
+      credentialId: relatedId(p.id, `c${String(i + 1).padStart(7, '0')}`),
+      staffId: p.id,
+      tenantId: SAMPLE.tenant.id,
+      credentialIdentifier: `${p.staffUniqueId}-${i + 1}`,
+      credentialTypeDescriptor: kind,
+      issuanceDate: issued,
+      ...(ends && { expirationDate: ends }),
+      issuingOrganization: kind === 'license' ? 'State of Colorado' : 'Issuing school',
+      name: title,
+      verificationStatus: 'verified',
+      isRenewable: kind === 'license',
+      renewalReminderDays: 60,
+      isExpired: left !== undefined && left < 0,
+      ...(left !== undefined && { daysUntilExpiration: left }),
+      isExpiringSoon: left !== undefined && left >= 0 && left <= 60,
+      ...stamp,
+    }
+  })
 }
 
 export function sectionDto(c: SampleClass): SectionResponseDto {
@@ -273,6 +320,13 @@ export function schoolDto(): SchoolResponseDto {
     email: `office@${s.emailDomain}`,
     website: `https://${s.website}`,
     address: { street1: s.address.street, city: s.address.city, state: s.address.state, zipCode: s.address.zipCode, country: 'USA' },
+    // What the school's printed papers and cards wear (brandFromSchool reads it).
+    branding: {
+      tagline: 'Learning with purpose',
+      addressLines: [`${s.address.street}, ${s.address.city}, ${s.address.state}`],
+      phone: s.phone,
+      colorPalette: { primary: '#1d3a6e', accent: '#1d3a6e' },
+    },
     principalName: s.principal,
     principalEmail: principal.email,
     status: 'active',
@@ -352,8 +406,8 @@ function personaEmail(p: SamplePersona): string {
 
 /**
  * The schools the captures' organization has: the design is scored at its "few" size, three schools
- * (kit/shell.js FEW). Staff work at all three, so the sidebar head is the switcher and a page names its
- * school, as drawn; a family sees one.
+ * (kit/shell.js FEW). Staff work at all three and a parent's family is at all three, so the sidebar head is
+ * the switcher and a page names its school, as drawn; a student is at one.
  */
 export const FEW_SCHOOLS = [SAMPLE.school, ...SAMPLE.otherSchools.slice(0, 2)]
 
@@ -361,7 +415,7 @@ export const FEW_SCHOOLS = [SAMPLE.school, ...SAMPLE.otherSchools.slice(0, 2)]
 export function sessionProfile(id: string): CurrentUserProfileDto {
   const { persona: p, schoolRole } = sessionPersona(id)
   const school = SAMPLE.school
-  const worksAt = schoolRole === 'Parent' || schoolRole === 'Student' ? [school] : FEW_SCHOOLS
+  const worksAt = schoolRole === 'Student' ? [school] : FEW_SCHOOLS
   return {
     userId: p.userId,
     email: personaEmail(p),

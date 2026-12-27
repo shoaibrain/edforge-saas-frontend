@@ -23,7 +23,8 @@ import { toast } from 'sonner'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Copy, ReceiptText } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, InlineAlert, ListToolbar, PageHero, PillSelect, SelectionContextBar, Tabs, cn, useIsPhone, type SelectionAction } from '@edforge/ui'
+import { useCanMoney } from '../../../lib/money/useCanMoney'
+import { Button, InlineAlert, ListToolbar, PageHero, PillSelect, SelectionContextBar, Tabs, cn, useIsPhone, ErrorState, type SelectionAction } from '@edforge/ui'
 import {
   owedSummary,
   useAcademicYears,
@@ -57,6 +58,7 @@ import { useInvoiceActions } from '../../../components/billing/invoices-month/us
 import { DraftsTray } from '../../../components/billing/invoices-month/DraftsTray'
 import { RepeatsTray } from '../../../components/billing/invoices-month/RepeatsTray'
 import { PhoneInvoices } from './phone/PhoneInvoices'
+import { ReadFailed } from '../../../components/shared/ReadFailed'
 
 /** A server page of the list. */
 const PAGE = 50
@@ -79,6 +81,7 @@ function DesktopInvoices() {
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as InvoicesSearch
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
+  const can = useCanMoney(schoolId)
   const settings = useFinanceSettings()
   const settingsReady = useFinanceSettingsReady()
   const schoolToday = useSchoolToday()
@@ -143,21 +146,26 @@ function DesktopInvoices() {
   const money = (amount: number) => (ready ? formatWhole(amount) : '—')
   const short = (amount: number) => (ready ? formatCompact(amount) : '—')
   // A search finds nothing this year: look in every year.
-  const lookElsewhere = !search.agreementChainId && searching && !!year?.name && !invoicesQuery.isLoading && !invoicesQuery.error && !invoicesQuery.hasMore && invoicesQuery.items.length === 0
+  const lookElsewhere = !search.agreementChainId && searching && !!year?.name && !invoicesQuery.isLoading && !invoicesQuery.isSettling && !invoicesQuery.error && !invoicesQuery.hasMore && invoicesQuery.items.length === 0
   const serverQuery = useInvoicesInfinite(schoolId, { search: query }, { limit: PAGE, enabled: lookElsewhere })
   const termsQuery = useGradingPeriods(schoolId, year?.yearId)
-  const structures = useFeeStructures(schoolId).data
+  const structuresRead = useFeeStructures(schoolId)
+  const structures = structuresRead.data
   const onceFees = useMemo(() => onceFeeIds(structures, schoolToday), [structures, schoolToday])
   const { options: gradeChoices } = useSchoolGradeOptions(schoolId || null)
   const exportCsv = useExportInvoicesCsv()
 
   const allInvoices: Invoice[] = invoicesQuery.items as Invoice[]
   // The server filters by the month; the loaded rows are not narrowed by it again.
-  const effective: InvoicesSearch = useMemo(() => ({ ...search, month: 'all' }), [search])
+  // The server can't sort invoices, so a sort is offered only once every row is here (a partial sort hides larger ones).
+  const sortable = !invoicesQuery.hasMore
+  const effective: InvoicesSearch = useMemo(() => ({ ...search, month: 'all', sort: sortable ? search.sort : undefined }), [search, sortable])
   const signals = useMemo(() => invoiceSignals(allInvoices, onceFees), [allInvoices, onceFees])
+  // While a new search loads the rows are the last answer's, so the new words don't narrow them yet.
+  const settling = !!invoicesQuery.isSettling
   const view = useMemo(
-    () => buildInvoicesView({ invoices: allInvoices, months: [], search: effective, view: 'due', calendar, schoolToday, signals }),
-    [allInvoices, effective, calendar, schoolToday, signals],
+    () => buildInvoicesView({ invoices: allInvoices, months: [], search: settling ? { ...effective, q: undefined } : effective, view: 'due', calendar, schoolToday, signals }),
+    [allInvoices, effective, settling, calendar, schoolToday, signals],
   )
   const more = invoicesQuery.hasMore
   // Narrowed past what the server filters (a term, a To do flag): only the loaded rows are looked at.
@@ -193,14 +201,15 @@ function DesktopInvoices() {
         ? k(by === 'due' ? 'showing.due' : 'showing.issued', { month: pickedName ?? search.month })
         : k('showing.year', { year: yearLabel })
   const filtered = !!(search.q || search.grade || search.term || search.chip || search.late || search.flag || search.status)
-  const emptyText = filtered ? k('empty.filters') : k('empty.month', { month: (range && pickedName) || yearLabel })
+  // With pages still to read, nothing is known to be missing yet.
+  const emptyText = invoicesQuery.hasMore ? k('empty.soFar') : filtered ? k('empty.filters') : k('empty.month', { month: (range && pickedName) || yearLabel })
   const loadMore = (
     <Button variant="secondary" size="sm" disabled={invoicesQuery.isFetchingNextPage} onClick={() => invoicesQuery.loadMore()}>
       {k('phone.loadMore', { count: PAGE })}
     </Button>
   )
   const footer =
-    allInvoices.length === 0 ? null : more ? (
+    allInvoices.length === 0 || settling ? null : more ? (
       <span className="flex flex-wrap items-center justify-between gap-3">
         <span>{narrowedHere ? k('phone.filteredLoaded', { loaded: allInvoices.length }) : k('footer.loaded', { count: allInvoices.length })}</span>
         {loadMore}
@@ -266,7 +275,8 @@ function DesktopInvoices() {
     { id: 'export', label: k('selection.exportRows'), applicableIds: [...picked], onAction: () => exportRows(pickedRows) },
   ]
 
-  if (yearsQuery.isError) {
+  /* Offline, a first read waits with no data and no error: that is not an empty school. */
+  if (yearsQuery.isError || (yearsQuery.fetchStatus === 'paused' && !yearsQuery.data)) {
     return (
       <div className="p-6">
         <PageHero variant="page" title={t('invoices.title')} />
@@ -298,8 +308,8 @@ function DesktopInvoices() {
               })
             }
             exporting={exportCsv.isPending}
-            onTakePayment={() => void navigate({ to: '/payments/record' })}
-            onBill={() => void navigate({ to: '/invoices/generate' })}
+            onTakePayment={can('take-payment') ? () => void navigate({ to: '/payments/record' }) : undefined}
+            onBill={can('bill-students') ? () => void navigate({ to: '/invoices/generate' }) : undefined}
             more={[
               { label: k('actions.creditNotes'), icon: <ReceiptText className="h-4 w-4" aria-hidden="true" />, onClick: () => void navigate({ to: '/credit-notes' }) },
               { label: k('actions.billedTwice'), icon: <Copy className="h-4 w-4" aria-hidden="true" />, onClick: () => void navigate({ to: '/invoices/repeats', search: { year: year?.yearId } }) },
@@ -320,7 +330,7 @@ function DesktopInvoices() {
         </InlineAlert>
       )}
 
-      {invoicesQuery.error && !search.agreementChainId ? (
+      {invoicesQuery.error && (!search.agreementChainId || invoicesQuery.items.length === 0) ? (
         <div role="alert" className="rounded-2xl border border-[rgb(var(--state-danger-border))] bg-[rgb(var(--state-danger-bg)/0.14)] px-5 py-4 text-sm">
           <p className="font-semibold text-[rgb(var(--text-primary))]">{k('error.title')}</p>
           <p className="mt-1 text-[rgb(var(--text-secondary))]">{k('error.body')}</p>
@@ -364,7 +374,6 @@ function DesktopInvoices() {
                   placeholder={k('toolbar.search')}
                   search={effective.q ?? ''}
                   onSearch={(q) => set({ q: q || undefined, sel: undefined, chip: undefined, status: undefined })}
-                  debounceMs={0}
                   minChars={1}
                   chips={[]}
                   onRemoveChip={() => undefined}
@@ -376,17 +385,19 @@ function DesktopInvoices() {
                   }
                   end={
                     <>
-                      <PillSelect
-                        label={k('toolbar.sort')}
-                        value={effective.sort ?? 'late'}
-                        options={[
-                          { value: 'late', label: k('toolbar.sortLate') },
-                          { value: 'due', label: k('toolbar.sortDue') },
-                          { value: 'owed', label: k('toolbar.sortOwed') },
-                          { value: 'number', label: k('toolbar.sortNumber') },
-                        ]}
-                        onChange={(v) => set({ sort: v === 'late' ? undefined : (v as InvoicesSearch['sort']) })}
-                      />
+                      {sortable && (
+                        <PillSelect
+                          label={k('toolbar.sort')}
+                          value={effective.sort ?? 'late'}
+                          options={[
+                            { value: 'late', label: k('toolbar.sortLate') },
+                            { value: 'due', label: k('toolbar.sortDue') },
+                            { value: 'owed', label: k('toolbar.sortOwed') },
+                            { value: 'number', label: k('toolbar.sortNumber') },
+                          ]}
+                          onChange={(v) => set({ sort: v === 'late' ? undefined : (v as InvoicesSearch['sort']) })}
+                        />
+                      )}
                       <Tabs
                         variant="segmented"
                         aria-label={k('toolbar.group')}
@@ -440,14 +451,14 @@ function DesktopInvoices() {
                 </div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[rgb(var(--text-tertiary))]">
                   <span className="inline-flex items-center gap-2">
-                    <b className="font-bold uppercase tracking-wide">{k('key.paid')}</b>
+                    <b className="font-semibold">{k('key.paid')}</b>
                     <span aria-hidden="true" className="flex h-1.5 w-24 overflow-hidden rounded-full bg-[rgb(var(--state-warning-bg))]">
                       <span className="block h-full w-3/5 bg-[rgb(var(--tint))]" />
                     </span>
                     {k('key.paidText')}
                   </span>
                   <span className="inline-flex items-center gap-2">
-                    <b className="font-bold uppercase tracking-wide">{k('key.late')}</b>
+                    <b className="font-semibold">{k('key.late')}</b>
                     <b className={cn('font-semibold', lateText(12))}>{k('table.daysLate', { count: 12 })}</b>
                     {k('key.lateText')}
                   </span>
@@ -458,6 +469,10 @@ function DesktopInvoices() {
                 <DraftsTray schoolId={schoolId} yearName={year.name} yearLabel={yearLabel} invoices={status === 'draft' && !more && !search.grade && !searching && !range ? allInvoices : null} schoolToday={schoolToday} timeZone={settings.timezone} money={money} />
               )}
               {!search.agreementChainId && search.flag === 'same_fee' && <RepeatsTray count={signals.extraCopies.size} yearId={year?.yearId} />}
+              <ReadFailed reads={[structuresRead]} title={t('loadFailed.repeats')} />
+              {lookElsewhere && serverQuery.error && serverQuery.items.length === 0 && (
+                <ErrorState size="inline" title={t('loadFailed.otherYears')} onRetry={() => void serverQuery.refetch()} />
+              )}
               {lookElsewhere && (
                 <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">
                   {serverQuery.isLoading
@@ -471,7 +486,7 @@ function DesktopInvoices() {
               <InvoicesList
                 rows={rows}
                 fields={invoiceColumns(spec, !!quick)}
-                sorted={INVOICE_SORT_COLUMN[search.sort ?? 'late']}
+                sorted={sortable ? INVOICE_SORT_COLUMN[search.sort ?? 'late'] : undefined}
                 loaded={more ? allInvoices.length : undefined}
                 footer={footer}
                 grouped={effective.group === 'student'}
@@ -484,6 +499,7 @@ function DesktopInvoices() {
                 emptyText={emptyText}
                 onClear={filtered ? () => set({ q: undefined, grade: undefined, term: undefined, chip: undefined, late: undefined, flag: undefined, status: undefined }) : undefined}
               />
+              {rows.length === 0 && more && <div className="flex justify-center">{loadMore}</div>}
               {quick && (
                 <div className="xl:sticky xl:top-4">
                   <InvoiceQuickLook
@@ -499,7 +515,7 @@ function DesktopInvoices() {
                     sameFeeCount={signals.repeats.get(quick.id)?.length ?? 0}
                     onClose={() => set({ sel: undefined })}
                     returnFocus={() => focusRow(quick.id)}
-                    onTakePayment={() =>
+                    onTakePayment={!can('take-payment') ? undefined : () =>
                       void navigate({ to: '/payments/record', search: { studentId: quick.studentId, invoiceId: quick.id }, state: carryName(quick.studentName) })
                     }
                     onViewAccount={() => accountLink(quick)}

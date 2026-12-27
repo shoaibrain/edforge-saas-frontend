@@ -47,13 +47,27 @@ export const ACAD_UI_FLAGS = {
   acadDayRoutines: 'internal',
   acadStaffReminders: 'internal',
   acadExamReads: 'internal',
+  // Publish-all in one request (edforge#1770): off for real schools until timed on a large exam.
+  acadExamBulkPublish: 'internal',
   acadPhoneReads: 'internal',
+  acadScoreSheets: 'internal',
   acadSectionsSetup: 'internal',
-  /** Students on the Leave page: a request has no page to be answered on yet. */
-  acadStudentLeaveQueue: 'sample',
-  /** Asking for your own leave, and taking a request back: neither has a page yet. */
-  acadLeaveAsk: 'sample',
+  // Add a section in one save (edforge#2661); waits for the server switch.
+  acadAddClass: 'internal',
+  // Transport rules settings (edforge#2666) and the recorded handovers its walk-home rule needs.
+  acadTransportRules: 'internal',
+  acadTransportHandovers: 'internal',
+  /** The residence pages' menu entries, on the builds that draw them on trial (nav-v2 TRIAL_ON_UAT). */
+  acadResidential: 'internal',
+  /**
+   * Asking for your own leave: the test workspace, where the school's `acadStaffSelfLeave` is on. The answer reaches
+   * no notification yet, and a request can be taken back only from the toast.
+   */
+  acadLeaveAsk: 'internal',
   // Drawn on the Staff page with nothing behind them yet: Cover a class (#2392) and a staff import.
+  // Classes, To fix: moving a student to another grade's class and correcting the enrolled grade.
+  // Each needs one all-or-nothing server write that isn't deployed yet.
+  acadClassFix: 'sample',
   peopleCover: 'sample',
   peopleStaffImport: 'sample',
   // Today buttons the design draws with no page behind them yet.
@@ -65,6 +79,8 @@ export const ACAD_UI_FLAGS = {
   // The v2 Take attendance page: drawn only for the captures until design 2.0.4 is pinned and its
   // waiting states pass; the classroom's attendance step stays for everyone until then.
   acadTakeAttendancePage: 'sample',
+  // The v2 bus pages (Drive mode, My child's bus): the internal test school only, until the school-wide release.
+  acadBusPages: 'internal',
 } as const satisfies Record<string, AcadFlagState>
 
 export type AcadFlag = keyof typeof ACAD_UI_FLAGS
@@ -103,13 +119,14 @@ export const NO_SERVER_SWITCH: readonly AcadFlag[] = [
   'acadPortalTimetable',
   'acadDayRoutines',
   'acadExamReads',
+  'acadExamBulkPublish',
   'acadPhoneReads',
   'acadSectionsSetup',
   'acadCalendarBlockPatch',
 ]
 
 /** Flags whose part sends through another switch's feature. Every other flag's switch has the flag's own name. */
-const SWITCH_NAMED: Partial<Record<AcadFlag, string>> = { acadStaffReminders: 'acadStaffMessages' }
+const SWITCH_NAMED: Partial<Record<AcadFlag, string>> = { acadStaffReminders: 'acadStaffMessages', acadLeaveAsk: 'acadStaffSelfLeave', acadBusPages: 'acadTransport' }
 
 /** The server switch an 'internal' flag waits for, or null where the backend has none. A new flag waits for one. */
 export function serverSwitchFor(flag: AcadFlag): string | null {

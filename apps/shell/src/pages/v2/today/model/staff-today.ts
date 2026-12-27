@@ -1,0 +1,70 @@
+/**
+ * Office staff's Today (design: shell/today/staff.html): which of their own
+ * leave to show, and which days ahead change their week. Pure.
+ */
+
+export interface LeaveFacts {
+  leaveId: string
+  leaveType: string
+  startDate: string
+  endDate: string
+  totalDays: number
+  status: string
+  approvedByName?: string
+}
+
+type LeaveState = 'waiting' | 'approved' | 'taken'
+
+export interface LeaveRow extends LeaveFacts {
+  state: LeaveState
+}
+
+const SHOWN = 3
+const APPROVED = new Set(['approved', 'in_progress', 'completed'])
+
+/** What is still ahead, soonest first, then the last one taken. A refused or withdrawn ask is left to My leave. */
+export function ownLeaveRows(leave: readonly LeaveFacts[], today: string): LeaveRow[] {
+  const day = (iso: string) => iso.slice(0, 10)
+  const ahead = leave
+    .filter((l) => day(l.endDate) >= today && (l.status === 'pending' || APPROVED.has(l.status)))
+    .sort((a, b) => a.startDate.localeCompare(b.startDate))
+    .map((l): LeaveRow => ({ ...l, state: l.status === 'pending' ? 'waiting' : 'approved' }))
+  const last = leave
+    .filter((l) => day(l.endDate) < today && APPROVED.has(l.status))
+    .sort((a, b) => b.startDate.localeCompare(a.startDate))[0]
+  return [...ahead.slice(0, last ? SHOWN - 1 : SHOWN), ...(last ? [{ ...last, state: 'taken' as const }] : [])]
+}
+
+export interface DayFacts {
+  date: string
+  isHoliday: boolean
+  events: readonly { eventType: string; audience?: string; description?: string; startTime?: string; endTime?: string }[]
+}
+
+export interface WeekRow {
+  key: string
+  date: string
+  title: string
+  from?: string
+  until?: string
+  noSchool: boolean
+}
+
+/** Days whose hours or work differ for someone who isn't teaching. */
+const CHANGES = new Set(['holiday', 'break', 'student_holiday', 'non_instructional_day', 'weather_day', 'teacher_only', 'in_service', 'conference_day', 'early_release', 'late_start'])
+const NO_SCHOOL = new Set(['holiday', 'break', 'weather_day'])
+
+export function weekRows(days: readonly DayFacts[]): WeekRow[] {
+  return days.flatMap((day) =>
+    day.events
+      .filter((e) => !!e.description && (CHANGES.has(e.eventType) || e.audience === 'faculty'))
+      .map((e, i) => ({
+        key: `${day.date}-${i}`,
+        date: day.date,
+        title: e.description ?? '',
+        from: e.startTime,
+        until: e.endTime,
+        noSchool: day.isHoliday || NO_SCHOOL.has(e.eventType),
+      })),
+  )
+}

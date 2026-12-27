@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
 import type { SectionResponseDto } from '@aibrains/shared-types'
@@ -78,6 +78,7 @@ describe('Take attendance on a phone', () => {
     recordsFailed = false
   })
   afterEach(async () => {
+    cleanup()
     const i18n = initI18n()
     if (i18n.language !== 'en') await i18n.changeLanguage('en')
   })
@@ -108,7 +109,25 @@ describe('Take attendance on a phone', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
-  it('asks every absence reason once at save, then sends one bulk save', async () => {
+  it('goes to the day chosen without stepping back over it', async () => {
+    const user = userEvent.setup()
+    const onDay = vi.fn()
+    const back = vi.spyOn(window.history, 'back')
+    function Days() {
+      const { t } = useAcademicsI18n()
+      return <TakeAttendanceStep section={section} schoolId={SCHOOL} day="2026-11-18" today="2026-11-18" calendar="gregorian" canTake onBack={vi.fn()} onDay={onDay} t={t} />
+    }
+    render(<Days />)
+    await user.click(screen.getByRole('button', { name: /change the day/i }))
+    await waitFor(() => expect(window.history.state?.efSheet).toBeTruthy())
+    await user.click(screen.getByRole('button', { name: /Yesterday/ }))
+    expect(onDay).toHaveBeenCalledWith('2026-11-17')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(back).not.toHaveBeenCalled()
+    back.mockRestore()
+  })
+
+  it('offers absence reasons once at save, then sends one bulk save', async () => {
     const user = userEvent.setup()
     render(<Harness />)
     await user.click(within(row('Ben Garner')).getByRole('radio', { name: 'Absent' }))
@@ -119,8 +138,8 @@ describe('Take attendance on a phone', () => {
     await user.click(saveBar())
     expect(persistLocally).not.toHaveBeenCalled()
     const sheet = await screen.findByRole('dialog', { name: 'Reason for absence' })
-    expect(within(sheet).getByText('Choose a reason for 2 students before saving.')).toBeInTheDocument()
-    expect(within(sheet).getByRole('button', { name: '2 still need a reason' })).toBeDisabled()
+    expect(within(sheet).getByText('You can save without a reason.')).toBeInTheDocument()
+    expect(within(sheet).getByRole('button', { name: 'Save without a reason' })).toBeEnabled()
 
     await user.click(within(within(sheet).getByRole('radiogroup', { name: 'Reason for Ben Garner' })).getByRole('radio', { name: 'Medical' }))
     await user.click(within(within(sheet).getByRole('radiogroup', { name: 'Reason for Dipa Reed' })).getByRole('radio', { name: 'Other' }))
@@ -134,6 +153,31 @@ describe('Take attendance on a phone', () => {
       { studentId: 's4', status: 'absent', notes: '', excuseReason: 'other', expectedVersion: 0 },
     ])
     expect(save).toHaveBeenCalledTimes(1)
+  })
+
+  it('saves an absence without a reason when the teacher says so', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(within(row('Ben Garner')).getByRole('radio', { name: 'Absent' }))
+    await user.click(saveBar())
+    await user.click(within(await screen.findByRole('dialog', { name: 'Reason for absence' })).getByRole('button', { name: 'Save without a reason' }))
+    expect(persistLocally).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ studentId: 's2', status: 'absent', excuseReason: undefined })]))
+  })
+
+  it('does not ask again about an absence already saved without a reason', async () => {
+    records = [
+      { studentId: 's1', status: 'present' },
+      { studentId: 's2', status: 'absent' },
+      { studentId: 's3', status: 'present' },
+      { studentId: 's4', status: 'present' },
+    ]
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: "Change this day's attendance" }))
+    await user.click(within(row('Cole Garner')).getByRole('radio', { name: 'Late' }))
+    await user.click(saveBar())
+    expect(screen.queryByRole('dialog', { name: 'Reason for absence' })).not.toBeInTheDocument()
+    expect(persistLocally).toHaveBeenCalledTimes(1)
   })
 
   it('holds Save until it knows which students another classroom already marked', () => {

@@ -20,6 +20,8 @@ const SCHOOL = 'school-hill'
 const TODAY = '2026-11-27'
 const api = vi.hoisted(() => ({ apiGet: vi.fn(), apiPost: vi.fn(), apiPatch: vi.fn(), apiPut: vi.fn(), apiDelete: vi.fn() }))
 const route = vi.hoisted(() => ({ search: {} as Record<string, unknown>, params: {} as Record<string, string> }))
+// These cover the pages the school sees where the v2 frame is off.
+vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useFeature: () => false }))
 vi.mock('../../lib/api', () => api)
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => vi.fn(),
@@ -206,10 +208,10 @@ describe('People reads per route, phone upright (S4-02)', () => {
     expect(log()).toEqual([WINDOW, '/staff'].sort())
   })
 
-  it('/people/leave?rec: Record leave reads the staff and their classrooms only', async () => {
+  it('/people/leave?rec: Record leave reads nothing the page behind it has not', async () => {
     renderAt(<LeavePage />, { rec: true })
     await settle()
-    expect(log()).toEqual(['/academics/sections', '/staff'].sort())
+    expect(log()).toEqual([WINDOW, '/staff'].sort())
   })
 
   it('/people/attendance: the day reads the staff and the leave window only', async () => {

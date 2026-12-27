@@ -79,26 +79,16 @@ test.describe('Invoice generate — AGREEMENT_ACTIVE override (Accountant)', () 
   })
 })
 
-test.describe('Invoice generate — override is gated to billing:manage', () => {
+test.describe('Bill students is closed to the vice principal', () => {
   test.use({ role: 'VicePrincipal' })
 
-  test.beforeEach(() => {
-    test.setTimeout(60_000)
-  })
-
-  test('VicePrincipal sees the permission note and no override action', async ({ page }) => {
-    // A term not priced yet: the one case an override would be offered at all.
-    await mockFinanceApi(page, { generateResponse: 'agreement_active_no_existing' })
-    await submitSingleGenerate(page)
-
-    const conflict = page.getByRole('dialog', { name: 'Override active agreement' })
-    await expect(conflict).toBeVisible()
-    await expect(
-      conflict.getByText('You need billing manage permission to override an active agreement.'),
-    ).toBeVisible()
-    await expect(conflict.getByRole('button', { name: 'Override & generate' })).toHaveCount(0)
-    // Escape hatch stays available.
-    await expect(conflict.getByRole('button', { name: 'Keep agreement' })).toBeVisible()
+  test('the vice principal gets no access and no way to bill', async ({ page }) => {
+    await pinSchoolDay(page)
+    await mockFinanceApi(page)
+    await page.goto('/finance/invoices/generate?studentId=stu-aarav&studentName=Aarav%20Sharma')
+    await expect(page.getByRole('heading', { name: "You can't open this page" })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Bill students' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /^Bill \d|Create|Issue/ })).toHaveCount(0)
   })
 })
 
@@ -114,21 +104,21 @@ test.describe('Bill students on a 375 px phone', () => {
     await mockFinanceApi(page)
     await page.goto('/finance/invoices/generate')
     await expect(page.getByRole('heading', { level: 1, name: 'Bill students' })).toBeVisible()
-    const dock = page.getByTestId('bill-dock')
-    await expect(dock).toBeVisible()
+    const foot = page.locator('[data-task-foot="phone"]')
+    await expect(foot).toBeVisible()
 
-    const month = await page.getByRole('button', { name: /^April/ }).first().boundingBox()
+    const month = await page.getByRole('button', { name: /^Baishakh/ }).first().boundingBox()
     expect(month?.width ?? 0, 'a month is a whole tap target, not a sliver of twelve').toBeGreaterThanOrEqual(44)
     await expect(page.getByRole('group', { name: 'Finance', exact: true })).toHaveCount(0)
 
-    const dockBox = await dock.boundingBox()
-    expect((dockBox?.height ?? 812) / 812, 'the pinned dock covers under a quarter of the screen').toBeLessThan(0.25)
+    const footBox = await foot.boundingBox()
+    expect((footBox?.height ?? 812) / 812, 'the pinned foot covers under a quarter of the screen').toBeLessThan(0.25)
 
-    const note = page.getByTestId('bill-dock-note')
+    const note = page.locator('#task-commit-blocked')
     await expect(note).toBeVisible()
     const cut = await note.evaluate((el) => el.scrollWidth > el.clientWidth || getComputedStyle(el).textOverflow === 'ellipsis')
     expect(cut, 'the hint is shown whole').toBe(false)
-    await expect(page.getByTestId('bill-dock-settings')).toBeAttached()
+    await expect(page.getByRole('radiogroup', { name: 'Due' })).toBeAttached()
     await expectNoHorizontalOverflow(page)
   })
 })

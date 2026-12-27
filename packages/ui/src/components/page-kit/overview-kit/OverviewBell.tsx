@@ -65,9 +65,9 @@ export function OverviewBell({ periods, now, mine, current, next, end, label, cl
         })}
         <span aria-hidden="true" style={{ left: `${at}%` }} className="absolute -top-1.25 -ml-px h-4.5 w-0.5 rounded-[1px] bg-state-danger-fg" />
       </div>
-      <div aria-hidden="true" className="relative mt-2 h-4.5 text-phone-footnote leading-4.5 text-text-secondary">
+      <div aria-hidden="true" className="relative mt-2 h-4.5 text-phone-footnote leading-4.5 text-text-secondary max-[19em]:h-auto">
         {current && (
-          <span style={{ left: `${at}%` }} className="absolute top-0 -translate-x-2.5 whitespace-nowrap">
+          <span style={{ left: `${at}%` }} className="absolute top-0 -translate-x-2.5 whitespace-nowrap max-[19em]:static max-[19em]:block max-[19em]:translate-x-0 max-[19em]:whitespace-normal">
             <b className="font-semibold text-text-primary">{current}</b>{next && ` · ${next}`}
           </span>
         )}

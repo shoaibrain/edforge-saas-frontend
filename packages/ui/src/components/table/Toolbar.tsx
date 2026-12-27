@@ -6,9 +6,10 @@
  * ticked the bulk bar takes the toolbar's place, same footprint (DT-4).
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { LayoutGrid, List, Search, X } from 'lucide-react'
+import { LayoutGrid, List, X } from 'lucide-react'
 import { cn, focusRing } from '../../utils'
 import { MoreMenu, type MoreMenuItem } from '../page-kit/MoreMenu'
+import { SearchPill } from '../page-kit/SearchPill'
 import { useTableLabels, type TableLabels } from './labels'
 import { useBreakpoint } from '../../hooks/useBreakpoint'
 import { useDockOwnsSearch } from '@edforge/config/dock-place'
@@ -27,14 +28,14 @@ const PRESET =
  * A preset. On iPad and desktop the header is quiet (DT-6): presets not chosen read as plain words with their count in the
  * same weight and colour, and one with nothing in it steps out. A phone keeps the counts in `text-primary`.
  */
-function Preset({ choice, count, on, quiet, onPress, fmt }: { choice: SheetChoice | { value: undefined; label: string }; count?: number; on: boolean; quiet: boolean; onPress: () => void; fmt: (n: number) => string }) {
+function Preset({ choice, count, on, quiet, tight, onPress, fmt }: { choice: SheetChoice | { value: undefined; label: string }; count?: number; on: boolean; quiet: boolean; tight?: boolean; onPress: () => void; fmt: (n: number) => string }) {
   if (quiet && !on && count === 0) return null
   return (
     <button
       type="button"
       aria-pressed={on}
       onClick={onPress}
-      className={cn(PRESET, focusRing, on ? 'bg-tint-soft text-tint-ink' : 'text-text-secondary hover:bg-background-tertiary')}
+      className={cn(PRESET, tight && 'px-1.75', focusRing, on ? 'bg-tint-soft text-tint-ink' : 'text-text-secondary hover:bg-background-tertiary')}
     >
       {'dot' in choice && choice.dot && <i aria-hidden="true" data-preset-dot="" className="h-1.75 w-1.75 flex-none rounded-full bg-state-warning-mark" />}
       {choice.label}
@@ -111,52 +112,47 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
     return () => clearTimeout(timer)
   }, [text, debounceMs, url])
 
+  // The phone's line search draws its own box; this is the bare field inside it.
   const field =
     sheet.search === false ? null : (
-      <>
-        <PlainInput
-          type="search"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={sheet.search.placeholder}
-          aria-label={sheet.search.label ?? labels.search(sheet.label)}
-          maxLength={sheet.search.maxLength ?? 200}
-          className={cn(
-            'min-w-0 flex-1 border-0 bg-transparent text-text-primary outline-none placeholder:text-text-tertiary [&::-webkit-search-cancel-button]:hidden',
-            phone ? 'text-phone-subhead' : 'text-phone-subhead touch:text-base',
-          )}
-        />
-      </>
+      <PlainInput
+        type="search"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder={sheet.search.placeholder}
+        aria-label={sheet.search.label ?? labels.search(sheet.label)}
+        maxLength={sheet.search.maxLength ?? 200}
+        className="min-w-0 flex-1 border-0 bg-transparent text-phone-subhead text-text-primary outline-none placeholder:text-text-tertiary [&::-webkit-search-cancel-button]:hidden"
+      />
     )
   // One search (DK-13): while the dock's search circle is on screen it is the list's search, so the list draws none.
   const search =
-    !field || dockSearch ? null : (
-      <label
-        className={cn(
-          'flex h-10 touch:h-11 w-60 min-w-0 flex-none items-center gap-2 rounded-xl bg-background-tertiary px-3 text-text-secondary',
-          'focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))]',
-        )}
-      >
-        <Search className="h-4.5 w-4.5 flex-none" aria-hidden="true" />
-        {field}
-      </label>
+    sheet.search === false || dockSearch ? null : (
+      <SearchPill
+        value={text}
+        onChange={setText}
+        placeholder={sheet.search.placeholder}
+        label={sheet.search.label ?? labels.search(sheet.label)}
+        clearLabel={labels.clearSearch}
+        maxLength={sheet.search.maxLength ?? 200}
+        className={cn('min-w-0 flex-none', sheet.presets?.tight && !phone ? 'w-52' : 'w-60')}
+      />
     )
-
   const pills = (sheet.filters ?? []).map((f) => <FilterPill key={f.key} filter={f} value={url.filter(f.key)} onChange={(v) => url.setFilter(f.key, v)} />)
   const p = sheet.presets
-  const all = p && <Preset choice={{ value: undefined, label: p.all }} count={counts?.['']} on={!url.preset} onPress={() => url.setPreset(undefined)} quiet={!phone} fmt={labels.formatNumber} />
+  const all = p && <Preset choice={{ value: undefined, label: p.all }} count={counts?.['']} on={!url.preset} onPress={() => url.setPreset(undefined)} quiet={!phone} tight={p.tight && !phone} fmt={labels.formatNumber} />
   const presets = p ? (
     <>
       {p.allAt !== 'last' && all}
       {p.choices.map((c) => (
-        <Preset key={c.value} choice={c} count={counts?.[c.value]} on={url.preset === c.value} onPress={() => url.setPreset(c.value)} quiet={!phone} fmt={labels.formatNumber} />
+        <Preset key={c.value} choice={c} count={counts?.[c.value]} on={url.preset === c.value} onPress={() => url.setPreset(c.value)} quiet={!phone} tight={p.tight && !phone} fmt={labels.formatNumber} />
       ))}
       {p.allAt === 'last' && all}
       {/* The divider goes with what follows it: a preset with nothing in it steps out on a wide screen. */}
       {[...(p.alert ? [p.alert] : []), ...(p.after ?? [])].some((c) => phone || url.preset === c.value || counts?.[c.value] !== 0) && <span aria-hidden="true" className="mx-1 h-5 w-px flex-none bg-separator" />}
-      {p.alert && <Preset choice={p.alert} count={counts?.[p.alert.value]} on={url.preset === p.alert.value} onPress={() => url.setPreset(p.alert!.value)} quiet={!phone} fmt={labels.formatNumber} />}
+      {p.alert && <Preset choice={p.alert} count={counts?.[p.alert.value]} on={url.preset === p.alert.value} onPress={() => url.setPreset(p.alert!.value)} quiet={!phone} tight={p.tight && !phone} fmt={labels.formatNumber} />}
       {p.after?.map((c) => (
-        <Preset key={c.value} choice={c} count={counts?.[c.value]} on={url.preset === c.value} onPress={() => url.setPreset(c.value)} quiet={!phone} fmt={labels.formatNumber} />
+        <Preset key={c.value} choice={c} count={counts?.[c.value]} on={url.preset === c.value} onPress={() => url.setPreset(c.value)} quiet={!phone} tight={p.tight && !phone} fmt={labels.formatNumber} />
       ))}
     </>
   ) : null

@@ -13,6 +13,7 @@ import { Check, Loader2, MinusCircle, Send, TicketPercent, Wallet, XCircle } fro
 import { Avatar, Button, PdfAction } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { useTranslation } from '@edforge/i18n'
+import { billingPeriodName } from '@edforge/date-utils'
 import type { Invoice } from '@edforge/types'
 import { useDownloadInvoicePdf } from '@edforge/finance-services'
 import { personPicture } from '@edforge/ui/avatar'
@@ -24,11 +25,15 @@ import { isPayable } from './invoice-detail-utils'
 export interface InvoiceDetailHeaderProps {
   invoice: Invoice
   schoolId: string
-  onIssue: () => void
+  /** Each job is absent for people who may not do it. */
+  onIssue?: () => void
   issuePending: boolean
-  onCancel: () => void
-  onRecordPayment: () => void
-  onSendReminder: () => void
+  /** No internet: every job waits for a connection, and the PDF too, since the server makes it. */
+  offline?: boolean
+  onCancel?: () => void
+  /** Absent for people who take no payments. */
+  onRecordPayment?: () => void
+  onSendReminder?: () => void
   /** Present only when the user may lower this invoice's charge (FIN-5.9). */
   onAdjustCharge?: () => void
   /** Present only when the user may apply one of the student's credit notes to this invoice. */
@@ -40,23 +45,26 @@ export function InvoiceDetailHeader({
   schoolId,
   onIssue,
   issuePending,
+  offline,
   onCancel,
   onRecordPayment,
   onSendReminder,
   onAdjustCharge,
   onApplyCreditNote,
 }: InvoiceDetailHeaderProps) {
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
   const downloadInvoice = useDownloadInvoicePdf()
   const payable = isPayable(invoice.status)
   const today = useSchoolToday()
 
   const menuItems: ActionsMenuItem[] = []
   if (invoice.status === 'draft') {
+    if (onCancel)
     menuItems.push({
       label: t('invoiceDetail.actions.cancelDraft'),
       icon: <XCircle className="h-4 w-4" />,
       danger: true,
+      disabled: offline,
       onClick: onCancel,
     })
   } else if (payable) {
@@ -64,6 +72,7 @@ export function InvoiceDetailHeader({
       menuItems.push({
         label: t('invoiceDetail.actions.adjustCharge'),
         icon: <MinusCircle className="h-4 w-4" />,
+        disabled: offline,
         onClick: onAdjustCharge,
       })
     }
@@ -71,13 +80,16 @@ export function InvoiceDetailHeader({
       menuItems.push({
         label: t('invoiceDetail.actions.applyCreditNote'),
         icon: <TicketPercent className="h-4 w-4" />,
+        disabled: offline,
         onClick: onApplyCreditNote,
       })
     }
+    if (onCancel)
     menuItems.push({
       label: t('invoices.cancelInvoice'),
       icon: <XCircle className="h-4 w-4" />,
       danger: true,
+      disabled: offline,
       onClick: onCancel,
     })
   }
@@ -105,7 +117,7 @@ export function InvoiceDetailHeader({
           {invoice.billingPeriod && (
             <>
               <span className="h-0.5 w-0.5 rounded-full bg-[rgb(var(--text-disabled))]" aria-hidden="true" />
-              <span>{invoice.billingPeriod}</span>
+              <span>{billingPeriodName(invoice, i18n.language)}</span>
             </>
           )}
           <span className="h-0.5 w-0.5 rounded-full bg-[rgb(var(--text-disabled))]" aria-hidden="true" />
@@ -114,8 +126,8 @@ export function InvoiceDetailHeader({
       </div>
 
       <div className="flex flex-wrap items-center gap-2 print:hidden">
-        {payable && (
-          <Button variant="outline" onClick={onSendReminder}>
+        {payable && onSendReminder && (
+          <Button variant="outline" onClick={onSendReminder} disabled={offline}>
             <Send className="mr-1.5 h-4 w-4" />
             {t('invoiceDetail.actions.sendReminder')}
           </Button>
@@ -128,7 +140,7 @@ export function InvoiceDetailHeader({
           aria-label={t('pdf.downloadInvoice', { number: invoice.invoiceNumber })}
           pending={downloadInvoice.isPending}
           failed={downloadInvoice.isError}
-          disabled={!schoolId}
+          disabled={!schoolId || offline}
           onClick={() =>
             schoolId &&
             downloadInvoice.mutate({
@@ -138,20 +150,17 @@ export function InvoiceDetailHeader({
             })
           }
         />
-        {invoice.status === 'draft' && (
-          <Button onClick={onIssue} disabled={issuePending}>
-            {issuePending ? (
+        {/* A draft is never payable, so the bill has one filled action. */}
+        {(invoice.status === 'draft' ? onIssue : payable && onRecordPayment) && (
+          <Button onClick={invoice.status === 'draft' ? onIssue : onRecordPayment} disabled={offline || (invoice.status === 'draft' && issuePending)}>
+            {invoice.status !== 'draft' ? (
+              <Wallet className="mr-1.5 h-4 w-4" />
+            ) : issuePending ? (
               <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
             ) : (
               <Check className="mr-1.5 h-4 w-4" />
             )}
-            {t('invoiceDetail.actions.issueInvoice')}
-          </Button>
-        )}
-        {payable && (
-          <Button onClick={onRecordPayment}>
-            <Wallet className="mr-1.5 h-4 w-4" />
-            {t('recordPayment.title')}
+            {invoice.status === 'draft' ? t('invoiceDetail.actions.issueInvoice') : t('recordPayment.title')}
           </Button>
         )}
         <ActionsMenu items={menuItems} label={t('invoiceDetail.actions.moreActions')} />

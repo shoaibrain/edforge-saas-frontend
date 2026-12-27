@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate, weekdayName } from '@edforge/date-utils'
 import { EmptyLine, QueueMonth, QueueMonthNav, QueuePicker, Segmented, useIsPhone, type QueueMonthItem } from '@edforge/ui'
-import { covers, dayOrder, leaveGroups, monthLabel, monthName, monthWeeks, schoolMonthOf, shiftMonth, weekdayOf, type Closures, type LeaveRow, type LeaveSearch, type SchoolMonth } from '../../lib/people'
+import { covers, leaveDayCounts, dayOrder, leaveGroups, monthLabel, monthName, monthWeeks, schoolMonthOf, shiftMonth, weekdayOf, type Closures, type LeaveRow, type LeaveSearch, type SchoolMonth } from '../../lib/people'
 import { LeaveByWeek } from './LeaveLists'
 import { useLeaveWords } from './leave-words'
 
@@ -19,6 +19,8 @@ export interface LeaveMonthProps {
   closuresKnown: boolean
   /** So many are asking that a day says how many are away and asking, not who. */
   counted?: boolean
+  /** The request that is open: its days are marked. */
+  open?: string
 }
 
 /** A month as a grid in the school's calendar: the closed days, today, and what falls on each day. */
@@ -52,7 +54,7 @@ export function MonthBoard({ month, today, schoolDays, closures, itemsOn, footno
 }
 
 /** The staff's month, with the line under it that says how to read it. */
-export function LeaveGrid({ rows, closuresKnown, counted, keyed = true, ...board }: LeaveMonthProps & {
+export function LeaveGrid({ rows, closuresKnown, counted, open, keyed = true, ...board }: LeaveMonthProps & {
   /** The line under the grid that says how to read the names; left out when it has none. */
   keyed?: boolean
 }) {
@@ -60,18 +62,16 @@ export function LeaveGrid({ rows, closuresKnown, counted, keyed = true, ...board
   const { n } = useLeaveWords()
   const ordered = dayOrder(rows)
   const itemsOn = (day: string): QueueMonthItem[] => {
-    const on = ordered.filter((r) => covers(r.leave, day))
     if (counted) {
-      const asking = on.filter((r) => r.state === 'wait').length
-      const away = on.length - asking
+      const { away, asking } = leaveDayCounts(rows, day)
       return [
         ...(away ? [{ id: 'away', label: t('leaveBoard.awayCount', { n: n(away) }) }] : []),
         ...(asking ? [{ id: 'asking', asking: true, label: t('leaveBoard.askingCount', { n: n(asking) }) }] : []),
       ]
     }
-    return on.map((r) => {
+    return ordered.filter((r) => covers(r.leave, day)).map((r) => {
       const first = r.leave.staffName.split(' ')[0]!
-      return { id: r.leave.leaveId, asking: r.state === 'wait', label: r.state === 'wait' ? t('leaveBoard.asks', { name: first }) : first }
+      return { id: r.leave.leaveId, selected: r.leave.leaveId === open, asking: r.state === 'wait', label: r.state === 'wait' ? t('leaveBoard.asks', { name: first }) : first }
     })
   }
   const key = counted ? 'leaveBoard.keyCounts' : 'leaveBoard.key'

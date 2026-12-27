@@ -198,7 +198,7 @@ describe('useOfflineAttendance: autosave only while a save is queued (Q6)', () =
   it('a queued save is in the shared waiting count until the server has it', async () => {
     const onSave = vi.fn().mockResolvedValue({ errors: [] })
     const { result } = mount(onSave)
-    setOnline(false)
+    act(() => setOnline(false))
     act(() => result.current.persistLocally(ENTRIES))
     expect(getWaitingSaveCounts()).toMatchObject({ waiting: 1, parked: 0 })
     await act(async () => {
@@ -419,5 +419,33 @@ describe('useOfflineAttendance: a save left waiting goes out on reconnect', () =
     await queueOfflineAndLeave()
     await act(async () => setOnline(true))
     expect(unsentRollCallKeys()).toEqual([KEY])
+  })
+})
+
+describe('useOfflineAttendance: a send with no answer is not called failed', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    Object.defineProperty(window.navigator, 'onLine', { value: true, configurable: true })
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('says no answer came back, and sends the same save again by itself', async () => {
+    const lost = Object.assign(new Error('Network Error'), { isAxiosError: true, code: 'ERR_NETWORK', config: { method: 'post' } })
+    const onSave = vi.fn().mockRejectedValueOnce(lost).mockResolvedValue({ errors: [] })
+    const { result } = mount(onSave)
+    act(() => result.current.persistLocally(ENTRIES))
+    await act(async () => {
+      await result.current.save()
+    })
+    expect(result.current.saveStatus).toBe('unanswered')
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000)
+    })
+    expect(onSave).toHaveBeenCalledTimes(2)
+    expect(onSave.mock.calls[1][1]).toBe(onSave.mock.calls[0][1])
+    expect(result.current.saveStatus).toBe('saved')
   })
 })

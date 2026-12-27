@@ -14,6 +14,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock('@edforge/finance-services', () => ({
   useStudentAccounts: () => ({ data: [h.account], isLoading: false, error: null }),
+  getStudentAccounts: async () => ({ items: [{ ...h.account }], hasMore: false }),
   useSetOpeningBalance: () => ({ mutateAsync: h.setOB, isPending: false }),
 }))
 vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => true }))
@@ -24,7 +25,7 @@ vi.mock('@edforge/config/school-context-channel', () => ({
 vi.mock('../../../hooks', () => ({ useUpdateStudent: () => ({ mutateAsync: vi.fn(async () => ({})) }) }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 's-1' }))
 vi.mock('@edforge/api-client/school-reads', async (importOriginal) => ({ ...(await importOriginal<object>()), useSchoolEnabledGradeOptions: () => ({ options: [{ value: '5', label: 'Grade 5' }] }) }))
-vi.mock('../../../services/academics.service', () => ({ parseApiError: () => ({}) }))
+vi.mock('../../../services/academics.service', () => ({ parseApiError: () => ({}), getStudent: async () => ({ contactInfo: {} }) }))
 
 import { EditStudentModal } from '../EditStudentModal'
 

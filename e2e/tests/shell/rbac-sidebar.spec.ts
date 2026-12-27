@@ -30,16 +30,16 @@ const STUDENTS: Place = { label: 'Students', permission: VIEW('students') }
 
 /**
  * Design 2.0.2's places per role (places/nav.json, app/host.js sidebar): the dock's, then more, in the
- * Main list; Settings under the line. Messages, Health room and Collections have
- * no page on uat yet, so they are not drawn (config/nav-v2.ts ON_UAT and ROLE_ON_UAT).
+ * Main list; Settings under the line. Health room has no page on
+ * uat yet, so they are not drawn (config/nav-v2.ts ON_UAT and ROLE_ON_UAT).
  */
 const ROLE_PLACES: Partial<Record<E2ERole, Place[]>> = {
   // Design 2.0.5: the admin's dock holds Academics; Calendar sits under the line.
-  TenantAdmin: [TODAY, { label: 'Academics', permission: VIEW('students') }, { label: 'People', permission: VIEW('staff') }, { label: 'Finance', permission: VIEW('billing') }, CALENDAR, SETTINGS],
-  Principal: [TODAY, { label: 'Academics', permission: VIEW('students') }, { label: 'People', permission: VIEW('staff') }, CALENDAR, { label: 'Finance', permission: VIEW('billing') }, SETTINGS],
-  VicePrincipal: [TODAY, { label: 'Academics', permission: VIEW('students') }, { label: 'People', permission: VIEW('staff') }, CALENDAR, SETTINGS],
-  Staff: [TODAY, { label: 'Leave' }, CALENDAR, { label: 'People', permission: VIEW('staff') }, SETTINGS],
-  Teacher: [TODAY, { label: 'Classes', permission: VIEW('classes') }, STUDENTS, CALENDAR, SETTINGS],
+  TenantAdmin: [TODAY, { label: 'Academics', permission: VIEW('students') }, { label: 'People', permission: VIEW('staff') }, { label: 'Finance', permission: VIEW('billing') }, CALENDAR, { label: 'Messages' }, SETTINGS],
+  Principal: [TODAY, { label: 'Academics', permission: VIEW('students') }, { label: 'People', permission: VIEW('staff') }, CALENDAR, { label: 'Finance', permission: VIEW('billing') }, { label: 'Messages' }, SETTINGS],
+  VicePrincipal: [TODAY, { label: 'Academics', permission: VIEW('students') }, { label: 'People', permission: VIEW('staff') }, CALENDAR, { label: 'Messages' }, SETTINGS],
+  Staff: [TODAY, { label: 'Leave' }, { label: 'Messages' }, CALENDAR, { label: 'People', permission: VIEW('staff') }, SETTINGS],
+  Teacher: [TODAY, { label: 'Classes', permission: VIEW('classes') }, STUDENTS, CALENDAR, { label: 'Messages' }, SETTINGS],
   Counselor: [TODAY, STUDENTS, CALENDAR, SETTINGS],
   Nurse: [TODAY, STUDENTS, CALENDAR, SETTINGS],
   Accountant: [
@@ -50,6 +50,7 @@ const ROLE_PLACES: Partial<Record<E2ERole, Place[]>> = {
     { label: 'Payments', permission: VIEW('billing') },
     { label: 'Bill students', permission: MANAGE_BILLING },
     { label: 'Fee setup', permission: MANAGE_BILLING },
+    { label: 'Collections', permission: VIEW('billing') },
     SETTINGS,
   ],
 }
@@ -219,9 +220,8 @@ test.describe('Portal home — Student', () => {
 test.describe('Portal home — Parent', () => {
   test.use({ role: 'Parent' })
 
-  // Design 2.0.2: Today, Fees, Messages and Calendar, then Settings. Messages and the family's calendar have no page
-  // on uat yet (/calendar sends a parent to attendance), so neither is drawn.
-  test('a parent gets Today, Fees and Settings, on Settings pages too', async ({ page }) => {
+  // Design 2.0.2: Today, Fees, Messages and Calendar, then Settings. Messages has no page on uat yet, so it isn't drawn.
+  test('a parent gets Today, Fees, Calendar and Settings, on Settings pages too', async ({ page }) => {
     // Sign-in lands on /home, which is the parent's Today, and it is lit there.
     await page.goto('/home')
     await expect(page).toHaveURL(/\/home$/)
@@ -230,10 +230,9 @@ test.describe('Portal home — Parent', () => {
     for (const path of ['/home', '/settings/account']) {
       await page.goto(path)
       const nav = sidebar(page)
-      for (const label of ['Today', 'Fees', 'Settings']) {
+      for (const label of ['Today', 'Fees', 'Calendar', 'Settings']) {
         await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible()
       }
-      await expect(nav.getByRole('link', { name: 'Calendar', exact: true })).toHaveCount(0)
     }
     const nav = sidebar(page)
     for (const label of ['Academics', 'People', 'Finance']) {

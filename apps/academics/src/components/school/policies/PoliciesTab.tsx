@@ -15,7 +15,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useResourcePermissions } from '@edforge/abac'
 import { CheckCircle2, AlertTriangle, Plus, Pencil } from 'lucide-react'
-import { Button, Input, cn } from '@edforge/ui'
+import { Button, ErrorState, Input, cn } from '@edforge/ui'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { gradeKeys, useGradingPolicies } from '../../../hooks/useGrades'
@@ -41,7 +41,7 @@ export function PoliciesTab() {
   const queryClient = useQueryClient()
   const schoolId = useActiveSchoolId() || ''
   const search = useSearch({ strict: false }) as { mode?: 'edit' | 'new'; policy?: string; from?: 'settings' }
-  const perms = useResourcePermissions('grades')
+  const canManage = useResourcePermissions('settings').manage
   const policiesQuery = useGradingPolicies(schoolId)
   const year = useCurrentAcademicYear(schoolId)
   const sections = useSections({ schoolId, filters: { academicYearId: year.data?.yearId, isActive: true }, limit: 1, enabled: !!year.data?.yearId })
@@ -53,7 +53,12 @@ export function PoliciesTab() {
   const def = policies.find((p) => p.isDefault) ?? null
   const setSearch = (patch: Record<string, unknown>) => navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...patch })) as never, replace: true })
 
-  if (search.mode === 'new' || (search.mode === 'edit' && search.policy)) {
+  // Without the policies the editor would open as a new one and save over the default, and the list would say there are none.
+  if (policiesQuery.data === undefined && (policiesQuery.isError || policiesQuery.fetchStatus === 'paused')) {
+    return <ErrorState title={t('school.policies.drawn.loadFailed')} onRetry={() => void policiesQuery.refetch()} />
+  }
+
+  if (canManage && (search.mode === 'new' || (search.mode === 'edit' && search.policy))) {
     const editing = search.mode === 'edit' ? policies.find((p) => p.policyId === search.policy) ?? null : null
     if (search.mode === 'edit' && policiesQuery.isLoading) return <div className="h-64 rounded-2xl bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
     return (
@@ -87,8 +92,8 @@ export function PoliciesTab() {
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
       <div className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-wrap items-start gap-3">
-          <p className="min-w-0 flex-1 text-sm text-[rgb(var(--text-secondary))]">{t('school.policies.intro')}</p>
-          {perms.create && (
+          <p className="min-w-0 flex-1 text-sm text-[rgb(var(--text-secondary))]">{t('school.policies.intro')}{!canManage && ` ${t('school.policies.adminOnly')}`}</p>
+          {canManage && (
             <Button onClick={() => setSearch({ mode: 'new', policy: undefined })}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               {t('school.policies.newPolicy')}
@@ -101,7 +106,7 @@ export function PoliciesTab() {
         ) : policies.length === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.5)] px-6 py-12 text-center">
             <p className="font-semibold text-[rgb(var(--text-primary))]">{t('school.policies.emptyTitle')}</p>
-            <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">{t('school.policies.emptyBody')}</p>
+            <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">{canManage ? t('school.policies.emptyBody') : t('school.policies.adminOnly')}</p>
           </div>
         ) : (
           policies.map((p) => (
@@ -111,7 +116,7 @@ export function PoliciesTab() {
               t={t}
               calendar={calendar}
               classrooms={classrooms}
-              canEdit={perms.edit}
+              canEdit={canManage}
               busy={busy === p.policyId}
               onEdit={() => setSearch({ mode: 'edit', policy: p.policyId })}
               onMakeDefault={() => makeDefault(p)}
@@ -119,7 +124,7 @@ export function PoliciesTab() {
           ))
         )}
 
-        {policies.length > 0 && perms.create && (
+        {policies.length > 0 && canManage && (
           <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.5)] px-5 py-4">
             <span className="min-w-0 flex-1 text-sm text-[rgb(var(--text-secondary))]">
               <b className="block font-semibold text-[rgb(var(--text-primary))]">{t('school.policies.anotherTitle')}</b>

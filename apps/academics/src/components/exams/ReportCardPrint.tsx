@@ -243,12 +243,13 @@ export function buildReportCardHtml(
   td.subj { text-align: left; }
   .components { font-size: 11px; color: #666; margin-top: 2px; }
   tr.total td { font-weight: 700; background: #fafafa; }
+  tr, .closing { break-inside: avoid; }
   .ok { color: #15803d; font-weight: 600; }
   .fail { color: #b91c1c; font-weight: 600; }
   .ab { color: #b45309; font-weight: 600; }
   .summary { display: flex; gap: 18px; flex-wrap: wrap; margin: 14px 0; }
   .sum-cell { min-width: 90px; }
-  .sum-label { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: .03em; }
+  .sum-label { font-size: 11px; color: #666; }
   .sum-value { font-size: 16px; font-weight: 700; }
   .remarks { margin-top: 10px; font-size: 12.5px; }
   .remark { margin-top: 4px; }
@@ -283,6 +284,7 @@ export function buildReportCardHtml(
       <tbody>${subjectRows(card, division, labels)}</tbody>
     </table>
 
+    <div class="closing">
     <div class="summary">${summaryBlock(card, division, labels)}</div>
 
     <div class="remarks">
@@ -296,10 +298,19 @@ export function buildReportCardHtml(
       <div class="sign"><div class="line">${esc(labels.parentGuardian)}</div></div>
     </div>
 
-    <div class="footer">${esc(labels.generatedBy)}${card.status === 'published' ? ` &middot; ${esc(labels.published)}` : ` &middot; ${esc(labels.draftNotPublished)}`}</div>
+    <div class="footer">${esc(studentName(card))} &middot; ${esc(exam.examName)} &middot; ${esc(labels.generatedBy)}${card.status === 'published' ? ` &middot; ${esc(labels.published)}` : ` &middot; ${esc(labels.draftNotPublished)}`}</div>
+    </div>
   </div>
 </body>
 </html>`
+}
+
+/** Each card after the first starts a page of its own, under the first one's head and print button. */
+function buildReportCardsHtml(cards: ResultCardResponseDto[], exam: ExamResponseDto, schoolName?: string, options?: ReportCardPrintOptions): string {
+  const [first, ...rest] = cards.map((c) => buildReportCardHtml(c, exam, schoolName, options))
+  if (!first) return ''
+  const body = (html: string) => html.slice(html.indexOf('<div class="card">'), html.lastIndexOf('</body>'))
+  return first.replace('</style>', '.card + .card { break-before: page; }\n</style>').replace('</body>', () => `${rest.map(body).join('')}</body>`)
 }
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
@@ -350,11 +361,11 @@ export function reportCardPrintOptions(t: Translate, exam: ExamResponseDto, o: {
 }
 
 /**
- * Open a print-ready report card in a new window and trigger the print dialog.
- * No-op (returns false) if the popup is blocked.
+ * Open a print-ready report card, or a set of them one to a page, in a new
+ * window and trigger the print dialog. No-op (returns false) if the popup is blocked.
  */
 export function openReportCardPrint(
-  card: ResultCardResponseDto,
+  card: ResultCardResponseDto | ResultCardResponseDto[],
   exam: ExamResponseDto,
   schoolName?: string,
   options?: ReportCardPrintOptions,
@@ -366,7 +377,7 @@ export function openReportCardPrint(
   if (!win) return false
   win.opener = null
   win.document.open()
-  win.document.write(buildReportCardHtml(card, exam, schoolName, options))
+  win.document.write(buildReportCardsHtml([card].flat(), exam, schoolName, options))
   win.document.close()
   // Print once the new document has laid out. The window stays open so the
   // operator can cancel / re-print / Save-as-PDF. Every script runs from

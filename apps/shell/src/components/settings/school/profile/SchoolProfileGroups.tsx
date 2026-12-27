@@ -113,6 +113,8 @@ export function SchoolProfileGroups({ school, schoolId, isAdmin }: { school: Sch
 
   const notAdded = t('schoolPages.profile.values.notAdded')
   const notSet = t('schoolPages.overview.chip.notSet')
+  // A value from the configuration is "Not set" or "Off" only once it was read.
+  const fromConfig = (value: () => string) => (config.data ? value() : undefined)
   const or = (v: string | undefined | null, fallback = notAdded) => (v && v.trim() ? v : fallback)
   // "HH:mm" wall-clock times, read in UTC so no zone shifts them.
   const clock = (hhmm?: string) => (hhmm ? formatSchoolTime(`1970-01-01T${hhmm}:00Z`, { timeZone: 'UTC', language: i18n.language }) || hhmm : notSet)
@@ -132,6 +134,9 @@ export function SchoolProfileGroups({ school, schoolId, isAdmin }: { school: Sch
   const policy = c.attendancePolicy
 
   const edit = (title: string, next: Editing) => <ListRow title={<span className="text-[rgb(var(--tint-ink))]">{title}</span>} onPress={() => setEditing(next)} />
+  const configUnread = config.isError && !config.data && (
+    <ListRow title={<span className="text-[rgb(var(--tint-ink))]">{t('schoolPages.profile.unread')}</span>} onPress={() => void config.refetch()} />
+  )
 
   const identity = (
     <Section id="identity">
@@ -207,9 +212,10 @@ export function SchoolProfileGroups({ school, schoolId, isAdmin }: { school: Sch
         header={t('schoolPages.profile.groups.day')}
         footer={dayLocked ? (yearName ? t('schoolPages.profile.foot.locked', { year: n(yearName) }) : t('schoolPages.profile.foot.lockedNoName')) : undefined}
       >
-        <ListRow title={t('schoolProfile.fields.start')} value={clock(c.startTime)} />
-        <ListRow title={t('schoolProfile.fields.end')} value={clock(c.endTime)} />
-        <ListRow title={t('schoolProfile.fields.period')} value={c.periodDuration ? t('schoolProfile.minutes', { count: c.periodDuration }) : notSet} />
+        <ListRow title={t('schoolProfile.fields.start')} value={fromConfig(() => clock(c.startTime))} />
+        <ListRow title={t('schoolProfile.fields.end')} value={fromConfig(() => clock(c.endTime))} />
+        <ListRow title={t('schoolProfile.fields.period')} value={fromConfig(() => (c.periodDuration ? t('schoolProfile.minutes', { count: c.periodDuration }) : notSet))} />
+        {configUnread}
         {isAdmin && !dayLocked && config.data && edit(t('schoolPages.profile.edit.day'), { kind: 'record', part: 'day' })}
       </GroupedList>
     </Section>
@@ -220,14 +226,15 @@ export function SchoolProfileGroups({ school, schoolId, isAdmin }: { school: Sch
       <GroupedList header={t('schoolPages.profile.groups.attendance')} footer={isAdmin || mayEditBacklog ? undefined : t('schoolPages.attendance.adminOnly')}>
         <ListRow
           title={t('schoolPages.attendance.cardTitle')}
-          value={policy ? t(`schoolPages.overview.policy.${policy}`, { defaultValue: t('schoolPages.overview.chip.set') }) : notSet}
+          value={fromConfig(() => (policy ? t(`schoolPages.overview.policy.${policy}`, { defaultValue: t('schoolPages.overview.chip.set') }) : notSet))}
         />
         <ListRow
           title={t('schoolPages.profile.rows.staffAttendance')}
-          value={c.features?.staffAttendance ? t('schoolPages.profile.values.on') : t('schoolPages.profile.values.off')}
+          value={fromConfig(() => (c.features?.staffAttendance ? t('schoolPages.profile.values.on') : t('schoolPages.profile.values.off')))}
         />
         {config.data && <ListRow title={t('schoolPages.backlog.row')} value={t('schoolPages.backlog.value', { count: backlogDaysOf(c), n: n(String(backlogDaysOf(c))) })} />}
-        {isAdmin && edit(t('schoolPages.profile.edit.attendance'), { kind: 'attendance' })}
+        {configUnread}
+        {isAdmin && config.data && edit(t('schoolPages.profile.edit.attendance'), { kind: 'attendance' })}
         {mayEditBacklog && config.data && edit(t('schoolPages.backlog.edit'), { kind: 'backlog' })}
       </GroupedList>
     </Section>

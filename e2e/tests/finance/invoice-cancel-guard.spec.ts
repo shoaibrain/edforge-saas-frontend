@@ -41,7 +41,7 @@ test.describe('Invoice cancel guard (Accountant)', () => {
     await page.goto('/finance/invoices/inv-7')
     await expect(page.getByRole('heading', { level: 1, name: 'INV-2082-0007' })).toBeVisible()
 
-    await page.getByRole('button', { name: 'More actions' }).click()
+    await page.getByRole('button', { name: 'More', exact: true }).click()
     await page.getByRole('menuitem', { name: 'Cancel Invoice' }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByRole('alert')).toContainText('cannot be cancelled')

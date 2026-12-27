@@ -78,6 +78,19 @@ describe('who may add staff: the ABAC matrix, create:staff (16 Dec)', () => {
     expect(screen.queryByText(/can add staff/)).not.toBeInTheDocument()
   })
 
+  it('offers the Principal no sign-in, and their save makes none', async () => {
+    persona = 'Principal'
+    const user = userEvent.setup()
+    renderPage()
+    expect(screen.queryByRole('region', { name: 'Sign-in' })).not.toBeInTheDocument()
+    expect(screen.getByText('Only an organization admin can give logins')).toBeInTheDocument()
+    expect(screen.queryByText(/a few days before they start/)).not.toBeInTheDocument()
+    await fillBasics(user)
+    await user.click(screen.getByRole('button', { name: 'Add Sunita as a teacher' }))
+    expect(staffService.createStaff).toHaveBeenCalledWith(expect.not.objectContaining({ userId: expect.anything() }))
+    expect(staffService.createStaffWithUser).not.toHaveBeenCalled()
+  })
+
   it.each(['VicePrincipal', 'Teacher', 'Accountant'] as const)('refuses a %s, naming who can', (who) => {
     persona = who
     renderPage()
@@ -90,7 +103,7 @@ describe('Add staff', () => {
   it('sends nothing until name, job and email are there, and says how many things to fix', async () => {
     const user = userEvent.setup()
     renderPage()
-    await user.click(screen.getByRole('button', { name: 'Add staff' }))
+    await user.click(screen.getByRole('button', { name: /^Add (staff|\S+ as )/ }))
     expect(await screen.findByText('Fix 4 things above')).toBeInTheDocument()
     expect(screen.getByText('Pick a job', { selector: '#add-job-error' })).toBeInTheDocument()
     expect(staffService.createStaff).not.toHaveBeenCalled()
@@ -100,10 +113,10 @@ describe('Add staff', () => {
     const user = userEvent.setup()
     renderPage()
     await fillBasics(user)
-    expect(within(screen.getByRole('complementary', { name: 'What gets made' })).getByText(/^SR\d{4}$/)).toBeInTheDocument()
+    expect(within(screen.getByRole('complementary', { name: 'What the ID card will look like' })).getByText(/^SR\d{4}$/)).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'Later, from their profile' })).toBeChecked()
     await user.click(screen.getByRole('checkbox', { name: /English/ }))
-    await user.click(screen.getByRole('button', { name: 'Add staff' }))
+    await user.click(screen.getByRole('button', { name: /^Add (staff|\S+ as )/ }))
     expect(staffService.createStaff).toHaveBeenCalledWith(expect.objectContaining({ firstName: 'Sunita', role: 'teacher', title: 'English', primarySchoolId: 'school-hill', staffUniqueId: expect.stringMatching(/^SR\d{4}$/) }))
     expect(navigate).toHaveBeenCalledWith({ to: '/staff/$staffId', params: { staffId: 'new-1' }, search: {} })
   })
@@ -113,8 +126,8 @@ describe('Add staff', () => {
     renderPage()
     await fillBasics(user)
     await user.click(screen.getByRole('radio', { name: 'Send now' }))
-    const rail = screen.getByRole('complementary', { name: 'What gets made' })
-    expect(within(rail).getByText('Sent when you press Add staff')).toBeInTheDocument()
+    const rail = screen.getByRole('complementary', { name: 'What the ID card will look like' })
+    expect(within(rail).getByText('Sent when they are added')).toBeInTheDocument()
     expect(screen.getByText(/Signs in as Teacher, from the job/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Add and send login' }))
     expect(staffService.createStaffWithUser).toHaveBeenCalledWith(expect.objectContaining({ createUserAccount: true, globalRole: 'TenantUser' }))
@@ -132,7 +145,7 @@ describe('Add staff', () => {
     expect(screen.getByText(/This email is a placeholder, so no invite can be sent/)).toBeInTheDocument()
     expect(screen.queryByText(/The invite goes to/)).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Add and send login' })).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Add staff' }))
+    await user.click(screen.getByRole('button', { name: /^Add (staff|\S+ as )/ }))
     expect(staffService.createStaffWithUser).not.toHaveBeenCalled()
     expect(staffService.createStaff).toHaveBeenCalledWith(expect.objectContaining({ firstName: 'Sunita' }))
     expect(staffService.createStaff.mock.calls[0][0]).not.toHaveProperty('createUserAccount')
@@ -158,7 +171,7 @@ describe('Add staff', () => {
     expect(screen.getByRole('radio', { name: 'Link it now' })).toBeChecked()
     expect(screen.queryByRole('radio', { name: 'Send now' })).not.toBeInTheDocument()
     expect(screen.getByText(/No new login is made and no invite email is sent\. The Teacher role from this job is added/)).toBeInTheDocument()
-    expect(within(screen.getByRole('complementary', { name: 'What gets made' })).getByText('The existing login is linked')).toBeInTheDocument()
+    expect(within(screen.getByRole('complementary', { name: 'What the ID card will look like' })).getByText('The existing login is linked')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Add and link login' }))
     expect(staffService.createStaff).toHaveBeenCalledTimes(1)
@@ -174,7 +187,7 @@ describe('Add staff', () => {
     staffService.findLoginByEmail.mockResolvedValue(LOGIN)
     renderPage()
     await fillBasics(user)
-    await user.click(screen.getByRole('button', { name: 'Add staff' }))
+    await user.click(screen.getByRole('button', { name: /^Add (staff|\S+ as )/ }))
     expect(await screen.findByText('Sunita Rai already has a login with this email.')).toBeInTheDocument()
     expect(staffService.createStaff).not.toHaveBeenCalled()
     expect(staffService.createStaffWithUser).not.toHaveBeenCalled()
@@ -192,7 +205,7 @@ describe('Add staff', () => {
     await user.tab()
     await user.click(await screen.findByRole('radio', { name: 'Not now' }))
     expect(screen.getByText(/Link the existing one later with Give login/)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Add staff' }))
+    await user.click(screen.getByRole('button', { name: /^Add (staff|\S+ as )/ }))
     expect(staffService.createStaff.mock.calls[0][0]).not.toHaveProperty('userId')
     first.unmount()
 
@@ -223,7 +236,7 @@ describe('Add staff', () => {
     renderPage()
     await fillBasics(user)
     await user.click(screen.getByRole('switch', { name: /Add another/ }))
-    await user.click(screen.getByRole('button', { name: 'Add staff' }))
+    await user.click(screen.getByRole('button', { name: /^Add (staff|\S+ as )/ }))
     await waitFor(() => expect(screen.getByLabelText(/First name/)).toHaveFocus())
     expect(screen.getByLabelText(/First name/)).toHaveValue('')
     expect(navigate).not.toHaveBeenCalled()
@@ -236,11 +249,20 @@ describe('Add staff', () => {
     staffService.createStaff.mockRejectedValue({ response: { status: 500, data: { message: 'The server is down' } } })
     renderPage()
     await fillBasics(user)
-    await user.click(screen.getByRole('button', { name: 'Add staff' }))
+    await user.click(screen.getByRole('button', { name: /^Add (staff|\S+ as )/ }))
     const alert = await screen.findByRole('alert')
     expect(alert.closest('#add-error')).not.toBeNull()
     expect(scrolled).toHaveBeenCalled()
     delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
+  })
+
+  it('says a save with no answer may have gone through, and keeps the form', async () => {
+    const user = userEvent.setup()
+    staffService.createStaff.mockRejectedValue({ isAxiosError: true, config: { method: 'post' }, message: 'Network Error' })
+    renderPage()
+    await fillBasics(user)
+    await user.click(screen.getByRole('button', { name: /^Add (staff|\S+ as )/ }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('No answer came back, so this may have been saved. Check before trying again.')
   })
 
   it('never opens the dock line on a lone "·" before a job is picked', async () => {
@@ -304,7 +326,7 @@ describe('Add staff', () => {
     expect(screen.getByText(/fills government reporting exports/)).toBeInTheDocument()
     await fillBasics(user)
     await user.type(screen.getByLabelText(/Government staff ID/), '1234567890123456')
-    await user.click(screen.getByRole('button', { name: 'Add staff' }))
+    await user.click(screen.getByRole('button', { name: /^Add (staff|\S+ as )/ }))
     expect(staffService.createStaff).toHaveBeenCalledWith(expect.objectContaining({ emisStaffId: '1234567890123456' }))
   })
 
@@ -314,6 +336,6 @@ describe('Add staff', () => {
     first.unmount()
     departments.value = [{ id: 'dept-sci', name: 'Science', code: 'SCI' }]
     renderPage()
-    expect(within(screen.getByRole('region', { name: 'Job' })).getByText('Department')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'What they do' })).getByText('Department')).toBeInTheDocument()
   })
 })

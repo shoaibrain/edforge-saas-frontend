@@ -85,8 +85,11 @@ describe('useDownloadInvoicePdf', () => {
     appendChildSpy = vi.spyOn(document.body, 'appendChild')
   })
 
-  afterEach(() => {
+  afterEach(async () => {
     vi.useRealTimers() // safe no-op if fake timers weren't enabled
+    // The hook is still mounted and react-query reports the finished mutation on a 0 ms timer:
+    // let it arrive inside act.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
     createObjectURLSpy.mockRestore()
     revokeObjectURLSpy.mockRestore()
     appendChildSpy.mockRestore()

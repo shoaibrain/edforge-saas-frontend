@@ -4,7 +4,7 @@
  * keyboard, and the layout by width (§10.4), at 360 px, 900 px and on desktop.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within, cleanup } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { i18n, initI18n } from '@edforge/i18n'
 import { can } from '@edforge/abac'
@@ -23,6 +23,8 @@ const state = vi.hoisted(() => ({
   terms: null as Record<string, string>[] | null,
   /** The current school year the read serves, in place of one with no name or dates. */
   currentYear: null as Record<string, string> | null,
+  /** The school's calendar setting. */
+  calendar: 'bikram_sambat' as 'bikram_sambat' | 'gregorian',
 }))
 const navigate = vi.hoisted(() => vi.fn())
 const apiGet = vi.hoisted(() => vi.fn())
@@ -46,6 +48,7 @@ vi.mock('@edforge/abac', async (importOriginal) => {
 vi.mock('@edforge/date-utils', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useSchoolToday: () => '2026-12-01',
+  useSchoolSettings: () => ({ calendarSystem: state.calendar }),
 }))
 vi.mock('../../../lib/api', () => ({ apiGet }))
 
@@ -388,6 +391,17 @@ describe('Week, Day and Year on desktop (CA-03, CA-04)', () => {
     expect(screen.queryByText(/school days/)).not.toBeInTheDocument()
   })
 
+  it('writes the Gregorian date under each day of a Bikram Sambat list on a phone', async () => {
+    setPhone({ width: 360 })
+    const page = mount({ view: 'week', date: '2083-08-15' })
+    const row = () => document.querySelector('[data-day="2026-12-01"]') as HTMLElement
+    await waitFor(() => expect(row()).not.toBeNull())
+    expect(within(row()).getByText('Dec 1')).toBeInTheDocument()
+    page.to({ view: 'schedule', date: '2083-08-15' })
+    await screen.findByRole('region', { name: 'Mangsir 2083' })
+    await waitFor(() => expect(within(row()).getByText('Dec 1')).toBeInTheDocument())
+  })
+
   it('opens teachers on their day (SET-B12a)', async () => {
     state.user = person('Teacher')
     show({ date: '2083-08-15' })
@@ -467,6 +481,7 @@ describe('Week, Day and Year on desktop (CA-03, CA-04)', () => {
       expect(screen.getByRole('heading', { level: 1, name: 'शैक्षिक वर्ष २०८३' })).toBeInTheDocument()
       expect(await screen.findByRole('region', { name: 'असार २०८३' })).toBeInTheDocument()
     } finally {
+      cleanup()
       await i18n.changeLanguage('en')
     }
   })
@@ -564,6 +579,7 @@ describe('layout by width (§10.4)', () => {
     act(() => setPhone({ width: 600 }))
     expect(screen.getByRole('listitem', { name: 'Wednesday 23 Mangsir 2083' })).toBeInTheDocument()
     expect(screen.getByRole('dialog', { name: 'Staff training' })).toBeInTheDocument()
+    await act(async () => {})
   })
 
   it('without a view in the URL, a resize keeps the view on screen', () => {
@@ -599,5 +615,48 @@ describe('Day and Year on a phone', () => {
     const cells = within(grid).getAllByRole('gridcell')
     // 29 Poush 2084 is a Thursday: the last row ends on 1 and 2 Magh.
     expect(cells.at(-2)).toHaveTextContent('1Magh')
+  })
+})
+
+describe('a Gregorian school counts in its own months, with no Bikram Sambat date', () => {
+  beforeEach(() => {
+    state.calendar = 'gregorian'
+    setDesktop({ width: 1440 })
+  })
+  afterEach(() => {
+    state.calendar = 'bikram_sambat'
+  })
+
+  // Bikram Sambat month names and years, none of which may reach the page.
+  const BS = /Baishakh|Jestha|Ashadh|Shrawan|Bhadra|Ashwin|Kartik|Mangsir|Poush|Magh\b|Falgun|Chaitra|208\d/
+
+  it.each([
+    ['month', 'December 2026'],
+    ['week', 'November 29 – December 5, 2026'],
+    ['day', 'December 1, 2026'],
+    ['year', '2026'],
+  ])('%s is headed "%s"', async (view, title) => {
+    show({ view: view as CalendarSearch['view'] })
+    expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText('Loading…')).toBeNull())
+    expect(document.body.textContent).not.toMatch(BS)
+    expect(document.body.innerHTML).not.toMatch(/aria-label="[^"]*(Mangsir|Poush|208\d)/)
+  })
+
+  it('reads the Gregorian month, and ‹ › step it while the address keeps its own form', async () => {
+    show({ view: 'month' })
+    await waitFor(() => expect(apiGet.mock.calls.some(([, p]) => p?.from === '2026-12-01' && p?.to === '2026-12-31')).toBe(true))
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    // 1 January 2027 is 17 Poush 2083.
+    expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ search: expect.objectContaining({ date: '2083-09-17' }) }))
+  })
+
+  it('lists the schedule under Gregorian months on a phone', async () => {
+    setPhone({ width: 360 })
+    show()
+    const december = await screen.findByRole('region', { name: 'December 2026' })
+    await waitFor(() => expect(within(december).getByRole('button', { name: /Parent–teacher meeting/ })).toBeInTheDocument())
+    expect(within(december.querySelector('[data-day="2026-12-01"]') as HTMLElement).getByText('1')).toHaveAttribute('aria-current', 'date')
+    expect(document.body.textContent).not.toMatch(BS)
   })
 })

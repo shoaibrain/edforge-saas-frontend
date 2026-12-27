@@ -8,7 +8,7 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import type { PaymentGateway, PaymentGatewayConfig } from '@edforge/types'
-import { Button } from '@edforge/ui'
+import { Button, Checkbox, Input } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import {
   Wallet, CreditCard, Landmark, Building2, QrCode, Banknote,
@@ -107,12 +107,12 @@ export function GatewayConfigCard({ gateway, config, onSave, isSaving }: Gateway
       <button
         type="button"
         onClick={() => credFields.length > 0 && setIsExpanded(!isExpanded)}
-        className="w-full flex items-center gap-3 p-4 text-left hover:bg-[rgb(var(--background-tertiary))] transition-colors"
+        className="w-full flex flex-wrap items-center gap-3 p-4 text-left hover:bg-[rgb(var(--background-tertiary))] transition-colors"
       >
         <div className={`p-2 rounded-lg ${isEnabled ? 'bg-[rgb(var(--state-info-bg)/0.18)] dark:bg-[rgb(var(--tint))]/20' : 'bg-[rgb(var(--background-tertiary))]'}`}>
           <Icon className={`w-5 h-5 ${isEnabled ? 'text-[rgb(var(--state-info-fg))] ' : 'text-[rgb(var(--text-tertiary))]'}`} />
         </div>
-        <div className="flex-1 min-w-0">
+        <div className="min-w-0 grow basis-48">
           <p className="text-sm font-medium text-[rgb(var(--text-primary))]">
             {gatewayLabel}
           </p>
@@ -120,7 +120,7 @@ export function GatewayConfigCard({ gateway, config, onSave, isSaving }: Gateway
             {t(`paymentGateways.descriptions.${gateway}`, { defaultValue: '' })}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {isEnabled && (
             <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-[rgb(var(--state-info-bg)/0.18)] text-[rgb(var(--state-info-fg))] dark:bg-[rgb(var(--tint))]/20 ">
               <CheckCircle2 className="w-3 h-3" />
@@ -143,52 +143,34 @@ export function GatewayConfigCard({ gateway, config, onSave, isSaving }: Gateway
       {isExpanded && credFields.length > 0 && (
         <form onSubmit={onSubmit} className="px-4 pb-4 pt-2 border-t border-[rgb(var(--border-primary))] space-y-4">
           {/* Enable/Test toggles */}
-          <div className="flex items-center gap-6">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                {...register('isEnabled')}
-                className="w-4 h-4 rounded border-[rgb(var(--border-primary))] text-[rgb(var(--action-secondary-fg))] focus:ring-[rgb(var(--border-focus))]"
-              />
-              <span className="text-sm text-[rgb(var(--text-primary))]">{t('paymentGateways.enable')}</span>
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                {...register('isTestMode')}
-                className="w-4 h-4 rounded border-[rgb(var(--border-primary))] text-[rgb(var(--tint))] focus:ring-[rgb(var(--border-focus))]"
-              />
-              <span className="text-sm text-[rgb(var(--text-primary))]">{t('gateway.testMode')}</span>
-            </label>
+          <div className="flex flex-wrap items-center gap-6">
+            <Checkbox {...register('isEnabled')} label={t('paymentGateways.enable')} />
+            <Checkbox {...register('isTestMode')} label={t('gateway.testMode')} />
           </div>
 
           {/* Credential fields */}
           {credFields.map((field) => (
             <div key={field.key}>
-              <label className="block text-xs font-medium text-[rgb(var(--text-secondary))] mb-1">
+              <label htmlFor={`${gateway}-${field.key}`} className="block text-xs font-medium text-[rgb(var(--text-secondary))] mb-1">
                 {t(`paymentGateways.credentials.${field.key}`, { defaultValue: field.label })}
               </label>
-              <div className="relative">
-                <input
-                  {...register(field.key)}
-                  type={field.sensitive && !showSecrets[field.key] ? 'password' : 'text'}
-                  autoComplete="off"
-                  className="w-full px-3 py-2 pr-10 rounded-lg border border-[rgb(var(--border-primary))]
-                    bg-[rgb(var(--background-primary))] text-sm text-[rgb(var(--text-primary))]
-                    focus:outline-none focus:border-[rgb(var(--border-focus))] focus:ring-2 focus:ring-[rgb(var(--border-focus))]/20"
-                  placeholder={field.sensitive ? '••••••••' : ''}
-                />
-                {field.sensitive && (
+              <Input
+                id={`${gateway}-${field.key}`}
+                {...register(field.key)}
+                type={field.sensitive && !showSecrets[field.key] ? 'password' : 'text'}
+                autoComplete="off"
+                placeholder={field.sensitive ? '••••••••' : ''}
+                suffix={field.sensitive ? (
                   <button
                     type="button"
                     onClick={() => setShowSecrets((s) => ({ ...s, [field.key]: !s[field.key] }))}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[rgb(var(--text-tertiary))]"
+                    className="p-1 text-[rgb(var(--text-tertiary))]"
                     aria-label={showSecrets[field.key] ? t('paymentGateways.hideSecret') : t('paymentGateways.showSecret')}
                   >
                     {showSecrets[field.key] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
-                )}
-              </div>
+                ) : undefined}
+              />
             </div>
           ))}
 

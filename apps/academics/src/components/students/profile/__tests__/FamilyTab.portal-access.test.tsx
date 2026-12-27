@@ -31,6 +31,9 @@ vi.mock('@edforge/i18n', () => ({
 
 vi.mock('../../../../hooks/usePresenceSummary', () => ({ usePresenceSummary: () => ({ data: undefined }) }))
 
+// Own-record marks only here; FamilyTab.sibling-restriction holds the brothers' and sisters' rule.
+vi.mock('../../../../hooks/useGuardianReach', () => ({ useGuardianReach: () => (g: { contactRestricted?: boolean }) => (g.contactRestricted ? 'restricted' : 'allowed') }))
+
 import { FamilyTab } from '../FamilyTab'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 

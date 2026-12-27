@@ -4,7 +4,7 @@
  * (one row per grade, one square per classroom, least taken first).
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { i18n, initI18n } from '@edforge/i18n'
 import { SCALE_TILE_LIMIT, ScaleStrip, scaleCounts, type ScaleRoom } from '../ScaleStrip'
 import { expectAccessible } from './a11y-check'
@@ -14,6 +14,7 @@ beforeAll(async () => {
 })
 
 afterEach(async () => {
+  cleanup()
   if (i18n.language !== 'en') await i18n.changeLanguage('en')
 })
 
@@ -93,6 +94,16 @@ describe('ScaleStrip at 10 classrooms', () => {
     const notMarked = screen.getByRole('link', { name: 'Grade 2 A: not marked yet, 28 students' })
     expect(notMarked).toHaveTextContent('2 A Not marked')
     expect(notMarked).toHaveClass('shadow-[inset_0_0_0_1.5px_rgb(var(--crayon-gold))]')
+  })
+
+  it('counts a classroom of one student in the singular', () => {
+    render(<ScaleStrip rooms={[{ ...TEN[1], students: 1 }]} />)
+    expect(screen.getByRole('link', { name: 'Grade 2 A: not marked yet, 1 student' })).toBeInTheDocument()
+  })
+
+  it('counts a taken classroom of one student in the singular', () => {
+    render(<ScaleStrip rooms={[{ ...TEN[1], students: 1, taken: true }]} />)
+    expect(screen.getByRole('link', { name: 'Grade 2 A: taken, 1 student' })).toBeInTheDocument()
   })
 
   it('keeps tiles up to 12 classrooms and switches to grade rows at 13', () => {

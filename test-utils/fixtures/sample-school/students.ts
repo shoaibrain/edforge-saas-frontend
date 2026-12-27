@@ -49,11 +49,12 @@ const sectionsOf = (classId: string): StudentListItemDto['sections'] =>
   [sectionDto(sampleClass(classId)), ...lessonsOf(sampleClass(classId).key).map(lessonSectionDto)].map((x) => ({ sectionId: x.sectionId, sectionName: x.sectionName ?? '', sectionNumber: x.sectionNumber, ...(x.courseId && { courseId: x.courseId }) }))
 
 function listPhone(s: StudentResponseDto, view: StudentsView) {
-  const phone = (s.guardians?.find((g) => g.isPrimary) ?? s.guardians?.[0])?.phone
-  if (!phone) return {}
-  if (view !== 'teacher') return { guardianPhone: phone }
-  const digits = phone.replace(/\D/g, '')
-  return { guardianPhone: `${'*'.repeat(digits.length - 3)}${digits.slice(-3)}`, guardianPhoneMasked: true as const }
+  const guardian = s.guardians?.find((g) => g.isPrimary) ?? s.guardians?.[0]
+  if (!guardian?.phone) return {}
+  const who = { guardianName: `${guardian.firstName} ${guardian.lastName}`, guardianRelationship: guardian.relationship }
+  if (view !== 'teacher') return { ...who, guardianPhone: guardian.phone }
+  const digits = guardian.phone.replace(/\D/g, '')
+  return { ...who, guardianPhone: `${'*'.repeat(digits.length - 3)}${digits.slice(-3)}`, guardianPhoneMasked: true as const }
 }
 
 export function studentListItem(s: SampleStudent, view: StudentsView = 'office', include: Include = new Set()): StudentListItemDto {
@@ -62,7 +63,7 @@ export function studentListItem(s: SampleStudent, view: StudentsView = 'office',
   return {
     ...base,
     ...(view === 'teacher' && { status: 'active' as const }),
-    // As the server sends a list row: no number on a guardian; the primary one beside them, masked for a teacher (`acadStudentListPhone`).
+    // As the server sends a list row: no number on a guardian; the primary one beside them with whose it is, masked for a teacher (`acadStudentListPhone`).
     guardians: base.guardians?.map(({ phone: _phone, phoneType: _phoneType, email: _email, ...g }) => ({ ...g, hasPhone: !toReview(s, view) })),
     ...(!toReview(s, view) && listPhone(base, view)),
     ...(include.has('sections') && { sections: sectionsOf(s.classId) }),

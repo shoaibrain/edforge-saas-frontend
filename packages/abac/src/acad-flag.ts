@@ -7,7 +7,13 @@ import { SAMPLE_BUILD } from './sample-build'
 // Rsbuild replaces only a literal `import.meta.env.NAME`: reading the env object and then a property leaves every flag at its default.
 // The build hashes the tenant list (apps/shell/rsbuild.config.ts): no tenant id ships in the app.
 const INTERNAL_TENANT_HASHES = internalTenantHashes(import.meta.env.PUBLIC_INTERNAL_TENANT_HASHES)
-const FLAGS = withFlagOverrides(import.meta.env.VITE_ACAD_UI_FLAG_OVERRIDES, import.meta.env.PROD === true)
+// The mocked full suite runs a production build. Its placeholder user pool can sign nobody in, so
+// only that build may switch on the bus pages its specs cover.
+const MOCKED_BUILD = import.meta.env.VITE_COGNITO_USER_POOL_ID === 'us-west-2_e2e000'
+const FLAGS = withFlagOverrides(
+  import.meta.env.VITE_ACAD_UI_FLAG_OVERRIDES ?? (MOCKED_BUILD ? '{"acadBusPages":"all"}' : undefined),
+  import.meta.env.PROD === true && !MOCKED_BUILD,
+)
 
 /** Whether an Academics Wave 1 flag is on for the signed-in tenant, per the frontend allowlist. */
 export function useAcadFlag(flag: AcadFlag): boolean {

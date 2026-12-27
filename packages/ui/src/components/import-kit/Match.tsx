@@ -21,7 +21,7 @@ export function MatchColumns({ columns, className }: { columns: readonly MatchCo
         <li key={c.sourceColumn} className={cn('flex min-h-14 items-center gap-3 px-4 py-2', i > 0 && 'border-t-[0.5px] border-[rgb(var(--separator))]')}>
           <span className="min-w-0 flex-1">
             <span className="block text-phone-subhead leading-5 font-semibold text-[rgb(var(--text-primary))]">{c.sourceColumn}</span>
-            <span className="block truncate text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{c.samples}</span>
+            <span className="block text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{c.samples}</span>
           </span>
           <span className={cn('text-end text-phone-footnote leading-4.5', c.field ? 'text-[rgb(var(--text-primary))]' : 'text-[rgb(var(--text-tertiary))]')}>
             {c.field ?? t('importKit.match.notUsed')}

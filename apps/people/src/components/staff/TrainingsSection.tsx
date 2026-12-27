@@ -10,6 +10,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { toast } from 'sonner'
+import { SectionLoadFailed } from './SectionLoadFailed'
 import { useTranslation } from '@edforge/i18n'
 import { useConfirm } from '../people-ui/confirm'
 import {
@@ -96,7 +97,7 @@ export function TrainingsSection({ staffId, canManage = false }: {
 }) {
   const { t } = useTranslation('people')
   const { ask, sheet: confirmSheet } = useConfirm()
-  const { data: trainings, isLoading } = useStaffTrainings(staffId)
+  const { data: trainings, isLoading, isError, refetch } = useStaffTrainings(staffId)
   const deleteTraining = useDeleteStaffTraining()
   const [modalOpen, setModalOpen] = useState(false)
   const [editingTraining, setEditingTraining] =
@@ -173,9 +174,11 @@ export function TrainingsSection({ staffId, canManage = false }: {
         {isLoading ? (
           <div className="space-y-4">
             {[1, 2].map((i) => (
-              <div key={i} className="animate-pulse h-32 bg-[rgb(var(--background-secondary))] rounded-xl" />
+              <div key={i} className="h-32 bg-[rgb(var(--background-secondary))] rounded-xl" />
             ))}
           </div>
+        ) : isError && !trainings ? (
+          <SectionLoadFailed onRetry={() => void refetch()} />
         ) : sorted.length === 0 ? (
           <div className="text-center py-16 bg-[rgb(var(--background-secondary))] rounded-xl border-2 border-dashed border-[rgb(var(--border-secondary))]">
             <GraduationCap className="w-12 h-12 mx-auto mb-4 text-[rgb(var(--text-tertiary))] opacity-40" />

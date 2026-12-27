@@ -441,3 +441,9 @@
   35% { transform: scale(calc(1 + .10 * var(--icon-k))); }
   100% { transform: scale(1); }
 }
+
+/* Admit a student: the child's face drops into its seat in the chosen section. */
+@keyframes seat-drop {
+  from { opacity: 0; transform: translateY(-18px) scale(1.15); }
+  to { opacity: 1; transform: none; }
+}

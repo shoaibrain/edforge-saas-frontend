@@ -12,7 +12,7 @@ export function OfflineFresh({ asOf, note, className }: { asOf: FreshTime; note?
   const online = useOnlineStatus()
   const { waiting } = useWaitingSaveCounts()
   if (online && waiting === 0) return null
-  const line = <FreshLine asOf={asOf} offline={!online} note={online ? undefined : note} glyph={online ? undefined : <WifiOff aria-hidden="true" className="h-4.5 w-4.5 flex-none" />} className={cn(!online && 'flex items-center gap-1.5', className)} />
+  const line = <FreshLine asOf={asOf} offline={!online} note={online ? undefined : note} glyph={online ? undefined : <WifiOff aria-hidden="true" className="h-4.5 w-4.5 flex-none" />} className={cn(!online && 'offline-line flex items-center gap-1.5', className)} />
   // The frame's offline line is announced (role=status); "waiting to send" online is not.
   return online || !asOf ? line : <div role="status">{line}</div>
 }

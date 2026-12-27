@@ -19,6 +19,8 @@ export interface ResolvedSettings {
    */
   currencyConfigured?: boolean
   timezone: string
+  /** The workspace settings couldn't be read, so `timezone` is a stand-in: show no time from it. */
+  unread?: boolean
   dateFormat: string
   timeFormat: '12h' | '24h'
   calendarSystem: 'gregorian' | 'bikram_sambat'

@@ -1,30 +1,34 @@
 /**
- * A student's Today (design: shell/today/student). The student's test scores
- * and a boarder's evening are drawn there and have no read yet, so neither is
- * shown.
+ * A student's Today (design: shell/today/student). Latest scores shows final
+ * marks only; the design's test scores and a boarder's evening have no read
+ * yet.
  */
-import { BookOpen, GraduationCap, Presentation } from 'lucide-react'
-import { ErrorState, OfflineBanner, OverviewBell, OverviewSection, OverviewTask, Skeleton, SkeletonRow } from '@edforge/ui'
+import { useMemo, useState } from 'react'
+import { FileText, House, Presentation } from 'lucide-react'
+import { ErrorState, OfflineBanner, OverviewBell, OverviewPair, OverviewSection, OverviewTask, Skeleton, SkeletonRow } from '@edforge/ui'
+import { useFeatureSwitches } from '@edforge/api-client/features'
 import { useFramePage } from '@edforge/config/dock-place'
-import { schoolToday } from '@edforge/date-utils'
+import { addIsoDays, localDigits, schoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { PortalRoleProvider } from '../../../lib/portal-role'
-import { useSettings } from '../../../lib/shell-context'
 import { useStudentIdentity } from '../../../hooks/useStudentIdentity'
+import { useSchoolZone } from '../../../hooks/useSchoolZone'
+import { clockText } from '../clock-text'
 import { PageTitle } from '../PageTitle'
-import { longDay } from '../long-day'
+import type { Words } from './model/student-today'
+import { useHomeGreeting } from '../../../hooks/useHomeGreeting'
 import { useSchoolClock } from './useSchoolClock'
+import { useMyRoom } from './useMyRoom'
+import { NoSchool } from './NoSchool'
 import { useStudentToday } from './useStudentToday'
-import { useTermName } from './useTermName'
+import { useTermName, useTerms } from './useTermName'
 
 const EYEBROW_TILE = 'grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-tile text-on-badge [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2'
-const DAY_TITLE = 'Your day'
-const COMING_UP_TITLE = 'Coming up'
-/** The old portal page: the only way to attendance and grades until the student's own pages replace it. */
-const RECORD = { title: 'Attendance and grades', href: '/student-portal' }
+/** The old portal page, still the way to every mark and to attendance until the student's own pages replace it. */
+const SEE_ALL_HREF = '/student-portal'
 
-const weekday = (date: string) => new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
-const shortDate = (date: string) => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
+const dateText = (date: string, language: string, shape: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(language.startsWith('ne') ? 'ne-NP' : 'en-US', { ...shape, timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
 
 interface Props {
   schoolId: string
@@ -32,9 +36,10 @@ interface Props {
 }
 
 function Loading() {
+  const { t } = useTranslation('portal')
   return (
     <div aria-busy="true">
-      <p className="sr-only" role="status">Loading today…</p>
+      <p className="sr-only" role="status">{t('studentToday.loading')}</p>
       <Skeleton className="mb-4.5 h-36 rounded-2xl" />
       <div className="overflow-hidden rounded-2xl border-[0.5px] border-separator bg-background-secondary">
         {[0, 1, 2].map((i) => <SkeletonRow key={i} index={i} kind="today" lead="tile" />)}
@@ -44,18 +49,28 @@ function Loading() {
 }
 
 function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
-  const settings = useSettings()
-  const today = schoolToday(settings.timezone)
-  const now = useSchoolClock(settings.timezone)
-  const { day, due } = useStudentToday(schoolId, studentId, today, now, settings.timezone ?? undefined)
+  const { zone, unread } = useSchoolZone()
+  const today = schoolToday(zone)
+  const now = useSchoolClock(zone)
+  const { t, i18n } = useTranslation('portal')
+  const language = i18n.language
+  const words = useMemo<Words>(() => ({ t: (key, values) => t(key, values), time: (value) => clockText(value, language), n: (value) => localDigits(String(value), language) }), [t, language])
+  const seeAll = { label: t('studentToday.seeAll'), href: SEE_ALL_HREF }
+  const { day, due, scores } = useStudentToday(schoolId, studentId, today, now, words, zone, unread)
+  // The student's Calendar lists no classes of their own, so the rest of the day opens here.
+  const [wholeDay, setWholeDay] = useState(false)
   const seeDay = href('calendar/day')
+  const terms = useTerms(schoolId).data
   const view = day.state === 'ready' ? day.view : null
+  // That page lists this week's work, Sunday to Saturday (AssignmentList), so only those rows lead to it.
+  const nextWeek = addIsoDays(today, 7 - new Date(`${today}T00:00:00Z`).getUTCDay())
 
   return (
     <>
       {day.state === 'loading' && <Loading />}
+      {day.state === 'no-school' && <NoSchool />}
       {day.state === 'failed' && (
-        <OverviewSection title={DAY_TITLE} rows={[]} error={<ErrorState size="inline" title="Couldn't load your timetable. The rest of Today is up to date." onRetry={day.retry} />} />
+        <OverviewSection title={t('studentToday.yourDay')} rows={[]} error={<ErrorState size="inline" title={t('studentToday.timetableError')} onRetry={day.retry} />} />
       )}
       {view?.card && (
         <OverviewTask
@@ -66,50 +81,87 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
           extra={view.bell && <OverviewBell mine {...view.bell} />}
         />
       )}
-      {view?.day && (
-        <OverviewSection
-          title={DAY_TITLE}
-          summary={view.day.summary}
-          rows={view.day.rows.map((r) => ({ key: r.key, date: { day: r.time, date: r.per, now: r.now }, title: r.title, sub: r.sub, href: seeDay ?? undefined }))}
-          foot={view.day.more > 0 && seeDay ? { text: `${view.day.more} more today`, label: 'See the day', href: seeDay } : undefined}
-        />
-      )}
-      <OverviewSection
-        title={RECORD.title}
-        rows={[{ key: 'record', lead: <GraduationCap aria-hidden="true" className="h-4.5 w-4.5" />, title: 'Your attendance and grades', sub: 'Attendance rate, grade average and courses', href: RECORD.href }]}
-      />
+      <OverviewPair>
+        {view?.day && (
+          <OverviewSection
+            title={t('studentToday.yourDay')}
+            summary={view.day.summary}
+            rows={(wholeDay ? view.day.all : view.day.rows).map((r) => ({ key: r.key, date: r.time ? { day: r.time, date: r.per, now: r.now } : undefined, title: r.title, sub: r.sub, href: seeDay ?? undefined }))}
+            foot={view.day.more > 0 ? { text: wholeDay ? undefined : t('studentToday.moreToday', { count: view.day.more, n: words.n(view.day.more) }), label: wholeDay ? t('studentToday.showLess') : t('studentToday.seeDay'), href: seeDay ?? undefined, onSelect: () => setWholeDay((open) => !open) } : undefined}
+          />
+        )}
+        {scores.state === 'failed' && (
+          <OverviewSection title={t('studentToday.scores')} link={seeAll} error={<ErrorState size="inline" title={t('studentToday.scoresError')} />} />
+        )}
+        {scores.state === 'ready' && scores.rows.length === 0 && (
+          <OverviewSection title={t('studentToday.scores')} link={seeAll}>
+            <p className="m-0 text-sm leading-5.5 text-text-secondary">{t('studentToday.noScores')}</p>
+          </OverviewSection>
+        )}
+        {scores.state === 'ready' && scores.rows.length > 0 && (
+          <OverviewSection
+            title={t('studentToday.scores')}
+            rows={scores.rows.map((r) => ({
+              key: r.key,
+              lead: <FileText aria-hidden="true" className="h-4.5 w-4.5" />,
+              title: r.title,
+              sub: [terms?.find((t) => t.id === r.termId)?.name, r.day && dateText(r.day, language, { month: 'short', day: 'numeric' })].filter(Boolean).join(' · ') || undefined,
+              value: r.value,
+              strong: true,
+              href: SEE_ALL_HREF,
+            }))}
+            foot={{ text: t('studentToday.thisYear'), ...seeAll }}
+          />
+        )}
+      </OverviewPair>
       {due.state === 'failed' && (
-        <OverviewSection title={COMING_UP_TITLE} rows={[]} error={<ErrorState size="inline" title="Couldn't load what's coming up. The rest of Today is up to date." />} />
+        <OverviewSection title={t('familyToday.comingUp')} rows={[]} error={<ErrorState size="inline" title={t('studentToday.comingUpError')} />} />
       )}
       {due.state === 'ready' && (
         <OverviewSection
-          title={COMING_UP_TITLE}
-          summary={due.days.length ? undefined : 'Nothing is due this week.'}
-          rows={due.days.map((d) => ({ key: d.date, lead: <BookOpen aria-hidden="true" className="h-4.5 w-4.5" />, title: d.title, sub: `${weekday(d.date)}, ${shortDate(d.date)} · ${d.sub}`, href: seeDay ?? undefined }))}
+          title={t('familyToday.comingUp')}
+          summary={due.days.length ? undefined : t('studentToday.nothingDue')}
+          rows={due.days.map((d) => ({ key: d.date, date: { day: t('studentToday.allDay'), date: dateText(d.date, language, { weekday: 'long' }) }, title: d.title, sub: d.sub, href: d.date < nextWeek ? SEE_ALL_HREF : undefined }))}
         />
       )}
     </>
   )
 }
 
+/** The way to the student's room, for a boarder at a school with the family view on. */
+function MyRoomLink({ schoolId, studentId }: { schoolId: string; studentId: string }) {
+  const { t } = useTranslation('portal')
+  const { isOn } = useFeatureSwitches()
+  const room = useMyRoom(schoolId, isOn('acadResidential') && isOn('acadResidentialFamily') ? studentId : null).data?.room
+  if (!room) return null
+  return (
+    <OverviewSection
+      title={t('myRoom.residence')}
+      rows={[{ key: 'room', lead: <House aria-hidden="true" className="h-4.5 w-4.5" />, title: t('myRoom.title'), sub: t('myRoom.room', { room: room.roomName }), href: '/home?view=my-room' }]}
+    />
+  )
+}
+
 function Student({ schoolId, href }: Props) {
+  const { date } = useHomeGreeting()
   useFramePage()
   const { t } = useTranslation('portal')
-  const settings = useSettings()
-  const today = schoolToday(settings.timezone)
+  const { zone } = useSchoolZone()
+  const today = schoolToday(zone)
   const term = useTermName(schoolId, today)
   const { studentId, isLoading, error, refetch } = useStudentIdentity()
 
   return (
     <>
-      <PageTitle title="Today" line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
+      <PageTitle today title={t('familyToday.title')} line={term ? <>{date} <span className="text-text-tertiary">· {term}</span></> : date} />
       <div data-page-offline="" className="contents">
         <OfflineBanner className="mb-5" />
       </div>
       {isLoading && <Loading />}
-      {!!error && <ErrorState size="page" title="Couldn't load your record" onRetry={() => void refetch()} />}
+      {!!error && <ErrorState size="page" title={t('studentToday.recordError')} onRetry={() => void refetch()} />}
       {!isLoading && !error && !studentId && <ErrorState size="page" title={t('noStudent.title')} description={t('noStudent.body')} />}
       {studentId && <Day schoolId={schoolId} studentId={studentId} href={href} />}
+      {studentId && <MyRoomLink schoolId={schoolId} studentId={studentId} />}
     </>
   )
 }

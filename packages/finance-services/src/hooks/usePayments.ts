@@ -6,7 +6,9 @@
  */
 
 import { useCallback } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepRowsAcrossTerms, keepWhileSearching } from '@edforge/api-client/keep-while-searching'
+import { useSettledQuery, useSettledTerm } from '@edforge/api-client/settled-term'
 import { useInvoicesInfinite } from './useInvoicesInfinite'
 import { useSchoolPaymentsInfinite } from './useSchoolPaymentsInfinite'
 import { useStudentAccountsInfinite } from './useStudentAccountsInfinite'
@@ -87,6 +89,7 @@ import {
   trackPdfDownloadSucceeded,
   trackPdfDownloadFailed,
 } from '../utils/telemetry'
+import { useMoneyMutation } from './useMoneyMutation'
 
 // ============================================================================
 // QUERY KEY FACTORY
@@ -162,7 +165,7 @@ export function useInvoices(schoolId: string, filters?: InvoiceFilterDto) {
   const paginated = useInvoicesInfinite(schoolId, filters)
   return {
     data:
-      paginated.isLoading && paginated.items.length === 0
+      (paginated.isLoading || paginated.error) && paginated.items.length === 0
         ? undefined
         : { items: paginated.items, hasMore: paginated.hasMore },
     isLoading: paginated.isLoading,
@@ -219,7 +222,7 @@ export function useInvoiceProvenance(schoolId: string, invoiceId: string) {
 export function useGenerateInvoice(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation<
+  return useMoneyMutation<
     Awaited<ReturnType<typeof generateInvoice>>,
     Error,
     { data: GenerateInvoiceDto; overrideAgreement?: boolean; overrideReason?: string; idempotencyKey?: string } | GenerateInvoiceDto
@@ -246,7 +249,7 @@ export function useGenerateInvoice(schoolId: string) {
 export function useIssueInvoice(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: (input: string | { invoiceId: string; overrideAgreement?: boolean; overrideReason?: string }) =>
       typeof input === 'string'
         ? issueInvoice(schoolId, input)
@@ -263,7 +266,7 @@ export function useIssueInvoice(schoolId: string) {
 export function useCancelInvoice(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: ({ invoiceId, reason }: { invoiceId: string; reason: string }) =>
       cancelInvoice(schoolId, invoiceId, reason),
     onSuccess: () => {
@@ -279,7 +282,7 @@ export function useCancelInvoice(schoolId: string) {
 export function useCancelInvoices(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: ({
       invoiceIds,
       reason,
@@ -389,6 +392,12 @@ export function useRereadInvoice(schoolId: string) {
   )
 }
 
+/** The server answers `failed` while the gateway is still deciding; only the payment's own status tells. */
+export function isPaymentUnconfirmed(verified: { payment?: { status?: string } } | undefined): boolean {
+  const status = verified?.payment?.status
+  return status === 'pending' || status === 'processing'
+}
+
 /**
  * Family-billing (FB) — open invoices across every student of a family plus
  * a suggested allocation, powering the multi-target manual-payment flow.
@@ -420,7 +429,7 @@ export function useFamilySummary(schoolId: string, familyId: string | null | und
 // ============================================================================
 
 export function useInitiatePayment(schoolId: string) {
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: (request: InitiatePaymentRequest) =>
       initiatePayment(schoolId, request),
   })
@@ -440,6 +449,9 @@ export function useVerifyPayment(
     enabled: !!sessionId,
     retry: 2,
     staleTime: Infinity,
+    // A payment the gateway hasn't confirmed stays pending until it is asked about again.
+    refetchInterval: (query) =>
+      isPaymentUnconfirmed(query.state.data) && query.state.dataUpdateCount < 5 ? 15_000 : false,
   })
 }
 
@@ -525,11 +537,14 @@ export function useStudentAccountSummary(schoolId: string, filters?: { enrollmen
  * read): count, billed, collected and owed, by status, open, late and by
  * month in the school's calendar. `truncated` means every figure is partial.
  */
-export function useInvoiceTotals(schoolId: string, params: InvoiceTotalsParams, options: { enabled?: boolean } = {}) {
+export function useInvoiceTotals(schoolId: string, typed: InvoiceTotalsParams, options: { enabled?: boolean } = {}) {
+  const { query: params, hold } = useSettledQuery(typed)
+  const queryKey = paymentKeys.invoiceTotals(schoolId, params)
   return useQuery({
-    queryKey: paymentKeys.invoiceTotals(schoolId, params),
+    queryKey,
+    placeholderData: keepWhileSearching(queryKey),
     queryFn: () => getInvoiceTotals(schoolId, params),
-    enabled: !!schoolId && (options.enabled ?? true),
+    enabled: !!schoolId && !hold && (options.enabled ?? true),
     staleTime: 60_000,
   })
 }
@@ -577,7 +592,7 @@ export function useAccountStatement(
  */
 export function useDownloadStatementPdf() {
   const showPdfError = usePdfErrorToast()
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: (vars: {
       schoolId: string
       accountId: string
@@ -667,7 +682,7 @@ export { useSchoolPaymentsInfinite } from './useSchoolPaymentsInfinite'
 export function useRecordManualPayment(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: (data: RecordManualPaymentDto) =>
       recordManualPayment(schoolId, data),
     onSuccess: () => {
@@ -686,7 +701,7 @@ export function useRecordManualPayment(schoolId: string) {
 export function useVoidPayment(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: ({ paymentId, data }: { paymentId: string; data: VoidPaymentDto }) =>
       voidPayment(schoolId, paymentId, data),
     onSuccess: () => {
@@ -702,7 +717,7 @@ export function useVoidPayment(schoolId: string) {
 export function useSetChequeClearance(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: ({ paymentId, data }: { paymentId: string; data: SetChequeClearanceDto }) =>
       setChequeClearance(schoolId, paymentId, data),
     onSuccess: () => {
@@ -721,7 +736,7 @@ export function useSetChequeClearance(schoolId: string) {
 export function useCreateRefund(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: ({ paymentId, data }: { paymentId: string; data: CreateRefundDto }) =>
       createRefund(schoolId, paymentId, data),
     onSuccess: () => {
@@ -737,7 +752,7 @@ export function useCreateRefund(schoolId: string) {
 export function useAdjustInvoiceCharge(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: ({ invoiceId, data }: { invoiceId: string; data: CreateChargeAdjustmentDto }) =>
       adjustInvoiceCharge(schoolId, invoiceId, data),
     // Settled, not only succeeded: after a lost answer the invoice is read
@@ -778,7 +793,7 @@ export function useAdjustInvoiceCharge(schoolId: string) {
 export function useBulkGenerateInvoices(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation<
+  return useMoneyMutation<
     BulkGenerateResult,
     Error,
     { data: BulkGenerateInvoiceDto; options?: BulkGenerateOptions } | BulkGenerateInvoiceDto
@@ -860,7 +875,7 @@ export function useBulkPreview(
 export function useBulkIssueInvoices(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: async (data: BulkIssueInvoicesDto): Promise<BulkIssueInvoicesResponse> => {
       const { issued, failedIds } = await issueInvoicesInChunks(schoolId, data.invoiceIds)
       return { issued, failed: failedIds.length }
@@ -881,7 +896,7 @@ export function useBulkIssueInvoices(schoolId: string) {
 export function useBulkCancelDrafts(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: (data: BulkCancelDraftsDto) => bulkCancelDrafts(schoolId, data),
     onSettled: (_result, _error, data) => {
       if (data.dryRun) return
@@ -897,7 +912,7 @@ export function useBulkCancelDrafts(schoolId: string) {
 export function useIssueInvoicesInChunks(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: ({
       invoiceIds,
       onProgress,
@@ -961,6 +976,10 @@ export type DashboardSummaryFilters = {
   academicYearId?: string
   /** `YYYY-MM` (BS on a BS school); edforge#1768. */
   month?: string
+  /** `overview` also asks for the Finance overview's lists, where the school has that switch. */
+  include?: 'overview'
+  termFrom?: string
+  termTo?: string
 }
 
 export function useDashboardSummary(
@@ -1025,14 +1044,19 @@ export const studentKeys = {
     [...studentKeys.all, 'studentFamily', schoolId, studentId] as const,
 }
 
-export function useSearchStudents(schoolId: string, search: string) {
-  return useQuery({
-    queryKey: studentKeys.search(schoolId, search),
+export function useSearchStudents(schoolId: string, typed: string) {
+  const { term, pending } = useSettledTerm(typed)
+  const queryKey = studentKeys.search(schoolId, term)
+  const query = useQuery({
+    queryKey,
     // A newer search cancels the read it replaces (S13-14).
-    queryFn: ({ signal }) => searchStudents(schoolId, search, undefined, signal),
-    enabled: !!schoolId && search.length >= 2,
+    queryFn: ({ signal }) => searchStudents(schoolId, term, undefined, signal),
+    enabled: !!schoolId && !!term,
     staleTime: 60 * 1000,
+    placeholderData: keepRowsAcrossTerms(queryKey),
   })
+  const waiting = pending && query.data === undefined
+  return { ...query, isLoading: query.isLoading || waiting, isPending: query.isPending || waiting, isFetching: query.isFetching || pending }
 }
 
 /**
@@ -1088,7 +1112,7 @@ export function useGradeCounts(schoolId: string) {
 // ============================================================================
 
 export function useExportInvoicesCsv() {
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: (schoolId: string) => exportInvoicesCsv(schoolId),
     onSuccess: (blob, schoolId) => {
       const dateStr = new Date().toISOString().slice(0, 10)
@@ -1109,7 +1133,7 @@ export function useExportInvoicesCsv() {
 // ============================================================================
 
 export function useExportPaymentsCsv() {
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: (schoolId: string) => exportPaymentsCsv(schoolId),
     onSuccess: (blob, schoolId) => {
       const dateStr = new Date().toISOString().slice(0, 10)
@@ -1154,7 +1178,7 @@ export function useDownloadReceiptPdf() {
   // The hook still re-throws so callers can attach their own onError
   // handling if they want; the toast is purely additive.
   const showPdfError = usePdfErrorToast()
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: (vars: { paymentId: string; schoolId: string; receiptNumber?: string }) => {
       // M1.10 telemetry — emit `started` at mutation kickoff so the
       // pipeline sees the click even if the network call hangs.
@@ -1211,7 +1235,7 @@ export function useDownloadReceiptPdf() {
 export function useDownloadInvoicePdf() {
   // M1.11 — same canonical toast as the receipt hook above.
   const showPdfError = usePdfErrorToast()
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: (vars: { schoolId: string; invoiceId: string; invoiceNumber?: string }) => {
       // M1.10 telemetry — see receipt hook above for rationale.
       trackPdfDownloadStarted({ docType: 'invoice', schoolId: vars.schoolId })

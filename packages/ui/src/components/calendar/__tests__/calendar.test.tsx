@@ -3,7 +3,7 @@
  * 2026) and the 6 A week the design boards share, in English and Nepali.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { i18n, initI18n } from '@edforge/i18n'
 import { nowPeriod, periodDay, type TimetablePeriod, type TimetableSection } from '@edforge/date-utils'
 import { AgendaList, CalendarMonth, CalendarWeekGrid, DayPills, PeriodList, RoutineMatrix } from '..'
@@ -13,6 +13,7 @@ beforeAll(async () => {
 })
 
 afterEach(async () => {
+  cleanup()
   if (i18n.language !== 'en') await i18n.changeLanguage('en')
 })
 

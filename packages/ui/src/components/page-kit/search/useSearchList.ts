@@ -1,6 +1,8 @@
 /**
  * The combobox's keys over its options: ↓ and ↑ move the active row (and
  * wrap), Enter picks it so it opens in place. Escape belongs to the surface.
+ * With `first`, the first row is active from the start, so Enter acts on the
+ * top result without an arrow key.
  */
 import { useCallback, useEffect, useState, type KeyboardEvent } from 'react'
 
@@ -15,9 +17,10 @@ export function selectedIndex(active: number, open: number): number {
   return active >= 0 ? active : open
 }
 
-export function useSearchList(count: number, onPick: (index: number) => void, resetKey?: unknown): SearchList {
-  const [active, setActive] = useState(-1)
-  useEffect(() => setActive(-1), [resetKey, count])
+export function useSearchList(count: number, onPick: (index: number) => void, resetKey?: unknown, { first = false }: { first?: boolean } = {}): SearchList {
+  const start = first ? 0 : -1
+  const [active, setActive] = useState(start)
+  useEffect(() => setActive(start), [resetKey, count, start])
   const onKeyDown = useCallback(
     (e: KeyboardEvent<HTMLInputElement>) => {
       if (count === 0) return

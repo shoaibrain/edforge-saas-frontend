@@ -5,13 +5,14 @@
  * Admin-facing: useGatewayConfigs + useSaveGatewayConfig (credentials masked)
  */
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { PaymentGateway, SaveGatewayConfigDto } from '@edforge/types'
 import {
   getEnabledGateways,
   getGatewayConfigs,
   saveGatewayConfig,
 } from '../services/payment-gateways.service'
+import { useMoneyMutation } from './useMoneyMutation'
 
 // ============================================================================
 // QUERY KEY FACTORY
@@ -54,7 +55,7 @@ export function useGatewayConfigs(schoolId: string) {
 export function useSaveGatewayConfig(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation({
+  return useMoneyMutation({
     mutationFn: ({
       gateway,
       config,

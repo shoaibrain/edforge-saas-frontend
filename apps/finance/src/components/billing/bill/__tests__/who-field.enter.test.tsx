@@ -12,6 +12,7 @@ const searched = vi.hoisted(() => [] as string[])
 const loaded = vi.hoisted(() => [] as string[])
 vi.mock('@edforge/finance-services', () => ({
   useLoadSchoolFamilies: () => (schoolId: string) => void loaded.push(schoolId),
+  useSchoolFamilies: () => ({ data: [] }),
   useSearchStudents: (_s: string, q: string) => {
     searched.push(q)
     return {

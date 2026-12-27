@@ -10,19 +10,19 @@ import { schoolToday } from '@edforge/date-utils'
 import type { ShiftProfileResponseDto } from '@edforge/types/scheduling'
 import { useShiftProfile } from './useShiftProfile'
 import { clockIn, weekdayOf } from '../lib/teacher-day'
-import { useSettings } from '../lib/shell-context'
+import { useSchoolZone } from './useSchoolZone'
 
 export function usePortalShiftDay(schoolId: string, gradeLevel?: string) {
-  const settings = useSettings()
-  const date = schoolToday(settings.timezone)
+  const { zone } = useSchoolZone()
+  const date = schoolToday(zone)
   const query = useShiftProfile(schoolId, date, gradeLevel)
-  const [now, setNow] = useState(() => clockIn(settings.timezone))
+  const [now, setNow] = useState(() => clockIn(zone))
 
   useEffect(() => {
-    setNow(clockIn(settings.timezone))
-    const timer = setInterval(() => setNow(clockIn(settings.timezone)), 60_000)
+    setNow(clockIn(zone))
+    const timer = setInterval(() => setNow(clockIn(zone)), 60_000)
     return () => clearInterval(timer)
-  }, [settings.timezone])
+  }, [zone])
 
   return {
     profile: query.data ?? null,

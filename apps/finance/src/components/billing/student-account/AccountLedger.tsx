@@ -11,15 +11,8 @@ import { useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import {
   ArrowUpRight,
-  Ban,
-  Eraser,
-  FileText,
-  History,
-  RotateCcw,
-  SlidersHorizontal,
-  Wallet,
 } from 'lucide-react'
-import { Button, DateInput, PdfAction, NativeSelect, SegmentedControl, Skeleton, cn } from '@edforge/ui'
+import { Button, DateInput, PdfAction, NativeSelect, SegmentedControl, Skeleton } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { STATEMENT_PDF_MAX_LINES, useAccountStatement, useDownloadStatementPdf } from '@edforge/finance-services'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
@@ -28,10 +21,8 @@ import { formatDateMedium, schoolDateOptions } from '../../../utils/format-date'
 import {
   ledgerFigures,
   ledgerRows,
-  rowsByDay,
   statementBreakdown,
   type LedgerGroup,
-  type LedgerKind,
   type LedgerRow,
   type StatementBreakdown,
 } from './ledger-rows'
@@ -41,18 +32,6 @@ import { StatementTooLong, statementTooLong } from './StatementTooLong'
 
 const STEP = 25
 type Filter = 'all' | LedgerGroup
-
-const KIND_ICON: Record<LedgerKind, { icon: ReactNode; tone: string }> = {
-  invoice: { icon: <FileText className="h-4 w-4" />, tone: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]' },
-  previous: { icon: <History className="h-4 w-4" />, tone: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]' },
-  payment: { icon: <Wallet className="h-4 w-4" />, tone: 'bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]' },
-  refund: { icon: <RotateCcw className="h-4 w-4" />, tone: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]' },
-  void: { icon: <Ban className="h-4 w-4" />, tone: 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]' },
-  writeOff: { icon: <Eraser className="h-4 w-4" />, tone: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]' },
-  cancelled: { icon: <Eraser className="h-4 w-4" />, tone: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]' },
-  previousChanged: { icon: <History className="h-4 w-4" />, tone: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]' },
-  adjustment: { icon: <SlidersHorizontal className="h-4 w-4" />, tone: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]' },
-}
 
 function signed(amount: number, format: (n: number) => string): string {
   return `${amount < 0 ? '−' : '+'}${format(Math.abs(amount))}`
@@ -263,35 +242,23 @@ export function AccountLedger({
             </div>
           ) : (
             <>
-              <div
-                aria-hidden="true"
-                className="flex gap-3 px-4 py-2 text-xs font-semibold text-[rgb(var(--text-tertiary))]"
-              >
-                <span className="w-8" />
-                <span className="flex-1">{t('studentAccount.ledger.entryColumn')}</span>
-                <span className="w-28 text-right">{t('studentAccount.ledger.amount')}</span>
-                <span className="hidden w-28 text-right sm:block">{t('studentAccount.ledger.balance')}</span>
-              </div>
-              {rowsByDay(rows.slice(0, shown)).map((day) => {
-                const date = formatDateMedium(day.date, settings)
-                return (
-                  <section key={day.date} aria-label={date.primary}>
-                    <h3 className="flex items-baseline gap-2 border-t border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-4 py-2 text-xs font-semibold text-[rgb(var(--text-primary))]">
-                      {date.primary}
-                      <span className="font-normal text-[rgb(var(--text-tertiary))]">
-                        {[date.secondary, day.date === today ? t('studentAccount.ledger.today') : null]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </span>
-                    </h3>
-                    <ul>
-                      {day.rows.map((row) => (
-                        <LedgerLine key={row.key} row={row} format={format} formatDay={(d) => formatDateMedium(d, settings).primary} />
-                      ))}
-                    </ul>
-                  </section>
-                )
-              })}
+              <table className="w-full border-collapse text-sm tabular-nums">
+                <thead>
+                  <tr className="border-b border-[rgb(var(--border-primary))] text-left text-xs font-semibold text-[rgb(var(--text-secondary))]">
+                    <th scope="col" className="px-4 py-2.5 font-semibold">{t('studentAccount.ledger.dateColumn')}</th>
+                    <th scope="col" className="px-2 py-2.5 font-semibold">{t('studentAccount.ledger.entryColumn')}</th>
+                    <th scope="col" className="px-2 py-2.5 text-right font-semibold">{t('studentAccount.ledger.charged')}</th>
+                    <th scope="col" className="px-2 py-2.5 text-right font-semibold">{t('studentAccount.ledger.paidColumn')}</th>
+                    <th scope="col" className="px-4 py-2.5 text-right font-semibold">{t('studentAccount.ledger.balance')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {/* Oldest first, so it ends on the balance; "show more" adds older lines above. */}
+                  {rows.slice(0, shown).reverse().map((row) => (
+                    <LedgerLine key={row.key} row={row} today={today} format={format} date={formatDateMedium(row.date, settings)} formatDay={(d) => formatDateMedium(d, settings).primary} />
+                  ))}
+                </tbody>
+              </table>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[rgb(var(--border-primary))] px-4 py-3">
                 {rows.length > shown && (
                   <Button type="button" variant="outline" size="sm" onClick={() => setShown(shown + STEP)}>
@@ -372,24 +339,29 @@ const LINK =
 
 function LedgerLine({
   row,
+  today,
   format,
+  date,
   formatDay,
 }: {
   row: LedgerRow
+  today: string
   format: (amount: number) => string
+  date: { primary: string; secondary?: string | null }
   formatDay: (isoDay: string) => string
 }) {
   const { t } = useTranslation('payments')
-  const look = KIND_ICON[row.kind]
   const many = row.descriptions.length > 1
+  const under = [date.secondary, row.date === today ? t('studentAccount.ledger.today') : null].filter(Boolean).join(' · ')
 
   return (
-    <li className="flex items-start gap-3 border-t border-[rgb(var(--border-primary))] px-4 py-3">
-      <span className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-lg', look.tone)} aria-hidden="true">
-        {look.icon}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-[rgb(var(--text-primary))]">
+    <tr className="border-b border-[rgb(var(--border-primary))] align-top last:border-b-0">
+      <td className="whitespace-nowrap px-4 py-2.5 text-[rgb(var(--text-primary))]">
+        {date.primary}
+        {under && <span className="block text-xs text-[rgb(var(--text-secondary))]">{under}</span>}
+      </td>
+      <td className="px-2 py-2.5">
+        <p className="flex flex-wrap items-center gap-x-2 text-[rgb(var(--text-primary))]">
           {many
             ? t('studentAccount.ledger.kindAcross', {
                 kind: t(`studentAccount.ledger.kinds.${row.kind}`),
@@ -415,27 +387,14 @@ function LedgerLine({
           </p>
         )}
         {row.descriptions.map((description, index) => (
-          <p key={index} className="mt-0.5 break-words text-sm text-[rgb(var(--text-tertiary))]">
+          <p key={index} className="mt-0.5 break-words text-xs text-[rgb(var(--text-secondary))]">
             {description}
           </p>
         ))}
-        <p className="mt-0.5 text-xs tabular-nums text-[rgb(var(--text-tertiary))] sm:hidden">
-          {t('studentAccount.ledger.balanceAfter', { amount: format(row.balance) })}
-        </p>
-      </div>
-      <span
-        className={cn(
-          'w-28 shrink-0 text-right text-sm font-semibold tabular-nums',
-          row.amount < 0 ? 'text-[rgb(var(--state-success-fg))]' : 'text-[rgb(var(--text-primary))]',
-        )}
-      >
-        <span className="sr-only">{t('studentAccount.ledger.amount')} </span>
-        {signed(row.amount, format)}
-      </span>
-      <span className="hidden w-28 shrink-0 text-right text-sm tabular-nums text-[rgb(var(--text-tertiary))] sm:block">
-        <span className="sr-only">{t('studentAccount.ledger.balance')} </span>
-        {format(row.balance)}
-      </span>
-    </li>
+      </td>
+      <td data-clarity-mask="true" className="whitespace-nowrap px-2 py-2.5 text-right text-[rgb(var(--text-primary))]">{row.amount > 0 ? format(row.amount) : null}</td>
+      <td data-clarity-mask="true" className="whitespace-nowrap px-2 py-2.5 text-right text-[rgb(var(--state-success-fg))]">{row.amount < 0 ? format(-row.amount) : null}</td>
+      <td data-clarity-mask="true" className="whitespace-nowrap px-4 py-2.5 text-right font-semibold text-[rgb(var(--text-primary))]">{format(row.balance)}</td>
+    </tr>
   )
 }

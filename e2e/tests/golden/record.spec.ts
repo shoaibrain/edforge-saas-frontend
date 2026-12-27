@@ -52,7 +52,9 @@ test.describe('record golden', () => {
     expect(b!.y).toBeGreaterThan(a!.y)
   })
 
-  test('focus draws a 2px tint outline: 6px corners on a row, the tile keeps its own', async ({ page }) => {
+  test('focus draws a 2px tint outline: 6px corners on a row, the tile keeps its own', async ({ page, browserName }) => {
+    // Safari's Tab passes over links and buttons unless Option is held.
+    const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/dev/golden/record')
     const tint = await page.evaluate(() => {
@@ -69,8 +71,8 @@ test.describe('record golden', () => {
     }
     const row = page.getByRole('link', { name: /January tuition is 11 days late/ })
     await row.focus()
-    await page.keyboard.press('Shift+Tab')
-    await page.keyboard.press('Tab')
+    await page.keyboard.press(`Shift+${tab}`)
+    await page.keyboard.press(tab)
     await expect(row).toBeFocused()
     await expect.poll(() => row.evaluate(ring)).toEqual({ color: tint, width: '2px', style: 'solid', radius: '6px' })
     const rules = await page.evaluate(() => {
@@ -82,8 +84,8 @@ test.describe('record golden', () => {
     expect(rules.some((r) => r.includes('outline-color: rgb(var(--tint)) !important'))).toBe(true)
     const tile = page.getByRole('link', { name: 'Call' })
     await tile.focus()
-    await page.keyboard.press('Shift+Tab')
-    await page.keyboard.press('Tab')
+    await page.keyboard.press(`Shift+${tab}`)
+    await page.keyboard.press(tab)
     await expect(tile).toBeFocused()
     await expect.poll(() => tile.evaluate(ring)).toEqual({ color: tint, width: '2px', style: 'solid', radius: '12px' })
   })
@@ -107,7 +109,7 @@ test.describe('record golden captures', () => {
           test(state || 'record', async ({ page }) => {
             await page.goto(`/dev/golden/record${state ? `?state=${state}` : ''}`)
             await expect(page).not.toHaveURL(/\/login/)
-            await expect(page.getByText(/Ethan Carter|record couldn't open|isn't here any more/).first()).toBeVisible()
+            await expect(page.getByText(/Ethan Carter|record couldn't open|isn't here any more/).filter({ visible: true }).first()).toBeVisible()
             await page.waitForTimeout(500)
             await page.screenshot({ path: `${dir}/record-${state || 'record'}-${device}-${theme}.png`, animations: 'disabled' })
           })

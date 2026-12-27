@@ -7,7 +7,7 @@
  * checks it cannot see in jsdom (button type, focus order) are written out.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, act, fireEvent, render, screen } from '@testing-library/react'
 import { initI18n } from '@edforge/i18n'
 import { ListState } from '../states'
 import { listStateOf } from '../states-model'
@@ -18,6 +18,7 @@ beforeAll(async () => {
 })
 
 afterEach(async () => {
+  cleanup()
   await initI18n().changeLanguage('en')
 })
 

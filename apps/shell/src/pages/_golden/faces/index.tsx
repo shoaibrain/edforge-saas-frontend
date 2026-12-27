@@ -9,7 +9,8 @@ import { useRouterState } from '@tanstack/react-router'
 import { PenLine, UserCheck, X } from 'lucide-react'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
-import { Button, cn, EmptyState, RollCall, useIsPhone, useMediaQuery, useShellTaskBarShown, useTaskFrame, type AttendanceMarkChange } from '@edforge/ui'
+import { Button, cn, EmptyState, useIsPhone, useMediaQuery, useShellTaskBarShown, useTaskFrame, type AttendanceMarkChange } from '@edforge/ui'
+import { RollCall } from '@edforge/ui/components/attendance/RollCall'
 import { FACES_STATES, TIME_ZONE, at, facesRoll, type FacesState } from './roll'
 
 function readState(search: Record<string, unknown>): FacesState {

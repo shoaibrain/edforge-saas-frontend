@@ -240,7 +240,7 @@ describe('the v2 frame: the design 2.0.2 places (places/nav.json, app/host.js si
 
   it("accountant: the dock's places, then Finance's other pages, in the Main list", () => {
     const side = v2('/home', at('Accountant'))
-    expect(main(side)).toEqual(['Today', 'Counter', 'Accounts', 'Calendar', 'Payments', 'Bill students', 'Fee setup'])
+    expect(main(side)).toEqual(['Today', 'Counter', 'Accounts', 'Calendar', 'Payments', 'Bill students', 'Fee setup', 'Collections'])
     expect(under(side)).toEqual(['Settings'])
   })
 
@@ -269,13 +269,14 @@ describe('the v2 frame: the design 2.0.2 places (places/nav.json, app/host.js si
     expect(lit(side)).toEqual(['Academics'])
   })
 
-  it("parent: Today, Fees and Settings on every page, and no Calendar until the family's calendar is on uat", () => {
+  it("parent: Today, Fees, Calendar and Settings on every page; Calendar opens the child's attendance", () => {
     for (const path of ['/parent-portal', '/parent-portal/fees', '/settings/account']) {
       const side = v2(path, at('Parent'))
-      expect(main(side)).toEqual(['Today', 'Fees'])
+      expect(main(side)).toEqual(['Today', 'Fees', 'Calendar'])
       expect(under(side)).toEqual(['Settings'])
     }
     expect(lit(v2('/parent-portal/fees', at('Parent')))).toEqual(['Fees'])
+    expect(lit(v2('/parent-portal/attendance', at('Parent')))).toEqual(['Calendar'])
     expect(v2('/parent-portal', at('Parent')).querySelector('a[aria-current="page"]')).toHaveAttribute('href', '/parent-portal')
   })
 

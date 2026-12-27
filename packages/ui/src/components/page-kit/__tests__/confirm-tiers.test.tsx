@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom/vitest" />
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { CalendarDays, ShieldCheck } from 'lucide-react'
 import { initI18n } from '@edforge/i18n'
@@ -118,10 +118,12 @@ describe('tier 2', () => {
   it('is accessible on desktop and phone', async () => {
     setPhone(false)
     const desk = renderTier(2)
+    await act(async () => {})
     await expectAccessible(screen.getByRole('alertdialog'))
     desk.unmount()
     setPhone(true)
     renderTier(2)
+    await act(async () => {})
     await expectAccessible(screen.getByRole('alertdialog'))
   })
 })

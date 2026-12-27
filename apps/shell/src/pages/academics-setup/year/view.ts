@@ -1,6 +1,6 @@
 /** Labels and props both year page layouts share. */
 import type { CalendarDayInput } from '@edforge/ui'
-import { academicYearLabel, adMonthShort, bsMonthName, formatSchoolDate, formatSchoolDateRange, localDigits, schoolWeek, weekdayName } from '@edforge/date-utils'
+import { academicYearLabel, adMonthName, adMonthShort, bsMonthName, formatSchoolDate, formatSchoolDateRange, localDigits, schoolWeek, weekdayName } from '@edforge/date-utils'
 import { spanDays, type PlanDay, type PlanEvent, type PlanHoliday } from './holidays'
 import { monthIndexOf, type Ledger, type PlanCalendar, type PlanMonth, type PlanTerm, type PlanYear } from './plan'
 import type { YearSearch } from './search'
@@ -75,7 +75,7 @@ export interface PlannerProps {
 export function monthName(month: PlanMonth, calendar: PlanCalendar, language: string, form: 'long' | 'short' = 'long'): string {
   if (calendar === 'bikram_sambat') return bsMonthName(month.month, language, form)
   if (form === 'short') return adMonthShort(month.month, language)
-  return new Intl.DateTimeFormat(language === 'ne' ? 'ne-NP' : 'en-US', { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(month.year, month.month - 1, 1)))
+  return adMonthName(month.month, language)
 }
 
 export function yearName(year: Pick<PlanYear, 'name' | 'startDate' | 'endDate'>, calendar: PlanCalendar, language: string): string {

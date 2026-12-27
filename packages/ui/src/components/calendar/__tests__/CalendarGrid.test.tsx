@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react'
+import { act, render, screen, fireEvent } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import { CalendarGrid } from '../CalendarGrid'
 import type { CalendarCell } from '@edforge/date-utils'
@@ -114,7 +114,7 @@ describe('CalendarGrid', () => {
     const days = makeCells(28)
     render(<CalendarGrid days={days} density="month" label="Month" today={days[0].ad} />)
     const first = screen.getByRole('button', { name: /1 2026-12-13/ })
-    first.focus()
+    act(() => first.focus())
     fireEvent.keyDown(first, { key: 'ArrowRight' })
     expect(document.activeElement?.getAttribute('data-ad')).toBe('2026-12-14')
     fireEvent.keyDown(document.activeElement as Element, { key: 'ArrowDown' })

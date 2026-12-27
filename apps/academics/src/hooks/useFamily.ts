@@ -7,7 +7,7 @@
  * success. Mirrors useStudents.ts conventions.
  */
 
-import { useContext } from 'react'
+import { useContext, useMemo } from 'react'
 import {
   useQuery,
   useMutation,
@@ -33,6 +33,8 @@ import {
   type FamilyListParams,
 } from '../services/academics.service'
 import type { FamilyListResponseDto } from '@aibrains/shared-types'
+import { keepRowsWhileSearching } from '@edforge/api-client/keep-while-searching'
+import { useSettledTerm } from '@edforge/api-client/settled-term'
 
 // ============================================================================
 // QUERY KEYS
@@ -95,12 +97,56 @@ export function useFamilies(
   options: { enabled?: boolean; staleTime?: number } = {},
 ) {
   const allowed = useCanListFamilies(schoolId)
-  return useQuery<FamilyListResponseDto, Error>({
-    queryKey: familyKeys.list(schoolId, params),
-    queryFn: ({ signal }) => listFamilies(schoolId, params, signal),
-    enabled: (options.enabled ?? true) && !!schoolId && allowed,
+  const { term, pending } = useSettledTerm(params?.namePrefix)
+  const asked = params && 'namePrefix' in params ? { ...params, namePrefix: term || undefined } : params
+  const queryKey = familyKeys.list(schoolId, asked)
+  const hold = pending && !term
+  const query = useQuery<FamilyListResponseDto, Error>({
+    queryKey,
+    queryFn: ({ signal }) => listFamilies(schoolId, asked, signal),
+    enabled: (options.enabled ?? true) && !!schoolId && allowed && !hold,
     staleTime: options.staleTime ?? 60 * 1000,
+    placeholderData: keepRowsWhileSearching(queryKey),
   })
+  return { ...query, isFetching: query.isFetching || pending }
+}
+
+/**
+ * The families with their members, as the students list reads them. `all`
+ * reads the pages after the first too: a school with a "no contact" mark needs
+ * every family to hold it across brothers and sisters.
+ */
+export function useEveryFamily(schoolId: string, options: { enabled?: boolean; staleTime?: number; all?: boolean } = {}) {
+  const allowed = useCanListFamilies(schoolId)
+  const enabled = (options.enabled ?? true) && !!schoolId && allowed
+  const staleTime = options.staleTime ?? 60 * 1000
+  const params = { limit: 200, includeMembers: true, include: 'members' as const }
+  const first = useQuery<FamilyListResponseDto, Error>({
+    queryKey: familyKeys.list(schoolId, params),
+    queryFn: ({ signal }) => listFamilies(schoolId, params, signal) as Promise<FamilyListResponseDto>,
+    enabled,
+    staleTime,
+  })
+  const cursor = (first.data as { lastEvaluatedKey?: string } | undefined)?.lastEvaluatedKey
+  const rest = useQuery({
+    queryKey: [...familyKeys.list(schoolId, params), 'rest', cursor],
+    queryFn: async ({ signal }) => {
+      const items = []
+      for (let next = cursor; next; ) {
+        const page = await listFamilies(schoolId, { ...params, cursor: next }, signal)
+        items.push(...page.items)
+        next = page.hasMore ? page.lastEvaluatedKey : undefined
+      }
+      return items
+    },
+    enabled: enabled && !!options.all && !!cursor,
+    staleTime,
+  })
+  const items = useMemo(
+    () => (first.data ? [...first.data.items, ...((rest.data ?? []) as FamilyListResponseDto['items'])] : undefined),
+    [first.data, rest.data],
+  )
+  return { items, isLoading: first.isLoading || rest.isLoading, isError: first.isError || rest.isError, data: first.data }
 }
 
 // ============================================================================

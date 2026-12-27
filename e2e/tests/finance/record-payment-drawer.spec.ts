@@ -58,7 +58,7 @@ test.describe('Record-payment drawer (Accountant)', () => {
     const { posts } = await mockBooks(page, { due: 2000, loseFirstAnswer: 'after_commit' })
 
     await page.goto('/finance/invoices/inv-1')
-    await page.getByRole('button', { name: 'Take a payment' }).first().click()
+    await page.getByRole('button', { name: /^Take .*2,000/ }).first().click()
     await page.getByLabel('Amount received').fill('1000')
     await page.getByRole('button', { name: /^Record .*1,000/ }).click()
 
@@ -73,7 +73,7 @@ test.describe('Record-payment drawer (Accountant)', () => {
     const { posts } = await mockBooks(page, { due: 2000, loseFirstAnswer: 'before_commit' })
 
     await page.goto('/finance/invoices/inv-1')
-    await page.getByRole('button', { name: 'Take a payment' }).first().click()
+    await page.getByRole('button', { name: /^Take .*2,000/ }).first().click()
     const amount = page.getByLabel('Amount received')
     await amount.fill('1000')
     await page.getByRole('button', { name: /^Record .*1,000/ }).click()

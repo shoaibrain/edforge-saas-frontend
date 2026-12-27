@@ -1,0 +1,3 @@
+[
+  { "page": "shell-today-today", "checker": "Verify calendar, data and design checks", "pr": 2277, "verdict": "PR-2277-820b486.md", "from": "2026-12-26", "until": "2027-01-01" }
+]

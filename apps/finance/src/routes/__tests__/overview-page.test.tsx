@@ -11,7 +11,7 @@
 import type * as OwedModule from '../../../../../packages/finance-services/src/utils/owed'
 import type * as UiModule from '@edforge/ui'
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
-import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
+import { act, render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import Overview from '../overview'
 import { paymentsSummaryOf, summaryOf } from '../../lib/finance/__tests__/summary-fixture'
 
@@ -20,6 +20,7 @@ const ok = (data: unknown): Q => ({ data, isSuccess: true, isError: false, refet
 const h = vi.hoisted(() => ({
   navigate: vi.fn(),
   search: {} as Record<string, unknown>,
+  persona: 'accountant',
   summary: undefined as unknown as { data: unknown; isSuccess: boolean; isError: boolean; refetch: ReturnType<typeof vi.fn> },
   today: undefined as unknown as { data: unknown; isSuccess: boolean; isError: boolean; refetch: ReturnType<typeof vi.fn> },
   summaryArgs: [] as unknown[][],
@@ -46,7 +47,7 @@ vi.mock('@edforge/ui', async (original) => ({
   ...(await original<typeof UiModule>()),
   useIsPhone: () => h.phone,
 }))
-vi.mock('@edforge/abac', async (original) => ({ ...(await original<object>()), usePermission: (action: string) => action !== 'manage' || h.manages }))
+vi.mock('@edforge/abac', async (original) => ({ ...(await original<object>()), usePersonas: () => [h.persona], usePermission: (action: string) => action !== 'manage' || h.manages }))
 vi.mock('../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 's' }) }))
 vi.mock('../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-22', useSchoolTimeZone: () => 'Asia/Kathmandu' }))
 vi.mock('../../layouts/FinanceLayout', () => ({
@@ -87,6 +88,7 @@ const YEAR = summaryOf({
 beforeEach(() => {
   h.navigate.mockReset()
   h.search = {}
+  h.persona = 'accountant'
   h.summary = ok(YEAR)
   h.today = ok(paymentsSummaryOf({ completed: { count: 2, amount: 2000 }, netCollected: 2000 }))
   h.summaryArgs = []
@@ -101,6 +103,12 @@ const text = (el: HTMLElement) => el.textContent ?? ''
 const panel = (name: RegExp) => screen.getByRole('region', { name })
 
 describe('Finance overview (S10-02)', () => {
+  it('offers a vice principal a student search, never a payment', () => {
+    h.persona = 'vice-principal'
+    render(<Overview />)
+    expect(screen.getByPlaceholderText('overviewPage.phone.searchOnly')).toBeTruthy()
+  })
+
   it("reads the year's dashboard summary and today's payments summary, and no year-long payments summary", () => {
     render(<Overview />)
     expect(h.summaryArgs[0]).toEqual(['s', { academicYear: '2083' }, { enabled: true }])
@@ -190,6 +198,15 @@ describe('Finance overview (S10-02)', () => {
     expect(text(band())).toContain('overviewPage.owedModel.truncated')
   })
 
+  it('says the charts are incomplete when the server read only part, and not otherwise', () => {
+    render(<Overview />)
+    expect(screen.queryByText('overviewPage.chartsPartial')).toBeNull()
+    cleanup()
+    h.summary = ok({ ...YEAR, truncated: true })
+    render(<Overview />)
+    expect(screen.getByText('overviewPage.chartsPartial')).toBeInTheDocument()
+  })
+
   it('charts the year by method: amounts and shares, the payments that brought them, and a link to Payments', () => {
     render(<Overview />)
     const methods = screen.getByRole('figure', { name: 'overviewPage.charts.methods.title' })
@@ -267,6 +284,9 @@ describe('Finance overview (S10-02)', () => {
   it('Agreements, Credit notes and Fees billed twice are links, then Set up', () => {
     render(<Overview />)
     const also = screen.getByRole('list', { name: 'overviewPage.hero.links.also' })
+    expect(within(also).getByRole('link', { name: /links\.accounts/ })).toHaveAttribute('href', '/finance/accounts')
+    expect(within(also).getByRole('link', { name: /links\.invoices/ })).toHaveAttribute('href', '/finance/invoices')
+    expect(within(also).getByRole('link', { name: /links\.payments/ })).toHaveAttribute('href', '/finance/payments')
     expect(within(also).getByRole('link', { name: /links\.agreements/ })).toHaveAttribute('href', '/finance/agreements')
     expect(within(also).getByRole('link', { name: /links\.agreements/ })).toHaveTextContent('2')
     expect(within(also).getByRole('link', { name: /links\.creditNotes/ })).toHaveAttribute('href', '/finance/credit-notes')
@@ -282,11 +302,11 @@ describe('Finance overview (S10-02)', () => {
     expect(screen.getByRole('link', { name: /links\.agreements/ })).toHaveAttribute('href', '/finance/agreements')
   })
 
-  it('Export audit opens the export dialog; Bill students opens Bill students', () => {
+  it('Export audit opens the export dialog; Bill students opens Bill students', async () => {
     render(<Overview />)
     expect(screen.getByRole('link', { name: 'overviewPage.bill' })).toHaveAttribute('href', '/finance/invoices/generate')
     expect(screen.queryByRole('dialog')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'overviewPage.audit.action' }))
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'overviewPage.audit.action' })) })
     expect(screen.getByRole('dialog')).toHaveTextContent('overviewPage.audit.description')
   })
 

@@ -115,6 +115,11 @@ export function pushedParentV2(pathname: string): string | null {
   return owns(path, '/calendar') ? null : pushedParent(path)
 }
 
+/** A family opens a class from Today: the class list its address sits under is for staff (FamilyClassroomPage). */
+export function familyParent(parent: string | null, family: boolean): string | null {
+  return family && parent === '/academics/classrooms' ? '/home' : parent
+}
+
 /** The words of a pushed screen's way back: the name of the place it returns to, when the parent is a place. */
 export function placeAt(href: string, persona: PhonePersona | null): PlaceDef | null {
   const defs = [...(persona ? LEVEL_1[persona] : []), ...Object.values(MODULE_PLACES).flat()]
@@ -215,7 +220,7 @@ export function deriveDockV2(pathname: string, search: Record<string, unknown>, 
   const lit = v2Lit(path, role)
   if (lit.module) {
     const module = lit.module
-    const places = modulePlaces(module, role).dock.filter((p) => allowed(`${module}:${p.id}`))
+    const places = modulePlaces(module, role).dock.flatMap((p) => [p, ...(p.or ? [p.or] : [])].find((x) => allowed(`${module}:${x.id}`)) ?? [])
     const switcher = everywhere.filter((p) => allowed(p.id))
     // A module's places carry no badge in the design.
     return { level: 'module', module, places: v2DockPlaces(places), activeId: lit.place, switcher: v2DockPlaces(switcher) }

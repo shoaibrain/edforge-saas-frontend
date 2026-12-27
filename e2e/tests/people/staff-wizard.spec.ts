@@ -25,7 +25,7 @@ test.describe('People › Add staff', () => {
     await page.getByLabel('Job title').fill('Nepali')
     await page.getByRole('textbox', { name: /^Email/ }).fill('sabina.shrestha@e2e.edforge.test')
     await expect(page.getByRole('radio', { name: 'Later, from their profile' })).toBeChecked()
-    await page.getByRole('button', { name: 'Add staff', exact: true }).click()
+    await page.getByRole('button', { name: 'Add Sabina as a teacher' }).click()
 
     await expect.poll(() => writes.staffCreates.length).toBe(1)
     expect(writes.staffCreates[0]).toMatchObject({ firstName: 'Sabina', lastSurname: 'Shrestha', role: 'teacher', title: 'Nepali' })

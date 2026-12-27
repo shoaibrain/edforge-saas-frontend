@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { censusCheck, classListCsv, daysBetween, guardianContactsCsv, latestReturn, movementHow, movementsCsv, submissions, yearDigits, type SnapshotLike } from './reports'
+import { censusCheck, classListCsv, daysBetween, directoryPhones, guardianContactsCsv, latestReturn, movementHow, movementsCsv, submissions, yearDigits, type SnapshotLike } from './reports'
 import type { StudentMovement } from '../../types/wave1'
 import type { StudentLike } from './students'
 
@@ -80,8 +80,17 @@ describe('everyday lists', () => {
       primary: 'Primary',
       restricted: 'Yes',
     })
-    expect(csv.split('\n').slice(1)).toEqual(['Grade 4,Kiran Thapa,Sita Thapa,mother,,Primary,Yes', 'Grade 4,Kiran Thapa,Ram Thapa,father,9841000007,,Yes'])
-    expect(withoutPhone).toBe(1)
+    expect(csv.split('\n').slice(1)).toEqual(['Grade 4,Kiran Thapa,Sita Thapa,mother,,Primary,Yes', 'Grade 4,Kiran Thapa,Ram Thapa,father,,,Yes'])
+    expect(withoutPhone).toBe(0)
+  })
+  it('lists no number for a guardian the directory holds as restricted', () => {
+    const rows = [st('7', 'Kiran', 'Thapa', '4', { guardians: [{ guardianId: 'g1', firstName: 'Ram', lastName: 'Thapa', relationship: 'father' }] })]
+    const phones = directoryPhones([
+      { key: 'k', firstName: 'Ram', lastName: 'Thapa', phone: '9841000007', contactMasked: false, contactRestricted: true, linkStatus: 'missing', students: [{ studentId: '7', guardianId: 'g1', firstName: 'Kiran', lastName: 'Thapa', currentGradeLevel: '4', relationship: 'father', linkStatus: 'missing' }] },
+    ])
+    const { csv, withoutPhone } = guardianContactsCsv(rows, { headers: ['Grade', 'Student', 'Guardian', 'Relationship', 'Phone', 'Primary', 'Restricted'], grade, relationship: (r) => r, primary: 'Primary', restricted: 'Yes' }, phones)
+    expect(csv.split('\n').slice(1)).toEqual(['Grade 4,Kiran Thapa,Ram Thapa,father,,,Yes'])
+    expect(withoutPhone).toBe(0)
   })
   it('says how each server movement joined or left, and writes the joined-and-left list', () => {
     const base = { academicYearId: 'y83', enrollmentId: 'e', studentId: '1' }

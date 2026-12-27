@@ -56,7 +56,9 @@ export function useMyChildren(schoolId: string) {
 
 /** The open bills across the children, or undefined while any child's bills are not all read. */
 function billsHeld(client: QueryClient, schoolId: string): number | undefined {
-  const children = client.getQueryData<Row[]>(childrenKey(schoolId))
+  // Today's list, or the one useParentChildren holds when Fees was opened first.
+  const children =
+    client.getQueryData<Row[]>(childrenKey(schoolId)) ?? client.getQueryData<{ studentId: string }[]>(['parent-children', schoolId])
   if (!children) return undefined
   let count = 0
   for (const { studentId } of children) {

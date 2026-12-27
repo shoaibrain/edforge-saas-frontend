@@ -7,7 +7,7 @@ import { getAttendanceStudentTrends, type StudentAttendanceTrend } from '../../.
 const CHUNK = 50
 
 /** Each student's attendance between two days (rate, school days, days absent), read 50 students at a time. */
-export function useStudentTrends(schoolId: string, studentIds: readonly string[], from: string, to: string, enabled = true): { trends: Map<string, StudentAttendanceTrend>; isLoading: boolean } {
+function useStudentTrends(schoolId: string, studentIds: readonly string[], from: string, to: string, enabled = true): { trends: Map<string, StudentAttendanceTrend>; isLoading: boolean } {
   const chunks = useMemo(() => {
     const ids = [...new Set(studentIds)].sort()
     const out: string[][] = []

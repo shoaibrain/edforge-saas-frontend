@@ -25,7 +25,6 @@ export {
 
 export type { SaveStatus } from './useOfflineAttendance'
 export {
-  useStudentGrades,
 } from './useGrades'
 
 export { useStudentProfileActions } from './useStudentProfileActions'

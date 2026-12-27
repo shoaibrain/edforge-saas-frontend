@@ -1,0 +1,45 @@
+# Started by hand, not a required check: the student and parent pages in WebKit beside Chromium, on the
+# mocked school, at iPhone and iPad sizes. The report and screenshots are the run's artifact.
+name: WebKit tour
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tour:
+    name: student and parent pages, WebKit beside Chromium
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium webkit
+      - name: Build production (consolidated host + remotes)
+        env:
+          VITE_COGNITO_USER_POOL_ID: us-west-2_e2e000
+          VITE_COGNITO_CLIENT_ID: e2eclient000
+          VITE_COGNITO_DOMAIN: e2e.auth.local
+          VITE_COGNITO_REGION: us-west-2
+          VITE_REDIRECT_SIGN_IN: http://localhost:3000/
+          VITE_REDIRECT_SIGN_OUT: http://localhost:3000/
+          VITE_API_URL: http://localhost:9999
+        run: bash scripts/build-deploy.sh
+      - run: node scripts/e2e/serve-output.mjs output 3000 &
+      - run: npx wait-on http://localhost:3000 --timeout 120000
+      - run: pnpm exec playwright test -c playwright.webkit.config.ts
+      - if: always()
+        run: node e2e/webkit/compare.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: webkit-tour
+          path: e2e/webkit/out
+          retention-days: 7

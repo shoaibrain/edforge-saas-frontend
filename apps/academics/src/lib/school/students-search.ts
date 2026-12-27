@@ -7,7 +7,7 @@ export interface StudentsModuleSearch {
   page?: string
   size?: string
   sort?: string
-  show?: 'review' | 'new' | 'left' | 'absent' | 'tofix'
+  show?: 'review' | 'new' | 'left' | 'today' | 'absent' | 'tofix'
   grade?: string
   class?: string
   view?: 'list' | 'cards'
@@ -27,7 +27,7 @@ export function parseStudentsSearch(search: Record<string, unknown>): StudentsMo
     page: opt(z.coerce.string().regex(/^\d{1,5}$/), search.page),
     size: opt(z.coerce.string().regex(/^\d{1,3}$/), search.size),
     sort: opt(text(40), search.sort),
-    show: opt(z.enum(['review', 'new', 'left', 'absent', 'tofix']), search.show),
+    show: opt(z.enum(['review', 'new', 'left', 'today', 'absent', 'tofix']), search.show),
     grade: opt(text(20), search.grade),
     class: opt(z.string().uuid(), search.class),
     view: opt(z.enum(['list', 'cards']), search.view),

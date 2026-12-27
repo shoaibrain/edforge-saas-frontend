@@ -126,7 +126,7 @@ beforeEach(() => {
 
 /** The dock says why it can't issue until the server's check of what is on screen is in. */
 const dockReady = () =>
-  waitFor(() => expect(document.querySelector('#bill-blocked')).toBeNull(), { timeout: 3000 })
+  waitFor(() => expect(document.querySelector('#task-commit-blocked')).toBeNull(), { timeout: 3000 })
 
 const aashik = { studentId: 'stu-1', studentName: 'Aashik Gupta' }
 
@@ -151,6 +151,20 @@ describe('Bill students: one child', () => {
     expect(data).toMatchObject({ studentId: 'stu-1', billingPeriod: 'Second Term 2083', feeStructureIds: ['tech'], autoIssue: true, academicYear: '2083' })
     expect(idempotencyKey).toBeTruthy()
     expect(await screen.findByText('1 invoice issued')).toBeTruthy()
+  })
+
+  it('a one-off charge alone can not be billed, and the page says a fee is needed', async () => {
+    render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
+    for (const box of screen.getAllByRole('checkbox', { name: /^Bill / })) if ((box as HTMLInputElement).checked) fireEvent.click(box)
+    fireEvent.click(screen.getByRole('button', { name: /One-off charge/ }))
+    const dialog = screen.getByRole('dialog')
+    const [name, amount] = within(dialog).getAllByRole('textbox')
+    fireEvent.change(name!, { target: { value: 'Picnic' } })
+    fireEvent.change(amount!, { target: { value: '500' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }))
+    expect((await screen.findAllByText('Tick a fee too. A one-off charge is added to a fee bill.')).length).toBeGreaterThan(0)
+    expect((screen.getByRole('button', { name: 'Issue invoice' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('several months make one invoice per month', async () => {
@@ -300,7 +314,7 @@ describe('Bill students: many students go in groups of 25', () => {
     await dockReady()
     fireEvent.click(screen.getByRole('button', { name: 'Save as drafts' }))
     expect(await screen.findByText('25 drafts made')).toBeTruthy()
-    expect(screen.getByText(/The server refused this request/)).toBeTruthy()
+    expect(screen.getByText(/The server refused this request.*The bills above were made/)).toBeTruthy()
   })
 })
 
@@ -348,15 +362,41 @@ describe('Bill students: whole grades', () => {
 })
 
 describe('Bill students in the page kit (S8-12)', () => {
-  it('has the page title as its one h1, with the drafts link and Cancel beside it', () => {
+  it('has the page title as its one h1, with the way back, the drafts link and Cancel', () => {
     h.draftTotals = { count: 7, amount: 9000 }
     render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
-    const h1 = screen.getByRole('heading', { level: 1 })
-    expect(h1.textContent).toBe('Bill students')
-    const head = h1.closest('header')!
-    expect(head.textContent).toContain('7 drafts')
-    expect(head.textContent).toContain('Cancel')
-    expect(head.className).not.toContain('rounded-2xl')
+    expect(screen.getAllByRole('heading', { level: 1 }).map((n) => n.textContent)).toEqual(['Bill students'])
+    expect(screen.getByRole('button', { name: 'Accounts' })).toBeTruthy()
+    expect(screen.getByText('7 drafts')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
   })
 })
 
+describe('Bill students: before it goes out', () => {
+  const pickAll = async () => {
+    render(<BillStudentsPage schoolId="s-1" />)
+    fireEvent.click(screen.getByRole('button', { name: '+ All grades · 31' }))
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
+    await dockReady()
+  }
+
+  it('shows what each student gets, one at a time, from the server’s check', async () => {
+    await pickAll()
+    const aside = screen.getByRole('complementary', { name: 'What goes out' })
+    expect(within(aside).getByText('1 of 4 · Student 9-a')).toBeTruthy()
+    fireEvent.click(within(aside).getByRole('button', { name: 'Next student' }))
+    expect(within(aside).getByText('2 of 4 · Student 9-b')).toBeTruthy()
+    expect(within(aside).getByText('4 students get an invoice')).toBeTruthy()
+  })
+
+  it('a run that issued only some offers exactly the rest', async () => {
+    h.issue.mockReset().mockResolvedValueOnce({ issued: 2, failedIds: ['c', 'd'] }).mockResolvedValueOnce({ issued: 2, failedIds: [] })
+    await pickAll()
+    fireEvent.click(screen.getByRole('button', { name: 'Issue 4' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Issue them' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Issue the other 2' }))
+    await waitFor(() => expect(h.issue).toHaveBeenLastCalledWith({ invoiceIds: ['c', 'd'] }))
+    expect(await screen.findByText('4 invoices issued')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Issue the other/ })).toBeNull()
+  })
+})

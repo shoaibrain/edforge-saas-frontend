@@ -63,7 +63,8 @@ export function ChoiceChip({ on, tone, icon, children, onClick, role = 'radio', 
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        'group inline-flex h-10 items-center gap-2 rounded-full border pl-1 pr-3.5 text-sm transition-[transform,box-shadow] duration-150 motion-reduce:transform-none',
+        'group inline-flex h-10 items-center gap-2 rounded-full border pr-3.5 text-sm transition-[transform,box-shadow] duration-150 motion-reduce:transform-none',
+        icon ? 'pl-1' : 'pl-3.5',
         disabled ? 'cursor-not-allowed' : 'hover:-translate-y-px hover:shadow-sm',
         disabled && !on && 'opacity-50',
         on && ink
@@ -74,9 +75,11 @@ export function ChoiceChip({ on, tone, icon, children, onClick, role = 'radio', 
         FOCUS,
       )}
     >
-      <span className={cn('grid h-8 w-8 place-items-center rounded-full transition-transform duration-200 motion-reduce:transform-none [&_svg]:h-4.5 [&_svg]:w-4.5', !disabled && 'group-hover:-rotate-6 group-hover:scale-105', on ? (ink ? 'bg-[rgb(var(--text-primary))]' : 'bg-[rgb(var(--tint-ink))]') + ' text-[rgb(var(--background-secondary))]' : SOFT[tone])} aria-hidden="true">
-        {icon}
-      </span>
+      {icon && (
+        <span className={cn('grid h-8 w-8 place-items-center rounded-full transition-transform duration-200 motion-reduce:transform-none [&_svg]:h-4.5 [&_svg]:w-4.5', !disabled && 'group-hover:-rotate-6 group-hover:scale-105', on ? (ink ? 'bg-[rgb(var(--text-primary))]' : 'bg-[rgb(var(--tint-ink))]') + ' text-[rgb(var(--background-secondary))]' : SOFT[tone])} aria-hidden="true">
+          {icon}
+        </span>
+      )}
       {children}
       {on && <Check className="h-4 w-4" aria-hidden="true" />}
     </button>

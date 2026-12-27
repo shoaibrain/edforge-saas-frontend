@@ -52,7 +52,7 @@ export function DrawnGrading() {
   const k = (key: string, values?: Record<string, unknown>) => t(`school.policies.drawn.${key}`, values)
   const navigate = useNavigate()
   const schoolId = useActiveSchoolId() || ''
-  const perms = useResourcePermissions('grades')
+  const canManage = useResourcePermissions('settings').manage
   const archetype = useTenantContext().archetype ?? null
   const policies = useGradingPolicies(schoolId)
   const rules = usePromotionRules(schoolId)
@@ -66,7 +66,7 @@ export function DrawnGrading() {
 
   const openPolicy = (policy: string) => void navigate(editor({ mode: 'edit', policy, from: 'settings' }))
   const value = (text: string, onPress: () => void) => (
-    <SettingValue readOnly={!perms.edit} onPress={onPress}>
+    <SettingValue readOnly={!canManage} onPress={onPress}>
       {text}
     </SettingValue>
   )
@@ -81,7 +81,8 @@ export function DrawnGrading() {
 
   const body = () => {
     if (policies.isLoading || rules.isLoading) return <SettingsSkeleton />
-    if (policies.isError) return <ErrorState title={k('loadFailed')} onRetry={() => void policies.refetch()} />
+    // A first read waiting for a connection has no data and no error: that is not "no policy".
+    if (policies.isError || (policies.data === undefined && policies.fetchStatus === 'paused')) return <ErrorState title={k('loadFailed')} onRetry={() => void policies.refetch()} />
     return (
       <>
         <SettingsSection title={k('grades')}>
@@ -105,7 +106,7 @@ export function DrawnGrading() {
           ) : (
             <div className="flex flex-col items-start gap-2 rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-4">
               <b>{k(sorted.length ? 'noDefault' : 'empty')}</b>
-              {perms.create && !sorted.length && (
+              {canManage && !sorted.length && (
                 <Link {...editor({ mode: 'new', from: 'settings' })} className="ef-btn filled touch">
                   {t('school.policies.newPolicy')}
                 </Link>
@@ -119,7 +120,7 @@ export function DrawnGrading() {
               {others.map((p) => (
                 <li key={p.policyId} className="border-t border-[rgb(var(--separator))] first:border-t-0">
                   <Link
-                    {...editor(perms.edit ? { mode: 'edit', policy: p.policyId, from: 'settings' } : {})}
+                    {...editor(canManage ? { mode: 'edit', policy: p.policyId, from: 'settings' } : {})}
                     className={`flex min-h-14 items-center gap-3 px-4 py-2 text-[rgb(var(--text-primary))] no-underline ${focusRingInset}`}
                   >
                     <b className="min-w-0 flex-1 text-base leading-5.5 font-medium">{p.policyName}</b>
@@ -143,11 +144,11 @@ export function DrawnGrading() {
           )}
           <SettingsFoot>
             <Link {...editor({})} className="ef-tlink mx-0! px-0!">
-              {k(perms.edit || perms.create ? 'planner' : 'seePlanner')}
+              {k(canManage ? 'planner' : 'seePlanner')}
             </Link>
           </SettingsFoot>
         </SettingsSection>
-        {!perms.edit && <ReadOnlyLine>{k('readOnly')}</ReadOnlyLine>}
+        {!canManage && <ReadOnlyLine>{k('readOnly')}</ReadOnlyLine>}
       </>
     )
   }

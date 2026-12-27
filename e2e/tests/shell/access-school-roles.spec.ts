@@ -56,6 +56,23 @@ for (const width of [1394, 1180, 1024]) {
   })
 }
 
+for (const width of [1180, 1024]) {
+  test(`every column stays in reach at ${width} px with the sidebar open`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('edforge-sidebar', JSON.stringify({ state: { collapsed: false }, version: 0 })))
+    await page.setViewportSize({ width, height: 800 })
+    await mockPeopleApi(page)
+    const long = { ...account, firstName: 'Christopher Alexander', email: 'simulator.vice.principal.secondary.account@school.example', schoolRoles: [{ schoolId: SCHOOL.schoolId, roles: ['VicePrincipal', 'Teacher'] }] }
+    const lapsed = { ...long, userId: 'user-2', accountStatus: 'expired', lastInvitedAt: '2026-10-01T06:00:00.000Z' }
+    await page.route(/\/api\/schools(\?.*)?$/, (r) => r.fulfill({ json: { items: [SCHOOL] } }))
+    await page.route('**/api/users?**', (r) => r.fulfill({ json: { items: [long, lapsed], hasMore: false } }))
+    await page.goto('/settings/organization/access')
+    await expect(page.getByRole('complementary', { name: 'Navigation', exact: true }).getByText('Settings', { exact: true })).toBeVisible()
+    await expect(page.locator('tbody').getByRole('button', { name: 'New invite' })).toBeVisible()
+    const spill = await page.locator('table').evaluate((t) => t.getBoundingClientRect().right - t.closest('main')!.getBoundingClientRect().right)
+    expect(spill).toBeLessThanOrEqual(1)
+  })
+}
+
 test('the phone row ends a long last-seen line with an ellipsis', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await mockPeopleApi(page)

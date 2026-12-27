@@ -17,7 +17,7 @@ afterEach(() => {
 })
 
 describe('Sheet above the keyboard', () => {
-  it('rides on the soft keyboard so its foot stays in sight, and settles when it goes', () => {
+  it('rides on the soft keyboard so its foot stays in sight, and settles when it goes', async () => {
     const vv = new FakeViewport()
     install(vv)
     render(
@@ -40,9 +40,10 @@ describe('Sheet above the keyboard', () => {
       vv.dispatchEvent(new Event('resize'))
     })
     expect(sheet).not.toHaveAttribute('data-keyboard')
+    await act(async () => {})
   })
 
-  it('moves nothing for a covered strip of 120px or less, as the kit rules (a URL or accessory bar)', () => {
+  it('moves nothing for a covered strip of 120px or less, as the kit rules (a URL or accessory bar)', async () => {
     const vv = new FakeViewport()
     install(vv)
     render(
@@ -63,5 +64,6 @@ describe('Sheet above the keyboard', () => {
       vv.dispatchEvent(new Event('resize'))
     })
     expect(sheet).toHaveAttribute('data-keyboard')
+    await act(async () => {})
   })
 })

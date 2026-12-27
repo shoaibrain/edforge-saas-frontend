@@ -6,22 +6,27 @@
 import { useMemo, useRef } from 'react'
 import { BookOpen, FileText, MessageSquare, Pencil, Presentation } from 'lucide-react'
 import { useAcadFlag } from '@edforge/abac'
-import { useOwnPapers } from '@edforge/api-client/hooks'
+import { useFeature } from '@edforge/api-client/features'
+import { useSchoolDocuments } from '@edforge/api-client/hooks'
 import { Avatar, buttonVariants, ErrorState, JobChip, OfflineBanner, OverviewBell, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, OverviewTask, Skeleton, SkeletonRow, useOnlineStatus, cn } from '@edforge/ui'
 import { schoolToday } from '@edforge/date-utils'
 import { useFramePage } from '@edforge/config/dock-place'
-import { useSettings } from '../../../lib/shell-context'
 import { useSchoolClock } from './useSchoolClock'
+import { useStudentAsks } from './approvals/StudentAsks'
 import { useTeacherToday } from './useTeacherToday'
 import { useTermName } from './useTermName'
 import type { PlaceHref } from './LeaderPage'
+import { useSchoolZone } from '../../../hooks/useSchoolZone'
+import { NoSchool } from './NoSchool'
 import { PageTitle } from '../PageTitle'
-import { longDay } from '../long-day'
+import { useHomeGreeting } from '../../../hooks/useHomeGreeting'
 import { useAuthStore } from '../../../stores/auth.store'
+import { useCurrentUserProfile } from '../../../hooks/useCurrentUserAvatar'
 import { PAPERS_TITLE, yourPapers } from './model/your-papers'
 import { COMING_UP_TITLE } from './model/coming-up'
 import { useComingUp } from './useComingUp'
-import { clock } from './model/words'
+import { clock, plural } from './model/words'
+import { dayHref } from './day-href'
 
 const DAY_TITLE = 'Your day'
 
@@ -32,22 +37,28 @@ const PEOPLE_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10
 const EYEBROW_TILE = 'grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-tile text-on-badge [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2'
 
 export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceHref }) {
-  const settings = useSettings()
-  const today = schoolToday(settings.timezone)
+  const { date } = useHomeGreeting()
+  const { zone, unread } = useSchoolZone()
+  const today = schoolToday(zone)
   useFramePage()
-  const now = useSchoolClock(settings.timezone)
+  const now = useSchoolClock(zone)
   // Parts with no page behind them yet: drawn only where their flag is on (the capture build), leading nowhere there.
   const scores = useAcadFlag('acadTodayEnterScores') ? '#' : null
   const messageParents = useAcadFlag('acadTodayMessageParents') ? '#' : null
   const addPaper = useAcadFlag('acadTodayAddPaper') ? '#' : null
-  const read = useTeacherToday(schoolId, today, now, settings.timezone ?? undefined)
+  const read = useTeacherToday(schoolId, today, now, zone, unread)
   // The time the page's figures are from: the last moment the day was read while online.
   const online = useOnlineStatus()
   const readAt = useRef<string | null>(null)
   if (online && read.state === 'ready') readAt.current = now
+  // A homeroom teacher decides their own class's leave on its card (pending/today/needs-you).
+  const studentLeaveOn = useFeature('acadStudentLeave')
+  const asks = useStudentAsks(schoolId, today, studentLeaveOn)
   const term = useTermName(schoolId, today)
   const userId = useAuthStore((s) => s.user?.id)
-  const ownPapers = useOwnPapers(schoolId, userId ?? '')
+  // Their staff id is on the person's own record, which the app frame reads: Today asks for it once.
+  const staffId = useCurrentUserProfile().data?.staffId
+  const ownPapers = useSchoolDocuments(schoolId, { staffId })
   // The server lets only the school add a paper, so a teacher gets no "Add your new license" (TD-1).
   const papers = useMemo(() => yourPapers(ownPapers.data?.items, today), [ownPapers.data, today])
   const up = useComingUp(schoolId, today, now, userId ?? '', read.state === 'ready' || read.state === 'failed' ? read.context : undefined)
@@ -65,18 +76,43 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
         </div>
       )
     }
-    if (read.state === 'no-school') return null
+    if ((read.state === 'ready' || read.state === 'no-school') && read.noClasses) {
+      return (
+        <OverviewTask
+          eyebrow={<><span aria-hidden="true" className={EYEBROW_TILE}><Presentation /></span>Your classes</>}
+          title="You have no classes yet"
+          line="Each class shows here with its time and room, and you take attendance from here. The principal or an admin adds you to the timetable."
+        />
+      )
+    }
+    if (read.state === 'no-school') return <NoSchool />
     const home = read.homeroom
     const openClass = home && href('classroom/stream', { sectionId: home.sectionId })
-    const yourClass = home && (
+    // The card stands for a request even before the register gives it anything to say.
+    const ownName = read.context?.homeroom?.name
+    const title = home?.view.title ?? (ownName ? `Your class, ${ownName.replace(/^Grade\s+/, '')}` : 'Your class')
+    // A request for other days says nothing about today, so that child's own row stays.
+    const asking = new Set(asks.rows.filter((r) => r.coversToday).map((r) => r.child))
+    const askRows = asks.rows.map((r) => ({
+      key: r.id, title: r.title,
+      body: (
+        <div data-clarity-mask="true">
+          {asks.draw(r)}
+          <p className="m-0 mt-2 text-phone-footnote leading-4.5 text-text-secondary">Approving doesn’t change attendance. It shows the leave beside today’s mark.</p>
+        </div>
+      ),
+    }))
+    const classRows = (home?.view.rows ?? []).filter((r) => !asking.has(r.studentId)).map((r) => ({
+      key: r.key, round: true, lead: <Avatar name={r.name} personKind="student" />, title: r.name, sub: r.sub, subTone: r.warning ? 'warning' as const : undefined,
+      href: href('student-record', { studentId: r.studentId }) ?? undefined,
+    }))
+    const yourClass = (home || asks.rows.length > 0) && (
       <OverviewSection
-        title={home.view.title}
-        summary={home.view.summary}
-        rows={home.view.rows.map((r) => ({
-          key: r.key, round: true, lead: <Avatar name={r.name} personKind="student" />, title: r.name, sub: r.sub, subTone: r.warning ? 'warning' as const : undefined,
-          href: href('student-record', { studentId: r.studentId }) ?? undefined,
-        }))}
-        foot={openClass ? { text: home.view.foot, label: `Open ${home.view.title.replace('Your class, ', '')}`, href: openClass } : undefined}
+        title={title}
+        summary={[home?.view.summary, asks.waiting > 0 && `${plural(asks.waiting, 'leave request waits', 'leave requests wait')} for you.`].filter(Boolean).join(' ') || undefined}
+        // As drawn: the child nobody has explained, then the requests to decide, then the rest.
+        rows={[...classRows.filter((r) => r.subTone), ...askRows, ...classRows.filter((r) => !r.subTone)]}
+        foot={home && openClass ? { text: home.view.foot, label: `Open ${title.replace('Your class, ', '')}`, href: openClass } : undefined}
       />
     )
     if (read.state === 'failed') {
@@ -110,30 +146,32 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
             {messageParents && home && <JobChip href={messageParents} icon={<MessageSquare aria-hidden="true" />}>{`Message ${home.view.title.replace('Your class, ', '')} parents`}</JobChip>}
           </nav>
         )}
-        {day && (
+        {(day || yourClass) && (
           <OverviewPair>
-            <OverviewSection
-              title={DAY_TITLE}
-              summary={day.summary}
-              rows={day.rows.map((r) => ({
-                key: r.key, date: { day: r.time, date: r.per, now: r.now }, title: r.title, sub: r.sub,
-                href: href('classroom/stream', { sectionId: r.sectionId }) ?? undefined,
-              }))}
-              foot={day.more > 0 && seeDay ? { text: `${day.more} more today`, label: 'See the day', href: seeDay } : undefined}
-            />
+            {day && (
+              <OverviewSection
+                title={DAY_TITLE}
+                summary={day.summary}
+                rows={day.rows.map((r) => ({
+                  key: r.key, date: r.time ? { day: r.time, date: r.per, now: r.now } : undefined, title: r.title, sub: r.sub,
+                  href: href('classroom/stream', { sectionId: r.sectionId }) ?? undefined,
+                }))}
+                foot={day.more > 0 && seeDay ? { text: `${day.more} more today`, label: 'See the day', href: seeDay } : undefined}
+              />
+            )}
             {yourClass}
           </OverviewPair>
         )}
       </>
     )
-  }, [read, href, scores, messageParents])
+  }, [read, href, scores, messageParents, asks])
 
   return (
     <>
-      <PageTitle title="Today" line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
+      <PageTitle today title="Today" line={term ? <>{date} <span className="text-text-tertiary">· {term}</span></> : date} />
       {/* The page draws its own offline line, so the shell draws none (AppShell `data-page-offline`). */}
       <div data-page-offline="" className="contents">
-        <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} className="mb-5" />
+        <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} limits className="mb-5" />
       </div>
       {body}
       {read.state !== 'loading' && (
@@ -150,7 +188,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
         <OverviewSection
           title={COMING_UP_TITLE}
           summary={up.view.summary}
-          rows={up.view.rows.map((r) => ({ key: r.key, date: { day: r.time, date: r.per }, title: r.title, sub: r.sub, href: href('calendar/day') ?? undefined }))}
+          rows={up.view.rows.map((r) => ({ key: r.key, date: { day: r.time, date: r.per }, title: r.title, sub: r.sub, href: dayHref(href('calendar/day'), r.on) }))}
           foot={seeWeek ? { text: `${up.view.count} events in the next 7 days`, label: 'See the calendar', href: seeWeek } : undefined}
         />
       )}
