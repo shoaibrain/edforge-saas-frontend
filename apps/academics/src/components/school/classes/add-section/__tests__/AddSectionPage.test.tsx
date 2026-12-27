@@ -73,6 +73,14 @@ describe('Add a section', () => {
     expect(navigate).toHaveBeenCalledWith({ to: '/classrooms/$sectionId', params: { sectionId: 'new-1' } })
   })
 
+  it('sends “Add students” to the new class’s own Add students page', async () => {
+    addClass.mockResolvedValue({ gradeLevel: '7', sectionLetter: 'C', registerSectionId: 'new-1', sections: [], replayed: false })
+    page()
+    fireEvent.click(commit())
+    fireEvent.click(await screen.findByRole('button', { name: /students/i }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/classrooms/$sectionId', params: { sectionId: 'new-1' }, search: { tab: 'people', mode: 'add' } })
+  })
+
   it('tries a lost save again under the same request id, without claiming nothing was saved', async () => {
     addClass.mockRejectedValueOnce(new Error('network'))
     addClass.mockResolvedValue({ gradeLevel: '7', sectionLetter: 'C', registerSectionId: 'new-1', sections: [], replayed: true })

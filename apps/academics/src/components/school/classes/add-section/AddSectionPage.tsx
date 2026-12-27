@@ -372,7 +372,11 @@ function Done({ c, saved, inHand }: { c: Classes; saved: Saved; inHand: boolean 
       title: t('classes.add.done.students'),
       sub: t('classes.add.done.studentsSub', { grade: gradeWord(saved.grade, t, c.digits) }),
       job: t('classes.add.done.studentsJob'),
-      go: () => void navigate({ to: '/students', search: { grade: saved.grade, selecting: '1' } as never }),
+      // The class's own Add students page: the Students list has no way to put anyone in a class.
+      go: () => {
+        const sectionId = result.registerSectionId ?? result.sections[0]?.sectionId
+        if (sectionId) void navigate({ to: '/classrooms/$sectionId', params: { sectionId }, search: { tab: 'people', mode: 'add' } as never })
+      },
     },
     {
       key: 'periods',
