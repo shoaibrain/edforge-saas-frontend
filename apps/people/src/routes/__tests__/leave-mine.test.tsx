@@ -190,6 +190,8 @@ describe('asking for leave', () => {
     open('staff')
     await lead(LEAD)
     expect(screen.getByRole('button', { name: 'Ask for leave' })).toHaveClass('filled')
+    // A request can only be taken back from the toast after sending, so the list promises nothing.
+    expect(screen.queryByText(/take back a request/)).toBeNull()
     cleanup()
     setPhone()
     open('staff')

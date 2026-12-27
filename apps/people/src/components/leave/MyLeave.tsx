@@ -72,9 +72,8 @@ function YearDays({ own }: { own: OwnLeave }) {
   )
 }
 
-function Rows({ title, footnote, rows, sub, end, opens }: {
+function Rows({ title, rows, sub, end, opens }: {
   title: string
-  footnote?: string
   rows: readonly LeaveRow[]
   sub?: (row: LeaveRow) => string
   end: (row: LeaveRow) => ReactNode
@@ -112,7 +111,6 @@ function Rows({ title, footnote, rows, sub, end, opens }: {
           )
         })}
       </ul>
-      {footnote && <p className="m-0 mx-4 mt-1.5 text-xs leading-4 text-[rgb(var(--text-tertiary))]">{footnote}</p>}
     </section>
   )
 }
@@ -208,7 +206,6 @@ export function MyLeave({ schoolId, whose }: { schoolId: string; whose: WhoseCho
                   <StatusWord tone="success" label={t('leaveBoard.state.ok')} glyph={<Check aria-hidden="true" />} />
                 )
               }
-              footnote={asks ? t('leaveBoard.my.takeBack') : undefined}
             />
             <Rows
               title={t('leaveBoard.my.past')}
