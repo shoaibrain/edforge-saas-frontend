@@ -55,6 +55,18 @@ const SCREENS: Screen[] = [
   { name: 'school setup, rooms', mock: setup, address: '/academics/setup/rooms', list: '/academics/setup' },
   { name: 'school setup, the school day', mock: setup, address: '/academics/setup/day', list: '/academics/setup' },
   { name: 'preferences', mock: admin, address: '/settings/preferences', list: '/settings' },
+  { name: 'admit a student', mock: admin, address: '/academics/students/new', list: '/academics/students' },
+  { name: 'import students', mock: admin, address: '/academics/students/import', list: '/academics/students' },
+  { name: 'leaving school', mock: admin, address: `${student}/leave`, list: student },
+  { name: 'add a classroom', mock: admin, address: '/academics/classrooms/create', list: '/academics/classrooms' },
+  { name: 'edit a classroom', mock: admin, address: `/academics/classrooms/${classByKey('8B').id}/edit`, list: '/academics/classrooms' },
+  { name: 'add a course', mock: courses, address: '/academics/curriculum/create', list: '/academics/curriculum' },
+  { name: 'a new exam', mock: admin, address: '/academics/exams/new', list: '/academics/exams' },
+  { name: 'edit an exam', mock: admin, address: `/academics/exams/${SAMPLE_EXAMS[0]!.examId}/edit`, list: '/academics/exams' },
+  { name: 'add staff', mock: admin, address: '/people/staff/new', list: '/people/staff' },
+  { name: 'edit staff', mock: admin, address: `/people/staff/${staffNamed('Claire Greene').id}/edit`, list: '/people/staff' },
+  { name: 'the payment counter', mock: finance, address: '/finance/counter', list: '/finance/payments' },
+  { name: 'billing students', mock: finance, address: '/finance/invoices/generate', list: '/finance/invoices' },
 ]
 
 // The phone dock's Back or close, a form's Cancel, or a link or button with a left arrow
@@ -63,6 +75,7 @@ const BACKS = [
   '[data-dock-back]:visible',
   '[data-dock-instead]:visible',
   ':is(a, button):has-text("Cancel"):visible',
+  ':is(a, button)[aria-label="Cancel"]:visible',
   ':is(a, button):text-matches("^\\s*←"):visible',
   ...['chevron-left', 'arrow-left'].flatMap((arrow) =>
     ['a', 'button'].map((tag) => `${tag}:has(svg.lucide-${arrow}):not([aria-label*="revious" i]):not([data-dock-back]):visible`),
