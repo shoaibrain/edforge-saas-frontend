@@ -79,6 +79,7 @@ export function useStudentRecord(student: StudentProfileResponseDto, schoolId: s
     // Oldest first, so the last one is the latest.
     cards: [...(cards.data?.items ?? [])].sort((a, b) => (a.publishedAt ?? a.updatedAt).localeCompare(b.publishedAt ?? b.updatedAt)),
     cardsFailed: open.grades && cards.isError && !cards.data,
+    cardsPending: open.grades && cards.isLoading,
     /** The first day of the grading period today is in, where the reader can be told. */
     periodStart: period?.startDate.slice(0, 10),
     /** The exam the latest results are for: a card carries no name of its own. */

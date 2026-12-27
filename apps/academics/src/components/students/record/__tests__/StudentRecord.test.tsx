@@ -59,6 +59,7 @@ const data = (persona: StudentRecordData['persona']): StudentRecordData => ({
   lateFailed: false,
   cards: [],
   cardsFailed: false,
+  cardsPending: false,
   periodStart: undefined,
   examName: () => undefined,
   upcoming: [],
@@ -113,6 +114,12 @@ describe('student record', () => {
     owes('accountant')
     fireEvent.click(screen.getByText('studentRecord.remind'))
     expect(sendReminder).toHaveBeenCalledWith(['s-1'], expect.anything())
+  })
+
+  it('says grades are loading, never that none are published, until they are read', () => {
+    render(<StudentRecord student={student} data={{ ...data('teacher'), cardsPending: true }} page={null} actions={[]} canEdit={false} />)
+    expect(screen.getByText('studentRecord.loading')).toBeInTheDocument()
+    expect(screen.queryByText('studentRecord.gradesNone')).not.toBeInTheDocument()
   })
 
   // The shell follows this link, so it carries the module's path.
