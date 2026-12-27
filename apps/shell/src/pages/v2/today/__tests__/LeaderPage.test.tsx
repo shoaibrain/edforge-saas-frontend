@@ -16,7 +16,7 @@ vi.mock('@edforge/api-client/hooks', async (orig) => {
   return {
     ...real,
     useStudentsEnrolled: () => (school.noYear ? { state: 'loading' } : real.known(438)),
-    useAttendanceToday: () => attendance.none ? { in: real.NOT_TAKEN, absent: real.NOT_TAKEN, notMarked: real.NOT_TAKEN } : ({ in: real.known(attendance.notMarked ? 412 : 414), absent: real.known(24), notMarked: real.known(attendance.notMarked) }),
+    useAttendanceToday: () => attendance.none ? { in: real.NOT_TAKEN, absent: real.NOT_TAKEN, remote: real.NOT_TAKEN, notMarked: real.NOT_TAKEN } : ({ in: real.known(attendance.notMarked ? 412 : 414), absent: real.known(24), remote: real.known(0), notMarked: real.known(attendance.notMarked) }),
     useStaffToday: () => (school.staffFailed ? { in: { state: 'unavailable' }, onStaff: { state: 'unavailable' } } : { in: real.known(44), onStaff: real.known(48) }),
   }
 })
@@ -46,7 +46,7 @@ vi.mock('../useLeaderDay', () => ({
     rows: attendance.noTeacher ? [
       { key: 'p2', time: '10:20 AM', name: 'Period 2', st: 'next', items: [{ key: 'nt', title: 'Grade 8 B has no teacher', sub: 'Ana is away.', tone: 'warning' }] },
       { key: 'p7', time: '2:30 PM', name: 'Period 7', st: 'end', quiet: 'Nothing is waiting for you before dismissal.', items: [] },
-    ] : attendance.quiet ? [{ key: 'p1', time: '9:30 AM', name: 'Period 1', st: 'past', quiet: 'Every class took attendance by 10:15 AM.', items: [] }] : [{ key: 'p1', time: '9:30 AM', name: 'Period 1', st: 'past', items: [{ key: 'nm', title: 'Grade 9 B and Grade 7 A didn’t take attendance', sub: 'Period 1 ended at 10:15 AM. Their teachers are Richard Brennan and Bella Rivera.', tone: 'warning', action: { label: 'See the 2 classes', look: 'tonal', to: 'classes/list#not-marked' } }] }],
+    ] : attendance.quiet ? [{ key: 'p1', time: '9:30 AM', name: 'Period 1', st: 'past', quiet: 'Every Period 1 class has taken attendance.', items: [] }] : [{ key: 'p1', time: '9:30 AM', name: 'Period 1', st: 'past', items: [{ key: 'nm', title: 'Grade 9 B and Grade 7 A didn’t take attendance', sub: 'Period 1 ended at 10:15 AM. Their teachers are Richard Brennan and Bella Rivera.', tone: 'warning', action: { label: 'See the 2 classes', look: 'tonal', to: 'classes/list#not-marked' } }] }],
   }),
 }))
 
@@ -240,7 +240,7 @@ describe('LeaderPage (principal)', () => {
     attendance.quiet = true
     render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
     expect(screen.getByRole('heading', { name: 'All 438 students are marked' })).toBeInTheDocument()
-    expect(screen.getByText('Every class took attendance by 10:15 AM.')).toBeInTheDocument()
+    expect(screen.getByText('Every Period 1 class has taken attendance.')).toBeInTheDocument()
     expect(screen.getByText('Nothing else needs you today. Exams begin Friday.')).toBeInTheDocument()
     expect(screen.queryByText('Not on the clock')).toBeNull()
     attendance.notMarked = 26
@@ -390,6 +390,14 @@ describe('LeaderPage, when nothing else needs a leader', () => {
   it('says so once the inbox has answered, and not before', () => {
     expect(summary(true, true)).toBe(true)
     expect(summary(true, false)).toBe(false)
+  })
+})
+
+describe('LeaderPage, students with no mark', () => {
+  it('says how many are not marked, beside who is in', () => {
+    render(<LeaderPage persona="admin" schoolId="s" href={(to) => `/${to}`} />)
+    // 438 enrolled, 412 in, 24 absent.
+    expect(document.body.textContent).toContain('2 not marked yet')
   })
 })
 
