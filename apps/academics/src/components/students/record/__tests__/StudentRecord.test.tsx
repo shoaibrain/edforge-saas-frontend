@@ -28,6 +28,11 @@ vi.mock('../../../../hooks/useContactReach', async () => {
   return { useContactReach: () => ({ known: reads.in, failed: reads.failed, mayReach: (c: object) => mayReachContact(c, reads.guardians) }) }
 })
 
+const navigateApp = vi.hoisted(() => vi.fn())
+vi.mock('@edforge/config/school-context-channel', async (orig) => ({ ...(await orig<Record<string, unknown>>()), navigateApp }))
+const counter = vi.hoisted(() => ({ takes: false }))
+vi.mock('../../../../lib/school/counter', () => ({ useTakesPaymentFromRecord: () => counter.takes }))
+
 import { StudentRecord } from '../StudentRecord'
 
 const student = {
@@ -107,6 +112,21 @@ describe('student record', () => {
     owes('accountant')
     fireEvent.click(screen.getByText('studentRecord.remind'))
     expect(sendReminder).toHaveBeenCalledWith(['s-1'], expect.anything())
+  })
+
+  // Money pages belong to other parts of the app: this router would look for them under /academics.
+  it('opens the counter and the family fees page outside Academics', () => {
+    const owes = (persona: StudentRecordData['persona']) =>
+      render(<StudentRecord student={student} data={{ ...data(persona), money: { owing: 4500, bills: [] } as never }} page={null} actions={[]} canEdit={false} />)
+    counter.takes = true
+    owes('accountant')
+    fireEvent.click(screen.getByText('studentRecord.take'))
+    expect(navigateApp).toHaveBeenLastCalledWith('/finance/counter?studentId=s-1')
+    cleanup()
+    counter.takes = false
+    owes('parent')
+    fireEvent.click(screen.getByText('studentRecord.pay'))
+    expect(navigateApp).toHaveBeenLastCalledWith('/parent-portal/fees')
   })
 
   it('opens a record that has no grade, and says it is not known', () => {

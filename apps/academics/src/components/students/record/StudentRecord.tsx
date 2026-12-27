@@ -14,7 +14,7 @@ import { Banknote, Pencil, Phone, Wallet, type LucideIcon, Send } from 'lucide-r
 import { ABACContext } from '@edforge/abac'
 import { RecordColumns, RecordGroup, RecordMore, RecordPageHead, RecordRow, recordButton } from '@edforge/ui'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
-import { getSchoolContext } from '@edforge/config/school-context-channel'
+import { getSchoolContext, navigateApp } from '@edforge/config/school-context-channel'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import { useCurrency } from '@edforge/types/use-currency'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
@@ -108,12 +108,7 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit, on
   const takes = useTakesPaymentFromRecord(student.schoolId)
   const pays = owing > 0 && ((sees.takePayment && takes) || data.persona === 'parent')
   const takeWords = data.persona === 'parent' ? 'Pay {amount}' : 'Take {amount}'
-  const take = () =>
-    void navigate(
-      data.persona === 'parent'
-        ? { to: '/parent-portal/fees' as never }
-        : ({ to: '/finance/counter', search: { studentId: student.studentId } } as never),
-    )
+  const take = () => navigateApp(data.persona === 'parent' ? '/parent-portal/fees' : `/finance/counter?studentId=${encodeURIComponent(student.studentId)}`)
   const job = pays && (!page || page === 'fees')
   // The admin and the accountant remind from a record, as drawn.
   const remind = useRemindFamily({ studentId: student.studentId, schoolId: data.schoolId, enabled: owing > 0 && (data.persona === 'admin' || data.persona === 'accountant'), k, day })
