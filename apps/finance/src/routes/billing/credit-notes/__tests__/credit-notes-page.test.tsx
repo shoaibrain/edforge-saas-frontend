@@ -204,7 +204,7 @@ describe('Credit notes page', () => {
     expect(await within(band).findByText('Rs 8000')).toBeTruthy()
     const panel = await screen.findByRole('complementary', { name: 'creditNotes.quick.label' })
     fireEvent.click(within(panel).getByRole('button', { name: 'creditNotes.quick.cancel' }))
-    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'creditNotes.cancel.confirm' }))
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'creditNotes.cancel.title' })).getByRole('button', { name: 'creditNotes.cancel.confirm' }))
     expect(await within(band).findByText('Rs 5000')).toBeTruthy()
   })
 
@@ -214,7 +214,7 @@ describe('Credit notes page', () => {
     renderPage()
     const panel = await screen.findByRole('complementary', { name: 'creditNotes.quick.label' })
     fireEvent.click(within(panel).getByRole('button', { name: 'creditNotes.quick.cancel' }))
-    const confirm = await screen.findByRole('alertdialog')
+    const confirm = await screen.findByRole('dialog', { name: 'creditNotes.cancel.title' })
     fireEvent.click(within(confirm).getByRole('button', { name: 'creditNotes.cancel.confirm' }))
     await waitFor(() => expect(h.apiDelete).toHaveBeenCalledWith('/finance/schools/school-1/credit-notes/cn-1'))
   })

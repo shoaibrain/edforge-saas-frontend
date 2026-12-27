@@ -144,7 +144,17 @@ export function teacherToday(o: {
   const after = current ? upcoming.length : Math.max(upcoming.length - 1, 0)
   const last = slots[slots.length - 1]
 
-  const card: TeacherCard | null = next
+  // A class running with no attendance comes before the next one: its roll is the job now.
+  const running = current && isUnmarked(o.attendance.get(current.sectionId), o.expected?.get(current.sectionId)) ? current : undefined
+  const card: TeacherCard | null = running
+    ? {
+        eyebrow: 'Now',
+        title: titleOf(running),
+        line: [`Until ${clock(running.endTime!)}`, running.periodName, running.room, plural(o.attendance.get(running.sectionId)!.studentCount, 'student')].filter(Boolean).join(' · '),
+        sectionId: running.sectionId,
+        takeAttendance: true,
+      }
+    : next
     ? {
         eyebrow: `Next · ${inWords(t(next.startTime) - at)}`,
         title: titleOf(next),

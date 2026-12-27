@@ -8,7 +8,7 @@ import { useMessagePrefs, usePushKey, useSaveMessagePrefs, useSchoolMessages } f
 import type { RoleContext } from '@edforge/api-client'
 import { formatSchoolDate, formatSchoolTime, schoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
-import { Button, EmptyState, ErrorState, GroupedList, GroupedListSkeleton, InlineAlert, ListRow, Switch, useBreakpoint, useOnlineStatus } from '@edforge/ui'
+import { Button, EmptyState, ErrorState, GroupedList, GroupedListSkeleton, InlineAlert, ListRow, Switch, PageSchoolLine, useBreakpoint, useOnlineStatus } from '@edforge/ui'
 import { Input } from '@edforge/ui/forms'
 import { Bell } from 'lucide-react'
 import { toast } from 'sonner'
@@ -34,6 +34,7 @@ export default function NotificationSettingsPage() {
   const persona = notifyPersona(v2Role(user, schoolId))
   return (
     <SettingsFrame title={t('notificationSettings.title')} back={back}>
+      <PageSchoolLine />
       {user && schoolId ? (
         <Notifications key={`${schoolId}:${persona}`} schoolId={schoolId} userId={user.id} persona={persona} />
       ) : (
