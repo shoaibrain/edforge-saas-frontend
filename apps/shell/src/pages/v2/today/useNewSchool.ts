@@ -93,6 +93,8 @@ export function useNewSchool(schoolId: string, today: string): NewSchool {
   if (school.isError || bell.isError || fees.isError || (firstDay && timetable.isError) || sections.state === 'failed' || staff.state === 'failed' || students.state === 'unavailable') return { state: 'failed', retry }
   const waiting = school.isLoading || config.isLoading || terms.isLoading || sections.state === 'loading' || bell.isLoading || staff.state === 'loading' || students.state === 'loading' || (!!firstDay && timetable.isLoading) || fees.isLoading
   if (waiting || !school.data) return { state: 'loading' }
+  // "No classes", and "no staff" are said only of lists that were read.
+  if (sections.state !== 'ready' || staff.state !== 'ready') return { state: 'failed', retry }
 
   // A register classroom has no course; the subject classrooms stand on top of it.
   const registers = (sections.data?.items ?? []).filter((s) => !s.courseId)

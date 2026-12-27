@@ -43,9 +43,11 @@ export function GradeFees(p: GradeFeesProps) {
   const phone = useIsPhone()
   const rows = feesOfGrade(p.entries, p.grade)
   const tuition = monthlyTuition(p.entries, p.grade)
+  // A grade whose tuition bills each term or year has tuition, but no monthly figure to name.
+  const noTuition = (g: string) => (feesOfGrade(p.entries, g).some((e) => e.fee.feeType === 'tuition') ? '' : p.k('byGrade.noTuition'))
   const gradeFigure = (g: string) => {
     const n = monthlyTuition(p.entries, g)
-    return n > 0 ? p.figure(n) : p.k('byGrade.noTuition')
+    return n > 0 ? p.figure(n) : noTuition(g)
   }
   const how = (e: CatalogEntry) => {
     const who = whoPays(e)
@@ -63,7 +65,7 @@ export function GradeFees(p: GradeFeesProps) {
     <div>
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2 px-1">
         <h2 className="m-0 font-display text-lg font-semibold text-[rgb(var(--text-primary))]">{p.gradeLabel(p.grade)}</h2>
-        <span className="text-sm tabular-nums text-[rgb(var(--text-secondary))]">{tuition > 0 ? p.k('byGrade.tuition', { amount: p.money(tuition) }) : p.k('byGrade.noTuition')}</span>
+        <span className="text-sm tabular-nums text-[rgb(var(--text-secondary))]">{tuition > 0 ? p.k('byGrade.tuition', { amount: p.money(tuition) }) : noTuition(p.grade)}</span>
       </div>
       {rows.length === 0 ? (
         <p className="m-0 px-1 text-sm text-[rgb(var(--text-secondary))]">{p.k('byGrade.none')}</p>

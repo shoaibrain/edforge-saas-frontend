@@ -3295,7 +3295,7 @@
       "none": "No fees for this grade yet.",
       "how": {
         "monthly": "Monthly",
-        "quarterly": "Each term",
+        "quarterly": "Quarterly",
         "annual": "Once a year",
         "one_time": "Once"
       },
@@ -3371,7 +3371,7 @@
       "choose": "If you choose it: {{name}}, {{how}}",
       "how": {
         "monthly": "each month",
-        "quarterly": "each term",
+        "quarterly": "each quarter",
         "annual": "once a year",
         "one_time": "once"
       },

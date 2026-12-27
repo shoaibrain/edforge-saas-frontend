@@ -12,14 +12,14 @@ export const feesOfGrade = (entries: readonly CatalogEntry[], grade: string) =>
 
 /** Who is billed it, in the school's words for the groups that have one. */
 export function whoPays({ fee }: CatalogEntry): string {
-  if (fee.autoApplyOnEnrollment) return 'new'
+  if (fee.autoApplyOnEnrollment || fee.enrollmentTypes?.includes('new_admission')) return 'new'
   if (fee.assignmentMode !== 'opt_in') return 'everyone'
   return fee.feeType === 'hostel' ? 'boarders' : fee.feeType === 'transport' ? 'riders' : 'optIn'
 }
 
-/** What every student of the grade is billed each month: an opt-in tuition is only some of theirs. */
+/** What every student of the grade is billed each month: an opt-in or new-students-only tuition is only some of theirs. */
 export const monthlyTuition = (entries: readonly CatalogEntry[], grade: string) =>
-  roundMoney(feesOfGrade(entries, grade).reduce((n, e) => (e.standing !== 'test' && e.fee.feeType === 'tuition' && e.fee.frequency === 'monthly' && e.fee.assignmentMode !== 'opt_in' ? n + perBill(e.fee) : n), 0))
+  roundMoney(feesOfGrade(entries, grade).reduce((n, e) => (e.standing !== 'test' && e.fee.feeType === 'tuition' && e.fee.frequency === 'monthly' && e.fee.assignmentMode !== 'opt_in' && !e.fee.enrollmentTypes?.length ? n + perBill(e.fee) : n), 0))
 
 /** Delete only a fee the server says was never on an invoice, draft or not; any doubt, stop it. */
 export const canDelete = ({ usage, standing }: CatalogEntry) =>
