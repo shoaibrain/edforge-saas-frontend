@@ -171,18 +171,6 @@ describe('ClassworkTab', () => {
     expect(screen.queryByRole('button', { name: /Move .* up/ })).not.toBeInTheDocument()
   })
 
-  it('lets the classroom’s own staff write new work, and shows others the list rather than an empty page', () => {
-    perms = { view: true, create: false, edit: false, delete: false }
-    search = { mode: 'new', type: 'assignment' }
-    const first = renderTab()
-    expect(screen.getByText('Chapter 5 Quiz')).toBeInTheDocument()
-    first.unmount()
-    staffOf = section.primaryTeacherId!
-    search = {}
-    renderTab()
-    expect(screen.getByRole('button', { name: /create/i })).toBeInTheDocument()
-  })
-
   it('with no classwork, invites creating it only to someone who may (TB-1)', () => {
     empty = true
     const view = renderTab()

@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { TeacherPage } from '../TeacherPage'
 
-vi.mock('@edforge/abac', () => ({ useAcadFlag: () => false }))
+const may = vi.hoisted(() => ({ post: false }))
+vi.mock('@edforge/abac', () => ({ useAcadFlag: () => false, usePermissionCheck: () => () => may.post }))
 vi.mock('@edforge/config/dock-place', () => ({ useFramePage: vi.fn() }))
 const inbox = vi.hoisted(() => ({ items: [] as unknown[] }))
 vi.mock('@edforge/api-client/hooks', () => ({ useSchoolDocuments: () => ({ data: { items: [] } }), useApprovalsInbox: () => ({ data: { items: inbox.items } }), useStudentRecord: () => ({}) }))
@@ -105,5 +106,20 @@ describe('a teacher whose attendance couldn’t be read', () => {
     fireEvent.click(screen.getByRole('button', { name: /try again/i }))
     expect(retry).toHaveBeenCalled()
     today.value = null
+  })
+})
+
+describe('Give homework', () => {
+  const card = { eyebrow: 'Next', title: 'Grade 9 B, Math', line: '11:00 AM', sectionId: '9b', takeAttendance: false }
+  it.each([
+    [true, '/classroom/stream?tab=classwork&mode=new&type=assignment'],
+    [false, '/classroom/stream?tab=classwork'],
+  ])('opens a new post only for someone who may write one (%s)', (post, address) => {
+    may.post = post
+    today.value = { ...HOMEROOM, view: { ...HOMEROOM.view, unmarked: [], card } }
+    render(<TeacherPage schoolId="school" href={(to) => `/${to}`} />)
+    expect(screen.getByRole('link', { name: 'Give homework' })).toHaveAttribute('href', address)
+    today.value = null
+    may.post = false
   })
 })
