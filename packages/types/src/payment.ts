@@ -316,6 +316,8 @@ export interface DashboardSummary extends Pick<SharedDashboardSummary, 'collecte
   previousBalanceAccounts?: number
   /** Σ amountDue of issued invoices; excludes previous dues (FIN-8.10). */
   outstanding: number
+  /** Students with money in `outstanding`, leavers included. Absent on older servers. */
+  studentsOwing?: number
   /** FIN-8.10: what `outstanding` sums. Absent on older servers. */
   outstandingSource?: 'invoices'
   /** FIN-8.10: a read stopped at the server's row ceiling; every figure is partial. */

@@ -232,7 +232,9 @@ function Accounts({ schoolId }: { schoolId: string }) {
     view.order === 'amount' ? l('toolbar.rankAmount') : undefined,
   ].filter(Boolean)
 
-  const subtitle = summary && !summary.truncated && owedNow !== null ? k('subtitle', { count: summary.accountsWithBalance, amount: money(owedNow) }) : undefined
+  // Both from one read, so the count and the amount cover the same students. An older server sends no count.
+  const owingNow = yearSummary.data?.studentsOwing
+  const subtitle = owingNow !== undefined && owedNow !== null ? k('subtitle', { count: owingNow, amount: money(owedNow) }) : undefined
   const readAt = summaryRead.dataUpdatedAt
     ? new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { hour: 'numeric', minute: '2-digit', timeZone: settings.timezone || undefined }).format(summaryRead.dataUpdatedAt)
     : ''
