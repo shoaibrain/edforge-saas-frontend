@@ -21,8 +21,8 @@ const SCANNED = [
 ]
 
 const ALLOWED = new Set([
-  // The printed fee schedule is a standalone page in its own window, outside the theme.
-  'apps/finance/src/components/configuration/fees-page/fee-sheet.ts',
+  // The printed price page is a standalone page in its own window, outside the theme.
+  'apps/finance/src/components/configuration/fees-page/price-page.ts',
   // School paper (SP-1, SP-3) is the school's own print: white paper and near-black ink in every theme,
   // and these literals feed the contrast maths that keeps any brand colour legible on it.
   'packages/ui/src/components/school-paper/brand.ts',

@@ -1,14 +1,13 @@
 /**
- * Fee structures: the year's fees grouped by type with every count from the
- * rows; a grade filters; the quick look offers what the fee's standing
- * allows (retire a billed fee, delete one the server's usage summary says
- * never billed; with no or a partial summary, Retire and no billed figure).
+ * Fee setup: a grade's fees; an open fee stops, or is deleted when the usage
+ * summary says it was never on an invoice; a stopped one is charged again; an
+ * ended year is read only; the prices print on one page.
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { act, render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import Page from '../fee-structures'
 
-const h = vi.hoisted(() => ({ navigate: vi.fn(), search: {} as Record<string, unknown>, update: vi.fn(), remove: vi.fn(), usage: undefined as unknown, usageArgs: [] as unknown[][], yearsFailed: false, extra: [] as unknown[] }))
+const h = vi.hoisted(() => ({ navigate: vi.fn(), search: {} as Record<string, unknown>, update: vi.fn(), remove: vi.fn(), usage: undefined as unknown, usageArgs: [] as unknown[][], yearsFailed: false, usageFailed: false, past: false, extra: [] as unknown[], warning: vi.fn(), branding: {} as Record<string, unknown> }))
 const fee = (id: string, over: Record<string, unknown> = {}) => ({
   id, schoolId: 's', name: id, academicYear: '2083', academicYearId: 'y', feeType: 'tuition', amount: 1000, currency: 'NPR', taxRate: 0, taxType: 'none',
   frequency: 'monthly', gradeLevels: [], isActive: true, effectiveFrom: '2026-04-14', createdAt: '2026-04-01T00:00:00Z', updatedAt: '', ...over,
@@ -27,9 +26,9 @@ const USAGE = () => ({
 })
 
 vi.mock('@edforge/finance-services', () => ({
-  useAcademicYears: () => (h.yearsFailed ? { isError: true, isSuccess: false, refetch: vi.fn() } : { data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active' }], isSuccess: true, isError: false, refetch: vi.fn() }),
+  useAcademicYears: () => (h.yearsFailed ? { isError: true, isSuccess: false, refetch: vi.fn() } : { data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active' }, ...(h.past ? [{ yearId: 'p', name: '2082', isCurrent: false, status: 'closed', endDate: '2026-04-13' }] : [])], isSuccess: true, isError: false, refetch: vi.fn() }),
   useFeeStructures: () => ({ data: [...FEES, ...h.extra], isSuccess: true, isError: false, refetch: vi.fn() }),
-  useFeeStructureUsage: (...args: unknown[]) => (h.usageArgs.push(args), { data: h.usage, isLoading: false, isError: false }),
+  useFeeStructureUsage: (...args: unknown[]) => (h.usageArgs.push(args), { data: h.usageFailed ? undefined : h.usage, isLoading: false, isError: h.usageFailed, refetch: vi.fn() }),
   useFeeStructureVersions: () => ({ data: undefined }),
   useCreateFeeStructure: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateFeeStructure: () => ({ mutateAsync: h.update, isPending: false }),
@@ -43,8 +42,9 @@ vi.mock('../../../layouts/FinanceLayout', () => ({
   useFinanceSettingsReady: () => true,
 }))
 vi.mock('../../../components/configuration/FeeStructureForm', () => ({ FeeStructureForm: () => <div>fee form</div> }))
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => h.navigate, useSearch: () => ({ view: 'list', ...h.search }) }))
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: h.warning } }))
+vi.mock('@edforge/identity-services', () => ({ useSchoolBranding: () => h.branding }))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => h.navigate, useSearch: () => h.search }))
 vi.mock('@edforge/i18n', () => ({
   useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k}:${JSON.stringify(o)}` : k), i18n: { language: 'en' } }),
 }))
@@ -56,101 +56,27 @@ beforeEach(() => {
   h.search = {}
   h.usage = USAGE()
   h.usageArgs = []
+  h.usageFailed = false
   h.yearsFailed = false
   h.extra = []
+  h.past = false
+  h.warning.mockReset()
+  h.branding = {}
 })
 afterEach(cleanup)
 
-const names = () => screen.getAllByRole('row').filter((r) => r.getAttribute('data-row-id')).map((r) => r.getAttribute('data-row-id'))
+const rows = () => Array.from(document.querySelectorAll('[data-row-id]')).map((el) => el.getAttribute('data-row-id'))
 
-describe('Fee structures', () => {
-  it('lists the fees in use grouped by type, with chips counted from the rows', () => {
-    render(<Page />)
-    expect(names()).toEqual(['pri', 'adm'])
-    expect(screen.getByRole('button', { name: /feesPage\.chips\.never_billed/ })).toHaveTextContent('1')
-    expect(screen.getByRole('button', { name: /feesPage\.chips\.all/ })).toHaveTextContent('3')
-  })
-
-  it("wider than a phone, the head row's label is the page's one h1, visible (page-title)", () => {
-    render(<Page />)
-    const h1s = screen.getAllByRole('heading', { level: 1 })
-    expect(h1s).toHaveLength(1)
-    expect(h1s[0]).not.toHaveClass('sr-only')
-  })
-
-  it('on a phone held upright, the head row says only the year; the frame names the screen', () => {
-    const real = window.matchMedia
-    window.matchMedia = ((q: string) => ({ matches: q.startsWith('(max-width: 767px)'), media: q, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, onchange: null, dispatchEvent: () => false })) as typeof window.matchMedia
-    try {
-      render(<Page />)
-      const band = screen.getByRole('region', { name: 'feesPage.band' })
-      expect(within(band).queryByText('feesPage.title')).toBeNull()
-      expect(within(band).getByText(/^feesPage\.year\.for/)).toBeInTheDocument()
-    } finally {
-      window.matchMedia = real
-    }
-  })
-
-  it('a grade in the band writes the URL', () => {
-    render(<Page />)
-    fireEvent.click(screen.getAllByRole("button", { name: /feesPage\.cost\.bar/ })[0])
-    expect(h.navigate.mock.calls[0][0].search({})).toMatchObject({ grade: '1' })
-  })
-
-  it('offers Retire on a fee that billed and asks why before retiring', async () => {
-    h.search = { sel: 'pri' }
-    render(<Page />)
-    const panel = screen.getByRole('complementary', { name: 'feesPage.quick.label' })
-    fireEvent.click(within(panel).getByRole('button', { name: 'feesPage.quick.retire' }))
-    fireEvent.click(screen.getByRole('button', { name: 'feesPage.dialog.retireConfirm' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('feesPage.dialog.reasonRequired')
-    fireEvent.change(screen.getByLabelText(/feesPage\.dialog\.reason/), { target: { value: 'Replaced by the new rate card' } })
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'feesPage.dialog.retireConfirm' })) })
-    await vi.waitFor(() => expect(h.update).toHaveBeenCalledWith({ id: 'pri', data: { isActive: false, reason: 'Replaced by the new rate card' } }))
-  })
-
-  it('offers Delete only on a fee that never billed', () => {
-    h.search = { sel: 'spt', chip: 'all' }
-    render(<Page />)
-    const panel = screen.getByRole('complementary', { name: 'feesPage.quick.label' })
-    expect(within(panel).getByRole('button', { name: 'feesPage.quick.delete' })).toBeInTheDocument()
-    expect(within(panel).queryByRole('button', { name: 'feesPage.quick.retire' })).not.toBeInTheDocument()
-  })
-
-  it("reads the year's usage summary and shows what each fee billed, from it (#871)", () => {
-    h.search = { sel: 'pri' }
-    render(<Page />)
-    expect(h.usageArgs[0]).toEqual(['s', '2083'])
-    expect(screen.getByText(/feesPage\.table\.billedLine:\{"billed":"[^"]*2,800","count":1/)).toBeInTheDocument()
-    const panel = screen.getByRole('complementary', { name: 'feesPage.quick.label' })
-    expect(within(panel).getByText(/feesPage\.quick\.agreementsCount:\{"count":2\}/)).toBeInTheDocument()
-  })
-
-  it('with a partial summary, no billed figure, no never billed and no Delete', () => {
-    h.usage = { ...USAGE(), truncated: true }
-    h.search = { sel: 'spt', chip: 'all' }
-    render(<Page />)
-    expect(screen.getByRole('button', { name: /feesPage\.chips\.never_billed/ })).toHaveTextContent('0')
-    expect(screen.queryByText(/feesPage\.table\.billedLine/)).toBeNull()
-    const panel = screen.getByRole('complementary', { name: 'feesPage.quick.label' })
-    expect(within(panel).queryByRole('button', { name: 'feesPage.quick.delete' })).not.toBeInTheDocument()
-    expect(within(panel).getByRole('button', { name: 'feesPage.quick.retire' })).toBeInTheDocument()
-    expect(within(panel).queryByText('feesPage.quick.thisYear')).toBeNull()
-  })
-})
-
-describe('Fee setup by grade', () => {
-  it('opens on the first grade with its fees, and a fee opens its quick look', () => {
-    h.search = { view: undefined }
+describe('Fee setup', () => {
+  it('opens on the first grade with its fees, and a fee opens in place', () => {
     render(<Page />)
     expect(screen.getByRole('heading', { level: 2, name: /1/ })).toBeInTheDocument()
-    expect(names_()).toEqual(['adm', 'spt', 'pri'])
+    expect(rows()).toEqual(['pri', 'spt', 'adm'])
     fireEvent.click(screen.getByRole('button', { name: /Tuition · Primary/ }))
     expect(h.navigate.mock.calls[0]![0].search({})).toEqual({ sel: 'pri' })
   })
 
   it('does not add an opt-in tuition to the grade’s monthly tuition', () => {
-    h.search = { view: undefined }
     h.extra = [fee('extra', { name: 'Extra tuition', amount: 500, gradeLevels: ['1'], assignmentMode: 'opt_in' })]
     render(<Page />)
     expect(document.body.textContent).toContain('2,800')
@@ -174,28 +100,14 @@ describe('Fee setup by grade', () => {
     expect(heading.parentElement!.textContent).not.toContain('noTuition')
   })
 
-  it.each([
-    ['year', 0, '36,000'],
-    ['term', 1, '9,000'],
-    ['month', 1, '9,000'],
-  ])('on the price sheet, a %s of a quarterly fee is what the family is billed', (per, asQuarter, amount) => {
-    h.search = { view: 'sheet', per }
-    h.extra = [fee('lab', { name: 'Quarterly lab', amount: 9000, frequency: 'quarterly', feeType: 'lab', gradeLevels: ['1'] })]
-    render(<Page />)
-    const row = screen.getByRole('row', { name: /Quarterly lab/ })
-    expect(row.textContent).toContain(asQuarter ? 'sheet.perQuarter' : amount)
-    expect(row.textContent).not.toContain('12,000')
-  })
-
   it('marks a fee only new students pay', () => {
     h.search = { view: undefined }
     h.extra = [fee('join', { name: 'Joining kit', gradeLevels: ['1'], enrollmentTypes: ['new_admission'] })]
     render(<Page />)
-    expect(screen.getByRole('button', { name: /Joining kit/ }).textContent).toContain('byGrade.newOnly')
+    expect(screen.getByRole('button', { name: /Joining kit/ }).textContent).toContain('byGrade.who.new')
   })
 
   it('shows no figure when the school years cannot be read', () => {
-    h.search = { view: undefined }
     h.yearsFailed = true
     render(<Page />)
     expect(screen.getByText('feesPage.empty.error')).toBeInTheDocument()
@@ -203,12 +115,106 @@ describe('Fee setup by grade', () => {
   })
 
   it('leaves another grade’s tuition out', () => {
-    h.search = { view: undefined, grade: '2' }
+    h.search = { grade: '2' }
     render(<Page />)
-    expect(names_()).toEqual(['adm', 'spt'])
+    expect(rows()).toEqual(['spt', 'adm'])
+  })
+
+  it('stops a fee that billed, saying how many drafts still have it, and asks no reason', async () => {
+    h.usage = { ...USAGE(), items: [item('pri', { invoices: 3, students: 3, billed: 8400, drafts: 2, neverBilled: false })] }
+    h.search = { sel: 'pri' }
+    render(<Page />)
+    fireEvent.click(screen.getByRole('button', { name: 'feesPage.byGrade.stop' }))
+    expect(screen.getByRole('note')).toHaveTextContent('feesPage.end.drafts:{"count":2}')
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'feesPage.end.stopConfirm' })) })
+    expect(h.update).toHaveBeenCalledWith({ id: 'pri', data: { isActive: false } })
+  })
+
+  it('gives no warning when no draft has the fee', () => {
+    h.search = { sel: 'pri' }
+    render(<Page />)
+    fireEvent.click(screen.getByRole('button', { name: 'feesPage.byGrade.stop' }))
+    expect(screen.queryByRole('note')).toBeNull()
+  })
+
+  it('deletes only a fee that was never on an invoice', async () => {
+    h.search = { sel: 'spt' }
+    render(<Page />)
+    expect(screen.queryByRole('button', { name: 'feesPage.byGrade.stop' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'feesPage.quick.delete' }))
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'feesPage.end.deleteConfirm' })) })
+    expect(h.remove).toHaveBeenCalledWith('spt')
+  })
+
+  it('with a partial summary, offers no Delete and says drafts could not be checked', () => {
+    h.usage = { ...USAGE(), truncated: true }
+    h.search = { sel: 'spt' }
+    render(<Page />)
+    expect(screen.queryByRole('button', { name: 'feesPage.quick.delete' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'feesPage.byGrade.stop' }))
+    expect(screen.getByRole('note')).toHaveTextContent('feesPage.end.draftsUnknown')
+  })
+
+  it('says so when the billed-fee summary cannot be read, and offers no Delete', () => {
+    h.usageFailed = true
+    h.search = { sel: 'spt' }
+    render(<Page />)
+    expect(screen.getByText('feesPage.empty.usageError')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'feesPage.quick.delete' })).toBeNull()
+  })
+
+  it('charges a stopped fee again, and lists none that a copy in use replaced', async () => {
+    h.extra = [
+      fee('old', { name: 'Locker fee', feeType: 'miscellaneous', frequency: 'annual', amount: 40, isActive: false }),
+      fee('dup', { name: 'Sports Fee', feeType: 'miscellaneous', frequency: 'annual', isActive: false }),
+    ]
+    render(<Page />)
+    fireEvent.click(screen.getByRole('button', { name: 'feesPage.byGrade.stopped' }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).queryByText('Sports Fee')).toBeNull()
+    await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: 'feesPage.end.restore' })) })
+    expect(h.update).toHaveBeenCalledWith({ id: 'old', data: { isActive: true } })
+  })
+
+  it('has no Stopped fees link when nothing was stopped, and no year button with one year', () => {
+    render(<Page />)
+    expect(screen.queryByRole('button', { name: 'feesPage.byGrade.stopped' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /feesPage\.year\.change/ })).toBeNull()
+  })
+
+  it('shows an ended year read only', () => {
+    h.past = true
+    h.extra = [fee('was', { name: 'Old tuition', academicYearId: 'p', academicYear: '2082' })]
+    h.search = { year: 'p', sel: 'was' }
+    render(<Page />)
+    expect(rows()).toEqual(['was'])
+    expect(screen.getByText('feesPage.byGrade.ended')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /feesPage\.byGrade\.(add|stop)/ })).toBeNull()
+  })
+
+  it('prints one page of prices, with no student counts', () => {
+    render(<Page />)
+    fireEvent.click(screen.getByRole('button', { name: 'feesPage.prices.title' }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByRole('table')).toHaveTextContent('2,800')
+    expect(dialog).not.toHaveTextContent('students')
+  })
+
+  it('heads the printed page with the school’s logo, address and contact', () => {
+    h.branding = { data: { branding: { formalName: 'Alder Ridge School', addressLines: ['12 Ridge Road'], phone: '555-0100' }, urls: { logo: 'https://files.example/logo.png' } } }
+    render(<Page />)
+    fireEvent.click(screen.getByRole('button', { name: 'feesPage.prices.title' }))
+    const dialog = screen.getByRole('dialog')
+    expect(dialog).toHaveTextContent('Alder Ridge School')
+    expect(dialog).toHaveTextContent('12 Ridge Road')
+    expect(dialog).toHaveTextContent('555-0100')
+    expect(dialog.querySelector('img')).toHaveAttribute('src', 'https://files.example/logo.png')
+  })
+
+  it('warns when the letterhead cannot be read', () => {
+    h.branding = { isError: true }
+    render(<Page />)
+    fireEvent.click(screen.getByRole('button', { name: 'feesPage.prices.title' }))
+    expect(h.warning).toHaveBeenCalledWith('feesPage.prices.letterheadFailed', { id: 'price-page-letterhead' })
   })
 })
-
-function names_() {
-  return Array.from(document.querySelectorAll('button[data-row-id]')).map((el) => el.getAttribute('data-row-id'))
-}
