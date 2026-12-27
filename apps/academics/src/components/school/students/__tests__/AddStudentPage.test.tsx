@@ -50,7 +50,8 @@ vi.mock('@edforge/abac', () => ({
 vi.mock('../../../../hooks/useCourses', () => ({ useAllSchoolCourses: () => courseList }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 vi.mock('../../../../lib/api', () => ({ api: {}, apiGet: (...a: unknown[]) => apiGet(...a), apiPost: (...a: unknown[]) => apiPost(...a), apiPatch: vi.fn(), apiDelete: vi.fn() }))
-vi.mock('@edforge/config/school-context-channel', async (importOriginal) => ({ ...(await importOriginal<object>()), getSchoolContext: () => ({ resolvedSettings: { currency: 'USD', calendarSystem: 'gregorian' } }) }))
+const navigateApp = vi.hoisted(() => vi.fn())
+vi.mock('@edforge/config/school-context-channel', async (importOriginal) => ({ ...(await importOriginal<object>()), navigateApp, getSchoolContext: () => ({ resolvedSettings: { currency: 'USD', calendarSystem: 'gregorian' } }) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../hooks/useSchool', () => ({
   useCurrentAcademicYear: () => ({ data: { yearId: 'y27', name: '2026–27', startDate: '2026-08-24', endDate: '2027-06-11' } }),
@@ -515,8 +516,8 @@ describe('Admit a student', () => {
     await ready(user)
     await user.click(admit())
     await user.click(await screen.findByRole('button', { name: 'Add to a bus route' }))
-    expect(navigate).toHaveBeenLastCalledWith({ to: '/people/transport' })
+    expect(navigateApp).toHaveBeenLastCalledWith('/people/transport')
     await user.click(screen.getByRole('button', { name: 'Open fees' }))
-    expect(navigate).toHaveBeenLastCalledWith({ to: '/finance/accounts/$studentId', params: { studentId: 'new-1' } })
+    expect(navigateApp).toHaveBeenLastCalledWith('/finance/accounts/new-1')
   })
 })
