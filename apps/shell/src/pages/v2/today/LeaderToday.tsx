@@ -5,6 +5,7 @@
  * Overview kit; the page's one filled button is the shared button from the
  * forms lane, passed in as `parts.Filled` so this page never draws its own.
  */
+import { CircleCheck } from 'lucide-react'
 import type { ComponentType, ReactNode } from 'react'
 import { DaySpine, DaySpineSkeleton, ErrorState, JobChip, OverviewColumns, OverviewLead, OverviewLeadSkeleton, OverviewNeeds, OverviewPill, OverviewSection, SkeletonRows, SkeletonStatus, useIsPhone, type LeadFigure, type NeedRow, type OverviewRow } from '@edforge/ui'
 import type { ItemAction, LeaderRowView } from './model/leader-view'
@@ -12,6 +13,8 @@ import type { ItemAction, LeaderRowView } from './model/leader-view'
 export interface TodayParts {
   /** The page's one filled button. */
   Filled: ComponentType<{ to: string; children: ReactNode }>
+  /** The student leave requests, decided where they are read; `to` opens them all. */
+  Asks?: ComponentType<{ to: string }>
 }
 
 interface LeaderBlock {
@@ -21,6 +24,8 @@ interface LeaderBlock {
   summary?: ReactNode
   rows: OverviewRow[]
   foot?: { text?: string; label: string; to: string; aria?: string }
+  /** One quiet line in place of rows; `done` marks it with a check. */
+  quiet?: { text: string; done?: boolean }
   /** The block couldn't be read: its line in its own place, the rest of Today stays. */
   failed?: { what: string; retry: () => void }
   /** Still being read: its rows' places are held. */
@@ -38,6 +43,10 @@ export interface LeaderTodayView {
   rows: LeaderRowView[]
   jobs: Array<{ key: string; label: string; icon: ReactNode; to: string }>
   needs: NeedRow[]
+  /** Children to check on, ahead of everything else. */
+  urgent?: NeedRow[]
+  /** Checks that couldn't be read, each said in its own line. */
+  unchecked?: { what: string; note?: string; retry: () => void }[]
   blocks: LeaderBlock[]
 }
 
@@ -54,8 +63,18 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
       {view.jobs.map((j) => <JobChip key={j.key} href={j.to} icon={j.icon}>{j.label}</JobChip>)}
     </nav>
   )
+  // Said beside the rows too: a list with one check unread is not the whole list.
+  const unchecked = view.unchecked?.length ? view.unchecked.map((u) => <ErrorState key={u.what} size="inline" title={`Couldn't check ${u.what}.${u.note ? ` ${u.note}` : ''}`} onRetry={u.retry} />) : undefined
+  const listed = !!view.urgent?.length
+  const urgent = (
+    <>
+      <OverviewNeeds beside={!phone} title="Children to check" rows={view.urgent ?? []} error={listed ? undefined : unchecked} />
+      {listed && unchecked}
+    </>
+  )
   const side = (
     <>
+      {!phone && urgent}
       {!phone && jobs}
       <OverviewNeeds beside title="Not on the clock" rows={view.needs} />
       {view.blocks.map((b) => (
@@ -71,6 +90,12 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
           )}
         >
           {b.loading && <SkeletonStatus><SkeletonRows rows={2} /></SkeletonStatus>}
+          {b.quiet && (
+            <p className="m-0 flex items-center gap-1.5 text-sm leading-5 text-text-secondary">
+              {b.quiet.done && <CircleCheck aria-hidden="true" className="h-4.5 w-4.5 flex-none text-state-success-fg" />}
+              {b.quiet.text}
+            </p>
+          )}
         </OverviewSection>
       ))}
     </>
@@ -88,11 +113,12 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
       ) : (
         <>
           <OverviewLead eyebrow={view.eyebrow} sentence={view.sentence} sentenceHref={view.sentence ? view.sentenceHref : undefined} figures={view.figures} />
+          {phone && urgent}
           {phone && jobs}
           <DaySpine
             label="The school day, period by period"
             nowWord=", now"
-            rows={view.rows.map((r) => ({ ...r, items: r.items.map((it) => ({ key: it.key, title: it.title, sub: it.sub, at: it.at, tone: it.tone === 'warning' ? 'warning' : undefined, action: act(it.action, parts) })) }))}
+            rows={view.rows.map((r) => ({ ...r, items: r.items.map((it) => ({ key: it.key, title: it.title, sub: it.sub, at: it.at, tone: it.tone === 'warning' ? 'warning' : undefined, action: act(it.action, parts), body: it.asks && parts.Asks && it.action ? <parts.Asks to={it.action.to} /> : undefined })) }))}
           />
         </>
       )}

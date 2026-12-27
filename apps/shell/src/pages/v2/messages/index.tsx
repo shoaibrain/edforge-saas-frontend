@@ -31,8 +31,8 @@ import {
 } from '@edforge/ui'
 import { useSchoolBranding } from '@edforge/identity-services'
 import { useDockPlace } from '@edforge/config/dock-place'
-import { useConversations, useRecipients, useSchoolMessages, type Conversation, type ReadState, type SchoolMessage } from '@edforge/api-client/hooks'
-import type { RoleContext } from '@edforge/api-client'
+import { useConversations, useRecipients, useSchoolMessages, useStaffInbox, type Conversation, type ReadState, type SchoolMessage } from '@edforge/api-client/hooks'
+import { readApiError, type RoleContext } from '@edforge/api-client'
 import { useFramePage } from '@edforge/config/dock-place'
 import { formatSchoolTime, schoolToday } from '@edforge/date-utils'
 import { loadNamespaces } from '@edforge/i18n'
@@ -40,12 +40,13 @@ import { useAppStore } from '../../../stores/app.store'
 import { useAuthStore } from '../../../stores/auth.store'
 import { useActiveSchool, useSettings } from '../../../lib/shell-context'
 import { v2Role } from '../../../config/nav-v2'
-import { others, titleOf } from './conversation-model'
+import { others, titleOf, viewerIn } from './conversation-model'
 import { NotePane } from './NotePane'
+import { asNote, newestFirst, schoolState } from './staff-inbox'
 import { SchoolLine } from '../../../components/layout/SchoolLine'
 import { PageTitle } from '../PageTitle'
 import { NoticesView } from './NoticesView'
-import { openingSegment, segmentsFor, showsSegmentControl, sortIntoSegments, type MessagesPersona, type Segment } from './segments'
+import { openingSegment, segmentsFor, sortIntoSegments, type MessagesPersona, type Segment } from './segments'
 import { ThreadPane } from './ThreadPane'
 import { readUnsent, threadKey, useUnsentChanges, type ThreadUnsent } from './unsent'
 import { useAbout } from './useAbout'
@@ -54,6 +55,10 @@ import { Supervised } from './Supervised'
 import { useMyParty } from './useMyParty'
 import { listTime, type When } from './when'
 import { WriteOffice } from './WriteOffice'
+
+/** Kit `.ef-pill.on-page`, at the end of the segment bar (below it on a phone). */
+const supervisedPill =
+  'ms-auto inline-flex h-9 flex-none items-center gap-1.5 rounded-full border-0 bg-[rgb(var(--background-secondary))] px-3.5 text-sm leading-5.5 font-medium text-[rgb(var(--text-primary))] shadow-[inset_0_0_0_.5px_rgb(var(--separator))] phone:ms-0 touch:h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--tint))]'
 
 export default function MessagesPage() {
   const user = useAuthStore((s) => s.user)
@@ -89,13 +94,37 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const role = contextOf(persona)
   const staff = role === 'Staff'
   const me = useMyParty(persona)
-  const segments = segmentsFor(persona)
-  const segment = openingSegment(persona, typeof search.view === 'string' ? search.view : null)
+  const own = segmentsFor(persona)
+  // Every staff login reads both stores: an urgent alert can land in either, whatever the role's segments.
+  const sent = useStaffInbox(schoolId, { canRead: staff })
+  const system = useSchoolMessages(schoolId, { role, canRead: staff || own.includes('school') })
+  const unasked = (state: ReadState) => (!own.includes('school') && (state === 'refused' || state === 'off') ? null : state)
+  const staffState = staff && sent.state !== 'refused' && sent.state !== 'off' ? sent.state : null
+  const systemState = unasked(system.state)
+  // Roles drawn without "From the school" get it once something was sent to them, or couldn't be read.
+  const added = !own.includes('school') && (system.rows.length > 0 || sent.rows.length > 0 || staffState === 'failed' || systemState === 'failed')
+  const segments: readonly Segment[] = added ? [...own, 'school'] : own
+  const asked = typeof search.view === 'string' ? search.view : null
+  const segment = asked === 'school' && added ? 'school' : openingSegment(persona, asked)
   const openId = typeof search.c === 'string' ? search.c : undefined
 
   const when: When = { timeZone: settings.timezone, language: i18n.language, today: schoolToday(settings.timezone), yesterdayWord: t('yesterday') }
   const talks = useConversations(schoolId, { role, canRead: segments.some((s) => s !== 'school') })
-  const school = useSchoolMessages(schoolId, { role, canRead: segments.includes('school') })
+  const schoolRows = newestFirst([...system.rows, ...sent.rows.map(asNote)])
+  const school = {
+    rows: schoolRows,
+    state: schoolState(systemState, staffState, schoolRows.length),
+    hasMore: system.hasMore || sent.hasMore,
+    error: system.error ?? sent.error,
+    loadMore: () => {
+      if (system.hasMore) system.loadMore()
+      if (sent.hasMore) sent.loadMore()
+    },
+    refetch: () => {
+      if (staff || own.includes('school')) system.refetch()
+      if (staff) sent.refetch()
+    },
+  }
   const sorted = sortIntoSegments(talks.rows, persona)
   const unreadNotes = school.rows.filter((n) => !n.readAt).length
   const unreadOf = (s: Segment) => (s === 'school' ? unreadNotes : sorted.unread[s])
@@ -126,7 +155,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
 
   const q = find.trim().toLocaleLowerCase()
   const someone = t('someone')
-  const conversationRows = list.filter((c) => !q || titleOf(c, me, someone).toLocaleLowerCase().includes(q))
+  const conversationRows = list.filter((c) => !q || titleOf(c, viewerIn(c, me, staff), someone).toLocaleLowerCase().includes(q))
   const noteRows = notes.filter((n) => !q || n.title.toLocaleLowerCase().includes(q))
   const noteId = (n: SchoolMessage) => `${n.sendId}:${n.deliveredAt}`
 
@@ -143,21 +172,21 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const recipients = useRecipients(schoolId, { role, canRead: newable })
   const people = recipients.rows.filter((r) => r.party.kind !== 'office' && (shown === 'colleagues' ? r.party.kind === 'staff' : r.party.kind !== 'staff'))
   const startNew = newable && recipients.state === 'ready' && people.length > 0 ? () => setStarting(true) : undefined
-  // Staff reach Messages from Today, so on a phone it is a pushed page: Back and New in the dock.
-  const pushed = staff && device !== 'desktop'
+  // Leaders and teachers reach Messages from Today, so on a phone it is a pushed page; it is in the office staff's dock.
+  const pushed = staff && persona !== 'staff' && device !== 'desktop'
   useDockPlace(pushed ? { shape: 'list', kind: 'Conversation', places: false, back: { label: t('today'), href: '/home' }, jobs: phone && startNew && !openId && online && read.state === 'ready' && list.length > 0 ? { [t('newConversation')]: { onPress: startNew, icon: SquarePen, phoneGlyph: true } } : undefined } : null)
   const leads = SUPERVISORS.includes(persona)
   const writeOffice = persona === 'parent' && talks.state === 'ready' ? () => go({ view: 'office', about: '' }) : undefined
 
   const supervise = leads ? (
-    <Button variant="plain" onClick={() => go({ view: 'supervised' })}>
-      <Eye aria-hidden="true" />
+    <button type="button" className={supervisedPill} aria-label={t('supervisedName')} onClick={() => go({ view: 'supervised' })}>
+      <Eye aria-hidden="true" className="h-4 w-4" />
       {t('supervised')}
-    </Button>
+    </button>
   ) : null
-  const bar = showsSegmentControl(persona) || supervise ? (
+  const bar = segments.length > 1 || supervise ? (
     <div className="mb-4 flex flex-wrap items-center gap-2">
-      {showsSegmentControl(persona) && (
+      {segments.length > 1 && (
       <Tabs
         // The design's segments are 32px high here.
         variant="segmented"
@@ -207,7 +236,10 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   }
   if (read.state === 'refused') return <NoAccess page={t('title')} />
   if (read.state === 'off') return whole(<EmptyState size="card" title={t(`off.${shown === 'school' ? 'school' : 'talk'}.title`)} description={t(`off.${shown === 'school' ? 'school' : 'talk'}.body`)} />)
-  if (read.state === 'failed' || read.state === 'missing') return whole(<ErrorState size="card" title={t('failed')} onRetry={read.refetch} />)
+  // A staff login with no staff record at this school has no conversations of its own. Trying again changes nothing.
+  const noParty = staff && shown !== 'school' && readApiError(talks.error).code === 'NO_MESSAGE_PARTY'
+  if (noParty && search.view !== 'supervised') return whole(<EmptyState size="card" title={t('noParty.title')} description={t('noParty.body')} />)
+  if (!noParty && (read.state === 'failed' || read.state === 'missing')) return whole(<ErrorState size="card" title={t('failed')} onRetry={read.refetch} />)
 
   if (search.view === 'supervised') {
     const title = <h1 className={cn('ef-display m-0 mb-4 text-3xl leading-9 font-[650]', !phone && 'touch:text-2xl')}>{t('supervised')}</h1>
@@ -269,7 +301,8 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
           />
         ))
       : conversationRows.map((c) => {
-          const title = titleOf(c, me, someone)
+          const self = viewerIn(c, me, staff)
+          const title = titleOf(c, self, someone)
           const unsent = readUnsent<ThreadUnsent>(threadKey(schoolId, role, me, c.conversationId))
           const failed = unsent?.outbox.some((o) => o.status === 'failed')
           const draft = unsent?.draft.trim()
@@ -280,7 +313,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
               at={listTime(c.lastMessageAt, when)}
               sub={aboutOf(c)}
               preview={failed ? t('rowFailed') : draft && c.conversationId !== selected ? t('rowDraft', { text: draft }) : c.lastMessagePreview}
-              faces={others(c, me, someone).slice(0, 2).map((p) => ({ id: `${p.party.kind}:${p.party.id}`, name: p.name }))}
+              faces={others(c, self, someone).slice(0, 2).map((p) => ({ id: `${p.party.kind}:${p.party.id}`, name: p.name }))}
               unread={c.unread}
               unreadWord={t('new')}
               open={c.conversationId === selected}
@@ -363,7 +396,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
         list={listPane}
         thread={thread}
         threadOpen={threadOpen}
-        threadTitle={conversation ? titleOf(conversation, me, someone) : (note?.title ?? t('title'))}
+        threadTitle={conversation ? titleOf(conversation, viewerIn(conversation, me, staff), someone) : (note?.title ?? t('title'))}
       />
     </div>
   )

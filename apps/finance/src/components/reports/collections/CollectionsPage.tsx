@@ -6,11 +6,11 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { ChartColumn, Check, Download, Printer } from 'lucide-react'
+import { ChartColumn, Check, Download, FileClock, Printer } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useFinanceFlag } from '@edforge/abac'
 import { isoDateInTimeZone } from '@edforge/date-utils'
-import { Button, cn, EmptyState, focusRing, focusRingInset, InlineAlert, OfflineBanner, PillSelect, Skeleton, useIsPhone, useMediaQuery, useOnlineStatus, usePageActions } from '@edforge/ui'
+import { Button, cn, EmptyState, focusRing, focusRingInset, InlineAlert, MoreMenu, OfflineBanner, PageSchoolLine, PillSelect, Skeleton, useIsPhone, useMediaQuery, useOnlineStatus, usePageActions } from '@edforge/ui'
 import { useAcademicYears, useDashboardSummary, useGradingPeriods } from '@edforge/finance-services'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/FinanceLayout'
@@ -20,6 +20,7 @@ import { calendarKind, dayLabel, monthName, monthOf } from '../../../lib/finance
 import { methodShares } from '../../overview/overview-view'
 import { gradeLabelOf } from '../../billing/generate-invoice/labels'
 import { downloadCsv } from '../../billing/audit/audit-export'
+import { AuditExportDialog } from '../../billing/audit/AuditExportDialog'
 import { collectionsCsv, type Block } from './export'
 import { PrintSheet } from './PrintSheet'
 import { classRows, monthsOut, totals, type CollectionsSummary } from './model'
@@ -88,17 +89,24 @@ export function CollectionsPage() {
   const today = isoDateInTimeZone(settings.timezone, new Date())
   const terms = (periods.data ?? []).filter((p) => p.startDate.slice(0, 10) <= today)
   const current = terms.length > 1 ? terms.find((p) => today <= p.endDate.slice(0, 10)) : undefined
-  const term = chosenTerm === null ? (!phone && canNarrow(all.data as CollectionsSummary | undefined) ? current : undefined) : terms.find((p) => idOf(p) === chosenTerm)
+  // A phone has no filters, so a choice made at a wider width doesn't narrow it.
+  const term = phone ? undefined : chosenTerm === null ? (canNarrow(all.data as CollectionsSummary | undefined) ? current : undefined) : terms.find((p) => idOf(p) === chosenTerm)
   const chosenId = term && idOf(term)
   const range = term ? { from: term.startDate.slice(0, 10), to: term.endDate.slice(0, 10) } : {}
   const preset = chosenFee === null && !phone && canNarrow(all.data as CollectionsSummary | undefined) ? 'tuition' : ''
-  const wanted = chosenFee ?? preset
+  const wanted = phone ? '' : (chosenFee ?? preset)
   // The fee and term filters narrow only the class table; the rest of the page stays on the whole year.
   const narrowed = useDashboardSummary(schoolId, { ...base, ...range, ...(wanted ? { feeType: wanted } : {}) } as typeof base, { enabled: !!year && (!!wanted || !!term) })
   // The preset is dropped, not reported, when its answer is not narrowed to it.
   const echoed = (narrowed.data as CollectionsSummary | undefined)?.bySectionFeeType === preset
-  const feeType = chosenFee ?? (preset && (echoed || (!narrowed.data && !narrowed.isError)) ? preset : '')
+  const feeType = phone ? '' : chosenFee ?? (preset && (echoed || (!narrowed.data && !narrowed.isError)) ? preset : '')
   const narrowing = !!feeType || !!term
+
+  const [auditOpen, setAuditOpen] = useState(false)
+  // Export audit sits in the new Finance overview's place for the people who had it: a computer or tablet.
+  const audit = { label: c('exportAudit'), icon: <FileClock className="h-4 w-4" aria-hidden="true" />, onSelect: () => setAuditOpen(true), disabled: !online }
+  // It doesn't wait for the report: with no figures to export, the menu holds the audit alone.
+  const auditOnly = schoolId && !phone ? <MoreMenu label={c('export')} text={c('export')} items={[audit]} /> : undefined
 
   // Nothing billed this year: on touch the drawing has no year choice or read time, only the way back a year.
   const bare = !!year?.isCurrent && !!all.data && !all.isError && totals(all.data as CollectionsSummary).billed <= 0
@@ -127,26 +135,43 @@ export function CollectionsPage() {
   const asOfTime = all.dataUpdatedAt
     ? new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { hour: 'numeric', minute: '2-digit', timeZone: settings.timezone || undefined }).format(all.dataUpdatedAt)
     : ''
-  const title = (actions?: ReactNode) => (
+  const title = (actions?: ReactNode, menu?: ReactNode) => (
     <header className={cn('flex flex-wrap items-start justify-between gap-3', phone ? 'mb-3' : 'pt-2 pb-5 touch:pt-0 touch:pb-3.5')}>
       <div className="min-w-0 flex-1">
         <h1 className={/* allow-arbitrary-spacing: the page title, kit .f-lt and .f-hd h1 (30/36) */ 'ef-display m-0 text-[30px] leading-9 tracking-[-0.01em] touch:mt-1 touch:tracking-[-0.02em]'}>{c('title')}</h1>
+        {/* The sidebar names the school on a computer; a phone or tablet names it here, when there is more than one. */}
+        <PageSchoolLine className={phone ? undefined : 'hidden touch:flex'} />
         {subLine && <p className={cn(SUB, 'm-0 mt-0.5 touch:text-phone-subhead')}>{subLine}</p>}
-        {schoolName && <p className={cn(SUB, 'm-0', !phone && 'hidden touch:block', 'touch:text-phone-subhead touch:leading-[1.55]')}>{schoolName}</p>}
         {!!all.dataUpdatedAt && !bare && <p className={cn(SUB, 'm-0 tabular-nums touch:text-phone-footnote touch:leading-4.5')}>{c('asOf', { date: asOfTime })}</p>}
       </div>
-      <div className="flex flex-wrap items-center gap-2 touch:hidden">
-        {yearChoice}
-        {actions}
-      </div>
-      {/* A phone or tablet keeps the year in the page; Export and Print are in its top bar. */}
-      {touch && years.length > 1 && !bare && yearChoice}
+      {phone ? (
+        /* A phone saves the report in one tap, beside the year. It has no Print. */
+        <div className="flex w-full flex-wrap items-center gap-2">
+          {!bare && yearChoice}
+          {actions}
+        </div>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center gap-2 touch:hidden">
+            {yearChoice}
+            {actions}
+          </div>
+          {/* A tablet keeps the year in the page with the Export menu beside it; Print is in its top bar. */}
+          {touch && (
+            <div className="flex flex-wrap items-center gap-2">
+              {years.length > 1 && !bare && yearChoice}
+              {menu}
+            </div>
+          )}
+        </>
+      )}
     </header>
   )
-  const page = (body: ReactNode, actions?: ReactNode) => (
+  const page = (body: ReactNode, actions?: ReactNode, menu: ReactNode = auditOnly) => (
     <div className="px-4 pb-6 md:px-8">
-      {title(actions)}
+      {title(actions ?? auditOnly, menu)}
       {body}
+      {auditOpen && <AuditExportDialog schoolId={schoolId} settings={settings} today={today} onClose={() => setAuditOpen(false)} />}
     </div>
   )
 
@@ -260,20 +285,36 @@ export function CollectionsPage() {
   const download = () => downloadCsv(collectionsCsv(blocks), `collections-${isoDateInTimeZone(settings.timezone, new Date())}.csv`)
   // A fee still being read, or one that failed, must not go on paper as if it were the whole table.
   const settled = !narrowing || (!!narrowed.data && !narrowed.isError && !tablePartial)
-  const barActions = [
-    { label: c('export'), icon: Download, kind: 'circle' as const, onPress: download, enabled: settled && online },
+  const barActions = phone ? [] : [
+    ...(touch ? [] : [{ label: c('export'), icon: Download, kind: 'circle' as const, onPress: download, enabled: settled && online }]),
     { label: c('print'), icon: Printer, kind: 'circle' as const, onPress: () => window.print(), enabled: settled && online },
   ]
+  const exportMenu = (
+    <MoreMenu
+      label={c('export')}
+      text={c('export')}
+      items={[
+        { label: c('exportReport'), icon: <Download className="h-4 w-4" aria-hidden="true" />, onSelect: download, disabled: !settled || !online, disabledReason: settled ? undefined : c('exportWaits') },
+        audit,
+      ]}
+    />
+  )
   const actions = (
     <div className="flex gap-2">
-      <Button variant="plain" className="leading-5.5" onClick={download} disabled={!settled || !online}>
-        <Download aria-hidden="true" className="mr-1.5 h-4 w-4" />
-        {c('export')}
-      </Button>
-      <Button variant="plain" className="leading-5.5" onClick={() => window.print()} disabled={!settled || !online}>
-        <Printer aria-hidden="true" className="mr-1.5 h-4 w-4" />
-        {c('print')}
-      </Button>
+      {phone ? (
+        <Button variant="plain" className="leading-5.5" onClick={download} disabled={!settled || !online}>
+          <Download aria-hidden="true" className="mr-1.5 h-4 w-4" />
+          {c('export')}
+        </Button>
+      ) : (
+        <>
+          {exportMenu}
+          <Button variant="plain" className="leading-5.5" onClick={() => window.print()} disabled={!settled || !online}>
+            <Printer aria-hidden="true" className="mr-1.5 h-4 w-4" />
+            {c('print')}
+          </Button>
+        </>
+      )}
     </div>
   )
 
@@ -389,7 +430,7 @@ export function CollectionsPage() {
       {settled && <PrintSheet blocks={blocks} />}
       <TopBarActions actions={barActions} />
       {!!all.dataUpdatedAt && <OfflineBanner className="mb-5" message={c('offlineSince', { time: asOfTime })} />}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-5">
         <section className={CARD} aria-label={c('chart')}>
           <p className="m-0 text-lg leading-6.5 font-medium text-[rgb(var(--text-primary))]">
             {lead.includes(', ') ? (
@@ -403,9 +444,10 @@ export function CollectionsPage() {
           </p>
           <p className="mt-1.5 mb-7 text-phone-footnote leading-5.5 touch:leading-4.5 text-[rgb(var(--text-secondary))]">{notes.join(' ')}</p>
           {months ? (
-            <ul className="m-0 flex list-none items-end gap-2 p-0 md:gap-3.5">
+            /* A school with many months still out has more bars than a phone is wide: the chart scrolls, no amount is cut. */
+            <ul data-scrolls="" className="m-0 flex list-none items-end gap-2 overflow-x-auto p-0 md:gap-3.5">
               {columns.map((m) => (
-                <li key={m.month} className="flex min-w-0 flex-1 flex-col items-center gap-1.5 text-center text-xs/5.5">
+                <li key={m.month} className="flex min-w-fit flex-1 flex-col items-center gap-1.5 text-center text-xs/5.5">
                   <span className="font-semibold tabular-nums">{m.out > 0 ? formatWhole(m.out) : ''}</span>
                   {m.out > 0 ? (
                     <span aria-hidden="true" className="w-full max-w-14 rounded-md rounded-b-sm shadow-[0_-2px_0_rgb(var(--background-secondary))] bg-[rgb(var(--text-secondary))]" style={{ height: Math.max(6, Math.round((m.out / max) * 104)) }} />
@@ -458,7 +500,6 @@ export function CollectionsPage() {
               </button>
             )}
           </div>
-          {filters}
           {tableBody}
         </section>
       ) : (
@@ -470,5 +511,6 @@ export function CollectionsPage() {
       )}
     </>,
     actions,
+    exportMenu,
   )
 }

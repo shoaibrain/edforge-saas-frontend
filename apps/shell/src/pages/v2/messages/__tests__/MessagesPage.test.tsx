@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as Hooks from '@edforge/api-client/hooks'
@@ -16,7 +16,7 @@ const notice = vi.hoisted(() => ({
   updatedAt: '2027-02-10T14:00:00Z',
   version: 1,
 }))
-const state = vi.hoisted(() => ({ role: 'parent', search: {} as Record<string, string> }))
+const state = vi.hoisted(() => ({ role: 'parent', search: {} as Record<string, string>, talksError: undefined as unknown, sent: [] as unknown[], sentFailed: false, system: undefined as unknown[] | undefined }))
 const calls = vi.hoisted(() => ({ reads: [] as string[], writes: [] as string[], sent: vi.fn(), acked: vi.fn(), started: vi.fn(), noteRead: vi.fn(), navigate: vi.fn() }))
 
 vi.mock('@edforge/api-client/hooks', async (orig) => {
@@ -26,6 +26,7 @@ vi.mock('@edforge/api-client/hooks', async (orig) => {
     ...real,
     useConversations: (_s: string, o: { role: string; canRead: boolean }) => {
       calls.reads.push(`talks:${o.role}:${o.canRead}`)
+      if (state.talksError) return { ...pages([]), state: 'missing', error: state.talksError }
       return pages([
         {
           conversationId: 'c1',
@@ -45,7 +46,7 @@ vi.mock('@edforge/api-client/hooks', async (orig) => {
     },
     useSchoolMessages: (_s: string, o: { role: string }) => {
       calls.reads.push(`school:${o.role}`)
-      return pages([{ sendId: 'n1', category: 'attendance', title: 'Anna was marked absent', body: 'Period 1, today.', deliveredAt: '2027-02-10T15:00:00Z' }])
+      return pages(state.system ?? [{ sendId: 'n1', category: 'attendance', title: 'Anna was marked absent', body: 'Period 1, today.', deliveredAt: '2027-02-10T15:00:00Z' }])
     },
     useConversationMessages: (_s: string, id: string | null, o: { role: string }) => {
       if (id) calls.reads.push(`thread:${o.role}`)
@@ -56,6 +57,10 @@ vi.mock('@edforge/api-client/hooks', async (orig) => {
             refetch: vi.fn(),
           }
         : { state: 'off', data: undefined, refetch: vi.fn() }
+    },
+    useStaffInbox: (_s: string, o: { canRead: boolean }) => {
+      if (!o.canRead) return { ...pages([]), state: 'refused' }
+      return state.sentFailed ? { ...pages([]), state: 'failed' } : pages(state.sent)
     },
     useSupervisedConversations: () => {
       calls.reads.push('supervised')
@@ -125,8 +130,12 @@ import MessagesPage from '../index'
 import { forgetAllUnsent } from '../unsent'
 
 beforeEach(() => {
+  state.talksError = undefined
   state.role = 'parent'
   state.search = {}
+  state.sent = []
+  state.sentFailed = false
+  state.system = undefined
   calls.reads.length = 0
   calls.writes.length = 0
   forgetAllUnsent()
@@ -171,7 +180,9 @@ describe('Messages', () => {
     const box = await screen.findByRole('textbox')
     await settled()
     fireEvent.change(box, { target: { value: ' Thank you. ' } })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'conversation.send' })).not.toHaveAttribute('aria-disabled'))
     fireEvent.click(screen.getByRole('button', { name: 'conversation.send' }))
+    await waitFor(() => expect(calls.sent).toHaveBeenCalled())
     expect(calls.sent).toHaveBeenCalledWith(expect.objectContaining({ text: 'Thank you.' }))
     expect(calls.writes).toContain('send:Parent')
     expect(calls.writes).toContain('read:Parent')
@@ -201,6 +212,7 @@ describe('Messages', () => {
     await settled()
     fireEvent.change(box, { target: { value: 'Thank you.' } })
     fireEvent.click(first.getAllByRole('button', { name: 'conversation.send' })[0]!)
+    await waitFor(() => expect(calls.sent).toHaveBeenCalled())
     expect(calls.sent).toHaveBeenCalled()
     fireEvent.change(box, { target: { value: 'One more thing' } })
     cleanup()
@@ -229,6 +241,7 @@ describe('Messages', () => {
     await settled()
     fireEvent.change(box, { target: { value: 'Her bus pass is torn.' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send to the office' }))
+    await waitFor(() => expect(calls.started).toHaveBeenCalled())
     expect(calls.started).toHaveBeenCalledWith(
       expect.objectContaining({ kind: 'direct', parties: [{ kind: 'office', id: 'sc' }], studentId: 'k1', text: 'Her bus pass is torn.' })
     )
@@ -261,6 +274,22 @@ describe('Messages', () => {
     expect(calls.reads).not.toContain('supervised')
   })
 
+  it('says an account with no staff record cannot use Messages, and keeps Supervised open', async () => {
+    state.role = 'admin'
+    state.talksError = { isAxiosError: true, response: { status: 404, data: { code: 'NO_MESSAGE_PARTY' } } }
+    render(<MessagesPage />)
+    expect(await screen.findByText("This account can't use Messages")).toBeTruthy()
+    expect(screen.queryByText("Couldn't load messages")).toBeNull()
+    expect(screen.queryByRole('button', { name: /try again|retry/i })).toBeNull()
+    expect(screen.getByRole('button', { name: /supervised/i })).toBeTruthy()
+
+    cleanup()
+    state.search = { view: 'supervised' }
+    render(<MessagesPage />)
+    expect(await screen.findByText('Brenda Cooper')).toBeTruthy()
+    expect(screen.queryByText("This account can't use Messages")).toBeNull()
+  })
+
   it('starts a conversation with a picked colleague', async () => {
     state.role = 'teacher'
     state.search = { view: 'colleagues' }
@@ -270,6 +299,7 @@ describe('Messages', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Karen Price' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'First message' }), { target: { value: 'Can you cover period 4?' } })
     fireEvent.click(screen.getByRole('button', { name: 'Message Karen' }))
+    await waitFor(() => expect(calls.started).toHaveBeenCalled())
     expect(calls.started).toHaveBeenCalledWith(expect.objectContaining({ kind: 'direct', parties: [{ kind: 'staff', id: 't2' }], text: 'Can you cover period 4?' }))
   })
 
@@ -285,5 +315,50 @@ describe('Messages', () => {
     expect(calls.acked).toHaveBeenCalledWith('nt1')
     expect(calls.reads).toContain(`notice:${role}`)
     expect(calls.writes).toContain(`ack:${role}`)
+  })
+
+  const alert = { sendId: 'a1', schoolId: 'sc', subject: 'Absent at night roll call: Test house', body: '1 boarder marked absent on 2027-02-10 with no leave covering the night: Olivia Gordon.', sectionIds: [], sentAt: '2027-02-10T20:10:00Z', sentBy: 'w1' }
+
+  it.each(['staff', 'teacher'])('lists what was sent to a %s under From the school, with the night page on an alert', async (persona) => {
+    state.role = persona
+    state.search = { view: 'school' }
+    state.sent = [alert]
+    render(<MessagesPage />)
+    expect((await screen.findAllByText(alert.subject)).length).toBeGreaterThan(0)
+    expect((await screen.findByRole('link', { name: 'Open night attendance' })).getAttribute('href')).toBe('/people/residence/night-attendance?night=2027-02-10')
+  })
+
+  it.each(['principal', 'warden', 'admin'])('gives a %s From the school once something was sent to them', async (persona) => {
+    state.role = persona
+    state.search = { view: 'school' }
+    state.sent = [alert]
+    render(<MessagesPage />)
+    expect((await screen.findAllByText(alert.subject)).length).toBeGreaterThan(0)
+  })
+
+  it('says it failed, never an empty list, when the staff inbox cannot be read', async () => {
+    state.role = 'principal'
+    state.search = { view: 'school' }
+    state.sentFailed = true
+    render(<MessagesPage />)
+    expect(await screen.findByRole('button', { name: /retry|try/i })).toBeTruthy()
+    expect(screen.queryByText('Nothing from the school yet')).toBeNull()
+  })
+
+  it.each(['admin', 'principal', 'warden', 'nurse'])('shows a %s an alert that reached only their system inbox', async (persona) => {
+    state.role = persona
+    state.search = { view: 'school' }
+    state.system = [{ sendId: 'u1', category: 'attendance', title: alert.subject, body: alert.body, link: '/people/residence/night-attendance', deliveredAt: alert.sentAt }]
+    render(<MessagesPage />)
+    expect((await screen.findAllByText(alert.subject)).length).toBeGreaterThan(0)
+    expect((await screen.findByRole('link', { name: 'Open night attendance' })).getAttribute('href')).toBe('/people/residence/night-attendance')
+  })
+
+  it('gives an admin no extra segment when nothing was sent to them', async () => {
+    state.role = 'admin'
+    state.system = []
+    render(<MessagesPage />)
+    await settled()
+    expect(screen.queryByRole('tab', { name: /school/i })).toBeNull()
   })
 })

@@ -53,7 +53,7 @@ describe('touch targets in the list kit (HQ QA P1-8)', () => {
     expect(next).toEqual(expect.arrayContaining(['h-8', 'min-w-8', 'touch:h-11', 'touch:min-w-11']))
     expect(classes(screen.getByRole('combobox'))).toEqual(expect.arrayContaining(['h-8', 'touch:h-11']))
     expect(classes(screen.getByRole('button', { name: 'Grade 9' }))).toEqual(expect.arrayContaining(['h-8', 'touch:h-11']))
-    expect(classes(screen.getByRole('button', { name: /Status/ }))).toEqual(expect.arrayContaining(['h-10', 'touch:h-11']))
+    expect(classes(screen.getByRole('button', { name: /Status/ }))).toEqual(expect.arrayContaining(['h-9', 'touch:h-11']))
   })
 
   it('gives every control on the desktop toolbar line 44 px on touch, the list’s own end controls included', () => {

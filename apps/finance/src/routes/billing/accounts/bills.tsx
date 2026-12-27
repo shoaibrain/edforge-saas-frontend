@@ -30,6 +30,7 @@ import { bandMonths, gradeOf, invoiceSignals, monthRange, onceFeeIds, wholeTotal
 import { InvoiceQuickLook } from '../../../components/billing/invoices-month/InvoiceQuickLook'
 import { useInvoiceActions } from '../../../components/billing/invoices-month/useInvoiceActions'
 import { billsSheet } from '../../../components/billing/bills-list/bills-sheet'
+import { ReadFailed } from '../../../components/shared/ReadFailed'
 
 const PAGE = 50
 const UNPAID: InvoiceStatus[] = ['issued', 'partially_paid']
@@ -91,7 +92,8 @@ function Bills({ schoolId }: { schoolId: string }) {
   // Cancelled bills are on the Voided list only.
   const rows = useMemo(() => (preset === 'void' ? loaded : loaded.filter((i) => i.status !== 'cancelled')), [loaded, preset])
 
-  const structures = useFeeStructures(schoolId).data
+  const structuresRead = useFeeStructures(schoolId)
+  const structures = structuresRead.data
   const signals = useMemo(() => invoiceSignals(rows, onceFeeIds(structures, today)), [rows, structures, today])
   const { options: gradeChoices } = useSchoolGradeOptions(schoolId)
   const gradeName = new Map(gradeChoices.filter((g) => g.value).map((g) => [g.value, g.label]))
@@ -283,6 +285,7 @@ function Bills({ schoolId }: { schoolId: string }) {
         }
       />
       {band}
+      <ReadFailed reads={[structuresRead]} title={t('loadFailed.repeats')} />
       {body}
     </div>
   )

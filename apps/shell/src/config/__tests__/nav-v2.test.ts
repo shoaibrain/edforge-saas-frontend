@@ -8,7 +8,8 @@ import { describe, expect, it, vi } from 'vitest'
 import enNav from '../../../../../packages/i18n/src/locales/en/nav.json'
 import neNav from '../../../../../packages/i18n/src/locales/ne/nav.json'
 import NAV from '../nav-v2.json'
-import { NAV_DESIGN, ON_UAT, modulePlaces, placeAtPath, rolePlaces, routeOnUat, todayRedirect, v2Lit, v2NavGroups, v2Role, type V2Module, type V2Role } from '../nav-v2'
+import { NAV_DESIGN, ON_UAT, modulePlaces, placeAtPath, rolePlaces, routeOnUat, todayRedirect, v2Lit, v2NavGroups, v2Role, v2Side, type V2Module, type V2Role } from '../nav-v2'
+import { deriveDockV2 } from '../../lib/phone-dock'
 
 const ids = (places: { id: string }[]) => places.map((p) => p.id)
 const tabs = enNav.phoneTabs as Record<string, string>
@@ -16,10 +17,12 @@ const tabs = enNav.phoneTabs as Record<string, string>
 const capture = vi.hoisted(() => ({ on: false }))
 vi.mock('@edforge/abac', async (actual) => ({ ...(await actual<object>()), isSampleCapture: () => capture.on }))
 
+import { setAssigned } from '../place-assignments'
+
 describe('nav-v2.json', () => {
   it('is the copy from the locked design', () => {
-    // 2.0.5 (the admin's dock); the design pin moves with its own change.
-    expect(NAV_DESIGN).toBe('52a9dbf1617e3b6d630f0089143b33c3b87c9d21')
+    // 2.0.14; the design pin moves with its own change.
+    expect(NAV_DESIGN).toBe('57a96c3dca8bcc09bbad7a8337448ad49232483d')
   })
 
   it('every route the uat table moves or hides is one the design names', () => {
@@ -44,6 +47,15 @@ describe('v2Role', () => {
     expect(v2Role(user(role), 's1')).toBe(expected)
   })
 
+  it('a bus’s crew get the driver’s or helper’s places once their bus says which, and nothing before', () => {
+    expect(v2Role(user('TransportCrew'), 's1')).toBeNull()
+    setAssigned('s1', ['driver'])
+    expect(v2Role(user('TransportCrew'), 's1')).toBe('driver')
+    setAssigned('s1', ['helper'])
+    expect(v2Role(user('TransportCrew'), 's1')).toBe('helper')
+    setAssigned(null, [])
+  })
+
   it('an organization admin is the admin, school or not; anyone else needs a school', () => {
     expect(v2Role({ globalRole: 'TenantAdmin', assignments: {} } as never, null)).toBe('admin')
     expect(v2Role(user('Teacher'), null)).toBeNull()
@@ -62,14 +74,13 @@ describe('rolePlaces: each role dock as the design lists it, Calendar last where
     ['staff', ['today', 'leave', 'calendar']],
     ['nurse', ['today', 'students', 'calendar']],
     ['counselor', ['today', 'students', 'calendar']],
-    // A family's calendar isn't on uat yet: /calendar sends a parent to attendance.
-    ['parent', ['today', 'family-fees']],
+    ['parent', ['today', 'family-fees', 'calendar']],
     ['student', ['today', 'calendar']],
   ])('%s', (role, dock) => {
     const places = rolePlaces(role)
     expect(ids(places.dock)).toEqual(dock)
     if (role === 'admin') expect(ids(places.last)).toContain('calendar')
-    else if (role !== 'parent') expect(places.dock.at(-1)?.id).toBe('calendar')
+    else expect(places.dock.at(-1)?.id).toBe('calendar')
   })
 
   it('a module place in the dock opens the page the design opens: People opens Staff', () => {
@@ -82,8 +93,9 @@ describe('rolePlaces: each role dock as the design lists it, Calendar last where
     expect(rolePlaces('accountant').dock.find((p) => p.id === 'counter')).toMatchObject({ href: '/finance/counter', glyph: 'n-counter', labelKey: 'counter' })
   })
 
-  it("a family's Today and Fees open the family pages on uat", () => {
-    expect(rolePlaces('parent').dock.map((p) => p.href)).toEqual(['/parent-portal', '/parent-portal/fees'])
+  it("a family's Today and Fees open the family pages on uat, and its Calendar the child's attendance", () => {
+    // Until the family Calendar is built for real schools; a trial build opens it at /calendar.
+    expect(rolePlaces('parent').dock.map((p) => p.href)).toEqual(['/parent-portal', '/parent-portal/fees', '/parent-portal/attendance'])
   })
 
   it('sign-in lands on /home, so only a role whose Today is another page is sent on', () => {
@@ -162,6 +174,24 @@ describe("the capture build's sample school: every approved place is drawn", () 
     }
   })
 
+  it('gives the people dock Trips where the school runs buses and no residence, and Care where it runs both', () => {
+    capture.on = true
+    try {
+      const fourth = (held: string[]) => {
+        const allowed = new Set(['today', 'people', 'finance', 'calendar', ...['staff', 'leave', 'staff-attendance', ...held].map((id) => `people:${id}`)])
+        const dock = deriveDockV2('/people/staff', {}, 'admin', new Map(), { allowed })
+        return dock.level === 'module' ? dock.places.map((p) => p.id).slice(3) : dock.level
+      }
+      expect(fourth(['trips-today'])).toEqual(['trips-today'])
+      expect(fourth(['care', 'trips-today'])).toEqual(['care'])
+      expect(fourth([])).toEqual([])
+      expect(v2Side('/people/staff', 'admin').or).toMatchObject({ 'people:care': 'people:trips-today' })
+      expect(v2NavGroups('admin')[0]!.items.map((i) => i.id)).toEqual(expect.arrayContaining(['people:care', 'people:trips-today']))
+    } finally {
+      capture.on = false
+    }
+  })
+
   it('outside it, a place with no page on uat is never drawn, in any role, module or nav group', () => {
     const hidden = (href: string) => Object.entries(ON_UAT).some(([route, to]) => to === null && route === href)
     for (const role of ROLES) {
@@ -200,6 +230,7 @@ describe('v2Lit: which dock a page draws, and what it lights (app/host.js litFor
     ['parent', '/parent-portal', { place: 'today' }],
     ['parent', '/parent-portal/grades', { place: 'today' }],
     ['parent', '/parent-portal/fees', { place: 'family-fees' }],
+    ['parent', '/parent-portal/attendance', { place: 'calendar' }],
     // Office staff open their own leave there.
     ['staff', '/people/leave', { place: 'leave' }],
   ])('%s on %s', (role, path, lit) => {
@@ -228,5 +259,35 @@ describe('v2NavGroups', () => {
   it('the vice principal never has a money place (R-9)', () => {
     const items = v2NavGroups('vice-principal')[0].items.map((i) => i.id)
     expect(items.filter((id) => /finance|counter|payments|accounts/.test(id))).toEqual([])
+  })
+})
+
+describe('pages on trial', () => {
+  it('opens the Residence pages only on a build marked for uat, and never the health room', () => {
+    for (const place of ['care', 'rooms', 'night-attendance']) {
+      expect(routeOnUat(place, 'warden', false, false)).toBeNull()
+      expect(routeOnUat(place, 'warden', false, true)).toMatch(/^\/people\/residence/)
+    }
+    expect(routeOnUat('sick-bay', 'admin', false, true)).toBeNull()
+  })
+})
+
+describe('bus pages on trial', () => {
+  it('opens the office, driver and helper pages only on a build marked for uat, behind acadBusPages', () => {
+    for (const [place, role] of [['trips-today', 'admin'], ['buses', 'admin'], ['drive-mode', 'driver'], ['helper-trip', 'helper']] as const) {
+      expect(routeOnUat(place, role, false, false)).toBeNull()
+      expect(routeOnUat(place, role, false, true)).toMatch(/^\/people\/transport/)
+    }
+  })
+
+  it('every bus place waits for the switch', async () => {
+    vi.stubEnv('PUBLIC_UAT_PAGES', 'on')
+    vi.resetModules()
+    const nav = await import('../nav-v2')
+    const places = [...nav.modulePlaces('people', 'admin').dock, ...nav.modulePlaces('people', 'admin').more, ...nav.rolePlaces('driver').dock, ...nav.rolePlaces('helper').dock]
+    const bus = places.filter((p) => p.href.startsWith('/people/transport'))
+    expect(bus.map((p) => p.id)).toEqual(expect.arrayContaining(['buses', 'drive-mode', 'helper-trip']))
+    expect(bus.filter((p) => p.requiresAcadFlag !== 'acadBusPages')).toEqual([])
+    vi.unstubAllEnvs()
   })
 })

@@ -49,8 +49,6 @@ describe('every finance save', () => {
     } as Record<string, string>
     const plain = Object.entries(files)
       .filter(([path]) => !path.includes('__tests__') && !path.endsWith('useMoneyMutation.ts'))
-      // Asking for a file of PDFs saves no money.
-      .filter(([path]) => !/useBulk(Invoice|Receipt)PdfExport\.ts$/.test(path))
       .filter(([, source]) => /\buseMutation\s*[<(]/.test(source))
       .map(([path]) => path)
     expect(Object.keys(files).length).toBeGreaterThan(100)

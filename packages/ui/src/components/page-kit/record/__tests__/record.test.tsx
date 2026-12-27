@@ -119,6 +119,15 @@ describe('record kit', () => {
     expect(screen.queryByRole('menu')).toBeNull()
   })
 
+  it('More takes focus when clicked, so Escape closes it where a click does not focus (Safari)', () => {
+    render(<RecordMore items={[{ label: 'Edit', onSelect: () => {} }]} />)
+    const circle = screen.getByRole('button', { name: 'More' })
+    fireEvent.click(circle)
+    expect(document.activeElement).toBe(circle)
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    expect(screen.queryByRole('menu')).toBeNull()
+  })
+
   it('More closes on a press outside it', () => {
     render(<RecordMore items={[{ label: 'Edit', onSelect: () => {} }]} />)
     fireEvent.click(screen.getByRole('button', { name: 'More' }))
@@ -129,6 +138,19 @@ describe('record kit', () => {
   it('More with nothing in it draws nothing', () => {
     const { container } = render(<RecordMore items={[]} />)
     expect(container.innerHTML).toBe('')
+  })
+
+  it('the plain list draws its chevron in ink; a record group draws it quiet', () => {
+    render(
+      <>
+        <RecordGroup aria-label="Record"><RecordRow title="One" href="/one" /></RecordGroup>
+        <RecordGroup aria-label="Plain" variant="list"><RecordRow title="Two" href="/two" /></RecordGroup>
+      </>,
+    )
+    const chevron = (name: RegExp) => screen.getByRole('link', { name }).querySelector('svg')!
+    expect(chevron(/One/)).toHaveClass('text-text-tertiary')
+    expect(chevron(/Two/)).toHaveClass('text-text-primary')
+    expect(screen.getByRole('region', { name: 'Plain' }).querySelector('.ef-group')).not.toBeNull()
   })
 
   it('two columns hold the start then the end, in reading order', () => {
