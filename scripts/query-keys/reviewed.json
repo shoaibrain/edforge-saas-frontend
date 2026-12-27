@@ -31,7 +31,8 @@
  ],
  "[\"class-periods\",\"list\",\"*\"]": [
   "apps/people/src/hooks/useWeekClosures.ts",
-  "apps/shell/src/hooks/useClassPeriods.ts"
+  "apps/shell/src/hooks/useClassPeriods.ts",
+  "apps/shell/src/hooks/useHomeData.ts"
  ],
  "[\"classwork\",\"*\"]": [
   "apps/academics/src/components/students/record/useComingUp.ts",
