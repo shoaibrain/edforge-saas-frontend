@@ -12,7 +12,7 @@ import { perBill, type SheetPer } from '../../../lib/finance'
 import { GROUP_TONE, type FeesView } from './fees-view'
 import { sheetModel } from './fee-sheet'
 
-const TH = 'px-2.5 py-2 text-right text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
+const TH = 'px-2.5 py-2 text-right text-xs font-bold text-[rgb(var(--text-tertiary))]'
 
 export function FeesSheet({ view, grades, per, onPer, gradeLabel, money, selectedGrade, onPrint }: {
   view: FeesView
