@@ -105,8 +105,8 @@ export function GradingPoliciesRead() {
   const moving = promotionLines(rules.data ?? [], grades.options.map((o) => o.value), archetypeDefaults(archetype), t, list, (code) => gradeWord(code, t, String))
 
   let body: ReactNode
-  if (policies.isError || rules.isError || grades.failed) {
-    body = <ErrorState title={t(k('errorTitle'))} description={t(k('errorBody'))} onRetry={() => { void policies.refetch(); void rules.refetch(); grades.retry() }} size="card" />
+  if (year.isError || policies.isError || rules.isError || grades.failed) {
+    body = <ErrorState title={t(k('errorTitle'))} description={t(k('errorBody'))} onRetry={() => { void year.refetch(); void policies.refetch(); void rules.refetch(); grades.retry() }} size="card" />
   } else if (!policies.data || !rules.data || grades.isLoading) {
     body = (
       <div role="status" aria-label={t(k('loading'))}>
