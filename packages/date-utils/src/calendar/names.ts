@@ -38,6 +38,7 @@ const DAY_NARROW_NE: readonly string[] = ['आ', 'सो', 'मं', 'बु', '
 
 const AD_MONTH_SHORT_EN: readonly string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const AD_MONTH_SHORT_NE: readonly string[] = ['जन', 'फेब', 'मार्च', 'अप्रि', 'मे', 'जुन', 'जुला', 'अग', 'सेप्ट', 'अक्टो', 'नोभे', 'डिसे']
+const AD_MONTH_LONG_NE: readonly string[] = ['जनवरी', 'फेब्रुअरी', 'मार्च', 'अप्रिल', 'मे', 'जुन', 'जुलाई', 'अगस्ट', 'सेप्टेम्बर', 'अक्टोबर', 'नोभेम्बर', 'डिसेम्बर']
 
 /** The names full Nepali locale data gives; Chrome ships none, so they are written here. */
 const AD_MONTH_LONG_NE: readonly string[] = ['जनवरी', 'फेब्रुअरी', 'मार्च', 'अप्रिल', 'मे', 'जुन', 'जुलाई', 'अगस्ट', 'सेप्टेम्बर', 'अक्टोबर', 'नोभेम्बर', 'डिसेम्बर']
