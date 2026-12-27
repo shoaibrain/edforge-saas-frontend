@@ -1200,6 +1200,7 @@
         "void": "Payment voided",
         "writeOff": "Written off",
         "cancelled": "Invoice cancelled",
+        "lowered": "Charge lowered",
         "previous": "Previous dues",
         "previousChanged": "Previous dues changed",
         "adjustment": "Adjustment"
