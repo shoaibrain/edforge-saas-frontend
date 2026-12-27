@@ -327,6 +327,7 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
     </>,
     <TaskCommit
       outcome={notSent ?? (phone || !pick ? undefined : waiting ? `Waiting for ${firstName(pick.name ?? '')}` : pick.name)}
+      footnote="always"
       failed={failLine}
       wayOut={{ label: 'Cancel', onPress: leave }}
       quiet={{ label: waiting ? 'Ask again' : 'Ask', onPress: () => run('ask'), enabled: !!pick }}
