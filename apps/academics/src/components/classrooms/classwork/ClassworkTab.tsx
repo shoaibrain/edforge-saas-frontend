@@ -66,6 +66,8 @@ export function ClassworkTab({ section }: { section: SectionResponseDto }) {
   const gradePerms = useResourcePermissions('grades')
   const isOnStaff = useClassroomStaffWrite()
   const canRecordMarks = gradePerms.create || isOnStaff({ teacherId: section.primaryTeacherId, coTeacherIds: section.coTeacherIds ?? [] })
+  // The server also lets the classroom's own staff add work (ADR-05).
+  const canCreate = perms.create || isOnStaff({ teacherId: section.primaryTeacherId, coTeacherIds: section.coTeacherIds ?? [] })
   const data = useClassworkData(section, schoolId)
   const [query, setQuery] = useState('')
   const [type, setType] = useState<ClassworkType | null>(null)
@@ -91,10 +93,10 @@ export function ClassworkTab({ section }: { section: SectionResponseDto }) {
   const sections = buildStream(focused, focus ? [] : data.topics, { search: query, type, sort })
   const panelItem = search.item && search.mode !== 'edit' ? data.items.find((i) => i.itemId === search.item) ?? null : null
 
-  if (search.mode === 'new' || search.mode === 'edit') {
+  // Someone who may not write it gets the list, which says why, never an empty page.
+  if ((search.mode === 'new' && (canCreate || perms.edit)) || (search.mode === 'edit' && (perms.create || perms.edit))) {
     const item = search.mode === 'edit' ? data.items.find((i) => i.itemId === search.item) ?? null : null
     if (data.isLoading) return <Skeleton />
-    if (!perms.create && !perms.edit) return null
     return (
       <ClassworkEditor
         key={item?.itemId ?? `new-${search.type}`}
@@ -129,10 +131,11 @@ export function ClassworkTab({ section }: { section: SectionResponseDto }) {
           <h2 className="text-lg font-semibold text-[rgb(var(--text-primary))]">{t('classrooms.tabs.classwork')}</h2>
           <span className="flex-1" />
           {perms.create && (
-            <>
-              <Button variant="outline" onClick={() => setNewTopic('')}>
-                <FolderPlus className="h-4 w-4" aria-hidden="true" />{t('classrooms.cw.newTopic')}
-              </Button>
+            <Button variant="outline" onClick={() => setNewTopic('')}>
+              <FolderPlus className="h-4 w-4" aria-hidden="true" />{t('classrooms.cw.newTopic')}
+            </Button>
+          )}
+          {canCreate && (
               <div className="relative">
                 <Button onClick={() => setCreating((v) => !v)} aria-expanded={creating} aria-haspopup="menu">
                   <Plus className="h-4 w-4" aria-hidden="true" />{t('classrooms.cw.create')}
@@ -154,11 +157,10 @@ export function ClassworkTab({ section }: { section: SectionResponseDto }) {
                   </div>
                 )}
               </div>
-            </>
           )}
         </div>
 
-        {!perms.create && !perms.edit && <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.cw.readOnly')}</p>}
+        {!canCreate && !perms.edit && <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.cw.readOnly')}</p>}
 
         {tiles.length > 0 && (
           <div role="group" aria-label={t('classrooms.people.needsLook')} className="grid grid-cols-1 gap-3 md:grid-cols-3">
@@ -215,7 +217,7 @@ export function ClassworkTab({ section }: { section: SectionResponseDto }) {
         ) : data.items.length === 0 && data.topics.length === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.5)] px-6 py-12 text-center">
             <p className="font-semibold text-[rgb(var(--text-primary))]">{t('classrooms.cw.emptyTitle')}</p>
-            <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">{t(perms.create ? 'classrooms.cw.emptyBody' : 'classrooms.cw.emptyBodyReadOnly')}</p>
+            <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">{t(canCreate ? 'classrooms.cw.emptyBody' : 'classrooms.cw.emptyBodyReadOnly')}</p>
           </div>
         ) : sections.length === 0 || sections.every((s) => s.items.length === 0 && !s.topic) ? (
           <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.cw.noMatch')}</p>
