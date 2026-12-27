@@ -119,6 +119,15 @@ describe('record kit', () => {
     expect(screen.queryByRole('menu')).toBeNull()
   })
 
+  it('More takes focus when clicked, so Escape closes it where a click does not focus (Safari)', () => {
+    render(<RecordMore items={[{ label: 'Edit', onSelect: () => {} }]} />)
+    const circle = screen.getByRole('button', { name: 'More' })
+    fireEvent.click(circle)
+    expect(document.activeElement).toBe(circle)
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    expect(screen.queryByRole('menu')).toBeNull()
+  })
+
   it('More closes on a press outside it', () => {
     render(<RecordMore items={[{ label: 'Edit', onSelect: () => {} }]} />)
     fireEvent.click(screen.getByRole('button', { name: 'More' }))

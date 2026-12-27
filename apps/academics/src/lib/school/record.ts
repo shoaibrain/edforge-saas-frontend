@@ -50,12 +50,20 @@ export interface DayMark {
   status: string
   sectionId?: string
   notes?: string
+  excuseReason?: string
+  /** The classroom whose register owns the day. */
+  ownerSectionId?: string
+  checkInTime?: string
 }
 
 export interface TermDay {
   date: string
   status: 'present' | 'absent' | 'late' | 'excused'
   note?: string
+  reason?: string
+  sectionId?: string
+  /** When a late student came in, as the register wrote it. */
+  at?: string
 }
 
 export interface Term {
@@ -82,6 +90,9 @@ export function term(records: readonly DayMark[]): Term {
       date: r.date,
       status: r.status === 'absent' || r.status === 'excused' ? r.status : r.status === 'late' ? 'late' : 'present',
       note: r.notes?.trim() || undefined,
+      reason: r.excuseReason?.trim() || undefined,
+      sectionId: r.ownerSectionId ?? r.sectionId,
+      ...(r.status === 'late' && r.checkInTime && { at: r.checkInTime }),
     }))
   const absent = days.filter((d) => AWAY.has(d.status))
   return {
@@ -94,7 +105,7 @@ export function term(records: readonly DayMark[]): Term {
 
 /** Absences nobody gave a reason for, newest first. */
 export function unexplained(t: Term): TermDay[] {
-  return t.absent.filter((d) => d.status === 'absent' && !d.note).reverse()
+  return t.absent.filter((d) => d.status === 'absent' && !d.note && !d.reason).reverse()
 }
 
 export interface Bill {
@@ -123,4 +134,33 @@ export function money(bills: readonly Bill[], today: string): Money {
     owing: open.reduce((sum, b) => sum + b.amountDue, 0),
     late: oldest ? { bill: oldest, days: daysBetween(oldest.dueDate.slice(0, 10), today) } : null,
   }
+}
+
+export type StripCell = 'present' | 'absent' | 'late' | 'none' | 'off' | 'today' | 'ahead'
+
+/**
+ * The term's months as one cell a day. A weekday the school never marked is its day off; another unmarked past
+ * day only says it has no mark, since a holiday and a register not yet taken look the same from here.
+ */
+export function termMonths(days: readonly TermDay[], today: string, monthOf: (date: string) => string = (date) => date.slice(0, 7)): { month: string; cells: StripCell[] }[] {
+  if (!days.length) return []
+  const at = (date: string) => new Date(`${date}T00:00:00Z`)
+  const step = (date: string, by: number) => new Date(at(date).getTime() + by * 86_400_000).toISOString().slice(0, 10)
+  const marked = new Map(days.map((d) => [d.date, d.status]))
+  const school = new Set(days.map((d) => at(d.date).getUTCDay()))
+  const last = days[days.length - 1]!.date
+  const end = today > last ? today : last
+  let first = days[0]!.date
+  while (monthOf(step(first, -1)) === monthOf(first)) first = step(first, -1)
+  const months: { month: string; cells: StripCell[] }[] = []
+  for (let date = first; date <= end || monthOf(date) === monthOf(end); date = step(date, 1)) {
+    if (!months.length || monthOf(date) !== monthOf(months[months.length - 1]!.month)) months.push({ month: date, cells: [] })
+    const cells = months[months.length - 1]!.cells
+    const status = marked.get(date)
+    if (date === today) cells.push('today')
+    else if (status) cells.push(status === 'late' ? 'late' : status === 'present' ? 'present' : 'absent')
+    else if (!school.has(at(date).getUTCDay())) cells.push('off')
+    else cells.push(date > today ? 'ahead' : 'none')
+  }
+  return months
 }

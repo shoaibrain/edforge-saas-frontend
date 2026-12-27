@@ -138,6 +138,8 @@ export default function StaffPage() {
   const shut = !schoolDays.includes(new Date(`${today}T00:00:00Z`).getUTCDay()) || timetable.data?.isSchoolDay === false
   const dayOff = leader && shut && !attendance.data?.days.some((d) => d.date === today)
   const attendanceOn = takesAttendance && !dayOff
+  // With no attendance to go by, only the leave read says who is in; a read that failed says nothing.
+  const dayUnknown = leader && !dayOff && (attendanceOn ? attendance.isError && !attendance.data : leaveMissing)
   const [giveLoginFor, setGiveLoginFor] = useState<PersonRow | null>(null)
   /** Mark in taps not yet read back from the server: the row moves at once (counts move in the same moment). */
   const [marked, setMarked] = useState<ReadonlyMap<string, StaffAttendanceEntryDto>>(new Map())
@@ -333,11 +335,11 @@ export default function StaffPage() {
     [navigate],
   )
   const presets = useMemo<StaffPreset[]>(
-    () => (leader ? [...(dayOff ? [] : (['in'] as const)), 'leave' as const, ...(attendanceOn ? (['unmarked'] as const) : []), ...(admin ? ([CANT_SIGN_IN_PRESET] as const) : [])] : []),
-    [leader, attendanceOn, admin, dayOff],
+    () => (leader ? [...(dayOff || dayUnknown ? [] : (['in'] as const)), ...(dayUnknown ? [] : (['leave'] as const)), ...(attendanceOn && !dayUnknown ? (['unmarked'] as const) : []), ...(admin ? ([CANT_SIGN_IN_PRESET] as const) : [])] : []),
+    [leader, attendanceOn, admin, dayOff, dayUnknown],
   )
   /** The presets plus See all's everyone-who-isn't-in, which has no button of its own (rule 5b). */
-  const filters = useMemo<StaffPreset[]>(() => (leader ? [...presets, ...(dayOff ? [] : [NOT_IN_PRESET as StaffPreset])] : []), [leader, presets, dayOff])
+  const filters = useMemo<StaffPreset[]>(() => (leader ? [...presets, ...(dayOff || dayUnknown ? [] : [NOT_IN_PRESET as StaffPreset])] : []), [leader, presets, dayOff, dayUnknown])
   const pressed = raw.show && filters.includes(raw.show as StaffPreset) ? (raw.show as StaffPreset) : undefined
 
   const sheet = useMemo(
@@ -348,6 +350,7 @@ export default function StaffPage() {
         admin,
         attendanceOn,
         dayOff,
+        dayUnknown,
         departments,
         jobOf,
         wordOf,
@@ -375,7 +378,7 @@ export default function StaffPage() {
       }),
     // giveLogins reads the selection through its ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, leader, admin, attendanceOn, departments, jobOf, wordOf, seenOf, activeOf, classroomsReady, loginable, pressed, awayOf, words, coverOf, canMark, markInCell],
+    [t, leader, admin, attendanceOn, dayUnknown, departments, jobOf, wordOf, seenOf, activeOf, classroomsReady, loginable, pressed, awayOf, words, coverOf, canMark, markInCell],
   )
 
   const url = useTableUrlState(raw as Record<string, unknown>, go, sheet)
@@ -502,7 +505,7 @@ export default function StaffPage() {
   // sit at the top, above the dock's search panel and the keyboard.
   const searching = !!typed
   const card =
-    leader && ready && !error && !empty && !preset && !searching ? (
+    leader && !dayUnknown && ready && !error && !empty && !preset && !searching ? (
       dayOff ? (
         <section aria-label={t('staffDir.card.label')} data-today-card="day-off" className="rounded-2xl md:-mt-2 bg-[rgb(var(--background-secondary))] px-4.5 py-3">
           <p className="m-0 text-phone-subhead font-medium leading-5 text-[rgb(var(--text-secondary))]">{t('staffDir.card.noSchool')}</p>
@@ -549,7 +552,7 @@ export default function StaffPage() {
             key={open.id}
             row={open}
             today={today}
-            leader={leader ? { word: dayOff ? undefined : wordOf(open), seen: seenOf(open), markIn: canMark ? markInCell(open) : undefined, ...(preset === 'leave' && placeOf(open) === 'away' && { away: words.line(awayOf(open).away, awayOf(open).back), cover: coverOf(open) }) } : undefined}
+            leader={leader ? { word: dayOff || dayUnknown ? undefined : wordOf(open), seen: seenOf(open), markIn: canMark ? markInCell(open) : undefined, ...(preset === 'leave' && placeOf(open) === 'away' && { away: words.line(awayOf(open).away, awayOf(open).back), cover: coverOf(open) }) } : undefined}
             active={leader ? undefined : activeOf(open)}
             classesKnown={classroomsReady}
             onClose={closeOpen}

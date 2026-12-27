@@ -187,3 +187,23 @@ describe('buildInvoiceTimeline', () => {
     ])
   })
 })
+
+describe('after the only payment is voided', () => {
+  const invoice = {
+    id: 'inv-1',
+    status: 'issued',
+    statusHistory: [
+      { from: null, to: 'draft', changedAt: '2026-01-01T09:00:00Z', changedBy: 'u1' },
+      { from: 'draft', to: 'issued', changedAt: '2026-01-02T09:00:00Z', changedBy: 'u1' },
+      { from: 'issued', to: 'paid', changedAt: '2026-01-03T09:00:00Z', changedBy: 'u1' },
+      { from: 'paid', to: 'issued', changedAt: '2026-01-04T09:00:00Z', changedBy: 'u2' },
+    ],
+  } as unknown as Invoice
+  const voided = makePayment({ status: 'cancelled', paidAt: '2026-01-03T09:00:00Z', metadata: { voidedAt: '2026-01-04T09:00:00Z', voidReason: 'Wrong child' } })
+
+  it('says issued once, shows the payment and its void, and never "paid"', () => {
+    const events = buildInvoiceTimeline(invoice, [voided])
+    expect(events.map((e) => e.kind)).toEqual(['voided', 'payment', 'issued', 'created'])
+    expect(events[0]!.reason).toBe('Wrong child')
+  })
+})
