@@ -41,6 +41,11 @@ function samePerson(c: ContactSnapshot, g: GuardianReach): boolean {
   return !!name && name === words(`${g.firstName ?? ''} ${g.lastName ?? ''}`)
 }
 
+/** Whether `contact`, who need not be a guardian at all, is someone a record marks `contactRestricted`. */
+export function isRestrictedContact(contact: ContactSnapshot, guardians: readonly GuardianReach[]): boolean {
+  return guardians.some((g) => g.contactRestricted && samePerson(contact, g))
+}
+
 /**
  * `guardians` are all guardian records of the children concerned, undefined
  * while any of them has not been read: then the answer is no. Where one of them
