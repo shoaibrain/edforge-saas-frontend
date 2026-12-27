@@ -115,12 +115,16 @@ export function StatementDownload({ schoolId, accountId, studentName, initial, f
       const height = barRef.current?.offsetHeight ?? 0
       const below = window.innerHeight - button.bottom - GAP - EDGE
       const above = button.top - GAP - EDGE
-      // Ends where the button ends, unless that would push it off the left edge.
-      const right = Math.max(EDGE, Math.min(window.innerWidth - button.right, window.innerWidth - (barRef.current?.offsetWidth ?? 0) - EDGE))
+      // Opens toward the middle of the window: a button on the left starts the bar
+      // where it starts, so the bar does not reach back over the side menu.
+      const width = barRef.current?.offsetWidth ?? 0
+      const fromLeft = button.left + width / 2 < window.innerWidth / 2
+      const inside = (offset: number) => Math.max(EDGE, Math.min(offset, window.innerWidth - width - EDGE))
+      const side = fromLeft ? { left: inside(button.left) } : { right: inside(window.innerWidth - button.right) }
       setPlace(
         height <= below || below >= above
-          ? { top: button.bottom + GAP, right }
-          : { bottom: window.innerHeight - button.top + GAP, right },
+          ? { top: button.bottom + GAP, ...side }
+          : { bottom: window.innerHeight - button.top + GAP, ...side },
       )
     }
     position()

@@ -18,6 +18,7 @@ const h = vi.hoisted(() => ({
   invoices: [] as unknown[],
   feesLoadedFor: [] as string[],
   statement: { data: undefined } as Record<string, unknown>,
+  download: vi.fn(),
 }))
 
 const fee = (id: string, name: string, amount: number) => ({ id, name, amount, taxRate: 0, taxType: 'none', frequency: 'monthly', feeType: 'transport', isActive: true, assignmentMode: 'opt_in' })
@@ -38,6 +39,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => ({
   useFamilySummary: () => ({ data: undefined }),
   useCurrentAcademicYear: () => ({ data: null }),
   useAccountStatement: () => h.statement,
+  useDownloadStatementPdf: () => ({ mutate: h.download, isPending: false, isError: false }),
 }))
 vi.mock('@edforge/abac', () => ({ usePersonas: () => ['accountant'], usePermission: () => h.canEdit, useFinanceFlag: () => false }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
@@ -74,6 +76,7 @@ beforeEach(() => {
   h.invoices = [invoice('inv-a', '2026-09-01', 4000, 'Kartik'), invoice('inv-b', '2099-12-30', 8500, 'Mangsir')]
   h.feesLoadedFor = []
   h.statement = { data: undefined }
+  h.download.mockReset()
 })
 
 const show = () => render(<PhoneAccount schoolId="s-1" studentId="stu-1" />)
@@ -109,6 +112,13 @@ describe('PhoneAccount', () => {
 })
 
 describe('the statement on a phone', () => {
+  it('downloads the PDF of the period on screen', () => {
+    h.statement = { data: { lines: [], truncated: false, previousBalance: 0, periodFrom: '2026-09-01' } }
+    show()
+    fireEvent.click(screen.getByRole('button', { name: /Statement/ }))
+    expect(h.download).toHaveBeenCalledWith(expect.objectContaining({ schoolId: 's-1', accountId: 'acc-1', studentName: 'Asha Thakur', to: '2026-11-29' }))
+  })
+
   const lines = [{ type: 'invoice', date: '2026-10-10', debit: 4000, credit: 0, balance: 4000, referenceId: 'inv-a', referenceNumber: 'INV-A', description: 'Tuition' }]
 
   it('a statement cut short warns and shows no balances', () => {

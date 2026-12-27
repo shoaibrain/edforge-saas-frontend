@@ -7,8 +7,9 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { Button, GroupedList, MobileCardRow, NativeSelect } from '@edforge/ui'
-import { useAccountStatement, useCurrentAcademicYear, useFamilySummary, useStudentFamily } from '@edforge/finance-services'
+import { Button, GroupedList, MobileCardRow, NativeSelect, PdfAction } from '@edforge/ui'
+import { STATEMENT_PDF_MAX_LINES, useAccountStatement, useCurrentAcademicYear, useDownloadStatementPdf, useFamilySummary, useStudentFamily } from '@edforge/finance-services'
+import { StatementTooLong, statementTooLong } from './StatementTooLong'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { formatDateMedium } from '../../../utils/format-date'
@@ -20,7 +21,7 @@ import { ReadFailed } from '../../shared/ReadFailed'
 
 const STEP = 10
 
-export function PhoneStatement({ schoolId, studentId, accountId, settings, money, figure, titles }: { schoolId: string; studentId: string; accountId: string; settings: ResolvedSettings; money: (n: number) => string; figure: (n: number) => string; titles: ReadonlyMap<string, string> }) {
+export function PhoneStatement({ schoolId, studentId, accountId, studentName, settings, money, figure, titles }: { schoolId: string; studentId: string; accountId: string; studentName: string; settings: ResolvedSettings; money: (n: number) => string; figure: (n: number) => string; titles: ReadonlyMap<string, string> }) {
   const { t } = useTranslation('payments')
   const navigate = useNavigate()
   const studentFamilyRead = useStudentFamily(schoolId, studentId)
@@ -36,6 +37,8 @@ export function PhoneStatement({ schoolId, studentId, accountId, settings, money
   const statement = useAccountStatement(schoolId, accountId, { from: period.from, to: period.to })
   const all = statement.data?.lines ? ledgerRows(statement.data.lines) : []
   const rows = all.slice(0, shown)
+  const download = useDownloadStatementPdf()
+  const tooLong = statementTooLong(period, download, statement.data?.lines?.length, STATEMENT_PDF_MAX_LINES)
   const truncated = !!statement.data?.truncated
   // What the period opened on; not said over a list that stops short of it.
   const forward = statement.data && !truncated && period.key !== 'all' && rows.length === all.length ? statement.data.previousBalance : null
@@ -112,6 +115,26 @@ export function PhoneStatement({ schoolId, studentId, accountId, settings, money
               {t('studentAccount.ledger.showMore', { count: Math.min(STEP, all.length - rows.length) })}
             </Button>
           )}
+          {tooLong && (
+            <StatementTooLong
+              {...tooLong}
+              presets={periods.map((p) => p.key).filter((key) => key !== period.key && key !== 'all')}
+              onChoose={(key) => {
+                setShown(STEP)
+                setPeriodKey(key)
+              }}
+              className="mx-4 mt-2"
+            />
+          )}
+          <PdfAction
+            label={t('studentAccount.statementPicker.short')}
+            pending={download.isPending}
+            pendingLabel={t('studentAccount.statementPicker.preparing')}
+            failed={download.isError}
+            disabled={!!tooLong}
+            onClick={() => download.mutate({ schoolId, accountId, from: period.from, to: period.to, studentName })}
+            className="mx-4 mt-2 self-start"
+          />
           {forward !== null && rows.length === 0 && <p className="mx-4 mt-2 text-sm text-[rgb(var(--text-secondary))]">{t('studentAccount.ledger.empty')}</p>}
         </section>
       )}

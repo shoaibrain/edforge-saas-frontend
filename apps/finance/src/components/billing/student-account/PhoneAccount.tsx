@@ -3,7 +3,7 @@
  * with a plain status line under it, what is owed oldest first, the optional
  * fees, and "Take a payment" at the bottom. Two blocking reads: the account
  * by student and the student's invoices; the family and this year's statement
- * arrive under them. Statement PDF stays on the larger screens.
+ * arrive under them.
  */
 import { carryName } from '@edforge/config/carried-name'
 import { useState } from 'react'
@@ -139,7 +139,7 @@ export function PhoneAccount({ schoolId, studentId, studentName }: { schoolId: s
           />
         )}
 
-        <PhoneStatement schoolId={schoolId} studentId={studentId} accountId={account.id} settings={settings} money={formatWhole} figure={figure} titles={titles} />
+        <PhoneStatement schoolId={schoolId} studentId={studentId} accountId={account.id} studentName={name} settings={settings} money={formatWhole} figure={figure} titles={titles} />
         <PhoneOptionalFees schoolId={schoolId} studentId={studentId} money={formatWhole} />
         {followUpOn && (
           <div className="px-4 pb-4">

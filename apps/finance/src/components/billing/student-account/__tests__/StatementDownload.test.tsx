@@ -78,6 +78,16 @@ describe('StatementDownload', () => {
     cleanup()
   })
 
+  it('opens rightward from a button on the left, so it stays clear of the side menu', () => {
+    const rect = vi.spyOn(HTMLButtonElement.prototype, 'getBoundingClientRect').mockReturnValue({ left: 300, right: 420, top: 200, bottom: 240 } as DOMRect)
+    const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(500)
+    const bar = openBar()
+    expect(bar.style.left).toBe('300px')
+    expect(bar.style.right).toBe('')
+    rect.mockRestore()
+    width.mockRestore()
+  })
+
   it('opens one bar with this month chosen and focused, named for the period', () => {
     openBar()
     expect(chip('thisMonth').getAttribute('aria-checked')).toBe('true')
