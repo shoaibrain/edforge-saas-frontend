@@ -10,7 +10,7 @@
  * - One bulk save. The bar says what is true: not saved yet, saving, saved at
  *   9:42, or kept on this phone until the internet is back.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, CloudDownload, PenLine } from 'lucide-react'
 import {
   Avatar,
@@ -32,6 +32,7 @@ import {
   cn,
   focusRingInset,
   useHigToast,
+  useSheetNavigation,
   type StatusChoiceOption,
 } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
@@ -79,6 +80,8 @@ export interface PhoneRollCallProps {
   onDay: (day: string) => void
   t: Translate
   roll: RollCall
+  /** Leave asked for or approved that day, said beside the mark. */
+  leaveOf?: (studentId: string) => string | undefined
 }
 
 function samePending(roll: RollCall): boolean {
@@ -90,7 +93,7 @@ function samePending(roll: RollCall): boolean {
   })
 }
 
-export function PhoneRollCall({ section, day, today, calendar, canTake, closed, onBack, onDay, t, roll }: PhoneRollCallProps) {
+export function PhoneRollCall({ section, day, today, calendar, canTake, closed, onBack, onDay, t, roll, leaveOf }: PhoneRollCallProps) {
   const { formatNumber, i18n } = useAcademicsI18n()
   const language = i18n.language
   const toast = useHigToast()
@@ -173,6 +176,14 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
     else onDay(target.day)
   }
 
+  // Back takes the day sheet's history entry off as it closes, which undid the new day's address:
+  // when the choice goes straight to that day, the address takes the entry over instead.
+  const pickDay = (next: string, leaveSheet: () => void) => {
+    if (lostIds.length > 0 && !saving && !keptOnPhone) setDayOpen(false)
+    else leaveSheet()
+    go({ to: 'day', day: next })
+  }
+
   const goRef = useRef(go)
   goRef.current = go
   const leave = useCallback(() => goRef.current({ to: 'back' }), [])
@@ -206,6 +217,8 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
       if (e.reason) parts.push(t(`classrooms.progress.roll.reason.${e.reason}`))
     }
     if (correcting && roll.server.size > 0 && changedIds.includes(s.studentId)) parts.push(t('classrooms.progress.roll.changed'))
+    const leave = leaveOf?.(s.studentId)
+    if (leave) parts.push(leave)
     if (parts.length === 0) return undefined
     return <span className={cn(e.status ? META_TONE[e.status] : undefined)}>{parts.join(' · ')}</span>
   }
@@ -389,37 +402,40 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
       />
       <StudentRollSheet studentId={studentId} onClose={() => setStudentId(null)} roll={roll} t={t} />
       <Sheet open={dayOpen} onClose={() => setDayOpen(false)} closeOnBack title={t('attendance.phone.day.title')} padded={false}>
-        <div className="flex flex-col gap-4 pb-3 pt-3">
-          <GroupedList variant="plain">
-            {[today, addIsoDays(today, -1)].map((d, i) => (
-              <ListRow
-                key={d}
-                title={i === 0 ? t('classrooms.progress.roll.today') : t('attendance.phone.day.yesterday')}
-                value={formatSchoolDate(d, 'monthDay', { calendar, language })}
-                accessory="check"
-                selected={day === d}
-                onPress={() => {
-                  setDayOpen(false)
-                  if (d !== day) go({ to: 'day', day: d })
-                }}
-              />
-            ))}
-          </GroupedList>
-          <div className="px-4">
-            <DateInput
-              label={t('attendance.phone.day.other')}
-              value={day}
-              max={today}
-              today={today}
-              calendarSystem={calendar}
-              onChange={(d) => {
-                if (!d || d > today || d === day) return
-                setDayOpen(false)
-                go({ to: 'day', day: d })
-              }}
-            />
-          </div>
-        </div>
+        <SheetLeave>
+          {(leaveSheet) => (
+            <div className="flex flex-col gap-4 pb-3 pt-3">
+              <GroupedList variant="plain">
+                {[today, addIsoDays(today, -1)].map((d, i) => (
+                  <ListRow
+                    key={d}
+                    title={i === 0 ? t('classrooms.progress.roll.today') : t('attendance.phone.day.yesterday')}
+                    value={formatSchoolDate(d, 'monthDay', { calendar, language })}
+                    accessory="check"
+                    selected={day === d}
+                    onPress={() => {
+                      if (d === day) setDayOpen(false)
+                      else pickDay(d, leaveSheet)
+                    }}
+                  />
+                ))}
+              </GroupedList>
+              <div className="px-4">
+                <DateInput
+                  label={t('attendance.phone.day.other')}
+                  value={day}
+                  max={today}
+                  today={today}
+                  calendarSystem={calendar}
+                  onChange={(d) => {
+                    if (!d || d > today || d === day) return
+                    pickDay(d, leaveSheet)
+                  }}
+                />
+              </div>
+            </div>
+          )}
+        </SheetLeave>
       </Sheet>
       <ConfirmSheet
         open={!!leaving}
@@ -439,6 +455,11 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
       <ClearSheet roll={roll} day={day} calendar={calendar} t={t} />
     </>
   )
+}
+
+/** Inside a sheet: hands its content the close that leaves the history entry to a navigation. */
+function SheetLeave({ children }: { children: (leaveSheet: () => void) => ReactNode }) {
+  return <>{children(useSheetNavigation().closeForNavigation)}</>
 }
 
 /** Initials (no pictures in lists: the bandwidth rule) with a dot for an exception. */

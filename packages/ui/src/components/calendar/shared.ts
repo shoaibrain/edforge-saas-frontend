@@ -3,11 +3,13 @@
  */
 import { useTranslation } from 'react-i18next'
 import type { BreakRow } from '@edforge/date-utils'
-import { adMonthShort, bsMonthName, localDigits, periodClock, periodClockLabel, weekdayName } from '@edforge/date-utils'
+import { useSchoolMonths } from './kit'
+import { adMonthShort, localDigits, periodClock, periodClockLabel, weekdayName } from '@edforge/date-utils'
 
 export function useCalendarText() {
   const { t, i18n } = useTranslation('common')
   const lang = i18n.language
+  const months = useSchoolMonths()
   const ne = /^ne(\b|[-_])/i.test(lang ?? '')
   const n = (value: string | number) => localDigits(value, lang)
   const tc = (key: string, defaultValue: string, values: Record<string, unknown> = {}) =>
@@ -18,9 +20,9 @@ export function useCalendarText() {
     ne,
     n,
     weekday: (weekday: number, form: 'long' | 'short' | 'narrow' = 'short') => weekdayName(weekday, lang, form),
-    month: (month: number) => bsMonthName(month, lang),
-    /** "Nov 16" / "नोभे १६" for an ISO AD day. */
-    ad: (iso: string) => `${adMonthShort(Number(iso.slice(5, 7)), lang)} ${n(Number(iso.slice(8, 10)))}`,
+    month: (month: number) => months.monthName(month, lang),
+    /** "Nov 16" / "नोभे १६" for an ISO AD day; empty for a Gregorian school, whose own day number already says it. */
+    ad: (iso: string) => (months.system === 'gregorian' ? '' : `${adMonthShort(Number(iso.slice(5, 7)), lang)} ${n(Number(iso.slice(8, 10)))}`),
     clock: (time: string) => n(periodClock(time)),
     clockLabel: (time: string) => n(periodClockLabel(time, lang)),
     minLeft: (count: number) => tc('minLeft', '{{n}} min left', { count, n: n(count) }),
