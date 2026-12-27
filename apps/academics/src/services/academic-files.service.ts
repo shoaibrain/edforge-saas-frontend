@@ -4,7 +4,8 @@
  * is announced, PUT to the signed URL, then completed (lib/presigned-upload).
  * Lists are always served; writes are refused while their flag is off.
  */
-import { apiDelete, apiGet, apiPost } from '../lib/api'
+import { apiDelete, apiGet, apiPost, apiPut } from '../lib/api'
+import type { StudentDocumentResponseDto } from '@aibrains/shared-types'
 import { presignedUpload, type UploadProgress } from '../lib/presigned-upload'
 import type {
   AddClassworkAttachmentResult,
@@ -36,6 +37,16 @@ export async function removeStudentDocument(studentId: string, documentId: strin
   return apiDelete(`/academics/students/${studentId}/documents/${documentId}?schoolId=${schoolId}`)
 }
 
+/** POST .../documents/:documentId/restore?schoolId= — brings a removed document back, within the recycle window. */
+export async function restoreStudentDocument(studentId: string, documentId: string, schoolId: string): Promise<StudentDocumentResponseDto> {
+  return apiPost<StudentDocumentResponseDto>(`/academics/students/${studentId}/documents/${documentId}/restore?schoolId=${schoolId}`)
+}
+
+/** PUT .../documents/:documentId/legal-hold?schoolId= — a principal or organization admin only; placing one needs a reason. */
+export async function setStudentDocumentHold(studentId: string, documentId: string, schoolId: string, body: { legalHold: boolean; reason?: string }): Promise<StudentDocumentResponseDto> {
+  return apiPut<StudentDocumentResponseDto>(`/academics/students/${studentId}/documents/${documentId}/legal-hold?schoolId=${schoolId}`, body)
+}
+
 const itemScope = (schoolId: string, sectionId: string) => `schoolId=${schoolId}&sectionId=${sectionId}`
 
 /** GET /academics/classwork/:itemId/attachments?schoolId=&sectionId= */
@@ -65,11 +76,18 @@ export function uploadStudentDocument(
   file: File,
   meta: Pick<AddStudentDocumentBody, 'documentType' | 'issuerDocumentIdentificationCode' | 'documentTitle'>,
   onProgress?: (p: UploadProgress) => void,
+  /** The document this file takes the place of. */
+  replaces?: string,
 ): Promise<StudentDocument> {
   return presignedUpload(
     file,
     {
-      announce: () => addStudentDocument(studentId, schoolId, { ...meta, fileName: file.name, fileType: file.type, fileSize: file.size }),
+      announce: () => {
+        const body = { ...meta, fileName: file.name, fileType: file.type, fileSize: file.size }
+        return replaces
+          ? apiPost<AddStudentDocumentResult>(`/academics/students/${studentId}/documents/${replaces}/replace?schoolId=${schoolId}`, body)
+          : addStudentDocument(studentId, schoolId, body)
+      },
       uploadUrl: (a) => a.uploadUrl,
       confirm: (a) => completeStudentDocument(studentId, a.document.documentId, schoolId),
       discard: (a) => removeStudentDocument(studentId, a.document.documentId, schoolId),
