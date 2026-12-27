@@ -38,6 +38,11 @@ const PEOPLE_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10
 // The design's .ef-tile glyph is white in every theme; --on-tint turns dark, --on-badge stays white.
 const EYEBROW_TILE = 'grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-tile text-on-badge [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2'
 
+const JOBS_ROW = 'mb-4.5 flex gap-2 phone:-mx-4 phone:-mt-1 phone:mb-3.5 phone:overflow-x-auto phone:px-4 phone:py-1 phone:[scrollbar-width:none] [&>*]:flex-none flex-wrap phone:flex-nowrap'
+
+/** The classwork list, opened on a new assignment for someone who may post one. */
+const homeworkAt = (stream: string, canPost: boolean) => `${stream}?tab=classwork${canPost ? '&mode=new&type=assignment' : ''}`
+
 export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceHref }) {
   const { date } = useHomeGreeting()
   const { zone, unread } = useSchoolZone()
@@ -67,7 +72,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
   const ownPapers = useSchoolDocuments(schoolId, { staffId })
   // The server lets only the school add a paper, so a teacher gets no "Add your new license" (TD-1).
   const papers = useMemo(() => yourPapers(ownPapers.data?.items, today), [ownPapers.data, today])
-  const up = useComingUp(schoolId, today, now, userId ?? '', read.state === 'ready' || read.state === 'failed' ? read.context : undefined)
+  const up = useComingUp(schoolId, today, now, userId ?? '', read.state === 'loading' ? undefined : read.context)
   const seeWeek = href('calendar/week') ?? href('calendar/day')
 
   const body = useMemo(() => {
@@ -91,7 +96,22 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
         />
       )
     }
-    if (read.state === 'no-school') return <NoSchool />
+    if (read.state === 'no-school') {
+      const stream = read.homeroom && href('classroom/stream', { sectionId: read.homeroom.sectionId })
+      const post = stream && homeworkAt(stream, canPost)
+      return (
+        <>
+          <NoSchool schoolId={schoolId} today={today} />
+          {(scores || post) && (
+            <nav aria-label="Your usual jobs" className={JOBS_ROW}>
+              {scores && <JobChip href={scores} icon={<Pencil aria-hidden="true" />}>{said('Enter scores')}</JobChip>}
+              {post && <JobChip href={post} icon={<BookOpen aria-hidden="true" />}>Give homework</JobChip>}
+              {messageParents && read.homeroom && <JobChip href={messageParents} icon={<MessageSquare aria-hidden="true" />}>{`Message ${read.homeroom.name} parents`}</JobChip>}
+            </nav>
+          )}
+        </>
+      )
+    }
     const home = read.homeroom
     const openClass = home && href('classroom/stream', { sectionId: home.sectionId })
     // The card stands for a request even before the register gives it anything to say.
@@ -132,7 +152,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
     const { card, bell, day, unmarked } = read.view
     const roll = card?.takeAttendance ? href('take-attendance/roll#period', { sectionId: card.sectionId }) : null
     const room = card && href('classroom/stream', { sectionId: card.sectionId })
-    const homework = room && `${room}?tab=classwork${canPost ? '&mode=new&type=assignment' : ''}`
+    const homework = room && homeworkAt(room, canPost)
     const seeDay = href('calendar/day')
     return (
       <>
@@ -153,7 +173,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
           />
         )}
         {homework && (
-          <nav aria-label="Your usual jobs" className="mb-4.5 flex gap-2 phone:-mx-4 phone:overflow-x-auto phone:px-4 phone:[scrollbar-width:none] [&>*]:flex-none flex-wrap phone:flex-nowrap">
+          <nav aria-label="Your usual jobs" className={JOBS_ROW}>
             <JobChip href={homework} icon={<BookOpen aria-hidden="true" />}>Give homework</JobChip>
             {scores && <JobChip href={scores} icon={<Pencil aria-hidden="true" />}>{said('Enter scores')}</JobChip>}
             {messageParents && home && <JobChip href={messageParents} icon={<MessageSquare aria-hidden="true" />}>{`Message ${home.view.title.replace('Your class, ', '')} parents`}</JobChip>}
@@ -177,7 +197,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
         )}
       </>
     )
-  }, [read, href, scores, messageParents, asks, said, up.state, canPost])
+  }, [read, href, scores, messageParents, asks, said, up.state, schoolId, today, canPost])
 
   return (
     <>
