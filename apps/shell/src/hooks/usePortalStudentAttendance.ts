@@ -6,6 +6,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query'
+import type { StudentAttendanceSummaryDto } from '@aibrains/shared-types'
 import { apiGet } from '../lib/api'
 import { usePortalRequest } from '../lib/portal-role'
 
@@ -24,22 +25,27 @@ const portalAttendanceKeys = {
 }
 
 // ============================================================================
-// TYPES (match backend response shapes)
+// TYPES
 // ============================================================================
 
-export interface AttendanceSummary {
-  totalDays: number
-  presentDays: number
-  absentDays: number
-  lateDays: number
-  excusedDays: number
-  /** `null` when no day in the range has a mark. */
-  attendanceRate: number | null
-  expectedDays?: number
-  recordedDays?: number
-  expectedRate?: number | null
-  markedRate?: number | null
-  coveragePct?: number | null
+type Sent = StudentAttendanceSummaryDto
+
+/** The pages' names for the counts; the values and their types are the published response's. */
+export interface AttendanceSummary
+  extends Pick<Sent, 'totalDays' | 'attendanceRate' | 'expectedDays' | 'recordedDays' | 'expectedRate' | 'markedRate' | 'coveragePct'> {
+  presentDays: Sent['present']
+  absentDays: Sent['absent']
+  lateDays: Sent['late']
+  excusedDays: Sent['excused']
+}
+
+/** A count that did not arrive is a failed read: it is never drawn as an empty card. */
+function fromResponse(sent: Sent): AttendanceSummary {
+  const { present, absent, late, excused, ...rest } = sent
+  if ([rest.totalDays, present, absent, late, excused].some((n) => typeof n !== 'number') || rest.attendanceRate === undefined) {
+    throw new Error('The attendance summary is incomplete')
+  }
+  return { ...rest, presentDays: present, absentDays: absent, lateDays: late, excusedDays: excused }
 }
 
 export interface AttendanceRecord {
@@ -66,15 +72,15 @@ export function usePortalAttendanceSummary(
   const request = usePortalRequest()
   return useQuery({
     queryKey: portalAttendanceKeys.summary(studentId),
-    queryFn: () =>
-      apiGet<AttendanceSummary>(
+    queryFn: async () =>
+      fromResponse(await apiGet<Sent>(
         `/academics/students/${studentId}/attendance/summary`,
         {
           schoolId,
           ...(options?.academicYearId && { academicYearId: options.academicYearId }),
         },
         request
-      ),
+      )),
     enabled: !!studentId && !!schoolId,
     staleTime: 2 * 60 * 1000, // 2 minutes — attendance can change during the day
   })

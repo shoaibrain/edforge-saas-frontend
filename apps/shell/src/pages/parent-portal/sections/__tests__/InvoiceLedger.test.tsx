@@ -57,3 +57,27 @@ describe('InvoiceLedger Pay button', () => {
     expect(payButtons()).toHaveLength(0)
   })
 })
+
+describe('InvoiceLedger amounts', () => {
+  const rows = (bill: Partial<Invoice>) =>
+    render(
+      <InvoiceLedger
+        invoices={[{ ...invoice('inv-a', 'overdue'), grandTotal: 800, amountDue: 800, ...bill }]}
+        formatCurrency={(n) => String(n)}
+        onSelectInvoice={vi.fn()}
+      />,
+    )
+
+  it('says what is still owed on a bill paid in part', () => {
+    rows({ amountDue: 700, amountPaid: 100 })
+    expect(screen.getByText('summary.balanceDue 700')).toBeInTheDocument()
+  })
+
+  it('adds nothing when the whole bill is owed, or none of it', () => {
+    rows({})
+    expect(screen.queryByText(/summary\.balanceDue/)).not.toBeInTheDocument()
+    cleanup()
+    rows({ status: 'paid', amountDue: 0 })
+    expect(screen.queryByText(/summary\.balanceDue/)).not.toBeInTheDocument()
+  })
+})
