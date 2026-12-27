@@ -18,6 +18,7 @@ vi.mock('../../../hooks/usePortalStudentAttendance', () => ({ usePortalAttendanc
 vi.mock('../../../hooks/usePortalCalendarDates', () => ({ usePortalCalendarDates: () => none() }))
 vi.mock('../../../hooks/usePortalCurrentAcademicYear', () => ({ usePortalCurrentAcademicYear: () => none(), usePortalGradingPeriods: () => none() }))
 vi.mock('../../../hooks/usePortalGradingPolicy', () => ({ usePortalGradingPolicy: () => none() }))
+vi.mock('../../../hooks/usePortalScores', () => ({ usePublishedCards: () => none() }))
 
 import ParentAttendancePage from '../../parent-portal/ParentAttendancePage'
 import ParentGradesPage from '../../parent-portal/ParentGradesPage'

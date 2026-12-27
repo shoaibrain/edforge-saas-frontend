@@ -77,7 +77,7 @@ export function StaffPage({ schoolId, href }: { schoolId: string; href: Href }) 
 
   return (
     <>
-      <PageTitle title={t('familyToday.title')} line={term ? <>{todayLine} <span className="text-text-tertiary">· {term}</span></> : todayLine} />
+      <PageTitle dated title={t('familyToday.title')} line={term ? <>{todayLine} <span className="text-text-tertiary">· {term}</span></> : todayLine} />
       <div data-page-offline="" className="contents">
         <OfflineBanner className="mb-5" />
       </div>

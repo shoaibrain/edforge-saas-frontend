@@ -37,9 +37,16 @@ export interface FigureParts {
   label: string
 }
 
+/** Enrolled students with no mark yet today: not in, absent or learning remotely. Unknown unless all were read. */
+export function unmarkedStudents(enrolled: Figure, present: Figure, absent: Figure, remote: Figure): number | undefined {
+  const all = figureValue(enrolled), a = figureValue(present), b = figureValue(absent), c = figureValue(remote)
+  return all === undefined || a === undefined || b === undefined || c === undefined ? undefined : Math.max(all - a - b - c, 0)
+}
+
 /** The figure line: only the figures that were read, in the drawn order. */
-export function leadFigures(f: { collectedWeek?: string | null; staffIn?: [Figure, Figure]; inSession?: Figure }): FigureParts[] {
+export function leadFigures(f: { notMarked?: number; collectedWeek?: string | null; staffIn?: [Figure, Figure]; inSession?: Figure }): FigureParts[] {
   const out: FigureParts[] = []
+  if (f.notMarked) out.push({ value: f.notMarked.toLocaleString('en-US'), label: 'not marked yet' })
   if (f.collectedWeek) out.push({ value: f.collectedWeek, label: 'collected this week' })
   if (f.staffIn) {
     const a = figureValue(f.staffIn[0]), b = figureValue(f.staffIn[1])
@@ -67,10 +74,10 @@ export function notMarkedWords(classes: readonly NotMarked[], period: string, en
 }
 
 /** A class with nobody teaching it now. */
-export function noTeacherWords(o: { className: string; subject: string; teacher: string; room: string; waiting?: number }) {
+export function noTeacherWords(o: { className: string; subject: string; teacher: string; room?: string; waiting?: number; away?: 'absent' | 'on_leave' }) {
   return {
     title: `${o.className} has no teacher for ${o.subject}`,
-    sub: [`${o.teacher} isn’t in yet`, o.room, o.waiting != null ? `${o.waiting} children waiting` : null].filter(Boolean).join(' · '),
+    sub: [`${o.teacher} ${o.away === 'absent' ? 'is marked absent' : o.away === 'on_leave' ? 'is on leave' : 'isn’t in yet'}`, o.room, o.waiting != null ? `${o.waiting} children waiting` : null].filter(Boolean).join(' · '),
     action: 'Find a cover',
   }
 }
@@ -132,7 +139,9 @@ export const QUIET_FOLD = 'Nothing out of the ordinary: every class has its teac
 
 /** The quiet lines a row says when the reads behind it found nothing (2.0.2 Today, empty). */
 export const quietWords = {
-  marked: (endedAt: string) => `Every class took attendance by ${clock(endedAt)}.`,
+  // Says only what was checked: the classes of that one period, and not when they were marked.
+  marked: (period: string) => `Every ${period} class has taken attendance.`,
+  registers: (period: string) => `Every register due in ${period} has been taken.`,
   taught: (classes: number) => `All ${classes} classes have their teacher.`,
   dismissal: 'Nothing is waiting for you before dismissal.',
 }
