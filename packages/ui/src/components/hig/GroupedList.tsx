@@ -169,8 +169,10 @@ export function RowInitials({ name, src, className }: { name: string; src?: stri
 export interface ListRowProps {
   /** 16px, primary. Wraps to two lines; a name never truncates. */
   title: ReactNode
-  /** 14px, secondary, one line. */
+  /** 14px, secondary, one line unless `wrapSubtitle`. */
   subtitle?: ReactNode
+  /** The second line wraps: facts that must all be read, such as each subject's grade. */
+  wrapSubtitle?: boolean
   /** A monochrome lucide icon in the 32px neutral tile … */
   icon?: LucideIcon
   /** … in a crayon chip instead (30px, radius 8, white 16px icon at stroke 2.2): Needs you, setup groups. */
@@ -209,6 +211,7 @@ export interface ListRowProps {
 export function ListRow({
   title,
   subtitle,
+  wrapSubtitle = false,
   icon: Icon,
   iconTone,
   leading,
@@ -274,7 +277,7 @@ export function ListRow({
             >
               {title}
             </span>
-            {subtitle && <span className={cn(hasMore && 'w-0 min-w-full', "block truncate text-sm text-[rgb(var(--text-secondary))] phone:text-phone-footnote phone:text-[rgb(var(--text-tertiary))]")}>{subtitle}</span>}
+            {subtitle && <span className={cn(hasMore && 'w-0 min-w-full', wrapSubtitle ? 'break-words' : 'truncate', "block text-sm text-[rgb(var(--text-secondary))] phone:text-phone-footnote phone:text-[rgb(var(--text-tertiary))]")}>{subtitle}</span>}
             {disabled && disabledReason && (
               <span className="block text-xs leading-snug text-[rgb(var(--text-tertiary))]">{disabledReason}</span>
             )}
