@@ -20,6 +20,7 @@ const ok = (data: unknown): Q => ({ data, isSuccess: true, isError: false, refet
 const h = vi.hoisted(() => ({
   navigate: vi.fn(),
   search: {} as Record<string, unknown>,
+  persona: 'accountant',
   summary: undefined as unknown as { data: unknown; isSuccess: boolean; isError: boolean; refetch: ReturnType<typeof vi.fn> },
   today: undefined as unknown as { data: unknown; isSuccess: boolean; isError: boolean; refetch: ReturnType<typeof vi.fn> },
   summaryArgs: [] as unknown[][],
@@ -46,7 +47,7 @@ vi.mock('@edforge/ui', async (original) => ({
   ...(await original<typeof UiModule>()),
   useIsPhone: () => h.phone,
 }))
-vi.mock('@edforge/abac', async (original) => ({ ...(await original<object>()), usePersonas: () => ['accountant'], usePermission: (action: string) => action !== 'manage' || h.manages }))
+vi.mock('@edforge/abac', async (original) => ({ ...(await original<object>()), usePersonas: () => [h.persona], usePermission: (action: string) => action !== 'manage' || h.manages }))
 vi.mock('../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 's' }) }))
 vi.mock('../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-22', useSchoolTimeZone: () => 'Asia/Kathmandu' }))
 vi.mock('../../layouts/FinanceLayout', () => ({
@@ -87,6 +88,7 @@ const YEAR = summaryOf({
 beforeEach(() => {
   h.navigate.mockReset()
   h.search = {}
+  h.persona = 'accountant'
   h.summary = ok(YEAR)
   h.today = ok(paymentsSummaryOf({ completed: { count: 2, amount: 2000 }, netCollected: 2000 }))
   h.summaryArgs = []
@@ -101,6 +103,12 @@ const text = (el: HTMLElement) => el.textContent ?? ''
 const panel = (name: RegExp) => screen.getByRole('region', { name })
 
 describe('Finance overview (S10-02)', () => {
+  it('offers a vice principal a student search, never a payment', () => {
+    h.persona = 'vice-principal'
+    render(<Overview />)
+    expect(screen.getByPlaceholderText('overviewPage.phone.searchOnly')).toBeTruthy()
+  })
+
   it("reads the year's dashboard summary and today's payments summary, and no year-long payments summary", () => {
     render(<Overview />)
     expect(h.summaryArgs[0]).toEqual(['s', { academicYear: '2083' }, { enabled: true }])
@@ -188,6 +196,15 @@ describe('Finance overview (S10-02)', () => {
     h.summary = ok({ ...YEAR, truncated: true })
     render(<Overview />)
     expect(text(band())).toContain('overviewPage.owedModel.truncated')
+  })
+
+  it('says the charts are incomplete when the server read only part, and not otherwise', () => {
+    render(<Overview />)
+    expect(screen.queryByText('overviewPage.chartsPartial')).toBeNull()
+    cleanup()
+    h.summary = ok({ ...YEAR, truncated: true })
+    render(<Overview />)
+    expect(screen.getByText('overviewPage.chartsPartial')).toBeInTheDocument()
   })
 
   it('charts the year by method: amounts and shares, the payments that brought them, and a link to Payments', () => {

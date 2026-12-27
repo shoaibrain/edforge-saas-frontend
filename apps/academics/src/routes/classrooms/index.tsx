@@ -57,13 +57,15 @@ const TAB_SIGNATURE: Partial<Record<ClassroomTabId, IconName>> = {
 export function ClassroomsModule() {
   const schoolId = useActiveSchoolId() || undefined
   const canViewClassrooms = usePermission('view', 'scheduling', schoolId)
+  // The Classes list reads the courses, which the server keeps from office staff.
+  const canViewCourses = usePermission('view', 'courses', schoolId)
   const search = useSearch({ strict: false }) as { tab?: string }
   const tab = search.tab || 'classrooms'
   if (!canViewClassrooms) return <ScreenNoAccess screen="classes" />
   // The old Attendance tab: the overview, or its monthly report.
   if (tab === 'attendance') return <AttendanceTab />
   // Classes (design v2 `classes/list`) is the place itself; the gradebook and policies keep their tabbed page for now.
-  if (tab !== 'gradebook' && tab !== 'policies') return <ClassesPage />
+  if (tab !== 'gradebook' && tab !== 'policies') return canViewCourses ? <ClassesPage /> : <ScreenNoAccess screen="classes" />
   return <ClassroomsPage />
 }
 

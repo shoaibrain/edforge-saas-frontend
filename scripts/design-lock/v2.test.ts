@@ -16,7 +16,7 @@ function design() {
   }
   put('scripts/lib.mjs', "export const AREAS = [{ id: 'shell', dir: 'modules/shell' }]\n")
   put('scripts/build-site.mjs', '')
-  for (const f of ['places/nav.json', 'places/links.json', 'tokens/tokens.json', 'sample-school/school.json', 'kit/shell.css']) put(f, '{}')
+  for (const f of ['places/nav.json', 'places/links.json', 'places/decisions.json', 'tokens/tokens.json', 'sample-school/school.json', 'kit/shell.css']) put(f, '{}')
   put('tokens/out/tokens.css', ':root{}')
   put('modules/shell/manifest.json', '[]')
   put('modules/shell/today/today.html', '<p>today</p>')
