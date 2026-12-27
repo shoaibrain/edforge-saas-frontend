@@ -7,7 +7,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { act, render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import Page from '../fee-structures'
 
-const h = vi.hoisted(() => ({ navigate: vi.fn(), search: {} as Record<string, unknown>, update: vi.fn(), remove: vi.fn(), usage: undefined as unknown, usageArgs: [] as unknown[][], yearsFailed: false, past: false, extra: [] as unknown[], warning: vi.fn(), branding: {} as Record<string, unknown> }))
+const h = vi.hoisted(() => ({ navigate: vi.fn(), search: {} as Record<string, unknown>, update: vi.fn(), remove: vi.fn(), usage: undefined as unknown, usageArgs: [] as unknown[][], yearsFailed: false, usageFailed: false, past: false, extra: [] as unknown[], warning: vi.fn(), branding: {} as Record<string, unknown> }))
 const fee = (id: string, over: Record<string, unknown> = {}) => ({
   id, schoolId: 's', name: id, academicYear: '2083', academicYearId: 'y', feeType: 'tuition', amount: 1000, currency: 'NPR', taxRate: 0, taxType: 'none',
   frequency: 'monthly', gradeLevels: [], isActive: true, effectiveFrom: '2026-04-14', createdAt: '2026-04-01T00:00:00Z', updatedAt: '', ...over,
@@ -28,7 +28,7 @@ const USAGE = () => ({
 vi.mock('@edforge/finance-services', () => ({
   useAcademicYears: () => (h.yearsFailed ? { isError: true, isSuccess: false, refetch: vi.fn() } : { data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active' }, ...(h.past ? [{ yearId: 'p', name: '2082', isCurrent: false, status: 'closed', endDate: '2026-04-13' }] : [])], isSuccess: true, isError: false, refetch: vi.fn() }),
   useFeeStructures: () => ({ data: [...FEES, ...h.extra], isSuccess: true, isError: false, refetch: vi.fn() }),
-  useFeeStructureUsage: (...args: unknown[]) => (h.usageArgs.push(args), { data: h.usage, isLoading: false, isError: false }),
+  useFeeStructureUsage: (...args: unknown[]) => (h.usageArgs.push(args), { data: h.usageFailed ? undefined : h.usage, isLoading: false, isError: h.usageFailed, refetch: vi.fn() }),
   useFeeStructureVersions: () => ({ data: undefined }),
   useCreateFeeStructure: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateFeeStructure: () => ({ mutateAsync: h.update, isPending: false }),
@@ -56,6 +56,7 @@ beforeEach(() => {
   h.search = {}
   h.usage = USAGE()
   h.usageArgs = []
+  h.usageFailed = false
   h.yearsFailed = false
   h.extra = []
   h.past = false
@@ -128,6 +129,14 @@ describe('Fee setup', () => {
     expect(screen.queryByRole('button', { name: 'feesPage.quick.delete' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'feesPage.byGrade.stop' }))
     expect(screen.getByRole('note')).toHaveTextContent('feesPage.end.draftsUnknown')
+  })
+
+  it('says so when the billed-fee summary cannot be read, and offers no Delete', () => {
+    h.usageFailed = true
+    h.search = { sel: 'spt' }
+    render(<Page />)
+    expect(screen.getByText('feesPage.empty.usageError')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'feesPage.quick.delete' })).toBeNull()
   })
 
   it('charges a stopped fee again, and lists none that a copy in use replaced', async () => {

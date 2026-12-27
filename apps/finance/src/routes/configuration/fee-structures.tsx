@@ -120,6 +120,15 @@ export default function FeeStructuresPage() {
         ) : undefined,
       }}
     >
+      {usageQuery.isError ? (
+        // Without it there are no counts and no Delete; say why.
+        <InlineAlert variant="warning">
+          <span className="flex flex-wrap items-center gap-3">
+            {k('empty.usageError')}
+            <button type="button" className="font-semibold underline" onClick={() => void usageQuery.refetch()}>{k('empty.retry')}</button>
+          </span>
+        </InlineAlert>
+      ) : null}
       {!ready ? (
         <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">{k('empty.loading')}</p>
       ) : entries.length === 0 || gradeCodes.length === 0 ? (
