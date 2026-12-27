@@ -70,8 +70,6 @@ afterAll(async () => {
   server.close()
 })
 
-/** Still sent without a school. Only ever shorter: delete a line with its fix (#2220). */
-const KNOWN_WITHOUT_SCHOOL = ['PATCH /academics/students/:id']
 
 // A request the server would refuse for naming no school fails the test that sent it (mocks/school-check.ts).
 const schoolReads: Promise<void>[] = []
@@ -80,7 +78,7 @@ server.events.on('request:start', ({ request }) => {
   schoolReads.push((async () => {
     const body: unknown = await request.clone().json().catch(() => undefined)
     const found = schoolProblem(request.method, request.url, body)
-    if (found && !KNOWN_WITHOUT_SCHOOL.includes(found.route)) schoolProblems.push(`${found.route}: ${found.why} (${request.url})`)
+    if (found) schoolProblems.push(`${found.route}: ${found.why} (${request.url})`)
   })())
 })
 afterEach(async () => {

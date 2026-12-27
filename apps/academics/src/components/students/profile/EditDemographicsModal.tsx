@@ -15,6 +15,7 @@
  *     scholarshipCategory shown conditionally when belowPovertyLine is true.
  */
 
+import { requireSchool } from '../../../lib/school/require-school'
 import { useMemo, useRef } from 'react'
 import { useForm, useFieldArray, Controller } from 'react-hook-form'
 import { Loader2, Plus, Save, Trash2 } from 'lucide-react'
@@ -133,7 +134,7 @@ export function EditDemographicsModal({
 
   const onSubmit = handleSubmit(async (values) => {
     // Read again so the save lands on the record as it is now, and names its version.
-    const now = await getStudent(student.studentId, schoolId ?? undefined).catch(() => null)
+    const now = await getStudent(student.studentId, requireSchool(schoolId)).catch(() => null)
     if (!now) {
       toast.error(t('studentProfile.guardian.notSaved'))
       return
