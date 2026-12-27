@@ -42,9 +42,9 @@ export function SetupFrame({ title, head, parts = true, children }: { title: str
   if (phone) {
     return (
       <MobilePageFrame chrome="pushed" title={title} back={back}>
-        {head?.line ? <p className="mb-3 text-phone-subhead text-[rgb(var(--text-secondary))]">{head.line}</p> : null}
-        {tabs ? <div className="mb-3">{tabs}</div> : null}
-        {head?.actions ? <div className="mb-3 flex flex-wrap items-center gap-2">{head.actions}</div> : null}
+        {head?.line ? <p className="text-phone-subhead text-[rgb(var(--text-secondary))]">{head.line}</p> : null}
+        {tabs ? <div>{tabs}</div> : null}
+        {head?.actions ? <div className="flex flex-wrap items-center gap-2">{head.actions}</div> : null}
         {children}
       </MobilePageFrame>
     )
