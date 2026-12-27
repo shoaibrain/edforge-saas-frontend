@@ -24,6 +24,7 @@ import { discountTotal } from '../../components/billing/take-payment/counter-dis
 import { referenceRequired } from '../../lib/finance'
 import { useTranslation } from '@edforge/i18n'
 import type { Counter } from './useCounter'
+import { momentOf } from './model'
 import { useCounterWords } from './words'
 import { CounterReceipt } from './CounterReceipt'
 import { TakeCard } from './Take'
@@ -211,7 +212,7 @@ export function PayStep({ c }: { c: Counter }) {
         <div role="alert" className="flex items-start gap-2.5 rounded-[var(--radius-md)] bg-[rgb(var(--state-warning-bg))] px-3.5 py-3 text-sm">
           <AlertTriangle aria-hidden="true" className="mt-0.5 h-4.5 w-4.5 flex-none text-[rgb(var(--state-warning-fg))]" />
           <span>
-            <b className="block">{k('paidMinutes', { count: Math.max(1, Math.round((Date.now() - Date.parse(c.recent.paidAt!)) / 60000)) })}</b>
+            <b className="block">{k('paidMinutes', { count: Math.max(1, Math.round((Date.now() - Date.parse(momentOf(c.recent))) / 60000)) })}</b>
             {k('takeOnlyIfSecond', { amount: money(c.recent.amount), receipt: c.recent.receiptNumber ?? '' })}
           </span>
         </div>

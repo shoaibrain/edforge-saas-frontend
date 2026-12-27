@@ -24,7 +24,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Copy, ReceiptText } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useCanMoney } from '../../../lib/money/useCanMoney'
-import { Button, InlineAlert, ListToolbar, PageHero, PillSelect, SelectionContextBar, Tabs, cn, useIsPhone, type SelectionAction } from '@edforge/ui'
+import { Button, InlineAlert, ListToolbar, PageHero, PillSelect, SelectionContextBar, Tabs, cn, useIsPhone, ErrorState, type SelectionAction } from '@edforge/ui'
 import {
   owedSummary,
   useAcademicYears,
@@ -58,6 +58,7 @@ import { useInvoiceActions } from '../../../components/billing/invoices-month/us
 import { DraftsTray } from '../../../components/billing/invoices-month/DraftsTray'
 import { RepeatsTray } from '../../../components/billing/invoices-month/RepeatsTray'
 import { PhoneInvoices } from './phone/PhoneInvoices'
+import { ReadFailed } from '../../../components/shared/ReadFailed'
 
 /** A server page of the list. */
 const PAGE = 50
@@ -148,14 +149,17 @@ function DesktopInvoices() {
   const lookElsewhere = !search.agreementChainId && searching && !!year?.name && !invoicesQuery.isLoading && !invoicesQuery.isSettling && !invoicesQuery.error && !invoicesQuery.hasMore && invoicesQuery.items.length === 0
   const serverQuery = useInvoicesInfinite(schoolId, { search: query }, { limit: PAGE, enabled: lookElsewhere })
   const termsQuery = useGradingPeriods(schoolId, year?.yearId)
-  const structures = useFeeStructures(schoolId).data
+  const structuresRead = useFeeStructures(schoolId)
+  const structures = structuresRead.data
   const onceFees = useMemo(() => onceFeeIds(structures, schoolToday), [structures, schoolToday])
   const { options: gradeChoices } = useSchoolGradeOptions(schoolId || null)
   const exportCsv = useExportInvoicesCsv()
 
   const allInvoices: Invoice[] = invoicesQuery.items as Invoice[]
   // The server filters by the month; the loaded rows are not narrowed by it again.
-  const effective: InvoicesSearch = useMemo(() => ({ ...search, month: 'all' }), [search])
+  // The server can't sort invoices, so a sort is offered only once every row is here (a partial sort hides larger ones).
+  const sortable = !invoicesQuery.hasMore
+  const effective: InvoicesSearch = useMemo(() => ({ ...search, month: 'all', sort: sortable ? search.sort : undefined }), [search, sortable])
   const signals = useMemo(() => invoiceSignals(allInvoices, onceFees), [allInvoices, onceFees])
   // While a new search loads the rows are the last answer's, so the new words don't narrow them yet.
   const settling = !!invoicesQuery.isSettling
@@ -326,7 +330,7 @@ function DesktopInvoices() {
         </InlineAlert>
       )}
 
-      {invoicesQuery.error && !search.agreementChainId ? (
+      {invoicesQuery.error && (!search.agreementChainId || invoicesQuery.items.length === 0) ? (
         <div role="alert" className="rounded-2xl border border-[rgb(var(--state-danger-border))] bg-[rgb(var(--state-danger-bg)/0.14)] px-5 py-4 text-sm">
           <p className="font-semibold text-[rgb(var(--text-primary))]">{k('error.title')}</p>
           <p className="mt-1 text-[rgb(var(--text-secondary))]">{k('error.body')}</p>
@@ -381,17 +385,19 @@ function DesktopInvoices() {
                   }
                   end={
                     <>
-                      <PillSelect
-                        label={k('toolbar.sort')}
-                        value={effective.sort ?? 'late'}
-                        options={[
-                          { value: 'late', label: k('toolbar.sortLate') },
-                          { value: 'due', label: k('toolbar.sortDue') },
-                          { value: 'owed', label: k('toolbar.sortOwed') },
-                          { value: 'number', label: k('toolbar.sortNumber') },
-                        ]}
-                        onChange={(v) => set({ sort: v === 'late' ? undefined : (v as InvoicesSearch['sort']) })}
-                      />
+                      {sortable && (
+                        <PillSelect
+                          label={k('toolbar.sort')}
+                          value={effective.sort ?? 'late'}
+                          options={[
+                            { value: 'late', label: k('toolbar.sortLate') },
+                            { value: 'due', label: k('toolbar.sortDue') },
+                            { value: 'owed', label: k('toolbar.sortOwed') },
+                            { value: 'number', label: k('toolbar.sortNumber') },
+                          ]}
+                          onChange={(v) => set({ sort: v === 'late' ? undefined : (v as InvoicesSearch['sort']) })}
+                        />
+                      )}
                       <Tabs
                         variant="segmented"
                         aria-label={k('toolbar.group')}
@@ -463,6 +469,10 @@ function DesktopInvoices() {
                 <DraftsTray schoolId={schoolId} yearName={year.name} yearLabel={yearLabel} invoices={status === 'draft' && !more && !search.grade && !searching && !range ? allInvoices : null} schoolToday={schoolToday} timeZone={settings.timezone} money={money} />
               )}
               {!search.agreementChainId && search.flag === 'same_fee' && <RepeatsTray count={signals.extraCopies.size} yearId={year?.yearId} />}
+              <ReadFailed reads={[structuresRead]} title={t('loadFailed.repeats')} />
+              {lookElsewhere && serverQuery.error && serverQuery.items.length === 0 && (
+                <ErrorState size="inline" title={t('loadFailed.otherYears')} onRetry={() => void serverQuery.refetch()} />
+              )}
               {lookElsewhere && (
                 <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">
                   {serverQuery.isLoading
@@ -476,7 +486,7 @@ function DesktopInvoices() {
               <InvoicesList
                 rows={rows}
                 fields={invoiceColumns(spec, !!quick)}
-                sorted={INVOICE_SORT_COLUMN[search.sort ?? 'late']}
+                sorted={sortable ? INVOICE_SORT_COLUMN[search.sort ?? 'late'] : undefined}
                 loaded={more ? allInvoices.length : undefined}
                 footer={footer}
                 grouped={effective.group === 'student'}

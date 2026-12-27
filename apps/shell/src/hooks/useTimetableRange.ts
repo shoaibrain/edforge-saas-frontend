@@ -15,5 +15,5 @@ export function useTimetableRange(schoolId: string, range: { from: string; to: s
     refetchOnWindowFocus: false,
   })
   const pages = query.data?.pages ?? []
-  return { ...query, items: pages.flatMap((p) => p.items), nonSchoolDates: pages.flatMap((p) => p.nonSchoolDates) }
+  return { ...query, items: pages.flatMap((p) => p.items ?? []), nonSchoolDates: pages.flatMap((p) => p.nonSchoolDates ?? []) }
 }

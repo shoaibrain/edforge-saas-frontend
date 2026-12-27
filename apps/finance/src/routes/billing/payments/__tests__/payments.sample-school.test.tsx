@@ -15,12 +15,12 @@ import { sampleScenarios } from '../../../../../../../test-utils/mocks/sample-sc
 import { SAMPLE, samplePersona } from '../../../../../../../test-utils/fixtures/sample-school'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../../test-utils/phone'
 
-const h = vi.hoisted(() => ({ navigate: vi.fn(), search: {} as Record<string, unknown>, flags: new Set<string>(), mayCreate: true }))
+const h = vi.hoisted(() => ({ navigate: vi.fn(), search: {} as Record<string, unknown>, flags: new Set<string>(), mayCreate: true, zoneKnown: true }))
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => h.navigate, useSearch: () => h.search }))
 vi.mock('@edforge/abac', async (load) => ({ ...(await load<Record<string, unknown>>()), useFinanceFlag: (flag: string) => h.flags.has(flag), usePermission: (...a: unknown[]) => (a[1] === 'billing' && a[0] === 'create' ? h.mayCreate : true) }))
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (pick: (s: { activeSchoolId: string }) => unknown) => pick({ activeSchoolId: SAMPLE.school.id }) }))
-vi.mock('../../../../layouts/FinanceLayout', () => ({ useFinanceSettings: () => ({ currency: 'USD', timezone: 'America/Denver', calendarSystem: 'gregorian', numberFormat: 'international' }), useFinanceSettingsReady: () => true }))
+vi.mock('../../../../layouts/FinanceLayout', () => ({ useFinanceSettings: () => ({ currency: 'USD', timezone: 'America/Denver', calendarSystem: 'gregorian', numberFormat: 'international' }), useFinanceSettingsReady: () => h.zoneKnown }))
 vi.mock('../../../../layouts/settings-status', () => ({ useFinanceSettingsStatus: () => ({ failed: false }) }))
 
 import PaymentsPage from '..'
@@ -71,6 +71,7 @@ beforeEach(() => {
   h.navigate.mockReset()
   h.flags = new Set(['finMoneyApprovals', 'finWalletNames'])
   h.mayCreate = true
+  h.zoneKnown = true
 })
 afterEach(() => {
   // React Query stops listening once nothing is mounted, so it hears this first.
@@ -367,5 +368,15 @@ describe('Payments on the sample school', () => {
     expect((look.getByRole('button', { name: /^Approve/, hidden: true }) as HTMLButtonElement).disabled).toBe(true)
     expect((look.getByRole('button', { name: 'Decline', hidden: true }) as HTMLButtonElement).disabled).toBe(true)
     expect(look.getByText('Approving and declining need a connection.')).toBeTruthy()
+  })
+})
+
+describe('Payments while the school time zone is unknown', () => {
+  it('shows no clock time', async () => {
+    h.zoneKnown = false
+    open('accountant')
+    await screen.findAllByRole('columnheader', {}, { timeout: 15_000 })
+    await waitFor(() => expect(screen.getAllByRole('row').length).toBeGreaterThan(2), { timeout: 15_000 })
+    expect(document.body.textContent).not.toMatch(/\d{1,2}:\d{2}/)
   })
 })

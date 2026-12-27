@@ -68,6 +68,7 @@ export function useSaveCounterMethods(schoolId: Id) {
   return useKindWrite(
     (body: Pick<CounterMethods, 'methods' | 'version'>) => apiPut<CounterMethods>(`${base(schoolId)}/payment-gateways/counter-methods`, body, quiet),
     [billingToolKeys.counterMethods(schoolId)],
+    { neverHeld: true },
   )
 }
 
@@ -110,7 +111,7 @@ export function decisionFor(decisions: readonly BilledTwiceDecisionView[], pair:
 /** Records the decision only. It never cancels a bill: the principal decides that. */
 export function useDecideBilledTwice(schoolId: Id) {
   const send = useKeyedSend()
-  return useKindWrite((body: BilledTwiceDecisionInput) => send<BilledTwiceDecisionView>(`${base(schoolId)}/billed-twice/decisions`, body), [['billed-twice', schoolId], ['approvals-inbox']])
+  return useKindWrite((body: BilledTwiceDecisionInput) => send<BilledTwiceDecisionView>(`${base(schoolId)}/billed-twice/decisions`, body), [['billed-twice', schoolId], ['approvals-inbox']], { neverHeld: true })
 }
 
 // ── Still owed, by class (#2365): PR 2415 at ffe49a022cf8507afa6e46df3bdca9ba05deff83 ──
@@ -167,6 +168,7 @@ export function usePayBills(schoolId: Id, { role }: Pick<Access, 'role'> = {}) {
     (request: PayBillsRequest) => send<PayBillsStarted>(`${base(schoolId)}/payments/initiate-multi`, { ...request, amount: totalOf(request.applications) }, metaFor(role)),
     // A refusal means a bill changed since it was read.
     [paymentKeys.invoices(schoolId ?? ''), [...paymentKeys.all, 'family-open-invoices', schoolId ?? '']],
+    { neverHeld: true },
   )
 }
 
