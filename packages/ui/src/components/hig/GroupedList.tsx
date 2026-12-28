@@ -1,8 +1,8 @@
 /**
  * GroupedList + ListRow — the inset grouped list of Settings, record details
- * and pickers (#717 spec §3.2). On a phone they take the phone experience's
- * values (#756 §3.3): radius 16, rows min 52 (56 with a subtitle or an
- * avatar), padding 8 / 14, a 0.5px hairline between rows, and a 30px
+ * and pickers (#717 spec §3.2). The group is the kit's `.ef-group` at every
+ * width: 12px corners and a 1px separator between rows. On a phone the rows
+ * are min 52 (56 with a subtitle or an avatar), padding 8 / 14, with a 30px
  * crayon icon chip when the row names its tone. Tablet and desktop keep the
  * shipped Settings values.
  */
@@ -62,8 +62,8 @@ export function GroupedList({
       )}
       <ul
         className={cn(
-          'm-0 list-none divide-y divide-[rgb(var(--border-primary)/0.15)] bg-[rgb(var(--background-secondary))] p-0 phone:divide-y-[0.5px]',
-          variant === 'inset' && 'overflow-hidden rounded-xl phone:rounded-2xl',
+          'm-0 list-none divide-y divide-separator bg-[rgb(var(--background-secondary))] p-0',
+          variant === 'inset' && 'overflow-hidden rounded-xl',
         )}
       >
         {children}
@@ -91,7 +91,7 @@ export function GroupedListSkeleton({ header, label, rows = 2, className }: Grou
           {header}
         </p>
       )}
-      <div aria-hidden="true" className="flex flex-col divide-y divide-[rgb(var(--border-primary)/0.15)] overflow-hidden rounded-xl bg-[rgb(var(--background-secondary))]">
+      <div aria-hidden="true" className="flex flex-col divide-y divide-separator overflow-hidden rounded-xl bg-[rgb(var(--background-secondary))]">
         {Array.from({ length: rows }, (_, i) => (
           <div key={i} className="flex min-h-11 items-center gap-3 px-4 py-3">
             <span className="h-4 flex-1 rounded-md bg-[rgb(var(--track))]" />

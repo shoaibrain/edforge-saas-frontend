@@ -31,7 +31,7 @@ import {
   type PlaceDef,
 } from './persona-places'
 import { isTaskScreen, type PhonePersona } from './phone-persona'
-import { modulePlaces, rolePlaces, v2Lit, type V2Place, type V2Role } from '../config/nav-v2'
+import { modulePlaces, rolePlaces, v2Lit, visitedModule, VISITOR_PLACES, type V2Place, type V2Role } from '../config/nav-v2'
 
 export { dockNavGroups, type DockCounts, type DockModule }
 
@@ -218,12 +218,15 @@ export function deriveDockV2(pathname: string, search: Record<string, unknown>, 
   // Go to includes Calendar (DK-16), also for a role whose dock doesn't hold it.
   const everywhere = [...own.dock, ...own.more, ...own.last.filter((p) => p.id === 'calendar')]
   const lit = v2Lit(path, role)
-  if (lit.module) {
-    const module = lit.module
-    const places = modulePlaces(module, role).dock.flatMap((p) => [p, ...(p.or ? [p.or] : [])].find((x) => allowed(`${module}:${x.id}`)) ?? [])
+  const visit = lit.place ? null : visitedModule(path, role)
+  const module = lit.module ?? visit?.module
+  if (module) {
+    const places = modulePlaces(module, role)
+      .dock.flatMap((p) => [p, ...(p.or ? [p.or] : [])].find((x) => allowed(`${module}:${x.id}`)) ?? [])
+      .filter((p) => !visit || VISITOR_PLACES.has(p.id))
     const switcher = everywhere.filter((p) => allowed(p.id))
     // A module's places carry no badge in the design.
-    return { level: 'module', module, places: v2DockPlaces(places), activeId: lit.place, switcher: v2DockPlaces(switcher) }
+    if (!visit || places.length > 0) return { level: 'module', module, places: v2DockPlaces(places), activeId: visit?.place ?? lit.place, switcher: v2DockPlaces(switcher) }
   }
   const places = own.dock.filter((p) => allowed(p.id))
   const activeId = lit.place && places.some((p) => p.id === lit.place) ? lit.place : null

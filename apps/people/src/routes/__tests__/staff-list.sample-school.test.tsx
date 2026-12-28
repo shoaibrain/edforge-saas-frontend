@@ -193,15 +193,14 @@ describe('Staff on the sample school, by role', () => {
     }
   })
 
-  it('gives a way back to Today to everyone whose places do not include Staff', async () => {
-    renderAs('teacher')
-    await waitFor(() => expect(getDockPlace()).toMatchObject({ shape: 'list', back: { href: '/home' } }))
-  })
-
-  it('keeps the places for the vice principal', async () => {
-    renderAs('vice-principal')
-    await waitFor(() => expect(getDockPlace()?.kind).toBe('Staff'))
-    expect(getDockPlace()?.back).toBeUndefined()
+  // Back to Today would take the place of People's pages in a phone dock; the dock's house leads there.
+  it('says no Back, so the dock keeps the places for everyone who reads Staff', async () => {
+    for (const id of ['teacher', 'vice-principal']) {
+      renderAs(id)
+      await waitFor(() => expect(getDockPlace()?.kind).toBe('Staff'))
+      expect(getDockPlace()?.back).toBeUndefined()
+      cleanup()
+    }
   })
 
   it('Add staff and Import only for the admin and the principal, and no More', async () => {

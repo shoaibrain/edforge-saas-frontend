@@ -32,7 +32,7 @@ export interface SegmentedProps<V extends string> {
   as?: 'div' | 'span'
 }
 
-const CHOSEN = 'bg-background-elevated text-text-primary shadow-chosen'
+const CHOSEN = 'bg-[rgb(var(--segment-selected))] text-text-primary shadow-chosen'
 
 const MOVES: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
 
