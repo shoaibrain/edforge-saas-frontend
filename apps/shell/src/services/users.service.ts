@@ -791,26 +791,10 @@ async function removePhoto(userId: string): Promise<void> {
   return apiDelete<void>(`/users/${encodeURIComponent(userId)}/photo`)
 }
 
-/** The same three steps for the staff record's photo, which staff lists and pages show; a person may change their own. */
-async function startStaffPhotoUpload(staffId: string, body: { contentType: string; size: number }): Promise<PhotoUploadTicket> {
-  return apiPost<PhotoUploadTicket>(`/staff/${encodeURIComponent(staffId)}/photo`, body)
-}
-
-async function completeStaffPhotoUpload(staffId: string, key: string): Promise<{ photoVersion: string; photoUrl: string }> {
-  return apiPatch<{ photoVersion: string; photoUrl: string }>(`/staff/${encodeURIComponent(staffId)}/photo`, { key })
-}
-
-async function removeStaffPhoto(staffId: string): Promise<void> {
-  return apiDelete<void>(`/staff/${encodeURIComponent(staffId)}/photo`)
-}
-
 export const usersService = {
   startPhotoUpload,
   completePhotoUpload,
   removePhoto,
-  startStaffPhotoUpload,
-  completeStaffPhotoUpload,
-  removeStaffPhoto,
   // User profile
   getUser,
   listUsers,

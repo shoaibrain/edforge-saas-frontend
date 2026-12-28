@@ -53,16 +53,9 @@ vi.mock('@/lib/shell-context', () => ({
   useTenant: () => ({ archetype: state.archetype }),
 }))
 vi.mock('@/services/users.service', () => ({
-  usersService: {
-    updateUser,
-    startPhotoUpload: photo.start,
-    completePhotoUpload: photo.complete,
-    removePhoto: photo.remove,
-    startStaffPhotoUpload: staffPhoto.start,
-    completeStaffPhotoUpload: staffPhoto.complete,
-    removeStaffPhoto: staffPhoto.remove,
-  },
+  usersService: { updateUser, startPhotoUpload: photo.start, completePhotoUpload: photo.complete, removePhoto: photo.remove },
 }))
+vi.mock('@/services/staff-photo.service', () => ({ staffPhotoService: staffPhoto }))
 const imageRead = vi.hoisted(() => vi.fn((_path: string | null | undefined) => null as string | null))
 vi.mock('@edforge/api-client/photos', async (importOriginal) => ({ ...(await importOriginal<object>()), useApiImage: (path: string | null | undefined) => imageRead(path) }))
 vi.mock('@/hooks/useStudentIdentity', () => ({

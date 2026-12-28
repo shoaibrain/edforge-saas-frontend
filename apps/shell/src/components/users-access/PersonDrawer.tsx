@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { readApiError } from '@edforge/api-client/errors'
 import { formatSchoolDate } from '@edforge/date-utils'
-import { Button, InlineAlert, PresenceDot, QuickLookPanel, isPresenceOnline } from '@edforge/ui'
+import { Button, InlineAlert, PresenceDot, QuickLookPanel, Skeleton, SkeletonStatus, isPresenceOnline } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
 import { PhotoAvatar } from '@/components/people/PhotoAvatar'
 import { useUser, useUsers } from '@/hooks/useUsers'
@@ -80,7 +80,9 @@ export function PersonDrawer({ userId, row, isSelf, schools, schoolName, t, lang
               </span>
             </InlineAlert>
           ) : (
-            <div className="h-40 animate-pulse rounded-xl bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
+            <SkeletonStatus>
+              <Skeleton className="h-40 rounded-xl" />
+            </SkeletonStatus>
           )}
         </QuickLookPanel>
       </div>

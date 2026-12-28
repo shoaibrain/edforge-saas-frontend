@@ -17,6 +17,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, Button } from '@edforge/ui'
 import { rowPhotoPath, useApiImage } from '@edforge/api-client/photos'
+import { staffPhotoService } from '@/services/staff-photo.service'
 import { usersService, type UserResponseDto } from '@/services/users.service'
 import { userAvatarSrc } from '@/hooks/useCurrentUserAvatar'
 import { useOwnPhotoUploadAllowed } from '@/hooks/useOwnPhotoUpload'
@@ -44,8 +45,8 @@ export function ProfilePhoto({ profile, name }: { profile: UserResponseDto; name
     mutationFn: async (file: File) => {
       if (staffId)
         await uploadPhoto(file, {
-          start: (body) => usersService.startStaffPhotoUpload(staffId, body),
-          complete: (key) => usersService.completeStaffPhotoUpload(staffId, key),
+          start: (body) => staffPhotoService.start(staffId, body),
+          complete: (key) => staffPhotoService.complete(staffId, key),
         })
       return uploadPhoto(file, {
         start: (body) => usersService.startPhotoUpload(profile.userId, body),
@@ -58,7 +59,7 @@ export function ProfilePhoto({ profile, name }: { profile: UserResponseDto; name
   })
   const remove = useMutation({
     mutationFn: async () => {
-      if (staffId) await usersService.removeStaffPhoto(staffId)
+      if (staffId) await staffPhotoService.remove(staffId)
       return usersService.removePhoto(profile.userId)
     },
     onSettled: refresh,
