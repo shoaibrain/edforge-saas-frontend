@@ -9,6 +9,10 @@
  * checks list and two equal buttons at the bottom. `"alert"` (the default)
  * keeps the centred alertdialog everywhere, for a rare irreversible action.
  *
+ * Without `onConfirm` there is one button, "Close", for a step that can't be
+ * taken ("This leave is already approved"). `tone="neutral"` gives two equal
+ * grey buttons, neither filled nor red.
+ *
  * `tier` 2 and 3 are the confirm tiers (canvas ConfirmPattern, DeskRoomDelete):
  * a red alert with what changes (`impact`), an inline `fix`, an amber
  * `caution`, and for tier 3 the `confirmText` typed before the button wakes.
@@ -56,17 +60,19 @@ export interface ConfirmSheetProps {
   checks?: CheckItem[]
   checksLabel?: string
   checkStatusLabels?: Record<CheckStatus, string>
-  confirmLabel: string
-  /** @default "Cancel" in the reader's language */
+  /** Required with `onConfirm`. */
+  confirmLabel?: string
+  /** @default "Cancel" in the reader's language, "Close" without `onConfirm` */
   cancelLabel?: string
-  tone?: 'primary' | 'danger'
+  tone?: 'primary' | 'danger' | 'neutral'
   busy?: boolean
   /** Shown under the body while the step runs, e.g. "Publishing cards 12 of 32…". */
   progress?: ReactNode
   /** A failure or partial result that keeps the sheet open. */
   error?: ReactNode
   confirmDisabled?: boolean
-  onConfirm: () => void
+  /** Left out: the sheet only tells, with one button. */
+  onConfirm?: () => void
   onCancel: () => void
   /** `sheet`: a bottom sheet on phones. `alert`: the centred alertdialog everywhere. @default 'alert' */
   presentation?: 'auto' | 'sheet' | 'alert'
@@ -92,7 +98,8 @@ export function ConfirmSheet(props: ConfirmSheetProps) {
 function PlainConfirm({ open, title, body, checks, checksLabel, checkStatusLabels, confirmLabel, cancelLabel, tone = 'primary', busy, progress, error, confirmDisabled, onConfirm, onCancel, presentation = 'alert' }: ConfirmSheetProps) {
   const isPhone = useIsPhone()
   const { t } = useTranslation('common')
-  cancelLabel ??= t('cancel', { defaultValue: 'Cancel' })
+  cancelLabel ??= onConfirm ? t('cancel', { defaultValue: 'Cancel' }) : t('close', { defaultValue: 'Close' })
+  const grey = 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]'
   const details = (
     <>
       {checks && checks.length > 0 && <CheckList className="text-left" items={checks} label={checksLabel ?? title} statusLabels={checkStatusLabels} />}
@@ -109,18 +116,20 @@ function PlainConfirm({ open, title, body, checks, checksLabel, checkStatusLabel
     </>
   )
   const buttons = (
-    <div className="grid w-full grid-cols-2 gap-2">
-      <button type="button" className={cn(BTN, focusRing, 'border border-[rgb(var(--border-primary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]')} onClick={onCancel} disabled={busy}>
+    <div className={cn('grid w-full gap-2', onConfirm && 'grid-cols-2')}>
+      <button type="button" className={cn(BTN, focusRing, tone === 'neutral' || !onConfirm ? grey : 'border border-[rgb(var(--border-primary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]')} onClick={onCancel} disabled={busy}>
         {cancelLabel}
       </button>
-      <button
+      {onConfirm && <button
         type="button"
         className={cn(
           BTN,
           focusRing,
-          tone === 'danger'
-            ? 'bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-danger-fg))]'
-            : 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))]',
+          tone === 'neutral'
+            ? grey
+            : tone === 'danger'
+              ? 'bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-danger-fg))]'
+              : 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))]',
         )}
         onClick={onConfirm}
         disabled={busy || confirmDisabled}
@@ -128,7 +137,7 @@ function PlainConfirm({ open, title, body, checks, checksLabel, checkStatusLabel
       >
         {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
         {confirmLabel}
-      </button>
+      </button>}
     </div>
   )
 
@@ -268,7 +277,7 @@ function TieredConfirm({ open, title, body, checks, checksLabel, checkStatusLabe
       {cancelLabel ?? t('cancel', { defaultValue: 'Cancel' })}
     </button>
   )
-  const confirm = (
+  const confirm = onConfirm && (
     <button
       type="button"
       className={cn(BTN, focusRing, 'bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-danger-fg))]')}
