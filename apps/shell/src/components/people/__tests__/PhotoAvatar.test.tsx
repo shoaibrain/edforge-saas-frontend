@@ -1,6 +1,6 @@
 /** A face whose photo is behind sign-in: read with the token in its 96px copy, never handed to an <img> as an API path. */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render } from '@testing-library/react'
 
 const read = vi.hoisted(() => vi.fn((_path: string | null | undefined) => null as string | null))
 vi.mock('@edforge/api-client/photos', async (importOriginal) => ({ ...(await importOriginal<object>()), useApiImage: read }))
@@ -19,13 +19,13 @@ describe('PhotoAvatar', () => {
 
   it('shows the initials while it reads, and never the API path', () => {
     const { container } = render(<PhotoAvatar name="Allison Porter" photoUrl="/staff/s1/photo?v=3" />)
-    expect(screen.getByText('AP')).toBeInTheDocument()
+    expect(container.querySelector('[data-initials="AP"]')).toBeInTheDocument()
     expect(container.querySelector('img')).toBeNull()
   })
 
   it('reads nothing for a face without a photo', () => {
-    render(<PhotoAvatar name="Allison Porter" />)
-    expect(screen.getByText('AP')).toBeInTheDocument()
+    const { container } = render(<PhotoAvatar name="Allison Porter" />)
+    expect(container.querySelector('[data-initials="AP"]')).toBeInTheDocument()
     expect(read).not.toHaveBeenCalled()
   })
 })
