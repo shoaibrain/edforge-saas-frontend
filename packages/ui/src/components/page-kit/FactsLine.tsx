@@ -66,7 +66,7 @@ export function FactsLine({ items, label, variant = 'facts', disclosure, classNa
   }
   if (variant === 'sentence') {
     return (
-      <ul aria-label={label} className={cn('m-0 list-none p-0 text-sm text-[rgb(var(--text-secondary))]', className)}>
+      <ul aria-label={label} className={cn('m-0 list-none p-0 text-sm leading-5.5 text-[rgb(var(--text-secondary))]', className)}>
         {items.map((f, i) => (
           <li key={i} className="inline">
             {i > 0 && <span aria-hidden="true"> · </span>}

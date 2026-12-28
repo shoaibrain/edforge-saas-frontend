@@ -29,6 +29,8 @@ export interface DockJobAction {
    * `filled` on a record.
    */
   style?: 'create' | 'filled' | 'quiet'
+  /** A list job that adds nothing ("Send 2 receipts"): a phone keeps its words, where a + would not say it. */
+  words?: boolean
 }
 
 /** One row of the record's More menu: Edit first, the rare ones next, the destructive one last. */

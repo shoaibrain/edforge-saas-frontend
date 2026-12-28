@@ -777,7 +777,6 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
       </div>
 
       <StickySaveBar
-        layout="inline"
         summary={
           name || dockParts.length > 0 ? (
             <span className="block min-w-0 truncate font-normal text-[rgb(var(--text-secondary))]">
