@@ -25,6 +25,9 @@ const h = vi.hoisted(() => ({
   labNotAssigned: false,
   previewBlockers: [] as unknown[],
   checkFails: false,
+  /** The server's check is still out, or the roster behind the picked grades is still being read. */
+  checkOut: false,
+  rosterLoading: false,
   recheck: vi.fn(),
   lastPaid: null as string | null,
 }))
@@ -51,7 +54,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     useLoadSchoolFamilies: () => () => {},
     useFamiliesMembers: () => [],
     useGradeCounts: () => ({ data: [{ gradeLevel: '9', count: 15 }, { gradeLevel: '10', count: 16 }] }),
-    useEnrolledStudents: () => ({ data: h.roster, isLoading: false }),
+    useEnrolledStudents: () => (h.rosterLoading ? { data: undefined, isLoading: true } : { data: h.roster, isLoading: false }),
     useSearchStudents: () => ({ data: [] }),
     useStudentFamily: () => ({ data: { family: null, siblings: [] } }),
     useStudentPayables: (_s: string, id: string | null) => ({ data: id ? { openInvoices: [], previousBalanceRemaining: 0, billedFees: [], account: h.lastPaid ? { lastPaymentDate: h.lastPaid } : null, invoices: h.invoices.filter((i) => (i as { studentId: string }).studentId === id) } : undefined, isLoading: false }),
@@ -72,7 +75,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     },
     useGenerateInvoice: () => ({ mutateAsync: h.generate }),
     useBulkGenerateInvoices: () => ({ mutateAsync: h.bulk }),
-    useBulkPreviewByGrade: (_s: string, groups: Array<{ grade: string }>) => (h.checkFails ? { data: undefined, isFetching: false, isError: true, refetch: h.recheck } : {
+    useBulkPreviewByGrade: (_s: string, groups: Array<{ grade: string }>, _p: unknown, options?: { enabled?: boolean }) => (h.checkOut || h.rosterLoading ? { data: undefined, isFetching: !!options?.enabled, isError: false } : h.checkFails ? { data: undefined, isFetching: false, isError: true, refetch: h.recheck } : {
       data: groups.map((g) => ({ grade: g.grade, preview: { studentCount: 2, eligibleCount: 2, duplicateCount: 0, estimatedDurationSec: 1, students: [
         { studentId: `${g.grade}-a`, billingSource: 'standard', status: 'billable', total: 1000, lines: [{ kind: 'fee', feeStructureId: 'tech', name: 'Technology Fee', amount: 1000, discount: 0, taxAmount: 0, total: 1000 }] },
         { studentId: `${g.grade}-b`, billingSource: 'standard', status: 'billable', total: 1000, lines: [{ kind: 'fee', feeStructureId: 'tech', name: 'Technology Fee', amount: 1000, discount: 0, taxAmount: 0, total: 1000 }] },
@@ -123,6 +126,8 @@ beforeEach(() => {
   h.labNotAssigned = false
   h.previewBlockers = []
   h.checkFails = false
+  h.checkOut = false
+  h.rosterLoading = false
   h.recheck.mockReset()
   h.lastPaid = null
   h.draftTotals = { count: 0, amount: 0 }
@@ -380,6 +385,24 @@ describe('Bill students: whole grades', () => {
     expect(h.bulk).toHaveBeenCalledTimes(1)
     expect(h.bulk.mock.calls[0]![0].data).toMatchObject({ selectionMode: 'students', studentIds: ['9-a', '9-b', '10-a', '10-b'], billingPeriod: 'Second Term 2083', feeStructureIds: ['tech'] })
     expect(await screen.findByText('4 invoices issued')).toBeTruthy()
+  })
+
+  it.each([
+    ['the server’s check is out', 'checkOut'],
+    ['the students of the grades are being read', 'rosterLoading'],
+  ] as const)('shows no count and no amount while %s', async (_name, wait) => {
+    h[wait] = true
+    const page = render(<BillStudentsPage schoolId="s-1" />)
+    fireEvent.click(screen.getByRole('button', { name: '+ All grades · 31' }))
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
+    const aside = screen.getByRole('complementary', { name: 'What goes out' })
+    expect(aside.textContent).not.toMatch(/new invoice|NPR/)
+    expect(aside.querySelector('[data-skeleton]')).toBeTruthy()
+    h[wait] = false
+    page.rerender(<BillStudentsPage schoolId="s-1" />)
+    await dockReady()
+    expect(within(aside).getByText('4 new invoices')).toBeTruthy()
+    expect(aside.querySelector('[data-skeleton]')).toBeNull()
   })
 })
 
