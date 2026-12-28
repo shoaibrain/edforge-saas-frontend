@@ -29,6 +29,7 @@ import { RecordMarksStep } from './steps/RecordMarksStep'
 import { FinalizeStep } from './steps/FinalizeStep'
 import { UnfinalizeDialog } from './UnfinalizeDialog'
 import { PhoneProgressStudents } from './PhoneProgressStudents'
+import { backToClass } from '../../../lib/class-entry'
 import { classroomTitle } from '../../../lib/classroom-title'
 import type { PolicyLike } from '../../../lib/school/policy'
 
@@ -86,7 +87,10 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
   const openDay = (date?: string) => setSearch({ mode: 'attendance', date, student: undefined })
   const openMarks = (assessment?: string) => setSearch({ mode: 'marks', assessment, student: undefined })
   // On a phone a step is a pushed screen of its own: closing it returns to the classroom.
-  const closeStep = () => setSearch({ mode: undefined, date: undefined, assessment: undefined, ...(isPhone ? { tab: undefined } : {}) })
+  const closeStep = () => {
+    if (isPhone && backToClass(section.sectionId)) return
+    setSearch({ mode: undefined, date: undefined, assessment: undefined, ...(isPhone ? { tab: undefined } : {}) })
+  }
   const openStudent = (id: string) => setSearch({ student: id })
   const closeStudent = (target: string) => {
     setSearch({ student: undefined })
