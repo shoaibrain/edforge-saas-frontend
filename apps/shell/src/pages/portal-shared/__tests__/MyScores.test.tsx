@@ -32,7 +32,8 @@ describe('MyScores', () => {
       cards: ok([{ cardId: 'k', termId: 't1', studentIdentity: { legalName: 'Ethan Carter', gradeLevel: '8' }, courseScores: [{ examCourseId: 'e', courseName: 'History', grade: 'B−' }] }]),
     }
     show()
-    expect(screen.getByText('Grade 8')).toBeInTheDocument()
+    // On a computer the line under the title keeps the page head's space, 4 above and 20 below (kit .ph).
+    expect(screen.getByText('Grade 8')).toHaveClass('mt-1', 'mb-5', 'text-sm', 'leading-5')
     screen.getByRole('button', { name: 'myScores.open' }).click()
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
   })
