@@ -268,7 +268,7 @@
       "title": "Ed-Fi Demographics",
       "description": "Flash I / II reporting का लागि IEMIS-aligned fields। Edits audited हुन्छन्।",
       "editTitle": "Demographics सम्पादन",
-      "editDescription": "{{student}} का Ed-Fi descriptor fields। Changes audited हुन्छन्।",
+      "editDescription": "{{student}} को पृष्ठभूमि विवरण। परिवर्तनहरू अभिलेखमा रहन्छन्।",
       "thisStudent": "यो विद्यार्थी",
       "identity": "Identity",
       "sex": "लिङ्ग",
@@ -282,7 +282,7 @@
       "notSpecifiedOption": "— Not specified —",
       "noDisabilitiesPeriod": "No disabilities recorded.",
       "ethnicityDescriptorUri": "Ethnicity descriptor URI",
-      "ethnicityHelper": "V1 का लागि free-text URI (ethnicity catalog Sprint 6 मा आउँछ)।",
+      "ethnicityHelper": "ऐच्छिक। वेब ठेगानाको रूपमा लेखिन्छ।",
       "format": "Format",
       "addDisability": "Disability थप्नुहोस्",
       "disability": "Disability",
@@ -6612,7 +6612,6 @@
       "noTeacherYet": "अझै कक्षा शिक्षक छैन",
       "presentToday": "आज उपस्थित",
       "notIn": "आजको हाजिरी भएको छैन।",
-      "notInAfter": "आजको हाजिरी भएको छैन। पहिलो घण्टी {{time}} मा सकियो।",
       "week": "यो हप्ताको उपस्थिति",
       "size": "आकार",
       "sizeLine": "{{capacity}} जनाको कोठामा {{students}} विद्यार्थी।",
@@ -7488,7 +7487,6 @@
     "list": {
       "more": "{{names}}, and {{n}} more."
     },
-    "periodEnded": "First period ended at {{time}}.",
     "home": {
       "notTaken": "attendance isn’t taken yet.",
       "absent": "{{n}} absent today",

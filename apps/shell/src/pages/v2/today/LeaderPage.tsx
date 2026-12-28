@@ -277,7 +277,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
       eyebrow: leaderEyebrow(now) ?? '',
       closed: closed ? <NoSchool schoolId={schoolId} today={today} /> : undefined,
       sentence: allMarkedSentence(attendance, enrolled) ?? leadSentence(attendance.in, enrolled) ?? (day.state === 'ready' ? noneMarkedSentence(attendance, enrolled) : null) ?? '',
-      sentenceHref: absentToday ?? undefined,
+      sentenceHref: (figureValue(attendance.absent) && absentToday) || undefined,
       unread: unreadLine ? { line: unreadLine, retry: readAgain } : undefined,
       figures: [
         // Its place is held while it is read, so the line doesn't move under the eye.

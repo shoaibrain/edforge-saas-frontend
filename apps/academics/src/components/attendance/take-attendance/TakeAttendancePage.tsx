@@ -52,6 +52,7 @@ import {
   untilWords,
   type TakeAttendanceSearch,
 } from '../../../lib/take-attendance'
+import { backToClass } from '../../../lib/class-entry'
 import { clearedOnServer } from '../../../lib/progress-steps'
 import type { SectionWave1 } from '../../../types/wave1'
 import { useSectionAttendanceRecords } from '../../../hooks/useSectionAttendance'
@@ -104,6 +105,14 @@ export function TakeAttendancePage() {
   return <Roll key={day} section={data} schoolId={schoolId} day={day} today={today} last={last} closedOn={closedOn} />
 }
 
+/** Close the task: back to the classroom it was opened from, never leaving the task behind it. */
+function useLeave(sectionId: string) {
+  const navigate = useNavigate()
+  return useCallback(() => {
+    if (!backToClass(sectionId)) void navigate({ to: '/classrooms/$sectionId', params: { sectionId }, replace: true })
+  }, [navigate, sectionId])
+}
+
 /** The page around a state with no roll. On touch it is still the task: its short title, the day, and Cancel at the foot. */
 /** On a phone or a touch screen the state's one button sits at the foot, beside Cancel. */
 function useTouchTask() {
@@ -115,11 +124,10 @@ function useTouchTask() {
 function Frame({ title, sub, code, sectionId, retry, children }: { title: string; sub?: string; code?: string; sectionId: string; retry?: () => void; children: React.ReactNode }) {
   useFramePage()
   const { t } = useAcademicsI18n()
-  const navigate = useNavigate()
   const phone = useIsPhone()
   const taskBar = useShellTaskBarShown()
   const touch = useTouchTask()
-  const cancel = useCallback(() => void navigate({ to: '/classrooms/$sectionId', params: { sectionId } }), [navigate, sectionId])
+  const cancel = useLeave(sectionId)
   return (
     <div className="mx-auto w-full touch:max-w-190 md:[--attendance-bleed:2rem]">
       {touch && <TaskChrome title={code ? t('takeAttendance.short', { code }) : title} onCancel={cancel} />}
@@ -289,10 +297,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
       ? t('takeAttendance.sub', { day: dates.head(day), count: roll.students.length })
       : dates.head(day)
 
-  const back = useCallback(
-    () => void navigate({ to: '/classrooms/$sectionId', params: { sectionId: section.sectionId } }),
-    [navigate, section.sectionId],
-  )
+  const back = useLeave(section.sectionId)
   const moveIn = useCallback(() => void navigate({ to: '/students' }), [navigate])
   const setSaved = useCallback(
     (on: boolean) =>
@@ -300,7 +305,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
     [navigate],
   )
   const chooseDay = useCallback(
-    (next: string) => void navigate({ to: '.', search: ((prev: Record<string, unknown>) => ({ ...prev, day: next === today ? undefined : next, saved: 1 })) as never }),
+    (next: string) => void navigate({ to: '.', replace: true, search: ((prev: Record<string, unknown>) => ({ ...prev, day: next === today ? undefined : next, saved: 1 })) as never }),
     [navigate, today],
   )
   // A chosen day with nothing saved is there to be taken, not read.

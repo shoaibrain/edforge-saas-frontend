@@ -264,6 +264,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
         counselor,
         grades,
         dayKnown,
+        early: c.early,
         noWork: noWork.size,
         noWorkIn: viewingNoWork ? (r: ClassRow) => noWork.get(r.id) ?? [] : undefined,
         canRemind: remindOn,
@@ -277,7 +278,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
         onPrint: (r) => void print(r),
         onExport: exportRows,
       }),
-    [t, num, counselor, grades, dayKnown, noWork, viewingNoWork, remindOn, remindedAt, mismatchOf, digits, remind, print, exportRows, router],
+    [t, num, counselor, grades, dayKnown, c.early, noWork, viewingNoWork, remindOn, remindedAt, mismatchOf, digits, remind, print, exportRows, router],
   )
 
   const url = useTableUrlState(raw, go, sheet)
@@ -388,7 +389,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
             {n(students)} {t('classes.facts.students', { count: students })}
           </>
         )}
-        {!counselor && dayKnown && (
+        {!counselor && dayKnown && !c.early && (
           <>
             {' · '}
             {n(notMarked)} {t('classes.facts.notMarked')}
@@ -410,7 +411,6 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
               schoolId={data.schoolId}
               today={data.today}
               weekday={data.weekday}
-              timeZone={data.timeZone}
               num={num}
               digits={digits}
               asOf={asOf}

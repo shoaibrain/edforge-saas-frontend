@@ -268,7 +268,7 @@
       "title": "Ed-Fi Demographics",
       "description": "IEMIS-aligned fields used for Flash I / II reporting. Edits are audited.",
       "editTitle": "Edit Demographics",
-      "editDescription": "Ed-Fi descriptor fields for {{student}}. Changes are audited.",
+      "editDescription": "Background details for {{student}}. Changes are recorded.",
       "thisStudent": "this student",
       "identity": "Identity",
       "sex": "Sex",
@@ -282,7 +282,7 @@
       "notSpecifiedOption": "— Not specified —",
       "noDisabilitiesPeriod": "No disabilities recorded.",
       "ethnicityDescriptorUri": "Ethnicity descriptor URI",
-      "ethnicityHelper": "Free-text URI for V1 (the ethnicity catalog ships in Sprint 6).",
+      "ethnicityHelper": "Optional. Entered as a web address.",
       "format": "Format",
       "addDisability": "Add disability",
       "disability": "Disability",
@@ -6612,7 +6612,6 @@
       "noTeacherYet": "No homeroom teacher yet",
       "presentToday": "present today",
       "notIn": "Today's attendance isn't in.",
-      "notInAfter": "Today's attendance isn't in. First period ended at {{time}}.",
       "week": "Present this week",
       "size": "Size",
       "sizeLine": "{{students}} students in a room for {{capacity}}.",
@@ -7488,7 +7487,6 @@
     "list": {
       "more": "{{names}}, and {{n}} more."
     },
-    "periodEnded": "First period ended at {{time}}.",
     "home": {
       "notTaken": "attendance isn’t taken yet.",
       "absent": "{{n}} absent today",
