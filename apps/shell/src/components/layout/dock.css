@@ -172,6 +172,19 @@ body:has(.ef-savebar, .ef-commit) [data-dock-edge] {
   height: 24px;
 }
 
+/* A list's create job, small and raised over Search so the places keep the row. */
+.ef-dock[data-dock='context'] .ef-dock-circ.ef-dk-raised {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 12px);
+  box-shadow: var(--shadow-float);
+}
+/* It stands over the last row unless the page leaves it room too. */
+body:has([data-dock-raised]) [data-frame-page],
+body:has([data-dock-raised]) #main-content:not(:has([data-frame-page])) {
+  padding-bottom: calc(11.5rem + env(safe-area-inset-bottom, 0px));
+}
+
 /* A page's glyphs draw at the kit's stroke (`.ef-ico`, 1.75), whatever their own default. */
 .ef-dk-job > svg,
 .ef-dock[data-dock='context'] .ef-dock-act .ef-dock-btn > svg {
