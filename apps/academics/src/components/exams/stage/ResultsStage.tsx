@@ -149,7 +149,7 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
         <>
           {whole ? null : <p role="alert" className="mx-1 mb-4 text-phone-footnote text-state-warning-fg">{k('partial', { count: all.length, value: formatNumber(all.length) })}</p>}
           <div className="mb-1 flex items-center justify-between gap-3">
-            <h2 className="m-0 text-phone-body font-semibold">{k('reportCards')}</h2>
+            <h2 className="m-0 text-phone-body font-semibold tracking-normal">{k('reportCards')}</h2>
             <Button variant="plain" onClick={(e) => { from.current = e.currentTarget; setLaid('all') }}>{k('openAll', { value: formatNumber(all.length) })}</Button>
           </div>
           {published ? <p className="mb-3 mt-0 text-phone-footnote text-text-secondary">{k('corrected')}</p> : null}
@@ -188,7 +188,7 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
                 {phone ? (
                   <GroupedList aria-label={stack.name}>
                     {rows.map((c) => (
-                      <ListRow key={c.cardId} title={c.studentIdentity?.legalName} subtitle={grading(c)} onPress={() => setOpenId(c.cardId)} />
+                      <ListRow key={c.cardId} title={c.studentIdentity?.legalName} subtitle={grading(c)} wrapSubtitle onPress={() => setOpenId(c.cardId)} />
                     ))}
                   </GroupedList>
                 ) : (

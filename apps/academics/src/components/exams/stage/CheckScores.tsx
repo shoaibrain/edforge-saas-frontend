@@ -9,7 +9,7 @@
 import { useContext, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { Check, Lock } from 'lucide-react'
+import { Bell, Check, Lock } from 'lucide-react'
 import type { ScoreChangeRequestResponseDto } from '@aibrains/shared-types'
 import { useDecideScoreChange, useScoreChanges } from '@edforge/api-client/hooks'
 import { useFramePage } from '@edforge/config/dock-place'
@@ -23,7 +23,7 @@ import { gradeListLabel } from '../../../lib/exams/grades'
 import { getSectionRoster } from '../../../services/academics.service'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { CloseScoring } from './CloseScoring'
-import { ExamDock, Stages, Title, useExamTrail } from './ExamHead'
+import { ExamDock, SECTION_HEADING, Stages, Title, useExamTrail } from './ExamHead'
 import { PaperCheck } from './PaperCheck'
 
 const TOUCH = '(hover: none) and (pointer: coarse)'
@@ -158,7 +158,7 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
       <table className="w-full min-w-2xl table-fixed border-collapse text-left text-phone-footnote">
         <thead>
           <tr>
-            <th scope="col" className="w-28 px-3 py-2.5 font-semibold text-text-secondary">{k('class')}</th>
+            <th scope="col" className="w-36 px-3 py-2.5 font-semibold text-text-secondary">{k('class')}</th>
             {subjects.map((s) => (
               <th key={s} scope="col" className="px-3 py-2.5 font-semibold text-text-secondary">{s}</th>
             ))}
@@ -167,7 +167,7 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
         <tbody>
           {classes.map((name) => (
             <tr key={name} className="border-t-[0.5px] border-[rgb(var(--separator))]">
-              <th scope="row" className="h-14 break-words px-3 py-2 text-phone-subhead font-semibold">{name}</th>
+              <td role="rowheader" className="h-14 break-words px-3 py-2 text-phone-subhead font-semibold">{name}</td>
               {subjects.map((s) => (
                 <td key={s} className="px-3">{cell(at(name, s))}</td>
               ))}
@@ -200,14 +200,14 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
         <>
           {changes.data?.items.length || idle.size ? (
             <section aria-label={k('needs')} className="mb-6">
-              <h2 className="mx-1 mb-2 text-phone-subhead font-bold">{k('needs')}</h2>
+              <h2 className={`mx-1 mb-2 mt-0 ${SECTION_HEADING}`}>{k('needs')}</h2>
               <ul className="m-0 list-none rounded-xl bg-background-secondary px-4 py-0">
                 {(changes.data?.items ?? []).map((r) => (
                   <ChangeRow key={r.requestId} request={r} schoolId={ctx.schoolId} papers={papers} words={k} onOpen={() => setAsked(r)} />
                 ))}
                 {[...idle.values()].map((x) => (
                   <li key={`${x.name}|${x.course}`} className="flex items-center gap-3 border-b-[0.5px] border-[rgb(var(--separator))] py-3 text-phone-subhead last:border-0">
-                    <Avatar name={x.name} decorative size="md" />
+                    <Bell aria-hidden="true" className="mx-3 h-4 w-4 shrink-0 text-text-secondary" />
                     {k('idle', { name: x.name, course: x.course, classes: list.format(x.classes) })}
                   </li>
                 ))}

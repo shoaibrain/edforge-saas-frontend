@@ -39,6 +39,9 @@ export function Title({ title, sub }: { title: string; sub: string }) {
   )
 }
 
+/** A section's name as the exam pages draw it. */
+export const SECTION_HEADING = "font-display text-lg font-semibold leading-6.5 tracking-normal text-text-primary [font-variation-settings:'wdth'_88]"
+
 /** Schedule, Scoring, Results: the exam moves itself along, so the stages not open wait, disabled. */
 export function Stages({ at, note, words, onScoring, onSchedule }: { at: 'schedule' | 'scoring' | 'results'; note?: string; words: (key: string) => string; onScoring?: () => void; onSchedule?: () => void }) {
   return (
