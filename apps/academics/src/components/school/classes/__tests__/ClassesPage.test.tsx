@@ -532,7 +532,7 @@ describe('Classes', () => {
       sectionApi.update.mockResolvedValue({})
       search.value = { today: 'tofix' }
       renderPage()
-      fireEvent.click(screen.getByRole('button', { name: /Grade 9 A/ }))
+      fireEvent.click(screen.getByRole('link', { name: /Grade 9 A/ }))
       const sheet = await screen.findByRole('dialog', { name: 'Grade 9 A' })
       expect(navigate).not.toHaveBeenCalled()
       fireEvent.click(within(sheet).getByRole('button', { name: 'Choose a homeroom teacher' }))
@@ -546,7 +546,7 @@ describe('Classes', () => {
     it('under To fix, the sheet still opens the class', async () => {
       search.value = { today: 'tofix' }
       renderPage()
-      fireEvent.click(screen.getByRole('button', { name: /Grade 9 A/ }))
+      fireEvent.click(screen.getByRole('link', { name: /Grade 9 A/ }))
       fireEvent.click(within(await screen.findByRole('dialog', { name: 'Grade 9 A' })).getByRole('button', { name: 'Open class' }))
       expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/classrooms/$sectionId', params: { sectionId: '9a' } }))
     })
@@ -555,7 +555,7 @@ describe('Classes', () => {
       search.value = { today: 'tofix' }
       mismatch.grade = '8'
       renderPage()
-      fireEvent.click(screen.getByRole('button', { name: /Grade 9 B/ }))
+      fireEvent.click(screen.getByRole('link', { name: /Grade 9 B/ }))
       const sheet = await screen.findByRole('dialog', { name: 'Grade 9 B' })
       fireEvent.click(within(sheet).getByRole('button', { name: 'Move to a Grade 8 class' }))
       expect(await screen.findByRole('alertdialog')).toHaveTextContent('Move Abigail Snyder to a Grade 8 class?')
@@ -565,7 +565,7 @@ describe('Classes', () => {
       Object.assign(who, { role: 'VicePrincipal' })
       search.value = { today: 'tofix' }
       renderPage()
-      fireEvent.click(screen.getByRole('button', { name: /Grade 9 A/ }))
+      fireEvent.click(screen.getByRole('link', { name: /Grade 9 A/ }))
       const sheet = await screen.findByRole('dialog', { name: 'Grade 9 A' })
       expect(within(sheet).getByRole('button', { name: 'Open class' })).toBeInTheDocument()
       expect(within(sheet).queryByRole('button', { name: 'Choose a homeroom teacher' })).toBeNull()

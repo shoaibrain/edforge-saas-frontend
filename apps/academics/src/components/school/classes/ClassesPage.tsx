@@ -257,7 +257,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
   const go = useCallback((next: ListSearch) => void navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...next })) as never, replace: true }), [navigate])
   const preset = typeof raw.today === 'string' ? raw.today : undefined
   const mismatchOf = useCallback((r: ClassRow) => (preset === 'tofix' ? mismatches.find((m) => m.classId === r.id) : undefined), [preset, mismatches])
-  // Under To fix a leader's phone row opens the look in a sheet, so it is a button and not a link.
+  // Under To fix a tap on a leader's phone row opens the look in a sheet; the row stays a link, as drawn.
   const fixesInSheet = phone && persona === 'lead' && preset === 'tofix'
   const viewingNoWork = preset === 'nowork' && persona === 'lead' && !c.noWorkFailed
   const sheet = useMemo(
@@ -272,7 +272,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
         noWork: noWork.size,
         noWorkIn: viewingNoWork ? (r: ClassRow) => noWork.get(r.id) ?? [] : undefined,
         canRemind: remindOn,
-        href: (r: ClassRow) => (fixesInSheet ? undefined : router.buildLocation({ to: '/classrooms/$sectionId', params: { sectionId: r.id } } as never).publicHref),
+        href: (r: ClassRow) => router.buildLocation({ to: '/classrooms/$sectionId', params: { sectionId: r.id } } as never).publicHref,
         remindedAt: (r: ClassRow) => remindedAt.get(r.id),
         mismatchLine: (r) => {
           const m = mismatchOf(r)
@@ -282,7 +282,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
         onPrint: (r) => void print(r),
         onExport: exportRows,
       }),
-    [t, num, counselor, grades, dayKnown, c.early, noWork, viewingNoWork, remindOn, remindedAt, mismatchOf, digits, remind, print, exportRows, router, fixesInSheet],
+    [t, num, counselor, grades, dayKnown, c.early, noWork, viewingNoWork, remindOn, remindedAt, mismatchOf, digits, remind, print, exportRows, router],
   )
 
   const url = useTableUrlState(raw, go, sheet)

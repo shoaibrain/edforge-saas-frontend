@@ -63,7 +63,7 @@ test('@phone To fix gives a class its homeroom teacher, and Back from the class 
   })
 
   await page.goto('/academics/classrooms?today=tofix')
-  const row = page.locator(`[data-row-id="${section}"]`).getByRole('button')
+  const row = page.locator(`[data-row-id="${section}"]`).getByRole('link')
   await row.click()
   await page.getByRole('dialog').getByRole('button', { name: 'Open class' }).click()
   await expect(page).toHaveURL(new RegExp(`/academics/classrooms/${section}`))

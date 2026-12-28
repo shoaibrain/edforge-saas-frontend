@@ -38,8 +38,8 @@ export interface ClassesSheetOptions {
   onRemind: (rows: readonly ClassRow[]) => void
   onPrint: (rows: readonly ClassRow[]) => void
   onExport: (rows: readonly ClassRow[]) => void
-  /** The class's address, so a phone row is a link; none where a tap opens the sheet instead. */
-  href: (row: ClassRow) => string | undefined
+  /** The class's address, so a phone row is a link. */
+  href: (row: ClassRow) => string
 }
 
 export function ClassCode({ row, size = 'md' }: { row: ClassRow; size?: 'md' | 'row' | 'xl' }) {
