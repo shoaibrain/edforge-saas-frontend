@@ -157,6 +157,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
     data: userProfile,
     isLoading: isUserProfileLoading,
     isFetched: isUserProfileFetched,
+    isLoadingError: isUserProfileLoadingError,
     refetch: refetchUserProfile,
   } = useQuery({
     queryKey: ['userProfile'],
@@ -610,7 +611,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
       setTheme,
       navigate,
       // Stays true while a failed read is tried again.
-      profileLoadFailed: isUserProfileFetched && !userProfile,
+      profileLoadFailed: isUserProfileLoadingError || (isUserProfileFetched && !userProfile),
       retryProfileLoad: () => {
         void refetchUserProfile()
       },
@@ -644,6 +645,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
       resolvedSettings,
       theme,
       isUserProfileFetched,
+      isUserProfileLoadingError,
       userProfile,
       refetchUserProfile,
     ]
