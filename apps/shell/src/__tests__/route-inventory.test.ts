@@ -12,6 +12,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import { isRedirect, type AnyRoute } from '@tanstack/react-router'
+import { BACK_PAGES } from '@edforge/config/back'
 
 // The inventory is the production app's (S2-09): development-only routes
 // such as /dev/design-system are not registered there.
@@ -98,6 +99,11 @@ describe('route inventory', () => {
     const all = await fullInventory()
     expect(all.length).toBeGreaterThan(100)
     expect(all.join('\n')).toMatchSnapshot()
+  })
+
+  it('every page a Back may open is a real page, not a redirect or a typo', async () => {
+    const pages = new Set(await fullInventory())
+    expect(BACK_PAGES.filter((page) => !pages.has(page))).toEqual([])
   })
 
   it('the old school year planner and the remote calendar are gone; their URLs only redirect (S5-10)', async () => {

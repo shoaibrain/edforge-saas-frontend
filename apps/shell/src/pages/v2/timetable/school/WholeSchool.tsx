@@ -6,6 +6,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
+import type { AppPath } from '@edforge/config/back'
 import { CalendarDays, ChevronLeft, Printer } from 'lucide-react'
 import {
   EmptyState,
@@ -109,7 +110,7 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
   // A tablet in the hand carries Print in the dock; a desktop draws it beside the title.
   const tablet = useTouchWide()
   const printable = leader && !phone && !failed && plan.classes.length > 0
-  const back = teacher ? { label: 'Today', href: '/home' } : { label: 'Academics', href: '/academics' }
+  const back: { label: string; href: AppPath } = teacher ? { label: 'Today', href: '/home' } : { label: 'Academics', href: '/academics' }
   // Print is no job of the class record, so a tablet's dock draws it as the page's own action beside Back:
   // the page then says it is pushed instead of saying it is a record.
   const navigate = useNavigate()
