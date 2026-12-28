@@ -1,6 +1,6 @@
 /**
  * The dock's badges (#756 §4.5, §11): read from what Today already loaded,
- * plus the staff summary for a school's leaders, and the class periods once
+ * plus the staff summary for a school's leaders, and the day's timetable once
  * there is a class to count. No other request, and never a module remote.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -28,7 +28,12 @@ const service = vi.hoisted(() => ({
   getAcademicsOverview: vi.fn(),
   getClosedExams: vi.fn(),
 }))
-vi.mock('../../services/class-period.service', async (importOriginal) => ({ ...(await importOriginal<object>()), getClassPeriods: async () => ({ items: [{ endTime: state.firstPeriodEnd, isAcademic: true }] }) }))
+// The school also lists a period no class meets in today, over by midnight.
+vi.mock('../../services/class-period.service', async (importOriginal) => ({ ...(await importOriginal<object>()), getClassPeriods: async () => ({ items: [{ endTime: '00:00', isAcademic: true }] }) }))
+vi.mock('@edforge/api-client/hooks', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useSchoolTimetable: (_schoolId: string, _date: string, { canRead }: { canRead?: boolean } = {}) => ({ state: canRead ? 'ready' : 'refused', data: canRead ? { periods: [{ endTime: state.firstPeriodEnd }] } : undefined }),
+}))
 vi.mock('../../services/home.service', async (importOriginal) => ({ ...(await importOriginal<object>()), ...service }))
 vi.mock('@edforge/finance-services', async (importOriginal) => ({
   ...(await importOriginal<object>()),
