@@ -1,6 +1,7 @@
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { Check, type LucideIcon } from 'lucide-react'
 import { cn, focusRing } from '../../utils'
+import type { GuidedAccent } from './accent'
 import { CRAYON_INK, type CrayonHue } from '../hig/tones'
 
 export interface OptionCard {
@@ -22,6 +23,8 @@ export interface OptionCardGroupProps {
   options: OptionCard[]
   value?: string
   onChange: (value: string) => void
+  /** @deprecated No effect: a chosen card has one look in every area (C-3). */
+  accent?: GuidedAccent
   id?: string
   invalid?: boolean
   /** id of help or error text under the group. */

@@ -283,7 +283,7 @@ function TermsStep({ props, form }: { props: FirstYearProps; form: Form }) {
   }))
   return (
     <>
-      <OptionCardGroup label={k('presets.label')} options={options} value={draft.preset} onChange={(v) => setPreset(v as TermPreset)} className="grid-cols-2 sm:grid-cols-4" />
+      <OptionCardGroup label={k('presets.label')} options={options} value={draft.preset} onChange={(v) => setPreset(v as TermPreset)} accent="teal" className="grid-cols-2 sm:grid-cols-4" />
       {draft.preset === 'later' ? (
         <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{k('termLater')}</p>
       ) : bsYear ? (
