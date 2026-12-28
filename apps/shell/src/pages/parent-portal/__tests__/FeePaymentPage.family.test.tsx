@@ -20,7 +20,7 @@ vi.mock('@edforge/types/use-currency', () => ({ useCurrency: () => ({ format: (n
 vi.mock('../../../lib/api', () => ({
   apiGet: () => Promise.resolve({ items: [{ studentId: 'a', firstName: 'Priya', lastName: 'Rai' }, { studentId: 'b', firstName: 'Aarav', lastName: 'Rai' }] }),
 }))
-vi.mock('../../../lib/shell-context', () => ({ useSettings: () => ({}) }))
+vi.mock('../../../lib/shell-context', () => ({ useSettings: () => ({}), useOptionalShell: () => null }))
 vi.mock('../../../stores/auth.store', () => ({
   useAuthStore: (select: (s: unknown) => unknown) => select({ user: { assignments: { [SCHOOL]: 'Parent' } } }),
 }))
