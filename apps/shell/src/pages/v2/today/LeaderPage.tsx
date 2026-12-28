@@ -19,6 +19,7 @@ import { useSettings } from '../../../lib/shell-context'
 import { useSchoolClock } from './useSchoolClock'
 import { useWholeMoney } from '../../../components/home/phone/hooks'
 import { useTouchWide } from '../../../hooks/useTouchWide'
+import { PhotoAvatar } from '../../../components/people/PhotoAvatar'
 import { LeaderToday, type LeaderTodayView, type TodayParts } from './LeaderToday'
 import { COUNTER_TITLE, counterWords, latestAtCounter, paymentsTaken, takenPayments, examsToWriteNeed, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph, type NeedWords } from './model/leader-page'
 import { StudentAsks } from './approvals/StudentAsks'
@@ -123,7 +124,7 @@ function staffBlock(away: StaffAway, href: PlaceHref): LeaderTodayView['blocks']
     title: STAFF_AWAY_TITLE,
     summary: v.summary,
     rows: v.rows.map((r) => ({
-      key: r.key, round: true, lead: <Avatar name={r.name} photoUrl={r.photoUrl} personKind="staff" />, title: r.name, sub: r.sub, subTone: r.warning ? 'warning' as const : undefined, value: r.subject,
+      key: r.key, round: true, lead: <PhotoAvatar name={r.name} photoUrl={r.photoUrl} personKind="staff" />, title: r.name, sub: r.sub, subTone: r.warning ? 'warning' as const : undefined, value: r.subject,
       href: href('staff-profile', { staffId: r.staffId }) ?? undefined,
     })),
     foot: footOf(v.foot, href),

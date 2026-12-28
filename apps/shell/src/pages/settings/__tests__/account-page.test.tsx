@@ -4,7 +4,7 @@
  * are sent, the
  * account ID is copied rather than shown, and two-step comes from Cognito.
  */
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -22,6 +22,7 @@ const state = vi.hoisted(() => ({
 }))
 const updateUser = vi.hoisted(() => vi.fn())
 const photo = vi.hoisted(() => ({ start: vi.fn(), complete: vi.fn(), remove: vi.fn() }))
+const staffPhoto = vi.hoisted(() => ({ start: vi.fn(), complete: vi.fn(), remove: vi.fn() }))
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 const STUDENT_ID = vi.hoisted(() => '5c4b3a29-7777-4888-9999-aaaabbbbcccc')
 const student = vi.hoisted(() => ({ dateOfBirth: '2011-03-02', features: undefined as Record<string, boolean> | undefined }))
@@ -52,7 +53,15 @@ vi.mock('@/lib/shell-context', () => ({
   useTenant: () => ({ archetype: state.archetype }),
 }))
 vi.mock('@/services/users.service', () => ({
-  usersService: { updateUser, startPhotoUpload: photo.start, completePhotoUpload: photo.complete, removePhoto: photo.remove },
+  usersService: {
+    updateUser,
+    startPhotoUpload: photo.start,
+    completePhotoUpload: photo.complete,
+    removePhoto: photo.remove,
+    startStaffPhotoUpload: staffPhoto.start,
+    completeStaffPhotoUpload: staffPhoto.complete,
+    removeStaffPhoto: staffPhoto.remove,
+  },
 }))
 const imageRead = vi.hoisted(() => vi.fn((_path: string | null | undefined) => null as string | null))
 vi.mock('@edforge/api-client/photos', async (importOriginal) => ({ ...(await importOriginal<object>()), useApiImage: (path: string | null | undefined) => imageRead(path) }))
@@ -306,6 +315,47 @@ describe('Your profile', () => {
     expect(screen.getByRole('button', { name: 'Change photo' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Remove photo' }))
     await waitFor(() => expect(photo.remove).toHaveBeenCalledWith(PERSONAS.teacher.id))
+    expect(staffPhoto.remove).not.toHaveBeenCalled()
+  })
+
+  describe('someone on the staff: the staff list, their page and messages read the staff record', () => {
+    const png = new File(['x'], 'me.png', { type: 'image/png' })
+    const onStaff = () => profileOf(PERSONAS.teacher, { staffId: 'staff-1', photoUrl: '/users/u/photo?v=1', photoVersion: '1' })
+
+    beforeEach(() => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200 }))
+      for (const [record, key] of [[photo, 'photos/u/2.png'], [staffPhoto, 'photos/s/2.png']] as const) {
+        record.start.mockResolvedValue({ uploadUrl: `https://uploads.test/${key}`, key, headers: {}, expiresIn: 300 })
+        record.complete.mockResolvedValue({ photoVersion: '2', photoUrl: '/p?v=2' })
+        record.remove.mockResolvedValue(undefined)
+      }
+    })
+    afterEach(() => vi.unstubAllGlobals())
+
+    it('saves the photo to both records before it says so', async () => {
+      renderPage(PERSONAS.teacher, onStaff())
+      fireEvent.change(screen.getByLabelText('Change photo', { selector: 'input' }), { target: { files: [png] } })
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Your photo is saved.'))
+      expect(staffPhoto.start).toHaveBeenCalledWith('staff-1', { contentType: 'image/png', size: 1 })
+      expect(staffPhoto.complete).toHaveBeenCalledWith('staff-1', 'photos/s/2.png')
+      expect(photo.complete).toHaveBeenCalledWith(PERSONAS.teacher.id, 'photos/u/2.png')
+    })
+
+    it('does not say it is saved when others would not see it', async () => {
+      staffPhoto.complete.mockRejectedValue(new Error('refused'))
+      renderPage(PERSONAS.teacher, onStaff())
+      fireEvent.change(screen.getByLabelText('Change photo', { selector: 'input' }), { target: { files: [png] } })
+      await waitFor(() => expect(toast.error).toHaveBeenCalled())
+      expect(toast.success).not.toHaveBeenCalled()
+      expect(photo.start).not.toHaveBeenCalled()
+    })
+
+    it('removes the photo from both records', async () => {
+      renderPage(PERSONAS.teacher, onStaff())
+      fireEvent.click(screen.getByRole('button', { name: 'Remove photo' }))
+      await waitFor(() => expect(photo.remove).toHaveBeenCalledWith(PERSONAS.teacher.id))
+      expect(staffPhoto.remove).toHaveBeenCalledWith('staff-1')
+    })
   })
 
   it('shows a student their picture with no photo control while the school keeps self-photos off (A-1)', async () => {

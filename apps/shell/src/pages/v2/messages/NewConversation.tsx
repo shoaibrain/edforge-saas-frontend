@@ -5,8 +5,9 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Avatar, Button, Checkbox, Input, Sheet, Textarea, useOnlineStatus } from '@edforge/ui'
+import { Button, Checkbox, Input, Sheet, Textarea, useOnlineStatus } from '@edforge/ui'
 import { useStartConversation, type Recipient } from '@edforge/api-client/hooks'
+import { PhotoAvatar } from '../../../components/people/PhotoAvatar'
 import { partyKey } from './conversation-model'
 import { forget, readUnsent, unsentKey, useUnsent } from './unsent'
 
@@ -100,7 +101,7 @@ export function NewConversation({ schoolId, me, people, groups, onClose, onStart
           {shown.map((r) => (
             <li key={keyOf(r)}>
               <label className="flex min-h-12 cursor-pointer items-center gap-3">
-                <Avatar decorative name={r.name} photoUrl={r.photoUrl} className="h-8 w-8 flex-none" data-clarity-mask="true" />
+                <PhotoAvatar decorative name={r.name} photoUrl={r.photoUrl} className="h-8 w-8 flex-none" data-clarity-mask="true" />
                 <span className="min-w-0 flex-1" data-clarity-mask="true">
                   <span className="block truncate text-sm font-medium">{r.name}</span>
                   {r.about && <span className="block truncate text-xs text-[rgb(var(--text-secondary))]">{t('aboutChild', { name: r.about.name })}</span>}

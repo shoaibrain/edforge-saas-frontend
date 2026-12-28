@@ -3,8 +3,10 @@
  * token in its 96px copy, else the generated picture others see for the
  * person (a student's seeded by their student record), else their initials
  * (R-63); Change photo picks a JPEG, PNG or WebP up
- * to 2 MB, and Remove photo takes it away. Everyone who sees the person's
- * avatar sees the new photo once it is saved. A student sees Add or Change
+ * to 2 MB, and Remove photo takes it away. Someone on the staff has two
+ * records, their sign-in and their staff record, and the staff list, their
+ * page and messages read the staff one: a photo is saved to both, and removed
+ * from both, before we say so. A student sees Add or Change
  * photo only where their school allows it at their age (A-1); otherwise the
  * control is not there at all, while Remove photo stays for a photo they have.
  */
@@ -31,26 +33,36 @@ export function ProfilePhoto({ profile, name }: { profile: UserResponseDto; name
   const photo = useApiImage(rowPhotoPath(profile.photoUrl))
   const userId = useAuthStore((s) => s.user?.id)
   const { studentId } = useStudentIdentity()
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['user', profile.userId] })
+  const { staffId } = profile
+  // On a failure too: the staff record may have changed before the sign-in record's save failed.
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ['user', profile.userId] })
+    if (staffId) for (const key of ['staff', 'people', 'users']) void queryClient.invalidateQueries({ queryKey: [key] })
+  }
 
   const upload = useMutation({
-    mutationFn: (file: File) =>
-      uploadPhoto(file, {
+    mutationFn: async (file: File) => {
+      if (staffId)
+        await uploadPhoto(file, {
+          start: (body) => usersService.startStaffPhotoUpload(staffId, body),
+          complete: (key) => usersService.completeStaffPhotoUpload(staffId, key),
+        })
+      return uploadPhoto(file, {
         start: (body) => usersService.startPhotoUpload(profile.userId, body),
         complete: (key) => usersService.completePhotoUpload(profile.userId, key),
-      }),
-    onSuccess: () => {
-      void refresh()
-      toast.success(t('account.page.photo.saved'))
+      })
     },
+    onSettled: refresh,
+    onSuccess: () => void toast.success(t('account.page.photo.saved')),
     onError: (err: unknown) => showErrorToast(serverErrorMessage(err, t), err),
   })
   const remove = useMutation({
-    mutationFn: () => usersService.removePhoto(profile.userId),
-    onSuccess: () => {
-      void refresh()
-      toast.success(t('account.page.photo.removed'))
+    mutationFn: async () => {
+      if (staffId) await usersService.removeStaffPhoto(staffId)
+      return usersService.removePhoto(profile.userId)
     },
+    onSettled: refresh,
+    onSuccess: () => void toast.success(t('account.page.photo.removed')),
     onError: (err: unknown) => showErrorToast(serverErrorMessage(err, t), err),
   })
 
