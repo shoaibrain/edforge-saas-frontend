@@ -750,13 +750,14 @@ describe('A v2 list or record lays its own pieces in the dock (DK-16, kit contex
     unregister?.()
   })
 
-  it('a list with a job on a phone: Today, the job as a pill, Search; the pill does the job', () => {
+  it("a list with a job on a phone: Today, the area's places, the small + beside Search; the + does the job", () => {
     const admit = vi.fn()
     v2('/academics/students', PRINCIPAL)
     says({ shape: 'list', kind: 'Student', jobs: { 'Admit a student': { onPress: admit } } })
     renderDock()
     expect(row()).toHaveAttribute('data-dock', 'context')
-    expect(names()).toEqual(['Today', 'Admit a student', 'Search'])
+    expect(names()).toEqual(['Today', 'Academics', 'Admit a student', 'Search'])
+    expect(screen.getByRole('button', { name: 'Admit a student' })).toHaveAttribute('data-dock-raised')
     const today = screen.getByRole('button', { name: 'Today' })
     expect(today).toHaveAccessibleDescription('Press and hold, or press the up arrow, to go to another area')
     fireEvent.click(screen.getByRole('button', { name: 'Admit a student' }))
@@ -767,7 +768,7 @@ describe('A v2 list or record lays its own pieces in the dock (DK-16, kit contex
     v2('/academics/students', PRINCIPAL)
     says({ shape: 'list', kind: 'Student', searchLabel: 'Name, ID or parent', jobs: { 'Admit a student': { onPress: () => {} } } })
     renderDock()
-    expect(names()).toEqual(['Today', 'Admit a student', 'Name, ID or parent'])
+    expect(names()).toEqual(['Today', 'Academics', 'Admit a student', 'Name, ID or parent'])
     expect(dockOwnsSearch()).toBe(true)
     cleanup()
     place?.release()
@@ -797,9 +798,10 @@ describe('A v2 list or record lays its own pieces in the dock (DK-16, kit contex
 
   it('a phone pill carries the job\'s glyph only where the page\'s phone button is drawn with one', () => {
     v2('/academics/students', PRINCIPAL)
-    says({ shape: 'list', kind: 'Student', jobs: { 'Admit a student': { onPress: () => {}, icon: Check } } })
+    says({ shape: 'list', kind: 'Student', jobs: { 'Send 2 receipts': { onPress: () => {}, icon: Check, words: true } } })
     renderDock()
-    expect(screen.getByRole('button', { name: 'Admit a student' }).querySelector('svg')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Send 2 receipts' }).querySelector('svg')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Send 2 receipts' })).not.toHaveAttribute('data-dock-raised')
     cleanup()
     place?.release()
     v2('/academics/students', PRINCIPAL)

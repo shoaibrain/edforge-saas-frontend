@@ -440,6 +440,19 @@ describe('deriveDockV2: the design app\'s docks (app/host.js on 2.0.1)', () => {
     expect(lit(model)).toBe('classes')
   })
 
+  it("a teacher or office staff member on Staff sees Staff and Leave, never the staff register, Care or Trips", () => {
+    for (const role of ['teacher', 'staff'] as const) {
+      const model = v2('/people/staff', role)
+      expect(model.level).toBe('module')
+      expect(ids(model)).toEqual(['staff', 'leave'])
+      expect(lit(model)).toBe('staff')
+    }
+  })
+
+  it('a family is never shown the People places', () => {
+    expect(v2('/people/staff', 'parent').level).toBe('root')
+  })
+
   it('the vice principal never gets a money place, even on a Finance page (R-9)', () => {
     const model = v2('/finance/payments', 'vice-principal')
     expect(model.level).toBe('root')
