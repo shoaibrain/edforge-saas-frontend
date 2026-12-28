@@ -33,6 +33,7 @@ import {
   type PhoneChromeTask,
 } from '@edforge/config/phone-chrome'
 import { useDockOwnsBack } from '@edforge/config/dock-place'
+import type { AppPath } from '@edforge/config/back'
 import { cn } from '../../utils'
 import { useIsPhone } from '../../hooks/useBreakpoint'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
@@ -47,7 +48,7 @@ import { useHigLabels } from './labels'
 export interface MobilePageBack {
   /** The previous screen's name ("Students"), never just "Back". */
   label: string
-  href?: string
+  href?: AppPath
   onPress?: () => void
   /** Show the ‹ chevron. Off for "Cancel" on a focused screen. @default true */
   chevron?: boolean

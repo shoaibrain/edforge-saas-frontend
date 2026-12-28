@@ -7,6 +7,7 @@
 import type { ReactNode } from "react";
 import { ChevronLeft, CircleAlert, Lock, RefreshCw } from "lucide-react";
 import { appLinkClick } from "@edforge/config/school-context-channel";
+import type { AppPath } from "@edforge/config/back";
 import { cn } from "../../../utils";
 import { Button } from "../../Button";
 import { StateCircle } from "../../states/EmptyState";
@@ -54,7 +55,7 @@ export interface TaskNoAccessProps {
   title: ReactNode;
   /** Who to ask. */
   who: ReactNode;
-  back?: { label?: ReactNode; href?: string };
+  back?: { label?: ReactNode; href?: AppPath };
   className?: string;
 }
 

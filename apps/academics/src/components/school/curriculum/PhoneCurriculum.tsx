@@ -11,6 +11,7 @@
  */
 import { useMemo, useState } from 'react'
 import { useNavigate, useRouter } from '@tanstack/react-router'
+import { backTo } from '@edforge/config/back'
 import { useResourcePermissions } from '@edforge/abac'
 import { Plus } from 'lucide-react'
 import { Button, GroupedList, ListFilterEmpty, ListRow, MobilePageFrame, SearchBar } from '@edforge/ui'
@@ -59,7 +60,6 @@ export function PhoneCurriculum() {
     const to = { to: '/curriculum/$courseId', params: { courseId }, search: { tab: undefined } } as const
     return { href: router.buildLocation(to as never).publicHref, onPress: () => void navigate(to as never) }
   }
-  const home = { to: '/' } as const
   const state = courses.isLoading || grades.isLoading ? 'loading' : courses.isError && facts.length === 0 ? 'error' : 'ready'
   const listName = t('phoneLists.curriculum.list')
 
@@ -67,7 +67,7 @@ export function PhoneCurriculum() {
     <MobilePageFrame
       title={t('school.curriculum.title')}
       chrome="pushed"
-      back={{ label: t('curriculumModule.back'), href: router.buildLocation(home as never).publicHref, onPress: () => void navigate(home as never) }}
+      back={backTo(t('curriculumModule.back'), '/academics')}
       state={state}
       onRetry={courses.retry}
       errorTitle={t('school.curriculum.firstRun.error')}

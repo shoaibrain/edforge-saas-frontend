@@ -37,6 +37,13 @@ describe('useSchoolGradeOptions', () => {
     expect(qc.getQueryData(['school', 'sch-1'])).toBeUndefined()
   })
 
+  it('keeps a kindergarten school\'s PK and K', () => {
+    const qc = client()
+    qc.setQueryData(['schools', 'ten-1'], [{ id: 'sch-1', enabledGradeLevels: ['1', 'K', 'PK'] }])
+    const { result } = renderHook(() => useSchoolGradeOptions('sch-1'), { wrapper: wrap(qc) })
+    expect(result.current.gradeCodes).toEqual(['PK', 'K', '1'])
+  })
+
   it("reads the school's record when the list row names no grades", async () => {
     const qc = client()
     qc.setQueryData(['schools', 'ten-1'], [{ id: 'sch-1' }])

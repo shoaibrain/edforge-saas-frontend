@@ -568,7 +568,7 @@ function BackLead({ back, close, today, device }: { back: DockBack | null; close
   const name = close && words ? words : words ? t('dock.backTo', { place: words }) : t('dock.back')
   const onClick = () => {
     if (back?.onPress) back.onPress()
-    else if (back?.href) void navigate({ to: back.href })
+    else if (back?.href) void navigate({ href: back.href })
     else goBack()
   }
   // Hold Back (or press the up arrow): Go back to, Today first and the page Back opens last (kit `openTrail`).
