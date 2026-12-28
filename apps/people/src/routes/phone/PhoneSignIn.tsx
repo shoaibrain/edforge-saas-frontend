@@ -23,6 +23,7 @@ import { GiveLoginDialog, resendFailed, useChangeLoginEmailAction } from '../../
 import { AddRoleDialog } from '../../components/profile/SchoolRolesCard'
 import { usePerson } from './person'
 import { usePush } from './push'
+import { backTo } from '@edforge/config/back'
 
 export function PhoneSignIn({ staffId }: { staffId: string }) {
   const { t, i18n } = useTranslation('people')
@@ -41,7 +42,7 @@ export function PhoneSignIn({ staffId }: { staffId: string }) {
   const [dialog, setDialog] = useState<null | 'login' | 'role'>(null)
   const [sending, setSending] = useState(false)
 
-  const back = { label: row?.name || t('staffList.title'), ...push({ to: '/staff/$staffId', params: { staffId }, search: {} }) }
+  const back = backTo(row?.name || t('staffList.title'), `/people/staff/${staffId}`)
   const title = t('profile.phone.tab.access')
   if (loading || error || !staff || !row) {
     return <MobilePageFrame chrome="pushed" hideTabBar title={title} back={back} state={error || (!loading && !staff) ? 'error' : 'loading'} onRetry={refetch}>{null}</MobilePageFrame>
