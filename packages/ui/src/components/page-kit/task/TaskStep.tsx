@@ -73,7 +73,7 @@ export function TaskStep({
           <h2
             id={id}
             className={cn(
-              "m-0 min-w-0 flex-1 text-base leading-6 font-semibold",
+              "m-0 min-w-0 flex-1 text-base leading-6 tracking-normal font-semibold",
               todo
                 ? "text-[rgb(var(--text-secondary))]"
                 : "text-[rgb(var(--text-primary))]",

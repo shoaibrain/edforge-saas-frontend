@@ -21,10 +21,14 @@
   --text-3xs: 0.625rem; /* 10px */
   --text-4xs: 0.5625rem; /* 9px */
 
-  /* Phone type scale (#756 spec §3.2). Line heights come from leading-*. */
+  /* Phone type scale (#756 spec §3.2). Line heights come from leading-*. Up to title3 a size sets no tracking,
+     so a heading element at that size does not keep its own. */
   --text-phone-footnote: 0.8125rem; /* 13px */
+  --text-phone-footnote--letter-spacing: 0em;
   --text-phone-subhead: 0.9375rem; /* 15px */
+  --text-phone-subhead--letter-spacing: 0em;
   --text-phone-body: 1.0625rem; /* 17px */
+  --text-phone-body--letter-spacing: 0em;
   --text-phone-title3: 1.375rem; /* 22px */
   --text-phone-title2: 1.625rem; /* 26px */
   --text-phone-title1: 1.75rem; /* 28px */
@@ -455,6 +459,20 @@
   p {
     color: rgb(var(--text-secondary));
     line-height: 1.625;
+  }
+
+  /* A paragraph or heading at a phone size reads at the design's line, not the element's own above. A span or
+     label inherits the body's 22px, which is what the design draws. A leading-* beside the size still wins. */
+  :is(p, h2, h3).text-phone-footnote {
+    line-height: 1.125rem;
+  }
+
+  :is(p, h2, h3).text-phone-subhead {
+    line-height: 1.25rem;
+  }
+
+  :is(p, h2, h3).text-phone-body {
+    line-height: 1.375rem;
   }
 
   /* Reduced motion, as the kit sets it for every screen (kit bundle.css): nothing moves for longer than 1ms and
