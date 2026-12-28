@@ -141,8 +141,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
             className={cn(
               'ef-btn-spinner animate-spin',
               iconSlot ? 'ef-btn-spinner--slot h-4 w-4 shrink-0' : 'absolute start-0.5 top-1/2',
-              // sm has 12px of padding, so its mark is 8px to stay clear of the label.
-              !iconSlot && (size === 'sm' ? '-mt-1 h-2 w-2' : '-mt-1.5 h-3 w-3'),
+              // sm has 12px of padding, so its mark is 8px to stay clear of the label. Important, because the
+              // button's own 18px icon rule would otherwise stretch it over the words.
+              !iconSlot && (size === 'sm' ? '-mt-1 h-2! w-2!' : '-mt-1.5 h-3! w-3!'),
             )}
             xmlns="http://www.w3.org/2000/svg"
             fill="none"

@@ -674,7 +674,6 @@ function CourseForm({ mode, course }: CourseFormPageProps) {
                 <OptionCardGroup
                   id="courseType"
                   label={tp('fields.courseType')}
-                  accent="violet"
                   value={values.courseType}
                   invalid={fieldHasError('courseType')}
                   describedBy={fieldHasError('courseType') ? 'courseType-error' : undefined}

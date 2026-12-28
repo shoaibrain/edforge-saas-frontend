@@ -20,4 +20,9 @@ describe('StickySaveBar on a narrow phone', () => {
     render(<StickySaveBar primary={{ label: 'Add', onPress: () => {} }} />)
     expect(screen.getByRole('button', { name: 'Add' }).parentElement!.children).toHaveLength(1)
   })
+
+  it('lets the pill grow with a long label, as the kit does, so no words spill out of it', () => {
+    const pill = /\.ef-savebar:is\(\[data-device="phone"\], \[data-device="ipad"\]\) > \.ef-btn \{([^}]*)\}/.exec(css)![1]
+    expect(pill).toMatch(/height: auto; min-height: var\(--dkh\); padding: 5px 14px/)
+  })
 })

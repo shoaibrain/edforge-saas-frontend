@@ -197,9 +197,14 @@ export function StickySaveBar({
           type={primary.type ?? 'button'}
           form={primary.form}
           className="ef-btn filled"
-          onClick={primary.onPress}
-          disabled={primary.disabled || primary.busy}
+          // Busy stays focusable, as Button's does: a disabled button drops the keyboard's place. It refuses the press itself.
+          onClick={(event) => {
+            if (primary.busy) event.preventDefault()
+            else primary.onPress?.()
+          }}
+          disabled={primary.disabled}
           aria-busy={primary.busy || undefined}
+          aria-disabled={(primary.busy && !primary.disabled) || undefined}
           aria-describedby={[status ? statusId : '', primary.describedBy ?? ''].filter(Boolean).join(' ') || undefined}
         >
           {primary.busy && <span className="ef-spin" aria-hidden="true" />}

@@ -690,7 +690,10 @@ describe('FormSection + StickySaveBar', () => {
     const onPress = vi.fn()
     render(<StickySaveBar primary={{ label: 'Save', busy: true, busyLabel: 'Saving…', onPress }} />)
     const save = screen.getByRole('button', { name: 'Saving…' })
-    expect(save).toBeDisabled()
+    // Not `disabled`: that would drop the keyboard's place while it saves.
+    save.focus()
+    expect(save).toHaveFocus()
+    expect(save).toHaveAttribute('aria-disabled', 'true')
     expect(save).toHaveAttribute('aria-busy', 'true')
     fireEvent.click(save)
     expect(onPress).not.toHaveBeenCalled()

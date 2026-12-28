@@ -84,7 +84,6 @@ export function GradeForm({ data, draft, yearName, canAddClassroom, onCancel }: 
                   value={draft.picked || undefined}
                   onChange={draft.pick}
                   invalid={draft.shownProblems.includes('pickGrade')}
-                  accent="teal"
                   className="grid-cols-2 lg:grid-cols-4"
                 />
                 {draft.addable.length === 0 && <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{k('form.noneToAdd')}</p>}

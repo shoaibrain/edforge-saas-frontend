@@ -46,7 +46,7 @@ export function ShiftChoice({ data, draft }: { data: ClassesData; draft: GradeDr
   }
   return (
     <div className="flex flex-col gap-2">
-      <OptionCardGroup label={k('form.shiftStep')} options={cards} value={draft.shiftId} onChange={draft.setShiftId} accent="teal" className="grid-cols-1 sm:grid-cols-2" />
+      <OptionCardGroup label={k('form.shiftStep')} options={cards} value={draft.shiftId} onChange={draft.setShiftId} className="grid-cols-1 sm:grid-cols-2" />
       <p className="m-0 text-xs text-[rgb(var(--text-tertiary))]">
         {k('shift.note')} {toDay}
       </p>

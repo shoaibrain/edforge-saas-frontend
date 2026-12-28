@@ -53,15 +53,13 @@ export interface ConfirmFix {
   disabled?: boolean
 }
 
-export interface ConfirmSheetProps {
+interface ConfirmSheetBase {
   open: boolean
   title: string
   body?: ReactNode
   checks?: CheckItem[]
   checksLabel?: string
   checkStatusLabels?: Record<CheckStatus, string>
-  /** Required with `onConfirm`. */
-  confirmLabel?: string
   /** @default "Cancel" in the reader's language, "Close" without `onConfirm` */
   cancelLabel?: string
   tone?: 'primary' | 'danger' | 'neutral'
@@ -71,8 +69,6 @@ export interface ConfirmSheetProps {
   /** A failure or partial result that keeps the sheet open. */
   error?: ReactNode
   confirmDisabled?: boolean
-  /** Left out: the sheet only tells, with one button. */
-  onConfirm?: () => void
   onCancel: () => void
   /** `sheet`: a bottom sheet on phones. `alert`: the centred alertdialog everywhere. @default 'alert' */
   presentation?: 'auto' | 'sheet' | 'alert'
@@ -87,6 +83,9 @@ export interface ConfirmSheetProps {
   /** The icon over the title. @default Trash2 at tier 2, Lock at tier 3 */
   icon?: LucideIcon
 }
+
+/** Without `onConfirm` the sheet only tells, with one button; with it, the button needs its words. */
+export type ConfirmSheetProps = ConfirmSheetBase & ({ onConfirm: () => void; confirmLabel: string } | { onConfirm?: undefined; confirmLabel?: string })
 
 const BTN = 'inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50'
 

@@ -38,15 +38,14 @@ describe('shared looks', () => {
     render(
       <OptionCardGroup
         label="How the papers run"
-        accent="violet"
-        options={[{ value: 'one', label: 'Each class on its own', description: 'One paper at a time' }, { value: 'two', label: 'Classes in shifts' }]}
+        options={[{ value: 'one', title: 'Each class on its own', hint: 'One paper at a time' }, { value: 'two', title: 'Classes in shifts' }]}
         value="one"
         onChange={() => {}}
       />,
     )
     const [chosen, other] = screen.getAllByRole('radio')
     expect(chosen).toHaveClass('bg-tint-soft', 'shadow-[inset_0_0_0_1.5px_rgb(var(--tint-ink))]')
-    expect(chosen!.className).not.toContain('crayon-violet')
+    expect(screen.getByText('One paper at a time')).toHaveClass('text-xs', 'leading-4', 'text-text-secondary')
     expect(other).not.toHaveClass('bg-tint-soft')
   })
 
