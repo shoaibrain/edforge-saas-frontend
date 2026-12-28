@@ -6612,7 +6612,6 @@
       "noTeacherYet": "अझै कक्षा शिक्षक छैन",
       "presentToday": "आज उपस्थित",
       "notIn": "आजको हाजिरी भएको छैन।",
-      "notInAfter": "आजको हाजिरी भएको छैन। पहिलो घण्टी {{time}} मा सकियो।",
       "week": "यो हप्ताको उपस्थिति",
       "size": "आकार",
       "sizeLine": "{{capacity}} जनाको कोठामा {{students}} विद्यार्थी।",
@@ -7488,7 +7487,6 @@
     "list": {
       "more": "{{names}}, and {{n}} more."
     },
-    "periodEnded": "First period ended at {{time}}.",
     "home": {
       "notTaken": "attendance isn’t taken yet.",
       "absent": "{{n}} absent today",

@@ -26,6 +26,9 @@ const mismatch = vi.hoisted(() => ({ grade: '10' }))
 const flags = vi.hoisted(() => ({ on: true }))
 const writes = vi.hoisted(() => ({ move: vi.fn(), grade: vi.fn() }))
 const sectionApi = vi.hoisted(() => ({ get: vi.fn(), update: vi.fn() }))
+const registers = vi.hoisted(() => ({ due: true }))
+vi.mock('../../../../hooks/useAttendanceDue', () => ({ useAttendanceDue: () => ({ due: registers.due, isLoading: false, isError: false }) }))
+
 vi.mock('../../../../services/academics.service', async (orig) => ({ ...(await orig<object>()), getSection: sectionApi.get, updateSection: sectionApi.update }))
 vi.mock('../../../../hooks/useStaff', async (orig) => ({
   ...(await orig<object>()),
@@ -296,6 +299,16 @@ describe('Classes', () => {
     renderPage()
     expect(screen.getByText('No class or teacher matches “Hendricks”.')).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Clear search' }).length).toBeGreaterThan(0)
+  })
+
+  it('calls no class unmarked before the first period has ended', () => {
+    registers.due = false
+    try {
+      renderPage()
+      expect(screen.queryByText(/not marked/i)).not.toBeInTheDocument()
+    } finally {
+      registers.due = true
+    }
   })
 
   it('gives the counselor no attendance', () => {
