@@ -1,17 +1,23 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { StickySaveBar } from '../FormSection'
 
-describe('StickySaveBar on a narrow phone', () => {
-  const row = () => screen.getByRole('button', { name: 'Add' }).parentElement!
+const css = readFileSync(resolve(__dirname, '../../../../../theme/src/states.css'), 'utf8')
 
-  it('lets the button wrap when a switch sits beside it', () => {
+describe('StickySaveBar on a narrow phone', () => {
+  it('gives a switch its own row above the button, as the kit wraps the task dock', () => {
     render(<StickySaveBar primary={{ label: 'Add', onPress: () => {} }} leading={<span>Add another</span>} />)
-    expect(row().className).toContain('flex-wrap')
+    const bar = screen.getByRole('button', { name: 'Add' }).parentElement!
+    expect(bar).toHaveAttribute('data-save-bar')
+    expect(screen.getByText('Add another').parentElement).toBe(bar)
+    expect(css).toMatch(/\.ef-savebar:is\(\[data-device="phone"\], \[data-device="ipad"\]\) \{[^}]*flex-wrap: wrap/)
+    expect(css).toMatch(/> :not\(\.ef-btn\):not\(\.circ\) \{ order: -1; flex: 1 0 100%/)
   })
 
-  it('keeps one row when the button stands alone', () => {
+  it('leaves the button alone in the bar when nothing sits beside it, so the kit can fill the row', () => {
     render(<StickySaveBar primary={{ label: 'Add', onPress: () => {} }} />)
-    expect(row().className).not.toContain('flex-wrap')
+    expect(screen.getByRole('button', { name: 'Add' }).parentElement!.children).toHaveLength(1)
   })
 })

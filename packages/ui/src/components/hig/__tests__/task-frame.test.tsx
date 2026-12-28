@@ -89,17 +89,19 @@ describe('StickySaveBar room and keyboard', () => {
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 })
     const { container } = render(<StickySaveBar primary={{ label: 'Save attendance' }} />)
     const bar = container.querySelector('[data-save-bar]') as HTMLElement
-    expect(bar.style.bottom).toBe('calc(20px + var(--content-safe-bottom, 0px))')
+    expect(bar.style.bottom).toBe('')
+    expect(bar).not.toHaveAttribute('data-kb')
     vv.height = 480
     act(() => listeners.resize())
-    expect(bar.style.bottom).toBe('330px')
+    expect(bar.style.bottom).toBe('320px')
+    expect(bar).toHaveAttribute('data-kb')
     vv.height = 800
     act(() => listeners.resize())
-    expect(bar.style.bottom).toBe('calc(20px + var(--content-safe-bottom, 0px))')
+    expect(bar.style.bottom).toBe('')
   })
 })
 
-describe('the kit task bar and save pill (FS-8 fixes)', () => {
+describe('the kit task bar and save bar (FS-8 fixes, BB-2)', () => {
   const touch = (on: boolean) => {
     const base = window.matchMedia
     window.matchMedia = ((q: string) => (q === '(hover: none) and (pointer: coarse)' ? { ...base(q), matches: on } : base(q))) as typeof window.matchMedia
@@ -116,39 +118,31 @@ describe('the kit task bar and save pill (FS-8 fixes)', () => {
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
   })
 
-  it('floats as a pill 10px in and 28px up on a phone, over the content pane', () => {
+  it('lies flat on the foot of a phone and a touch iPad, edge to edge, with room under the page', () => {
     setPhone()
-    const bar = render(<StickySaveBar primary={{ label: 'Add staff' }} />).container.querySelector('[data-save-bar]') as HTMLElement
-    expect(bar.dataset.device).toBe('phone')
-    expect(bar.className).toContain('rounded-[32px]')
-    expect(bar.style.left).toBe('10px')
-    expect(bar.style.right).toBe('10px')
-    expect(bar.style.bottom).toBe('calc(28px + var(--content-safe-bottom, 0px))')
+    const phone = render(<StickySaveBar primary={{ label: 'Add staff' }} />)
+    const bar = () => document.querySelector('[data-save-bar]') as HTMLElement
+    expect(bar().dataset.device).toBe('phone')
+    expect(bar().getAttribute('style') ?? '').not.toMatch(/left|width|bottom/)
     expect(document.querySelector('[data-save-bar-room]')).not.toBeNull()
-  })
-
-  it('is 560px wide and centred on a touch iPad', () => {
+    phone.unmount()
     setTablet()
     touch(true)
-    const bar = render(<StickySaveBar primary={{ label: 'Save' }} />).container.querySelector('[data-save-bar]') as HTMLElement
-    expect(bar.dataset.device).toBe('ipad')
-    expect(bar.style.width).toBe('560px')
-    expect(bar.style.left).toMatch(/100vw - 0px - 560px/)
+    render(<StickySaveBar primary={{ label: 'Save' }} />)
+    expect(bar().dataset.device).toBe('ipad')
+    expect(bar().getAttribute('style') ?? '').not.toMatch(/left|width|bottom/)
   })
 
-  it('on a desktop sits 32px in from the content pane, 20px up, with the large radius', () => {
+  it('on a desktop starts where the content pane does, beside the sidebar or the rail', () => {
     setDesktop()
     const pane = document.createElement('div')
     pane.id = 'main-content'
     document.body.appendChild(pane)
     vi.spyOn(pane, 'getBoundingClientRect').mockReturnValue({ left: 248, right: 1024, width: 776 } as DOMRect)
-    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 })
     const bar = render(<StickySaveBar primary={{ label: 'Save' }} />, { container: pane.appendChild(document.createElement('div')) }).container.querySelector('[data-save-bar]') as HTMLElement
     expect(bar.dataset.device).toBe('desktop')
-    expect(bar.className).toContain('rounded-[var(--radius-lg)]')
-    expect(bar.style.left).toBe('280px')
-    expect(bar.style.right).toBe('32px')
-    expect(bar.style.bottom).toBe('calc(20px + var(--content-safe-bottom, 0px))')
+    expect(bar.style.left).toBe('248px')
+    expect(bar.style.bottom).toBe('')
   })
 
   it('a task page names itself in the shell bar on a phone and a touch iPad, never on a desktop', () => {

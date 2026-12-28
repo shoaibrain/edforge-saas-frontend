@@ -19,7 +19,7 @@ export interface TaskStepProps {
   done?: boolean;
   /**
    * Admit's way of counting (StepperForm as the admit screen draws it): the number stays a number,
-   * dark once current or answered and grey while still to do; an answered step reads its answer on a
+   * dark once current, softer once answered and grey while still to do; an answered step reads its answer on a
    * line under its name with Edit beside it.
    */
   numbered?: {
@@ -53,7 +53,7 @@ export function TaskStep({
         data-task-step={n}
         data-task-step-state={state}
         className={cn(
-          "mb-3 rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-4 md:p-5",
+          "mb-3 rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-4 shadow-raised md:p-5 dark:shadow-none dark:ring-[0.5px] dark:ring-separator",
           todo && "py-3.5 md:py-3.5",
           className,
         )}
@@ -65,7 +65,9 @@ export function TaskStep({
               "grid h-7 w-7 flex-none place-items-center rounded-full text-phone-footnote font-bold tabular-nums",
               todo
                 ? "bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]"
-                : "bg-[rgb(var(--text-primary))] text-[rgb(var(--background-secondary))]",
+                : state === "done"
+                  ? "bg-[rgb(var(--text-secondary))] text-[rgb(var(--background-secondary))]"
+                  : "bg-[rgb(var(--text-primary))] text-[rgb(var(--background-secondary))]",
             )}
           >
             {n}
@@ -75,7 +77,7 @@ export function TaskStep({
             className={cn(
               "m-0 min-w-0 flex-1 text-base leading-6 tracking-normal font-semibold",
               todo
-                ? "text-[rgb(var(--text-secondary))]"
+                ? "text-[rgb(var(--text-tertiary))]"
                 : "text-[rgb(var(--text-primary))]",
             )}
           >
