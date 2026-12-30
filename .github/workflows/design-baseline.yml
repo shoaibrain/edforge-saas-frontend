@@ -1,0 +1,138 @@
+name: Design baseline (uat)
+
+# Manual full-baseline design gate on uat (or any branch ref chosen at dispatch).
+# Unlike design-gate.yml (which runs on PRs with `--changed`), this builds the selected ref
+# and runs scripts/design-gate/gate.mjs across every mapped/partial base screen in
+# scripts/design-parity/map.json (or a space-separated subset passed via `screens`).
+
+on:
+  workflow_dispatch:
+    inputs:
+      screens:
+        description: 'Space-separated screen IDs to check (leave empty for all mapped/partial base screens)'
+        required: false
+        default: ''
+      sample_over:
+        description: 'Sample cap per screen (--sample-over), matching design-gate.yml'
+        required: false
+        default: '6'
+
+concurrency:
+  group: design-baseline-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  design-baseline:
+    name: design-baseline (uat full structural parity)
+    runs-on: ubuntu-24.04
+    environment: design-check
+    timeout-minutes: 90
+    env:
+      HAS_DESIGN_KEY: ${{ secrets.DESIGN_REPO_DEPLOY_KEY != '' && 'yes' || 'no' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: tools
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: tools/.nvmrc
+          cache: pnpm
+          cache-dependency-path: tools/pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: tools
+        run: pnpm install --frozen-lockfile
+
+      - name: Build app (no secrets)
+        working-directory: tools
+        env:
+          VITE_API_URL: http://localhost:3000/api
+          VITE_COGNITO_REGION: us-east-1
+          VITE_COGNITO_USER_POOL_ID: us-east-1_e2e
+          VITE_COGNITO_CLIENT_ID: e2e-client
+          VITE_COGNITO_DOMAIN: e2e.auth.local
+          VITE_REDIRECT_SIGN_IN: http://localhost:3000/
+          VITE_REDIRECT_SIGN_OUT: http://localhost:3000/
+          PUBLIC_DESIGN_CAPTURE: '1'
+        run: |
+          pnpm build:deploy
+          mkdir -p "$GITHUB_WORKSPACE/app"
+          cp -r output/* "$GITHUB_WORKSPACE/app/"
+
+      - name: Install Chromium for Playwright
+        working-directory: tools
+        run: pnpm exec playwright install chromium --with-deps
+
+      - name: Read the design pin
+        id: pin
+        working-directory: tools
+        run: |
+          pin=$(node scripts/design-lock/lock.mjs pin) || exit 1
+          echo "repo=${pin% *}" >> "$GITHUB_OUTPUT"
+          echo "commit=${pin#* }" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout the approved design at its pinned commit
+        if: steps.pin.outputs.commit != '' && env.HAS_DESIGN_KEY == 'yes'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.pin.outputs.repo }}
+          ref: ${{ steps.pin.outputs.commit }}
+          ssh-key: ${{ secrets.DESIGN_REPO_DEPLOY_KEY }}
+          path: design
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Build the approved design and fetch the locked files
+        if: steps.pin.outputs.commit != '' && env.HAS_DESIGN_KEY == 'yes'
+        working-directory: tools
+        run: |
+          DESIGN_SOURCE_DIR="$GITHUB_WORKSPACE/design" node scripts/design-lock/lock.mjs on-main
+          (cd ../design && node tokens/build.mjs > /dev/null && node scripts/build-site.mjs > /dev/null)
+          echo "DESIGN_SOURCE_DIR=$GITHUB_WORKSPACE/design" >> "$GITHUB_ENV"
+          DESIGN_SOURCE_DIR="$GITHUB_WORKSPACE/design" node scripts/design-lock/lock.mjs fetch --out "$RUNNER_TEMP/design-locked"
+
+      - name: Require pinned design and deploy key
+        if: steps.pin.outputs.commit == '' || env.HAS_DESIGN_KEY != 'yes'
+        run: |
+          echo "design-baseline: no design commit is pinned yet or DESIGN_REPO_DEPLOY_KEY is not set." >&2
+          exit 1
+
+      - name: Resolve screen IDs
+        id: screens
+        working-directory: tools
+        env:
+          INPUT_SCREENS: ${{ inputs.screens }}
+        run: |
+          if [ -n "${INPUT_SCREENS// /}" ]; then
+            echo "list=$INPUT_SCREENS" >> "$GITHUB_OUTPUT"
+          else
+            list=$(node -e '
+              const fs = require("fs");
+              const d = JSON.parse(fs.readFileSync("scripts/design-parity/map.json", "utf8"));
+              const bases = [...new Set(Object.entries(d.screens || {})
+                .filter(([, v]) => v && (v.status === "mapped" || v.status === "partial"))
+                .map(([k]) => k.split("--")[0]))].sort();
+              console.log(bases.join(" "));
+            ')
+            echo "list=$list" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run full design baseline
+        working-directory: tools
+        env:
+          DESIGN_LOCKED_DIR: ${{ runner.temp }}/design-locked
+          PLAYWRIGHT_BASE_URL: http://localhost:3000
+          NODE_OPTIONS: --max-old-space-size=4096
+          SCREEN_LIST: ${{ steps.screens.outputs.list }}
+          SAMPLE_OVER: ${{ inputs.sample_over || '6' }}
+        run: |
+          read -r -a screens <<< "$SCREEN_LIST"
+          echo "Running design baseline across ${#screens[@]} base screen(s)..."
+          node scripts/design-gate/gate.mjs --app ../app --public-log --sample-over "$SAMPLE_OVER" --out "$RUNNER_TEMP/design-gate" "${screens[@]}"
