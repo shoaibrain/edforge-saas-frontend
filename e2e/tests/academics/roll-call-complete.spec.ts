@@ -7,6 +7,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "../../fixtures/test";
 import {
   mockAcademicsApi,
+  switchToOldAttendanceList,
   ACADEMICS_SECTION_ID,
 } from "../../fixtures/academics";
 
@@ -77,6 +78,16 @@ const SAVED = STUDENTS.map((s, i) => ({
   notes: "",
 }));
 
+/** A roll marked for everyone opens as saved: who was not here, then the whole count once it is reopened. */
+async function expectSavedMarks(page: Page) {
+  await expect(page.getByText("Absent · medical · not excused")).toBeVisible();
+  await expect(page.getByText("Student 118").first()).toBeVisible();
+  await page.getByRole("button", { name: "Change attendance" }).first().click();
+  await expect(
+    page.getByText("118 here · 1 absent · 1 late").first(),
+  ).toBeVisible();
+}
+
 for (const tag of ["", " @phone"]) {
   test.describe(`Roll call reads in full before it saves (#1665)${tag}`, () => {
     test.beforeEach(async ({ page }) => {
@@ -91,15 +102,35 @@ for (const tag of ["", " @phone"]) {
         body: { items: SAVED, hasMore: false },
       }));
       await page.goto(URL);
-      await expect(
-        page.getByText("118 present · 1 absent · 1 late").first(),
-      ).toBeVisible();
+      await expectSavedMarks(page);
+      await expect(page.getByRole("button", { name: /^Student 120/ }).first()).toBeAttached();
       expect(saves).toHaveLength(0);
     });
 
     test(`a failed read of the saved marks blocks Save until a retry loads them${tag}`, async ({
       page,
     }) => {
+      let fail = true;
+      const saves = await mockRoll(page, () =>
+        fail
+          ? { status: 500 }
+          : { status: 200, body: { items: SAVED, hasMore: false } },
+      );
+      await page.goto(URL);
+      const unavailable = page.getByText("Grade 9 Math's list couldn't load");
+      await expect(unavailable).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByRole("button", { name: /^Student/ })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: /^Save/ })).toHaveCount(0);
+      fail = false;
+      await page.getByRole("button", { name: "Try again" }).click();
+      await expectSavedMarks(page);
+      await expect(unavailable).toHaveCount(0);
+      expect(saves).toHaveLength(0);
+    });
+    test(`old list: a failed read of the saved marks blocks Save until a retry loads them${tag}`, async ({
+      page,
+    }) => {
+      await switchToOldAttendanceList(page);
       let fail = true;
       const saves = await mockRoll(page, () =>
         fail

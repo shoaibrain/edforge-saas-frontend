@@ -1328,6 +1328,14 @@ export async function getStudentAttendance(
   return apiGet<AttendanceRecord[]>(`/academics/attendance/student/${studentId}`, queryParams)
 }
 
+/** One student's class-period rows over a span. The school's day mark keeps no "late"; these do. */
+export async function getStudentClassAttendance(
+  studentId: string,
+  params: { schoolId: string; startDate: string; endDate: string },
+): Promise<Array<{ date: string; status: string; checkInTime?: string }>> {
+  return apiGet(`/academics/section-attendance/student/${studentId}`, params)
+}
+
 export interface AttendanceRange {
   academicYearId?: string
   startDate?: string
