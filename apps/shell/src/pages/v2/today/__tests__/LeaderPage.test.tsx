@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi, beforeAll, afterAll } from 'vitest'
 
 import type * as Hooks from '@edforge/api-client/hooks'
@@ -9,7 +9,7 @@ afterAll(() => vi.useRealTimers())
 
 const attendance = vi.hoisted(() => ({ notMarked: 26, quiet: false, none: false, noTeacher: false }))
 const flags = vi.hoisted(() => ({ sample: false }))
-const school = vi.hoisted(() => ({ noYear: false, yearFailed: false, staffFailed: false, askAgain: vi.fn() }))
+const school = vi.hoisted(() => ({ noYear: false, yearFailed: false, staffFailed: false, closed: false, askAgain: vi.fn() }))
 vi.mock('@edforge/abac', () => ({ usePermissionCheck: () => () => true, useAcadFlag: () => flags.sample }))
 vi.mock('@edforge/api-client/hooks', async (orig) => {
   const real = await orig<typeof Hooks>()
@@ -41,7 +41,7 @@ vi.mock('../useSchoolClock', () => ({ useSchoolClock: () => '10:48' }))
 vi.mock('../../../../hooks/useSchoolChoices', () => ({ useSchoolChoices: () => ({ schools: [{ id: 's' }, { id: 't' }], isLoading: false }) }))
 vi.mock('../../../../components/home/phone/hooks', () => ({ useWholeMoney: () => (n: number) => `$${n.toLocaleString('en-US')}` }))
 vi.mock('../useLeaderDay', () => ({
-  useLeaderDay: () => ({
+  useLeaderDay: () => school.closed ? { state: 'no-school', rows: [], offClock: [] } : ({
     state: 'ready', offClock: [], inSession: 26,
     rows: attendance.noTeacher ? [
       { key: 'p2', time: '10:20 AM', name: 'Period 2', st: 'next', items: [{ key: 'nt', title: 'Grade 8 B has no teacher', sub: 'Ana is away.', tone: 'warning' }] },
@@ -398,6 +398,32 @@ describe('LeaderPage, students with no mark', () => {
     render(<LeaderPage persona="admin" schoolId="s" href={(to) => `/${to}`} />)
     // 438 enrolled, 412 in, 24 absent.
     expect(document.body.textContent).toContain('2 not marked yet')
+  })
+})
+
+describe('LeaderPage, what is below the day', () => {
+  it('holds This week as loading until it comes into view, never leaving it out', () => {
+    let show = () => {}
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(seen: (entries: { isIntersecting: boolean }[]) => void) { show = () => seen([{ isIntersecting: true }]) }
+      observe() {}
+      disconnect() {}
+    })
+    render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByRole('heading', { name: 'This week' })).toBeInTheDocument()
+    expect(screen.queryByText('Winter term exams begin')).not.toBeInTheDocument()
+    act(() => show())
+    expect(screen.getByText('Winter term exams begin')).toBeInTheDocument()
+    vi.unstubAllGlobals()
+  })
+
+  it('reads This week on a closed day, which has no column to watch', () => {
+    vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
+    school.closed = true
+    render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByText('Winter term exams begin')).toBeInTheDocument()
+    school.closed = false
+    vi.unstubAllGlobals()
   })
 })
 
