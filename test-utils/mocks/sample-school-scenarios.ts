@@ -778,6 +778,23 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${STUDENT_TODAY}:default`]: [],
   // A boarder reads the school as it is: the evening routine has no read yet.
   [`${STUDENT_TODAY}:boarder`]: [],
+  [`${STUDENT_TODAY}:closed`]: [
+    http.get(`${A}/sections`, ({ request }) => {
+      const q = new URL(request.url).searchParams
+      if (q.get('view') !== 'timetable') return undefined
+      const from = q.get('from') ?? TODAY
+      const to = q.get('to') ?? from
+      return HttpResponse.json({ schoolId: SAMPLE.school.id, from, to, scope: q.get('scope') ?? 'me', items: [], nonSchoolDates: [TODAY] })
+    }),
+    http.get('/api/schools/:schoolId/calendar-dates', () =>
+      HttpResponse.json({
+        items: [
+          { date: TODAY, isInstructionalDay: false, isHoliday: true, calendarEvents: [{ eventType: 'holiday', description: 'Presidents’ Day' }] },
+          { date: new Date(Date.parse(`${TODAY}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10), isInstructionalDay: true, isHoliday: false, calendarEvents: [] },
+        ],
+      }),
+    ),
+  ],
   [`${STUDENT_TODAY}:offline`]: [],
   [`${STUDENT_TODAY}:empty`]: [http.get(`${A}/classwork`, () => HttpResponse.json({ topics: [], items: [] }))],
   [`${STUDENT_TODAY}:loading`]: [http.get(`${A}/sections`, held)],
