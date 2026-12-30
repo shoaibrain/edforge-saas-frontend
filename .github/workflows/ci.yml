@@ -88,7 +88,10 @@ jobs:
   full-suite:
     name: full build & smoke suite (main / uat / release PR)
     runs-on: ubuntu-24.04
+    environment: design-check
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.base_ref == 'main')
+    env:
+      HAS_DESIGN_KEY: ${{ secrets.DESIGN_REPO_DEPLOY_KEY != '' && 'yes' || 'no' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -111,6 +114,31 @@ jobs:
 
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
+
+      - name: Read the design pin
+        id: pin
+        if: github.ref == 'refs/heads/main' || github.base_ref == 'main'
+        run: |
+          pin=$(node scripts/design-lock/lock.mjs pin) || exit 1
+          echo "repo=${pin% *}" >> "$GITHUB_OUTPUT"
+          echo "commit=${pin#* }" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout the approved design at its pinned commit
+        if: (github.ref == 'refs/heads/main' || github.base_ref == 'main') && steps.pin.outputs.commit != '' && env.HAS_DESIGN_KEY == 'yes'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.pin.outputs.repo }}
+          ref: ${{ steps.pin.outputs.commit }}
+          ssh-key: ${{ secrets.DESIGN_REPO_DEPLOY_KEY }}
+          path: .design-source
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Export DESIGN_SOURCE_DIR for landing-page parity
+        if: (github.ref == 'refs/heads/main' || github.base_ref == 'main') && steps.pin.outputs.commit != '' && env.HAS_DESIGN_KEY == 'yes'
+        run: |
+          (cd .design-source && node tokens/build.mjs > /dev/null && node scripts/build-site.mjs > /dev/null)
+          echo "DESIGN_SOURCE_DIR=$GITHUB_WORKSPACE/.design-source" >> "$GITHUB_ENV"
 
       - name: Full static, must-never-break, vitest, E2E smoke & constitution
         env:
