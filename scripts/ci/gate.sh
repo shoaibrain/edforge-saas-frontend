@@ -162,6 +162,8 @@ case "$step" in
     [[ -n "$notes_base" && "$(git rev-parse "$notes_base" 2>/dev/null)" == "$(git rev-parse HEAD 2>/dev/null)" ]] && notes_base=HEAD^1
     if [[ -n "$(git diff --name-only --diff-filter=A "$notes_base...HEAD" -- docs/releases/2026-12-27-new-design.md docs/releases/2026-12-27-evening.md docs/releases/2026-12-27-before-school.md 2>/dev/null)" ]]; then
       echo; echo "── landing-page parity: NOT RUN for this release (Shoaib, 27 Dec 2026)"
+    elif [[ "${GITHUB_EVENT_NAME:-}" == "pull_request" && -z "${DESIGN_SOURCE_DIR:-}" ]]; then
+      echo; echo "── landing-page parity: skipped on pull_request (design-check environment only allows main/uat)"
     else
       run node scripts/ci/landing-parity.mjs
     fi
