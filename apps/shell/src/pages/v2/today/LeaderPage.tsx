@@ -8,7 +8,7 @@ import { useCallback, useMemo, useRef, type ReactNode } from 'react'
 import { Banknote, CalendarPlus, ClipboardCheck, FileText, MessageSquare, UserPlus, Users, Moon, Bus } from 'lucide-react'
 import { useAcadFlag, usePermissionCheck } from '@edforge/abac'
 import { Avatar, Figure, Skeleton, OfflineBanner, OverviewPill, buttonVariants, useIsPhone, useOnlineStatus } from '@edforge/ui'
-import { useAttendanceToday, useStaffToday, useStudentsEnrolled, figureValue, known } from '@edforge/api-client/hooks'
+import { useAttendanceToday, useStaffToday, useStudentClasses, useStudentsEnrolled, figureValue, known } from '@edforge/api-client/hooks'
 import { schoolToday, weekDays } from '@edforge/date-utils'
 import { getStudentAccounts, paymentKeys, useLateBills, usePaymentsSummary } from '@edforge/finance-services'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -21,7 +21,7 @@ import { useSeen } from './useSeen'
 import { useWholeMoney } from '../../../components/home/phone/hooks'
 import { useTouchWide } from '../../../hooks/useTouchWide'
 import { LeaderToday, type LeaderTodayView, type TodayParts } from './LeaderToday'
-import { counterTitle, counterWords, latestAtCounter, paymentsTaken, takenPayments, examsToWriteNeed, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph, type NeedWords } from './model/leader-page'
+import { counterTitle, counterWords, latestAtCounter, classOf, paymentsTaken, takenPayments, examsToWriteNeed, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph, type NeedWords } from './model/leader-page'
 import { StudentAsks } from './approvals/StudentAsks'
 import { dayIn, takenSince } from './useReceiptsToday'
 import { useWaitingDecisions } from './useWaitingDecisions'
@@ -205,7 +205,6 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   const collected = usePaymentsSummary(schoolId, { from: week[0], to: today }, { enabled: desked })
   const { data: till, isError: tillFailed, refetch: refetchTill } = usePaymentsSummary(schoolId, { from: today, to: today }, { enabled: desked && sideSeen })
   // The latest at the counter.
-  // A card payment doesn't say whether it was Apple Pay, so the method is said only where the gateway names it.
   const latest = useQuery({
     queryKey: [...paymentKeys.all, 'today-latest', schoolId, today, till?.completed.count, till?.partiallyRefunded.count],
     // All of today's: the server can't order payments saved with only their day among themselves.
@@ -213,6 +212,11 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
     enabled: desked && sideSeen && !!till,
     staleTime: 60_000,
   })
+  // Each payer's class, for the two rows.
+  const atCounter = latestAtCounter(latest.data, today, zone, unread)
+  const firstStudent = atCounter[0]?.studentId
+  const firstClass = classOf(useStudentClasses(desked ? schoolId : undefined, atCounter[0]?.studentId, yearId).data)
+  const secondClass = classOf(useStudentClasses(desked ? schoolId : undefined, atCounter[1]?.studentId, yearId).data)
   // The latest-due account, for "up to 72 days late".
   const oldest = useQuery({
     queryKey: ['today', 'oldest-late', schoolId],
@@ -322,7 +326,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
       blocks: closed ? weekBlock(ahead, href, false) : [...(attendanceRetry ? [{ key: 'attendance', title: 'Attendance', rows: [], failed: { what: 'attendance', retry: attendanceRetry } }] : []), ...(desk
         ? [{
             key: 'counter', title: desk.title, summary: <Figure name="paymentsToday" value={till ? paymentsTaken(till) : null}>{desk.summary}</Figure>, foot: footOf(desk.foot, href),
-            rows: desk.rows.map((r) => ({ key: r.key, round: true, lead: <Avatar name={r.title} personKind="student" />, title: r.title, sub: r.sub, value: r.value, strong: true, href: href('receipt', { paymentId: r.key }) ?? undefined })),
+            rows: desk.rows.map((r) => ({ key: r.key, round: true, lead: <Avatar name={r.title} personKind="student" />, title: [r.title, r.studentId === firstStudent ? firstClass : secondClass].filter(Boolean).join(', '), sub: r.sub, value: r.value, strong: true, href: href('receipt', { paymentId: r.key }) ?? undefined })),
           }, ...(quiet || onDock ? weekBlock(unseenWeek, href, calm) : [])]
         : office && tillFailed
           ? [{ key: 'counter', title: counterTitle(unread ? undefined : now), rows: [], failed: { what: 'payments', retry: () => void refetchTill() } }, ...(onDock ? weekBlock(unseenWeek, href, false) : [])]
@@ -330,7 +334,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
             ? [{ key: 'counter', title: counterTitle(unread ? undefined : now), rows: [], loading: true }, ...(onDock ? weekBlock(unseenWeek, href, false) : [])]
             : [...followUpBlock(followUp, href), ...staffBlock(unseenStaff, href), ...weekBlock(unseenWeek, href, calm)])],
     }
-  }, [night, bus, busPages, year.isLoading, yearFailed, askYear, yearId, toWrite, today, followUp, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, closed, schoolId, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday, waiting, inboxOn, unreadLine, readAgain, sideSeen, weekShown, canStaff])
+  }, [night, bus, busPages, year.isLoading, yearFailed, askYear, yearId, toWrite, today, followUp, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, closed, schoolId, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday, waiting, inboxOn, unreadLine, readAgain, firstStudent, firstClass, secondClass, sideSeen, weekShown, canStaff])
 
   const parts = useMemo<TodayParts>(() => ({ ...PARTS, Asks: ({ to }) => <StudentAsks schoolId={schoolId} today={today} all={to} /> }), [schoolId, today])
 

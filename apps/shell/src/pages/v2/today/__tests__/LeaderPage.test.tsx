@@ -15,6 +15,7 @@ vi.mock('@edforge/api-client/hooks', async (orig) => {
   const real = await orig<typeof Hooks>()
   return {
     ...real,
+    useStudentClasses: (_school: string, studentId?: string) => ({ data: studentId ? [{ courseId: 'c', sectionName: 'Art' }, { sectionName: 'Grade 10 A' }] : undefined }),
     useStudentsEnrolled: () => (school.noYear ? { state: 'loading' } : real.known(438)),
     useAttendanceToday: () => attendance.none ? { in: real.NOT_TAKEN, absent: real.NOT_TAKEN, remote: real.NOT_TAKEN, notMarked: real.NOT_TAKEN } : ({ in: real.known(attendance.notMarked ? 412 : 414), absent: real.known(24), remote: real.known(0), notMarked: real.known(attendance.notMarked) }),
     useStaffToday: () => (school.staffFailed ? { in: { state: 'unavailable' }, onStaff: { state: 'unavailable' } } : { in: real.known(44), onStaff: real.known(48) }),
