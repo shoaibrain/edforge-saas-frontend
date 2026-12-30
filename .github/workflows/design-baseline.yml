@@ -138,4 +138,4 @@ jobs:
         run: |
           read -r -a screens <<< "$SCREEN_LIST"
           echo "Running design baseline across ${#screens[@]} base screen(s)..."
-          node scripts/design-gate/gate.mjs --app ../app --base HEAD --public-log --sample-over "$SAMPLE_OVER" --out "$RUNNER_TEMP/design-gate" "${screens[@]}"
+          node scripts/design-gate/gate.mjs --part design --base HEAD --public-log --sample-over "$SAMPLE_OVER" --out "$RUNNER_TEMP/design-gate" "${screens[@]}"
