@@ -322,7 +322,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
             ? [{ key: 'counter', title: counterTitle(unread ? undefined : now), rows: [], loading: true }, ...(onDock ? weekBlock(unseenWeek, href, false) : [])]
             : [...followUpBlock(followUp, href), ...staffBlock(unseenStaff, href), ...weekBlock(unseenWeek, href, calm)])],
     }
-  }, [night, bus, busPages, year.isLoading, yearFailed, askYear, yearId, toWrite, today, followUp, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, closed, schoolId, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday, waiting, inboxOn, online, unreadLine, readAgain, firstStudent, firstClass, secondClass, sideSeen, weekShown, canStaff])
+  }, [night, bus, year.isLoading, yearFailed, askYear, yearId, toWrite, today, followUp, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, closed, schoolId, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday, waiting, inboxOn, online, unreadLine, readAgain, firstStudent, firstClass, secondClass, sideSeen, weekShown, canStaff])
 
   // While the night alert shows, its button is the page's one filled button.
   const alerting = night.missing.length > 0 || night.notTaken.length > 0 || bus.items.length > 0
