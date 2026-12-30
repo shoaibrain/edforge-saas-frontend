@@ -267,7 +267,7 @@ describe('Admit a student', () => {
     await open(user, 'Class and section')
     await user.selectOptions(screen.getByRole('combobox', { name: 'Grade' }), '4')
     expect(screen.getByRole('alert')).toHaveTextContent("Seats in Grade 4 couldn't be checked.")
-    expect(screen.getByText('Next: choose a section')).toBeInTheDocument()
+    expect(await screen.findByText('Next: choose a section')).toBeInTheDocument()
     expect(admit()).toBeDisabled()
   })
 
@@ -473,7 +473,7 @@ describe('Admit a student', () => {
     await user.click(box)
     await child(user)
     await section(user)
-    expect(screen.getByText(/May collect: Sita Sharma/)).toBeInTheDocument()
+    expect(await screen.findByText(/May collect: Sita Sharma/)).toBeInTheDocument()
     await user.click(admit())
     await waitFor(() => expect(admitStudent).toHaveBeenCalledTimes(1))
     expect(admitStudent.mock.calls[0][0].body.student.guardians).toEqual([expect.objectContaining({ firstName: 'Sita', canPickup: true })])
