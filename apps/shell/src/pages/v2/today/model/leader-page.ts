@@ -106,17 +106,18 @@ export interface CounterWords {
 
 const initials = (who: string) => who.split(',')[0].split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase()
 
-export const COUNTER_TITLE = 'The counter this morning'
+/** The drawn title is a morning's; from noon, or with the school's clock unread, it says "today". */
+export const counterTitle = (now: string | undefined) => (now && now < '12:00' ? 'The counter this morning' : 'The counter today')
 
 /** "The counter this morning": the count and total so far, the latest two. */
 export function counterWords(o: { count: number; total: number; asOf: string | undefined; latest: readonly CounterPayment[] }, money: (n: number) => string): CounterWords | null {
   if (o.count === 0) return null
   const latest = o.latest.slice(0, 2)
   return {
-    title: COUNTER_TITLE,
+    title: counterTitle(o.asOf),
     summary: `${plural(o.count, 'payment')}, ${money(o.total)}${o.asOf ? `, as of ${clock(o.asOf)}` : ''}.`,
     rows: latest.map((p) => ({ key: p.paymentId, studentId: p.studentId, title: p.who, sub: [p.method, p.at && clock(p.at)].filter(Boolean).join(' · '), value: money(p.amount), to: 'receipt', initials: initials(p.who) })),
-    foot: o.count > latest.length ? { text: `Latest ${latest.length} of ${o.count}`, label: 'See all', to: 'payments', aria: 'See all payments this morning, in Finance' } : undefined,
+    foot: o.count > latest.length ? { text: `Latest ${latest.length} of ${o.count}`, label: 'See all', to: 'payments', aria: 'See all of today’s payments, in Finance' } : undefined,
   }
 }
 

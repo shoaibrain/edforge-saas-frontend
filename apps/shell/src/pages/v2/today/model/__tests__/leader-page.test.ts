@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { known, UNAVAILABLE } from '@edforge/api-client/hooks'
-import { counterWords, examsToWriteNeed, lateBillsNeed, leaderEyebrow, leaderJobs, latestAtCounter, classOf, paymentsTaken, takenPayments } from '../leader-page'
+import { counterWords, examsToWriteNeed, lateBillsNeed, leaderEyebrow, leaderJobs, latestAtCounter, classOf, paymentsTaken, takenPayments, counterTitle } from '../leader-page'
 
 const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
 
@@ -34,7 +34,7 @@ describe('leader Today side parts', () => {
     expect(c.summary).toBe('14 payments, $38,400, as of 10:48 AM.')
     expect(c.rows.map((r) => [r.title, r.sub, r.value, r.initials])).toEqual([['Blake Bennett, 10 A', 'Card · 10:41 AM', '$5,100', 'BB'], ['Amelia Adams, 9 C', 'Apple Pay · 10:22 AM', '$7,950', 'AA']])
     expect(counterWords({ count: 1, total: 5100, asOf: '10:48', latest: [{ paymentId: 'p1', who: 'Blake Bennett', method: '', at: '10:41', amount: 5100 }] }, usd)!.rows[0].sub).toBe('10:41 AM')
-    expect(c.foot).toEqual({ text: 'Latest 2 of 14', label: 'See all', to: 'payments', aria: 'See all payments this morning, in Finance' })
+    expect(c.foot).toEqual({ text: 'Latest 2 of 14', label: 'See all', to: 'payments', aria: 'See all of today’s payments, in Finance' })
   })
 })
 
@@ -86,6 +86,12 @@ describe('the counter', () => {
     const read = async (status: string) => ({ items: stored.filter((x) => x.status === status).slice(0, 5) as never[] })
     expect(latestAtCounter(await takenPayments({ completed: { count: 2 }, partiallyRefunded: { count: 1 } }, read), '2027-02-10', 'America/Denver').map((r) => r.paymentId)).toEqual(['b', 'p'])
   })
+})
+
+it('names the counter for the morning only before noon', () => {
+  expect(counterTitle('11:59')).toBe('The counter this morning')
+  expect(counterTitle('12:00')).toBe('The counter today')
+  expect(counterTitle(undefined)).toBe('The counter today')
 })
 
 describe("a payer's row", () => {

@@ -21,7 +21,7 @@ import { useSeen } from './useSeen'
 import { useWholeMoney } from '../../../components/home/phone/hooks'
 import { useTouchWide } from '../../../hooks/useTouchWide'
 import { LeaderToday, type LeaderTodayView, type TodayParts } from './LeaderToday'
-import { COUNTER_TITLE, counterWords, latestAtCounter, classOf, paymentsTaken, takenPayments, examsToWriteNeed, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph, type NeedWords } from './model/leader-page'
+import { counterTitle, counterWords, latestAtCounter, classOf, paymentsTaken, takenPayments, examsToWriteNeed, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph, type NeedWords } from './model/leader-page'
 import { StudentAsks } from './approvals/StudentAsks'
 import { dayIn, takenSince } from './useReceiptsToday'
 import { useWaitingDecisions } from './useWaitingDecisions'
@@ -329,9 +329,9 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
             rows: desk.rows.map((r) => ({ key: r.key, round: true, lead: <Avatar name={r.title} personKind="student" />, title: [r.title, r.studentId === firstStudent ? firstClass : secondClass].filter(Boolean).join(', '), sub: r.sub, value: r.value, strong: true, href: href('receipt', { paymentId: r.key }) ?? undefined })),
           }, ...(quiet || onDock ? weekBlock(unseenWeek, href, calm) : [])]
         : office && tillFailed
-          ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], failed: { what: 'payments', retry: () => void refetchTill() } }, ...(onDock ? weekBlock(unseenWeek, href, false) : [])]
+          ? [{ key: 'counter', title: counterTitle(unread ? undefined : now), rows: [], failed: { what: 'payments', retry: () => void refetchTill() } }, ...(onDock ? weekBlock(unseenWeek, href, false) : [])]
           : counting
-            ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], loading: true }, ...(onDock ? weekBlock(unseenWeek, href, false) : [])]
+            ? [{ key: 'counter', title: counterTitle(unread ? undefined : now), rows: [], loading: true }, ...(onDock ? weekBlock(unseenWeek, href, false) : [])]
             : [...followUpBlock(followUp, href), ...staffBlock(unseenStaff, href), ...weekBlock(unseenWeek, href, calm)])],
     }
   }, [night, bus, busPages, year.isLoading, yearFailed, askYear, yearId, toWrite, today, followUp, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, closed, schoolId, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday, waiting, inboxOn, unreadLine, readAgain, firstStudent, firstClass, secondClass, sideSeen, weekShown, canStaff])
