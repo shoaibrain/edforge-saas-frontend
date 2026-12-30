@@ -30,7 +30,7 @@ const lead = vi.hoisted(() => ({ value: true }))
 // The matrix as it stands for these personas: a TenantAdmin holds every pair; a lead or a teacher holds staff:view.
 vi.mock('@edforge/abac', async () => {
   const { createContext } = await import('react')
-  return { ABACContext: createContext(null), usePermission: (action: string) => action === 'view' || admin.value, useIsTenantAdmin: () => admin.value, useIsSchoolLead: () => lead.value || admin.value }
+  return { ABACContext: createContext(null), useAcadFlag: () => false, usePermission: (action: string) => action === 'view' || admin.value, useIsTenantAdmin: () => admin.value, useIsSchoolLead: () => lead.value || admin.value }
 })
 
 import { toast } from 'sonner'

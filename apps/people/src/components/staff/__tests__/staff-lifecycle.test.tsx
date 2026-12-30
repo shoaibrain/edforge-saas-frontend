@@ -16,6 +16,8 @@ import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import { addIsoDays, formatSchoolDate, schoolToday } from '@edforge/date-utils'
 import type { StaffResponseDto } from '@aibrains/shared-types'
 
+const flags = vi.hoisted(() => ({ on: [] as string[] }))
+vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<object>()), useAcadFlag: (flag: string) => flags.on.includes(flag) }))
 vi.mock('../../../lib/api', () => ({ apiGet: vi.fn(), apiPost: vi.fn(), apiPatch: vi.fn(), apiDelete: vi.fn() }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 vi.mock('../../../stores/app.store', async (orig) => ({ ...(await orig<object>()), useActiveSchoolId: () => 'school-hill' }))
@@ -366,6 +368,22 @@ describe('EmploymentStatusDialog', () => {
 })
 
 describe('GiveLoginDialog', () => {
+  it('names the classes the login opens, as drawn, and leave only where staff can ask for it', async () => {
+    flags.on = []
+    const row = { teaching: { classrooms: [{ sectionId: 'sec-1', gradeLevel: '12', sectionIdentifier: 'B' }], students: 0, periods: null } }
+    wrap(<GiveLoginDialog staff={{ ...STAFF, role: 'teacher' }} row={row as never} onClose={vi.fn()} />)
+    const dialog = await screen.findByRole('dialog', { name: 'Give Asha a login' })
+    expect(within(dialog).getByText(/^Take attendance and enter scores for .*12 B/)).toBeInTheDocument()
+    expect(within(dialog).queryByText('Ask for leave and see their own leave')).not.toBeInTheDocument()
+  })
+
+  it('says staff can ask for leave where that is on', async () => {
+    flags.on = ['acadLeaveAsk']
+    wrap(<GiveLoginDialog staff={{ ...STAFF, role: 'teacher' }} onClose={vi.fn()} />)
+    expect(await screen.findByText('Ask for leave and see their own leave')).toBeInTheDocument()
+    flags.on = []
+  })
+
   it('creates and invites, or links an existing account, in different words', async () => {
     const user = userEvent.setup()
     mock(apiPost).mockResolvedValueOnce({ staffId: 'staff-1', userId: 'u-1', outcome: 'created', accessStatus: 'invited' })
