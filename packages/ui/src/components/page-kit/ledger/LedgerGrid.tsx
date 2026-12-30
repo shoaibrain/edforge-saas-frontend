@@ -61,7 +61,7 @@ export function LedgerGrid({
       data-ledger=""
       data-clarity-mask="true"
       className={cn(
-        "w-full border-separate border-spacing-0 overflow-hidden rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] text-sm leading-5.5",
+        "w-full border-separate border-spacing-0 overflow-hidden rounded-[14px] bg-[rgb(var(--background-secondary))] text-sm leading-5.5",
         className,
       )}
     >
@@ -200,8 +200,8 @@ export const ScoreInput = forwardRef<HTMLInputElement, ScoreInputProps>(
           tone === "bad" && "border-[rgb(var(--state-danger-fg))]",
           tone === "ask" && "border-[rgb(var(--state-warning-fg))]",
           big
-            ? "h-16 w-full rounded-[var(--radius-lg)] font-display text-4xl leading-none"
-            : "h-11 w-18 rounded-[var(--radius-md)] text-phone-body leading-none",
+            ? "h-16 w-full rounded-[var(--radius-sm)] font-display text-4xl leading-none"
+            : "h-11 w-18 rounded-[var(--radius-sm)] text-phone-body leading-none",
           className,
         )}
         {...rest}

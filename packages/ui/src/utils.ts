@@ -10,7 +10,7 @@ const twMerge = extendTailwindMerge({
   extend: {
     classGroups: {
       'font-size': [
-        { text: ['phone-footnote', 'phone-subhead', 'phone-body', 'phone-title3', 'phone-title2', 'phone-title1', 'phone-figure'] },
+        { text: ['phone-footnote', 'phone-subhead', 'phone-body', 'phone-headline', 'phone-title3', 'phone-title2', 'phone-title1', 'phone-figure'] },
       ],
     },
   },

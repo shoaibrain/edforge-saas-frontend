@@ -11,11 +11,11 @@ import { useNavigate } from '@tanstack/react-router'
 import { FileText, PenLine } from 'lucide-react'
 import { useFramePage } from '@edforge/config/dock-place'
 import { formatSchoolDate, formatSchoolTime, useSchoolSettings } from '@edforge/date-utils'
-import { EmptyState, ErrorState, FactsLine, NoAccess, OfflineBanner, PageHead, RecordGroup, RecordRow, Segmented, SkeletonRows, useIsPhone, useMediaQuery, useOnlineStatus } from '@edforge/ui'
+import { EmptyState, ErrorState, FactsLine, NoAccess, OfflineBanner, PageHead, RecordGroup, RecordRow, SkeletonRows, useIsPhone, useMediaQuery, useOnlineStatus } from '@edforge/ui'
 import type { ExamStageRead } from '../../../hooks/useExamStage'
 import type { ClassPaper } from '../../../lib/exams/stage'
 import { gradeListLabel } from '../../../lib/exams/grades'
-import { ExamDock, Title, useExamTrail } from './ExamHead'
+import { ExamDock, Stages, Title, useExamTrail } from './ExamHead'
 import { useAcademicsI18n } from '../../../lib/i18n'
 
 const TOUCH = '(pointer: coarse)'
@@ -49,19 +49,7 @@ export function TeacherScoring({ read, examId }: { read: ExamStageRead; examId: 
   if (read.loading) return <>{head}<div role="status" aria-label={k('loading')}><SkeletonRows rows={6} className="rounded-xl bg-background-secondary" /></div></>
 
   const stages = (
-    <div className="mb-5 flex flex-wrap items-center gap-3">
-      <Segmented
-        aria-label={k('stage')}
-        value="scoring"
-        onChange={(to) => { if (to === 'schedule') void navigate({ to: '/exams/$examId', params: { examId }, search: { stage: 'schedule' } }) }}
-        options={[
-          { value: 'schedule', label: k('schedule') },
-          { value: 'scoring', label: k('scoring') },
-          { value: 'results', label: k('results'), disabled: true },
-        ]}
-      />
-      {papers.length ? <span className="text-phone-footnote text-text-secondary">{k('note')}</span> : null}
-    </div>
+    <Stages at="scoring" words={k} note={papers.length ? k('note') : undefined} onSchedule={() => void navigate({ to: '/exams/$examId', params: { examId }, search: { stage: 'schedule' } })} />
   )
 
   if (!papers.length) return <>{head}{stages}<EmptyState icon={<FileText aria-hidden="true" />} title={k('emptyTitle', { exam: exam?.examName })} description={k('emptyBody')} /></>
@@ -86,7 +74,7 @@ export function TeacherScoring({ read, examId }: { read: ExamStageRead; examId: 
 
   const group = (heading: string, rows: ClassPaper[], job: boolean) =>
     rows.length ? (
-      <RecordGroup heading={heading} className="[&_li+li]:border-t-[0.5px] [&_li+li]:border-[rgb(var(--separator))] [&>h2]:mx-1 [&>h2]:mb-2 [&>h2]:font-display [&>h2]:text-lg [&>h2]:leading-6.5 [&>h2]:text-text-primary [&>h2]:[font-variation-settings:'wdth'_88]">
+      <RecordGroup variant="ruled" heading={heading} className="[&>h2]:mx-1 [&>h2]:mb-2 [&>h2]:font-display [&>h2]:text-lg [&>h2]:leading-6.5 [&>h2]:text-text-primary [&>h2]:[font-variation-settings:'wdth'_88]">
         {rows.map((p) => (
           <RecordRow
             key={p.key}

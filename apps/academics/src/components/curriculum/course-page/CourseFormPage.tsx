@@ -16,7 +16,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
 import {
   FormProvider,
-  SelectField,
+  NativeSelectField,
   TextField,
   TextareaField,
   useForm,
@@ -178,8 +178,8 @@ export function CourseFormPage(props: CourseFormPageProps) {
         message={t('curriculumModule.coursePage.readOnly')}
         back={
           course
-            ? { label: t('curriculumModule.coursePage.backToCourse'), href: `/curriculum/${course.courseId}` }
-            : { label: t('curriculumModule.coursePage.backToCurriculum'), href: '/curriculum?tab=courses' }
+            ? { label: t('curriculumModule.coursePage.backToCourse'), href: `/academics/curriculum/${course.courseId}` }
+            : { label: t('curriculumModule.coursePage.backToCurriculum'), href: '/academics/curriculum?tab=courses' }
         }
       />
     )
@@ -545,7 +545,7 @@ function CourseForm({ mode, course }: CourseFormPageProps) {
               )}
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
-                  <SelectField
+                  <NativeSelectField
                     name="academicSubject"
                     label={tp('fields.subject')}
                     placeholder={tp('fields.subjectPlaceholder')}
@@ -553,7 +553,7 @@ function CourseForm({ mode, course }: CourseFormPageProps) {
                     required
                   />
                 </div>
-                <SelectField
+                <NativeSelectField
                   name="curriculumRef"
                   label={tp('fields.curriculum')}
                   options={curriculaFor(CURRICULUM_OPTIONS, archetype, initialValues.curriculumRef).map((o) => ({ value: o.value, label: o.label }))}
@@ -695,7 +695,7 @@ function CourseForm({ mode, course }: CourseFormPageProps) {
               </div>
               <div className="grid gap-4 md:grid-cols-3">
                 <TextField name="credits" type="number" label={tp('fields.credits')} helperText={tp(archetype === 'PABSON' ? 'fields.creditsHelpHours' : 'fields.creditsHelp')} required />
-                <SelectField
+                <NativeSelectField
                   name="creditType"
                   label={tp('fields.creditType')}
                   helperText={tp('fields.creditTypeHelp')}
@@ -709,7 +709,7 @@ function CourseForm({ mode, course }: CourseFormPageProps) {
               </div>
               <RuleIssues issues={typeIssues} t={t} />
               <div className="max-w-xs">
-                <SelectField
+                <NativeSelectField
                   name="typicalDuration"
                   label={tp('fields.duration')}
                   options={DURATION_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}

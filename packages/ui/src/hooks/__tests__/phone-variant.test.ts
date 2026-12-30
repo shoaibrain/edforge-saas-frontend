@@ -25,6 +25,8 @@ describe('phone variant', () => {
   it('is declared with the same queries as useBreakpoint', () => {
     expect(variantQuery('phone')).toBe(PHONE_QUERY)
     expect(variantQuery('phone-landscape')).toBe(PHONE_LANDSCAPE_QUERY)
+    // Today's day on a phone, and in a column as narrow as one.
+    expect(variantQuery('narrow-day')).toBe(PHONE_QUERY)
     expect(THEME).not.toContain('@custom-variant phone-portrait')
   })
 

@@ -212,6 +212,9 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
                   ? t('bill.blocked.nothingNew', { label: labels.join(', ') })
                   : side.blocked
 
+  /** Nothing is counted yet for the grades picked: an empty sum would read as nobody to bill. */
+  const awaitingCheck = !one && !manySide.priced && (manySide.unanswered || who.loading || feesQuery.isLoading || yearsQuery.isLoading)
+
   return {
     calendar,
     today,
@@ -246,6 +249,7 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
     setOneOffs,
     oneSide,
     manySide,
+    awaitingCheck,
     side,
     repeats,
     drafts,

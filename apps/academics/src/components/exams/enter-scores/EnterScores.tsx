@@ -421,6 +421,7 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
   const phoneBody = (): ReactNode => {
     const seg = (
       <Segmented
+        pressed
         className="mb-3.5"
         aria-label={k('show')}
         value={view}

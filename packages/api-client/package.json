@@ -19,6 +19,7 @@
     "./photos": "./src/photos.ts",
     "./school-life": "./src/school-life/index.ts",
     "./hooks": "./src/hooks/index.ts",
+    "./register-taken": "./src/register-taken.ts",
     "./read-past-empty": "./src/read-past-empty.ts",
     "./keep-while-searching": "./src/keep-while-searching.ts",
     "./settled-term": "./src/settled-term.ts"

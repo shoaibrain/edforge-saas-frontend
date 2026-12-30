@@ -17,6 +17,7 @@ import { DECISIONS_HREF, useDecisionsPanel } from './approvals/useDecisionsPanel
 import { useHomeAcademicYear } from '../../../hooks/useHomeData'
 import { useSettings } from '../../../lib/shell-context'
 import { useSchoolClock } from './useSchoolClock'
+import { useSeen } from './useSeen'
 import { useWholeMoney } from '../../../components/home/phone/hooks'
 import { useTouchWide } from '../../../hooks/useTouchWide'
 import { LeaderToday, type LeaderTodayView, type TodayParts } from './LeaderToday'
@@ -199,15 +200,17 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   const day = useLeaderDay(schoolId, today, now, { canStaff, yearId, later: headed, timeless: unread, decidesLeave: persona !== 'vice-principal', teaches: persona === 'admin' ? undefined : ownStaffId })
   const usable = headed && day.state !== 'loading'
   const desked = canMoney && persona === 'admin' && usable
+  // What sits below the day is read when it comes into view.
+  const [sideRef, sideSeen] = useSeen()
   const collected = usePaymentsSummary(schoolId, { from: week[0], to: today }, { enabled: desked })
-  const { data: till, isError: tillFailed, refetch: refetchTill } = usePaymentsSummary(schoolId, { from: today, to: today }, { enabled: desked })
+  const { data: till, isError: tillFailed, refetch: refetchTill } = usePaymentsSummary(schoolId, { from: today, to: today }, { enabled: desked && sideSeen })
   // The latest at the counter.
   // A card payment doesn't say whether it was Apple Pay, so the method is said only where the gateway names it.
   const latest = useQuery({
     queryKey: [...paymentKeys.all, 'today-latest', schoolId, today, till?.completed.count, till?.partiallyRefunded.count],
     // All of today's: the server can't order payments saved with only their day among themselves.
     queryFn: () => takenPayments(till!, async (status) => ({ items: await takenSince(schoolId, status, today, dayIn(zone)) })),
-    enabled: desked && !!till,
+    enabled: desked && sideSeen && !!till,
     staleTime: 60_000,
   })
   // The latest-due account, for "up to 72 days late".
@@ -222,7 +225,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   const bus = useBusCheck(schoolId, today, { canRead: usable, zone })
   // With the bus pages off the address only leads home, so no button is drawn.
   const busPages = useAcadFlag('acadBusPages')
-  const away = useStaffAway(schoolId, today, { canRead: canStaff && persona !== 'admin' && usable })
+  const away = useStaffAway(schoolId, today, { canRead: canStaff && persona !== 'admin' && usable && sideSeen })
   const followUp = useFollowUp(schoolId, today, { canRead: persona === 'vice-principal' && usable, yearId })
   const toWrite = useExamsToWrite(schoolId, today, { canRead: persona !== 'admin' && usable })
   const waiting = useWaitingDecisions(schoolId, { canRead: inboxOn && usable, refunds: persona === 'principal' && sees, money, today, timeZone: zone })
@@ -233,7 +236,8 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   const isPhone = useIsPhone()
   const onDock = useTouchWide() || isPhone
   const weekShown = persona !== 'admin' || quiet || onDock || closed
-  const ahead = useThisWeek(schoolId, today, weekShown && usable)
+  // A closed day draws no side column to watch, and the week is what it shows.
+  const ahead = useThisWeek(schoolId, today, weekShown && usable && (sideSeen || closed))
   const term = useTermName(schoolId, today, { canRead: usable })
   // The time the page's figures are from: the last moment the day was read while online.
   const online = useOnlineStatus()
@@ -271,13 +275,16 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
     const collecting = office && !collected.data && !collected.isError
     const counting = office && !till && !tillFailed
     const desk = office && till ? counterWords({ count: paymentsTaken(till), total: till.netCollected, asOf: unread ? undefined : now, latest: latestAtCounter(latest.data, today, zone, unread) }, money) : null
+    // Held as loading until it has been looked at.
+    const unseenWeek = !sideSeen && weekShown ? { state: 'loading' as const } : ahead
+    const unseenStaff = !sideSeen && canStaff && persona !== 'admin' ? { state: 'loading' as const } : away
     return {
       // With no current year (404) the year's reads are never asked, so they are not waited for.
       loading: day.state === 'loading' || year.isLoading || (!!yearId && enrolled.state === 'loading'),
       eyebrow: leaderEyebrow(now) ?? '',
       closed: closed ? <NoSchool schoolId={schoolId} today={today} /> : undefined,
       sentence: allMarkedSentence(attendance, enrolled) ?? leadSentence(attendance.in, enrolled) ?? (day.state === 'ready' ? noneMarkedSentence(attendance, enrolled) : null) ?? '',
-      sentenceHref: absentToday ?? undefined,
+      sentenceHref: (figureValue(attendance.absent) && absentToday) || undefined,
       unread: unreadLine ? { line: unreadLine, retry: readAgain } : undefined,
       figures: [
         // Its place is held while it is read, so the line doesn't move under the eye.
@@ -316,14 +323,15 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
         ? [{
             key: 'counter', title: desk.title, summary: <Figure name="paymentsToday" value={till ? paymentsTaken(till) : null}>{desk.summary}</Figure>, foot: footOf(desk.foot, href),
             rows: desk.rows.map((r) => ({ key: r.key, round: true, lead: <Avatar name={r.title} personKind="student" />, title: r.title, sub: r.sub, value: r.value, strong: true, href: href('receipt', { paymentId: r.key }) ?? undefined })),
-          }, ...(quiet || onDock ? weekBlock(ahead, href, calm) : [])]
+          }, ...(quiet || onDock ? weekBlock(unseenWeek, href, calm) : [])]
         : office && tillFailed
-          ? [{ key: 'counter', title: counterTitle(unread ? undefined : now), rows: [], failed: { what: 'payments', retry: () => void refetchTill() } }, ...(onDock ? weekBlock(ahead, href, false) : [])]
+        : office && tillFailed
+          ? [{ key: 'counter', title: counterTitle(unread ? undefined : now), rows: [], failed: { what: 'payments', retry: () => void refetchTill() } }, ...(onDock ? weekBlock(unseenWeek, href, false) : [])]
           : counting
-            ? [{ key: 'counter', title: counterTitle(unread ? undefined : now), rows: [], loading: true }, ...(onDock ? weekBlock(ahead, href, false) : [])]
-            : [...followUpBlock(followUp, href), ...staffBlock(away, href), ...weekBlock(ahead, href, calm)])],
+            ? [{ key: 'counter', title: counterTitle(unread ? undefined : now), rows: [], loading: true }, ...(onDock ? weekBlock(unseenWeek, href, false) : [])]
+            : [...followUpBlock(followUp, href), ...staffBlock(unseenStaff, href), ...weekBlock(unseenWeek, href, calm)])],
     }
-  }, [night, bus, busPages, year.isLoading, yearFailed, askYear, yearId, toWrite, today, followUp, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, closed, schoolId, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday, waiting, inboxOn, unreadLine, readAgain])
+  }, [night, bus, busPages, year.isLoading, yearFailed, askYear, yearId, toWrite, today, followUp, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, closed, schoolId, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday, waiting, inboxOn, unreadLine, readAgain, sideSeen, weekShown, canStaff])
 
   const parts = useMemo<TodayParts>(() => ({ ...PARTS, Asks: ({ to }) => <StudentAsks schoolId={schoolId} today={today} all={to} /> }), [schoolId, today])
 
@@ -334,7 +342,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
       <div data-page-offline="" className="contents">
         <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} limits className="mb-5" />
       </div>
-      <LeaderToday view={view} parts={parts} />
+      <LeaderToday view={view} parts={parts} sideRef={sideRef} />
       {inboxOn && (
         <ApprovalsPanel
           open={deciding}
