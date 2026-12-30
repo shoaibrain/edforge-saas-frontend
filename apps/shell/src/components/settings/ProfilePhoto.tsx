@@ -23,7 +23,7 @@ import { userAvatarSrc } from '@/hooks/useCurrentUserAvatar'
 import { useOwnPhotoUploadAllowed } from '@/hooks/useOwnPhotoUpload'
 import { useStudentIdentity } from '@/hooks/useStudentIdentity'
 import { useAuthStore } from '@/stores/auth.store'
-import { PHOTO_TYPES, photoProblem, uploadPhoto } from '@/lib/settings/photo'
+import { PHOTO_TYPES, photoProblem, prepareForUpload, uploadPhoto } from '@/lib/settings/photo'
 import { serverErrorMessage } from '@/lib/settings/server-errors'
 
 export function ProfilePhoto({ profile, name }: { profile: UserResponseDto; name: string }) {
@@ -38,17 +38,22 @@ export function ProfilePhoto({ profile, name }: { profile: UserResponseDto; name
   // On a failure too: the staff record may have changed before the sign-in record's save failed.
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ['user', profile.userId] })
-    if (staffId) for (const key of ['staff', 'people', 'users']) void queryClient.invalidateQueries({ queryKey: [key] })
+    void queryClient.invalidateQueries({ queryKey: ['users'] })
+    if (staffId) for (const key of ['staff', 'people']) void queryClient.invalidateQueries({ queryKey: [key] })
   }
 
   const upload = useMutation({
     mutationFn: async (file: File) => {
+      const prepared = await prepareForUpload(file)
+      const prepare = async () => prepared
       if (staffId)
-        await uploadPhoto(file, {
+        await uploadPhoto(prepared, {
+          prepare,
           start: (body) => staffPhotoService.start(staffId, body),
           complete: (key) => staffPhotoService.complete(staffId, key),
         })
-      return uploadPhoto(file, {
+      return uploadPhoto(prepared, {
+        prepare,
         start: (body) => usersService.startPhotoUpload(profile.userId, body),
         complete: (key) => usersService.completePhotoUpload(profile.userId, key),
       })
