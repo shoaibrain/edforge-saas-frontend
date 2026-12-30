@@ -88,6 +88,15 @@ export function notMarkedWords(classes: readonly NotMarked[], period: string, en
   }
 }
 
+/** A finished period on a morning when no class at all has taken attendance. */
+export function noneMarkedWords(count: number, period: string, endedAt?: string) {
+  return {
+    title: 'No class took attendance',
+    sub: `${period} ${endedAt ? `ended at ${clock(endedAt)}` : 'has ended'}. Until a class does, no one shows as absent or late.`,
+    action: `See the ${count} classes`,
+  }
+}
+
 /** A class with nobody teaching it now. */
 export function noTeacherWords(o: { className: string; subject: string; teacher: string; room?: string; waiting?: number; away?: 'absent' | 'on_leave' }) {
   return {

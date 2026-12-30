@@ -161,7 +161,7 @@ export function gradeMismatches(): SectionGradeMismatchReportDto {
 
 // ── The timetable ───────────────────────────────────────────────────────────
 
-const staffRef = (p: SampleStaff) => ({ staffId: p.id, name: name(p), role: 'primary' as const })
+export const staffRef = (p: SampleStaff) => ({ staffId: p.id, name: name(p), role: 'primary' as const })
 const leaveIdOf = (staffId: string) => relatedId(staffId, 'f0000000')
 
 /** Every class in every period of a school day: its subject and teacher where a screen names them, else the class alone. */

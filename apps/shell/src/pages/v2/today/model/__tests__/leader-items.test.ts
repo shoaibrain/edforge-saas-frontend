@@ -46,6 +46,17 @@ describe('classes that did not take attendance', () => {
     expect(notMarkedItems(periods, noName, NOW)[0].title).toBe('Grade 7 A didn’t take attendance')
   })
 
+  describe('on a morning when no class at all has', () => {
+    const none = classes.map((c) => ({ ...c, attendance: { ...c.attendance, state: 'not_started' as const } }))
+
+    it('says it once for the whole school, without naming classes or teachers', () => {
+      const items = notMarkedItems(periods, none, NOW, false, true)
+      expect(items).toHaveLength(1)
+      expect(items[0]).toMatchObject({ title: 'No class took attendance', action: { label: `See the ${none.length} classes` } })
+      expect(items[0]!.sub).toMatch(/Until a class does, no one shows as absent or late\.$/)
+    })
+  })
+
   it('says one short line for a period many classes missed, whoever teaches them', () => {
     const ids = ['a', 'b', 'c', 'd', 'e', 'f']
     const many = ids.map((id) => period({ classPeriodId: 'p1', sectionId: id, sectionName: `Grade 11 ${id.toUpperCase()}` }))
