@@ -39,6 +39,8 @@ jobs:
           persist-credentials: false
 
       - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: tools/package.json
 
       - uses: actions/setup-node@v4
         with:
