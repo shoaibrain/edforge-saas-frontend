@@ -25,6 +25,17 @@ describe('DaySpine', () => {
     render(<DaySpine label="Day" rows={rows} nowWord=", now" />)
     expect(screen.getAllByText(', now')).toHaveLength(1)
   })
+
+  // At 1024 px a button beside the words left them a word a line; the browser spec today-leave-card measures it.
+  it('puts a card’s button under its words when they don’t fit side by side, and measures its own column', () => {
+    render(<DaySpine label="Day" rows={rows} nowWord=", now" />)
+    expect(screen.getByRole('region', { name: 'Day' })).toHaveClass('@container/day')
+    const button = screen.getByRole('link', { name: 'Find a cover' })
+    const card = button.parentElement!.parentElement!
+    expect(card).toHaveClass('flex-wrap', 'narrow-day:flex-col')
+    expect(card.firstElementChild).toHaveTextContent('Grade 6 A has no teacher for Art')
+    expect(card.firstElementChild).toHaveClass('basis-60', 'narrow-day:basis-auto')
+  })
 })
 
 describe('OverviewLead', () => {

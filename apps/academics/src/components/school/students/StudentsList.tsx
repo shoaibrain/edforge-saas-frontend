@@ -45,6 +45,7 @@ import { DuplicateQuickLook, StudentQuickLook } from './StudentQuickLook'
 import { studentsSheet } from './students-sheet'
 import { noWord } from '../../../lib/school/absent-today'
 import { useAbsentToday } from './useAbsentToday'
+import { useAttendanceDue } from '../../../hooks/useAttendanceDue'
 import { useStudentsList, type StudentPair, type StudentRow } from './useStudentsList'
 
 const presetRow = (r: StudentRow): PresetRow => ({ status: r.student.status, review: r.review, leftThisYear: r.leftThisYear, attendance: r.attendance, joined: r.joined, duplicate: !!r.pair })
@@ -292,7 +293,10 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   useDockPlace(docked ? { shape: 'list', kind: 'Student', searchLabel: find && t('studentsList.search'), find, jobs: admit ? { [t('studentsList.admit')]: { onPress: toAdmit, icon: UserPlus } } : undefined } : null)
   // Figure parity (S3-21): the school's enrolled students, read the same on every width.
   const subLine = sub && !teacher && enrolled !== null && !empty ? <Figure name="students" value={enrolled}>{sub}</Figure> : sub
-  const waiting = out.taken?.waiting ?? []
+  const unmarked = out.taken?.waiting ?? []
+  const registers = useAttendanceDue(schoolId, unmarked.length > 0)
+  // Before the first period ends, a class still to mark isn't late: it isn't listed.
+  const waiting = registers.due ? unmarked : []
   const quiet = preset === 'today' ? rows.filter((r) => noWord(out.byStudent!.get(r.id)!)).length : 0
   const waitingNames = waiting.flatMap((id) => { const s = data.sections.get(id); return s ? [nameOfSection(s)] : [] })
   const absentLine =
@@ -311,7 +315,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
           .join(' · ')}
       </p>
     ) : null
-  const morning = !out.taken || out.taken.due === 0 ? 'unread' : waiting.length === out.taken.due && !out.taken.started ? 'early' : waiting.length === 0 ? 'allIn' : 'soFar'
+  const morning = !out.taken || out.taken.due === 0 ? 'unread' : unmarked.length === out.taken.due && !out.taken.started ? 'early' : unmarked.length === 0 ? 'allIn' : 'soFar'
   const emptyKind = out.lateOnSheets > 0 ? 'late' : morning
   const emptyCount = emptyKind === 'late' ? out.lateOnSheets : out.taken?.due ?? 0
   const nobodyView = nobody ? (

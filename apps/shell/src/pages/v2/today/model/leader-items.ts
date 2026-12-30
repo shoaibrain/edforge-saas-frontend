@@ -8,7 +8,7 @@
  */
 import { minutesOf } from '../../../../lib/teacher-day'
 import type { LeaderItem } from './leader-view'
-import { busAideWords, coverWords, leaveWords, noTeacherWords, noneMarkedWords, notMarkedWords, ownClassWords, studentLeaveWords } from './words'
+import { busAideWords, coverWords, leaveWords, noTeacherWords, noneMarkedWords, notMarkedWords, NAMED_CLASSES, ownClassWords, studentLeaveWords, type NotMarked } from './words'
 
 export interface DayClassPeriod {
   classPeriodId: string
@@ -27,6 +27,7 @@ export interface ClassToday {
   sectionId: string
   sectionName?: string
   primaryTeacherName?: string
+  gradeLevel?: string
   studentCount: number
   attendance: { state: 'not_started' | 'in_progress' | 'complete' | 'empty'; recordedCount?: number; byStatus?: object }
 }
@@ -73,21 +74,27 @@ const surname = (name: string) => name.trim().split(/\s+/).pop() ?? name
 export function notMarkedItems(periods: readonly DayClassPeriod[], classes: readonly ClassToday[], now: string, timeless = false, noneMarked = false): LeaderItem[] {
   const at = minutesOf(now)
   const first = firstPeriods(periods)
-  const byPeriod = new Map<string, { period: DayClassPeriod; classes: { className: string; teacher: string }[] }>()
+  const byPeriod = new Map<string, { period: DayClassPeriod; classes: NotMarked[] }>()
   for (const c of classes) {
-    if (c.attendance.state !== 'not_started' && c.attendance.state !== 'in_progress') continue
+    // Part marked is taken: no teacher who has saved is named.
+    if (c.attendance.state !== 'not_started') continue
     const p = first.get(c.sectionId)
-    if (!p || !p.periodName || !p.endTime || !(time(p.endTime) <= at) || !c.primaryTeacherName) continue
+    if (!p || !p.periodName || !p.endTime || !(time(p.endTime) <= at)) continue
     const group = byPeriod.get(p.classPeriodId) ?? { period: p, classes: [] }
-    group.classes.push({ className: c.sectionName ?? p.sectionName, teacher: c.primaryTeacherName })
+    group.classes.push({ className: c.sectionName ?? p.sectionName, teacher: c.primaryTeacherName ?? '', grade: c.gradeLevel })
     byPeriod.set(p.classPeriodId, group)
   }
   // The longest unmarked first: the period that started earliest, then the teacher's surname.
   const groups = [...byPeriod.values()].sort((a, b) => time(a.period.startTime) - time(b.period.startTime))
   // With nothing marked anywhere, one line says so: naming every class and teacher would say nothing more.
-  const all = groups.reduce((n, g) => n + g.classes.length, 0)
-  return (noneMarked && all > 1 ? groups.slice(0, 1) : groups).map(({ period, classes: list }) => {
-    const w = noneMarked && all > 1 ? noneMarkedWords(all, period.periodName!, timeless ? undefined : period.endTime!) : notMarkedWords([...list].sort((a, b) => surname(a.teacher).localeCompare(surname(b.teacher))), period.periodName!, timeless ? undefined : period.endTime!)
+  const totalMissed = groups.reduce((n, g) => n + g.classes.length, 0)
+  return (noneMarked && totalMissed > 1 ? groups.slice(0, 1) : groups).flatMap(({ period, classes: all }) => {
+    // Named one by one, a class needs its teacher's name; counted, it doesn't.
+    const list = noneMarked && totalMissed > 1 ? all : all.length > NAMED_CLASSES ? all : all.filter((c) => c.teacher)
+    if (!list.length) return []
+    const w = noneMarked && totalMissed > 1
+      ? noneMarkedWords(totalMissed, period.periodName!, timeless ? undefined : period.endTime!)
+      : notMarkedWords([...list].sort((a, b) => surname(a.teacher).localeCompare(surname(b.teacher))), period.periodName!, timeless ? undefined : period.endTime!)
     return {
       key: `not-marked-${period.classPeriodId}`,
       periodId: period.classPeriodId,

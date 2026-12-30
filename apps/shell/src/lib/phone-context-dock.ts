@@ -40,7 +40,7 @@ export type ContextPiece =
   /** The page's own group of buttons, in its order, the quiet one first. */
   | { kind: 'group'; jobs: { job: string; filled: boolean }[] }
   /** A job as a round button: tinted on your own place, glass beside a Back or as the quiet aside. */
-  | { kind: 'round'; job: string; tint: boolean; glyph: 'plus' | 'pencil' }
+  | { kind: 'round'; job: string; tint: boolean; glyph: 'plus' | 'pencil'; raised?: boolean }
   | { kind: 'more' }
   | { kind: 'search' }
   /** You. `roomy`: on an iPad held upright it gives way (kit `dk-meroom`). */
@@ -90,6 +90,13 @@ export function contextDock(device: ContextDevice, base: ContextBase, place: Pla
   const aside = acts.find((w) => w !== job) ?? null
   const asks = !!place.asks
   const meThere = base.kind === 'root' || (base.kind === 'module' && device === 'ipad')
+
+  // On a phone a list keeps its places; its create job is a small + above Search, never a pill in their place.
+  const adds = device === 'phone' && place.shape === 'list' && tabs && !hasBack && held.length === 0 && !more && !aside && !!job && !place.jobs?.[job]?.words
+  if (adds && (home || base.activeId === null)) {
+    const lead: ContextPiece[] = home ? [{ kind: 'today' }] : []
+    return { pieces: [...lead, { kind: 'tabs' }, { kind: 'round', job: job!, tint: !asks, glyph: 'plus', raised: true }, { kind: 'search' }], ends: false }
+  }
 
   // Your places, but this list isn't one of them (the admin's Students): Today leads and the job names itself.
   if (own && !hasBack && job && base.activeId === null) {

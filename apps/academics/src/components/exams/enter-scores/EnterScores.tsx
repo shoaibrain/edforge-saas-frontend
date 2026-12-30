@@ -285,8 +285,8 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
         </LedgerSay>
       )
     if (s.save.state === 'saving') return <LedgerFresh live>{k('saving')}</LedgerFresh>
-    // Never "Saved" over a row still waiting on a part: that one is only on this computer.
-    if (Object.keys(s.unsaved).some((id) => id !== fresh)) return null
+    // Never "Saved" over a row the server doesn't hold: a part still blank, an impossible score or an unanswered clash.
+    if (Object.keys(s.unsaved).some((id) => id !== fresh) || order.some((id) => !!conflicts[id] || badParts(edits[id], parts).length > 0)) return null
     if (s.save.state === 'saved') return <LedgerFresh live icon={<Check aria-hidden="true" />}>{k('savedNow')}</LedgerFresh>
     const last = [...s.saved.values()].reduce<string | undefined>((a, x) => (x.updatedAt && (!a || x.updatedAt > a) ? x.updatedAt : a), undefined)
     return last ? <LedgerFresh live icon={<Check aria-hidden="true" />}>{k('saved', { time: formatSchoolTime(last, { timeZone }) })}</LedgerFresh> : null
@@ -421,6 +421,7 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
   const phoneBody = (): ReactNode => {
     const seg = (
       <Segmented
+        pressed
         className="mb-3.5"
         aria-label={k('show')}
         value={view}

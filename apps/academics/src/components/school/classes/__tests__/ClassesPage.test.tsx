@@ -7,7 +7,7 @@
  * class that isn't marked. Search keeps the counts and says when nothing
  * matches.
  */
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initI18n } from '@edforge/i18n'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { toast } from 'sonner'
@@ -26,6 +26,9 @@ const mismatch = vi.hoisted(() => ({ grade: '10' }))
 const flags = vi.hoisted(() => ({ on: true }))
 const writes = vi.hoisted(() => ({ move: vi.fn(), grade: vi.fn() }))
 const sectionApi = vi.hoisted(() => ({ get: vi.fn(), update: vi.fn() }))
+const registers = vi.hoisted(() => ({ due: true }))
+vi.mock('../../../../hooks/useAttendanceDue', () => ({ useAttendanceDue: () => ({ due: registers.due, isLoading: false, isError: false }) }))
+
 vi.mock('../../../../services/academics.service', async (orig) => ({ ...(await orig<object>()), getSection: sectionApi.get, updateSection: sectionApi.update }))
 vi.mock('../../../../hooks/useStaff', async (orig) => ({
   ...(await orig<object>()),
@@ -298,6 +301,16 @@ describe('Classes', () => {
     expect(screen.getAllByRole('button', { name: 'Clear search' }).length).toBeGreaterThan(0)
   })
 
+  it('calls no class unmarked before the first period has ended', () => {
+    registers.due = false
+    try {
+      renderPage()
+      expect(screen.queryByText(/not marked/i)).not.toBeInTheDocument()
+    } finally {
+      registers.due = true
+    }
+  })
+
   it('gives the counselor no attendance', () => {
     Object.assign(who, { role: 'Counselor', lead: false })
     renderPage()
@@ -445,6 +458,117 @@ describe('Classes', () => {
       fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
       expect(await within(dialog).findByRole('alert')).toHaveTextContent('Nina Park already teaches then')
       expect(toast.success).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('Open class, on every class card', () => {
+    const buttons = () => within(screen.getByRole('complementary', { name: 'Quick look' })).getAllByRole('button').map((b) => b.textContent)
+    const opens = (sectionId: string) => {
+      fireEvent.click(screen.getByRole('button', { name: 'Open class' }))
+      expect(navigate).toHaveBeenLastCalledWith({ to: '/classrooms/$sectionId', params: { sectionId } })
+    }
+
+    it('comes before Choose a homeroom teacher on a class without one', () => {
+      search.value = { sel: '9a' }
+      renderPage()
+      expect(buttons().slice(-2)).toEqual(['Open class', 'Choose a homeroom teacher'])
+      opens('9a')
+    })
+
+    it('comes before Remind on a class not marked yet, and stays once the teacher is reminded', async () => {
+      remindMutate.mockImplementation((body: { sectionIds: string[] }, o: { onSuccess: (r: unknown) => void }) =>
+        o.onSuccess({ results: body.sectionIds.map((sectionId) => ({ sectionId, status: 'queued' })) }),
+      )
+      search.value = { sel: '9b' }
+      renderPage()
+      expect(buttons().slice(-2)).toEqual(['Open class', 'Remind Bella'])
+      fireEvent.click(screen.getByRole('button', { name: 'Remind Bella' }))
+      expect(await screen.findByRole('button', { name: /^Reminded at/ })).toBeDisabled()
+      opens('9b')
+    })
+
+    it('stands alone on a class with its attendance in', () => {
+      search.value = { sel: '8a' }
+      renderPage()
+      expect(buttons().at(-1)).toBe('Open class')
+      opens('8a')
+    })
+
+    it('is on a class under To fix beside the two answers', () => {
+      search.value = { today: 'tofix', sel: '9b' }
+      renderPage()
+      expect(screen.getByText('Grade mismatch')).toBeInTheDocument()
+      opens('9b')
+    })
+  })
+
+  describe('on a phone', () => {
+    const before = window.matchMedia
+    beforeEach(() => {
+      window.matchMedia = vi.fn((query: string) => ({
+        matches: query.includes('max-width: 767px'),
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })) as unknown as typeof window.matchMedia
+    })
+    afterEach(() => {
+      window.matchMedia = before
+    })
+
+    it('opens the class from its row', () => {
+      renderPage()
+      fireEvent.click(screen.getByRole('link', { name: /Grade 9 A/ }))
+      expect(navigate).toHaveBeenCalledWith({ to: '/classrooms/$sectionId', params: { sectionId: '9a' } })
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+
+    it('under To fix, gives a class without a homeroom teacher one', async () => {
+      sectionApi.get.mockResolvedValue({ version: 4 })
+      sectionApi.update.mockResolvedValue({})
+      search.value = { today: 'tofix' }
+      renderPage()
+      fireEvent.click(screen.getByRole('link', { name: /Grade 9 A/ }))
+      const sheet = await screen.findByRole('dialog', { name: 'Grade 9 A' })
+      expect(navigate).not.toHaveBeenCalled()
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Choose a homeroom teacher' }))
+      const question = await screen.findByRole('alertdialog')
+      fireEvent.change(within(question).getByRole('combobox'), { target: { value: 't-new' } })
+      fireEvent.click(within(question).getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(sectionApi.update).toHaveBeenCalledWith('9a', SCHOOL, { primaryTeacherId: 't-new', expectedVersion: 4 }))
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Nina Park is now the homeroom teacher of Grade 9 A.'))
+    })
+
+    it('under To fix, the sheet still opens the class', async () => {
+      search.value = { today: 'tofix' }
+      renderPage()
+      fireEvent.click(screen.getByRole('link', { name: /Grade 9 A/ }))
+      fireEvent.click(within(await screen.findByRole('dialog', { name: 'Grade 9 A' })).getByRole('button', { name: 'Open class' }))
+      expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/classrooms/$sectionId', params: { sectionId: '9a' } }))
+    })
+
+    it('under To fix, asks the two answers to a grade mismatch', async () => {
+      search.value = { today: 'tofix' }
+      mismatch.grade = '8'
+      renderPage()
+      fireEvent.click(screen.getByRole('link', { name: /Grade 9 B/ }))
+      const sheet = await screen.findByRole('dialog', { name: 'Grade 9 B' })
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Move to a Grade 8 class' }))
+      expect(await screen.findByRole('alertdialog')).toHaveTextContent('Move Abigail Snyder to a Grade 8 class?')
+    })
+
+    it('under To fix, offers no homeroom teacher to someone who may not change the class', async () => {
+      Object.assign(who, { role: 'VicePrincipal' })
+      search.value = { today: 'tofix' }
+      renderPage()
+      fireEvent.click(screen.getByRole('link', { name: /Grade 9 A/ }))
+      const sheet = await screen.findByRole('dialog', { name: 'Grade 9 A' })
+      expect(within(sheet).getByRole('button', { name: 'Open class' })).toBeInTheDocument()
+      expect(within(sheet).queryByRole('button', { name: 'Choose a homeroom teacher' })).toBeNull()
     })
   })
 })
