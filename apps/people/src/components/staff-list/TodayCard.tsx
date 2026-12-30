@@ -54,6 +54,7 @@ export function TodayCard({
   asOf,
   coverOf,
   findCover,
+  countNotIn,
   onSeeAll,
 }: {
   counts: DayCounts
@@ -63,6 +64,8 @@ export function TodayCard({
   coverOf: (row: TodayRow['row']) => StaffCover | undefined
   /** Whether Find a cover is shown (its page isn't built). */
   findCover?: boolean
+  /** False until the school day has started and someone has been marked: nobody is "not in" before that. */
+  countNotIn: boolean
   onSeeAll: () => void
 }) {
   const { t, i18n } = useTranslation('people')
@@ -79,17 +82,30 @@ export function TodayCard({
     )
   }
 
-  const notIn = rows.filter((r) => r.place === 'unmarked')
+  const listed = countNotIn ? rows : rows.filter((r) => r.place !== 'unmarked')
+  const notIn = listed.filter((r) => r.place === 'unmarked')
+  const unmarked = !countNotIn && counts.unmarked > 0 ? t('staffDir.line.unmarked', { count: counts.unmarked, n: n(counts.unmarked), of: n(counts.all) }) : undefined
+
+  if (unmarked && counts.away === 0) {
+    return (
+      <section aria-label={label} data-today-card="not-marked" className="rounded-2xl bg-[rgb(var(--background-secondary))] px-4.5 py-3">
+        <p className="m-0 text-phone-subhead font-medium leading-5 text-[rgb(var(--text-secondary))]">{unmarked}</p>
+      </section>
+    )
+  }
+
   const parts = [
     counts.away > 0 && t('staffDir.card.away', { count: counts.away, n: n(counts.away) }),
-    counts.unmarked > 0 && (notIn.length === 1 ? t('staffDir.card.notInName', { name: notIn[0].row.name }) : t('staffDir.card.notIn', { count: counts.unmarked, n: n(counts.unmarked) })),
+    countNotIn && counts.unmarked > 0 && (notIn.length === 1 ? t('staffDir.card.notInName', { name: notIn[0].row.name }) : t('staffDir.card.notIn', { count: counts.unmarked, n: n(counts.unmarked) })),
   ].filter((p): p is string => !!p)
   const rest = parts.length === 2 ? t('staffDir.card.both', { a: parts[0], b: parts[1] }) : t('staffDir.card.one', { a: parts[0] })
-  const head = asOf
+  const head = unmarked
+    ? `${t('staffDir.card.one', { a: parts[0] })} ${unmarked}`
+    : asOf
     ? t('staffDir.card.leadAsOf', { in: n(counts.in), total: n(counts.all), time: asOf })
     : `${t('staffDir.card.lead', { in: n(counts.in), total: n(counts.all) })} ${rest}`
-  const shown = rows.length > ROWS_SHOWN ? rows.slice(0, ROWS_SHOWN - 1) : rows
-  const covers = new Map(rows.map((r) => [r.row.id, coverOf(r.row)]))
+  const shown = listed.length > ROWS_SHOWN ? listed.slice(0, ROWS_SHOWN - 1) : listed
+  const covers = new Map(listed.map((r) => [r.row.id, coverOf(r.row)]))
   const sub = cover.summary(uncoveredToday([...covers.values()]))
 
   return (
@@ -123,10 +139,10 @@ export function TodayCard({
           )
         })}
       </div>
-      {shown.length < rows.length && (
+      {shown.length < listed.length && (
         <p className="m-0 mt-2 text-phone-footnote">
           <button type="button" onClick={onSeeAll} className={cn('rounded font-medium text-[rgb(var(--tint-ink))] hover:underline', focusRing)}>
-            {t('staffDir.card.seeAll', { n: n(rows.length) })}
+            {t('staffDir.card.seeAll', { n: n(listed.length) })}
           </button>
         </p>
       )}

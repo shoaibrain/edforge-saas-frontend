@@ -74,6 +74,13 @@ describe('DataTable: what a screen reader hears', () => {
     fireEvent.click(screen.getByText('Diya Rai'))
     expect(rowOf('Diya Rai')).toHaveAttribute('aria-current', 'true')
   })
+
+  it("the open row's initials circle keeps a ground of its own, so it does not vanish into the row", () => {
+    render(<Pupils />)
+    expect(rowOf('Diya Rai')).not.toHaveClass('[&_[data-avatar=initials]]:bg-background-secondary')
+    fireEvent.click(screen.getByText('Diya Rai'))
+    expect(rowOf('Diya Rai')).toHaveClass('bg-background-tertiary', '[&_[data-avatar=initials]]:bg-background-secondary')
+  })
 })
 
 describe('DataTable: keyboard (DT-4)', () => {

@@ -1,18 +1,23 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi, beforeAll, afterAll } from 'vitest'
 
 import type * as Hooks from '@edforge/api-client/hooks'
 // Alder Ridge School at 10:48 AM, Wednesday February 10 2027: the admin's Today (admin23 dump).
-const attendance = vi.hoisted(() => ({ notMarked: 26, quiet: false, none: false }))
+// The sample school's day, a Wednesday. On the week's first day "this week" and "today" are one payments read.
+beforeAll(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-02-10T17:48:00Z') }))
+afterAll(() => vi.useRealTimers())
+
+const attendance = vi.hoisted(() => ({ notMarked: 26, quiet: false, none: false, noTeacher: false }))
 const flags = vi.hoisted(() => ({ sample: false }))
-const school = vi.hoisted(() => ({ noYear: false, yearFailed: false, staffFailed: false, askAgain: vi.fn() }))
+const school = vi.hoisted(() => ({ noYear: false, yearFailed: false, staffFailed: false, closed: false, askAgain: vi.fn() }))
 vi.mock('@edforge/abac', () => ({ usePermissionCheck: () => () => true, useAcadFlag: () => flags.sample }))
 vi.mock('@edforge/api-client/hooks', async (orig) => {
   const real = await orig<typeof Hooks>()
   return {
     ...real,
+    useStudentClasses: (_school: string, studentId?: string) => ({ data: studentId ? [{ courseId: 'c', sectionName: 'Art' }, { sectionName: 'Grade 10 A' }] : undefined }),
     useStudentsEnrolled: () => (school.noYear ? { state: 'loading' } : real.known(438)),
-    useAttendanceToday: () => attendance.none ? { in: real.NOT_TAKEN, absent: real.NOT_TAKEN, notMarked: real.NOT_TAKEN } : ({ in: real.known(attendance.notMarked ? 412 : 414), absent: real.known(24), notMarked: real.known(attendance.notMarked) }),
+    useAttendanceToday: () => attendance.none ? { in: real.NOT_TAKEN, absent: real.NOT_TAKEN, remote: real.NOT_TAKEN, notMarked: real.NOT_TAKEN } : ({ in: real.known(attendance.notMarked ? 412 : 414), absent: real.known(24), remote: real.known(0), notMarked: real.known(attendance.notMarked) }),
     useStaffToday: () => (school.staffFailed ? { in: { state: 'unavailable' }, onStaff: { state: 'unavailable' } } : { in: real.known(44), onStaff: real.known(48) }),
   }
 })
@@ -37,9 +42,12 @@ vi.mock('../useSchoolClock', () => ({ useSchoolClock: () => '10:48' }))
 vi.mock('../../../../hooks/useSchoolChoices', () => ({ useSchoolChoices: () => ({ schools: [{ id: 's' }, { id: 't' }], isLoading: false }) }))
 vi.mock('../../../../components/home/phone/hooks', () => ({ useWholeMoney: () => (n: number) => `$${n.toLocaleString('en-US')}` }))
 vi.mock('../useLeaderDay', () => ({
-  useLeaderDay: () => ({
+  useLeaderDay: () => school.closed ? { state: 'no-school', rows: [], offClock: [] } : ({
     state: 'ready', offClock: [], inSession: 26,
-    rows: attendance.quiet ? [{ key: 'p1', time: '9:30 AM', name: 'Period 1', st: 'past', quiet: 'Every class took attendance by 10:15 AM.', items: [] }] : [{ key: 'p1', time: '9:30 AM', name: 'Period 1', st: 'past', items: [{ key: 'nm', title: 'Grade 9 B and Grade 7 A didn’t take attendance', sub: 'Period 1 ended at 10:15 AM. Their teachers are Richard Brennan and Bella Rivera.', tone: 'warning', action: { label: 'See the 2 classes', look: 'tonal', to: 'classes/list#not-marked' } }] }],
+    rows: attendance.noTeacher ? [
+      { key: 'p2', time: '10:20 AM', name: 'Period 2', st: 'next', items: [{ key: 'nt', title: 'Grade 8 B has no teacher', sub: 'Ana is away.', tone: 'warning' }] },
+      { key: 'p7', time: '2:30 PM', name: 'Period 7', st: 'end', quiet: 'Nothing is waiting for you before dismissal.', items: [] },
+    ] : attendance.quiet ? [{ key: 'p1', time: '9:30 AM', name: 'Period 1', st: 'past', quiet: 'Every Period 1 class has taken attendance.', items: [] }] : [{ key: 'p1', time: '9:30 AM', name: 'Period 1', st: 'past', items: [{ key: 'nm', title: 'Grade 9 B and Grade 7 A didn’t take attendance', sub: 'Period 1 ended at 10:15 AM. Their teachers are Richard Brennan and Bella Rivera.', tone: 'warning', action: { label: 'See the 2 classes', look: 'tonal', to: 'classes/list#not-marked' } }] }],
   }),
 }))
 
@@ -245,7 +253,7 @@ describe('LeaderPage (principal)', () => {
     attendance.quiet = true
     render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
     expect(screen.getByRole('heading', { name: 'All 438 students are marked' })).toBeInTheDocument()
-    expect(screen.getByText('Every class took attendance by 10:15 AM.')).toBeInTheDocument()
+    expect(screen.getByText('Every Period 1 class has taken attendance.')).toBeInTheDocument()
     expect(screen.getByText('Nothing else needs you today. Exams begin Friday.')).toBeInTheDocument()
     expect(screen.queryByText('Not on the clock')).toBeNull()
     attendance.notMarked = 26
@@ -296,7 +304,7 @@ describe('LeaderPage (principal)', () => {
 
 describe('LeaderPage (vice principal), Students to follow up', () => {
   const vp = () => render(<LeaderPage persona="vice-principal" schoolId="s" href={(to) => `/${to}`} />)
-  const ready = (day: { absent: number; noWord: unknown[]; late: number }, certain = true) => ({ state: 'ready', day, certain, shown: [{ studentId: 'oe', name: 'Owen Edwards', grade: 'Kindergarten' }] })
+  const ready = (day: { absent: number; noWord: unknown[]; late: number }, certain = true) => ({ state: 'ready', day, certain, complete: true, listed: day.absent + day.late, shown: [{ studentId: 'oe', name: 'Owen Edwards', grade: 'Kindergarten' }] })
 
   it('says how many are out and unexplained, names who to call, and opens Absent today', () => {
     followRead.value = ready({ absent: 24, noWord: new Array(17).fill({}), late: 6 })
@@ -312,11 +320,20 @@ describe('LeaderPage (vice principal), Students to follow up', () => {
   it.each([
     [{ state: 'none-marked' }, 'No class has taken attendance yet.'],
     [ready({ absent: 0, noWord: [], late: 0 }), 'No one is absent or late today.'],
+    [{ ...ready({ absent: 0, noWord: [], late: 0 }), complete: false }, 'No one is marked absent or late yet.'],
     [{ state: 'failed', retry: () => {} }, "Couldn't load student attendance"],
   ])('draws the quiet and failed states', (value, words) => {
     followRead.value = value
     vp()
     expect(screen.getByText(new RegExp(words))).toBeInTheDocument()
+  })
+
+  it('says nothing of them all when the day counts more absent than the list names', () => {
+    followRead.value = { ...ready({ absent: 2, noWord: [], late: 0 }), shown: [], listed: 0, unlisted: true }
+    vp()
+    expect(screen.getByText('2 are absent.')).toBeInTheDocument()
+    expect(screen.queryByText(/all with/)).toBeNull()
+    expect(screen.queryByRole('link', { name: 'See all students absent or late today' })).toBeNull()
   })
 
   it('says nobody is absent but some came late, once', () => {
@@ -389,6 +406,40 @@ describe('LeaderPage, when nothing else needs a leader', () => {
   })
 })
 
+describe('LeaderPage, students with no mark', () => {
+  it('says how many are not marked, beside who is in', () => {
+    render(<LeaderPage persona="admin" schoolId="s" href={(to) => `/${to}`} />)
+    // 438 enrolled, 412 in, 24 absent.
+    expect(document.body.textContent).toContain('2 not marked yet')
+  })
+})
+
+describe('LeaderPage, what is below the day', () => {
+  it('holds This week as loading until it comes into view, never leaving it out', () => {
+    let show = () => {}
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(seen: (entries: { isIntersecting: boolean }[]) => void) { show = () => seen([{ isIntersecting: true }]) }
+      observe() {}
+      disconnect() {}
+    })
+    render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByRole('heading', { name: 'This week' })).toBeInTheDocument()
+    expect(screen.queryByText('Winter term exams begin')).not.toBeInTheDocument()
+    act(() => show())
+    expect(screen.getByText('Winter term exams begin')).toBeInTheDocument()
+    vi.unstubAllGlobals()
+  })
+
+  it('reads This week on a closed day, which has no column to watch', () => {
+    vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
+    school.closed = true
+    render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByText('Winter term exams begin')).toBeInTheDocument()
+    school.closed = false
+    vi.unstubAllGlobals()
+  })
+})
+
 describe('LeaderPage, boarders to check on', () => {
   const missing = { residenceId: 'h 1', residenceName: 'Cedar House', night: '2027-02-09', students: [{ studentId: 'a', name: 'Alex Rowe' }] }
 
@@ -438,5 +489,31 @@ describe('LeaderPage, saying nothing else needs you', () => {
     expect(screen.getByText(/Nothing else needs you today/)).toBeInTheDocument()
     attendance.quiet = false
     attendance.notMarked = 26
+  })
+})
+
+describe('LeaderPage, a line that says nothing waits', () => {
+  const draw = (persona: 'admin' | 'principal' | 'vice-principal') => render(<LeaderPage persona={persona} schoolId="s" href={(to) => `/${to}`} />)
+
+  it.each(['admin', 'principal'] as const)('is not said to the %s while a class has no teacher', (persona) => {
+    attendance.quiet = true
+    attendance.notMarked = 0
+    attendance.noTeacher = true
+    draw(persona)
+    expect(screen.getByText('Grade 8 B has no teacher')).toBeInTheDocument()
+    expect(screen.queryByText(/Nothing else needs you today/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Nothing is waiting for you before dismissal.')).not.toBeInTheDocument()
+    attendance.noTeacher = false
+    attendance.quiet = false
+    attendance.notMarked = 26
+  })
+
+  it('is not said while who to follow up couldn’t be read', () => {
+    attendance.quiet = true
+    followRead.value = { state: 'failed', retry: () => {} }
+    draw('vice-principal')
+    expect(screen.queryByText(/Nothing else needs you today/)).not.toBeInTheDocument()
+    followRead.value = undefined
+    attendance.quiet = false
   })
 })

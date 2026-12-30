@@ -19,6 +19,7 @@
  */
 import { getArchetypeAttendanceDefaults, type AttendancePolicy } from '@aibrains/shared-types'
 import { examReadyToPublish } from '@edforge/types'
+import { registerTaken } from '@edforge/api-client/register-taken'
 import { basePersona, type PhonePersona } from './phone-persona'
 
 // ---------------------------------------------------------------------------
@@ -49,11 +50,12 @@ export interface TodaySection {
   sectionId: string
   name: string
   isComplete: boolean
+  recordedCount?: number
   keepsDailyRegister?: boolean
 }
 
 export interface ClassCount {
-  /** Classes whose whole roster is marked. */
+  /** Classes that have taken it. */
   taken: number
   /** Classes expected to take attendance today under the policy. */
   total: number
@@ -71,7 +73,7 @@ export interface ClassCount {
 export function classesToday(sections: readonly TodaySection[], mode: AttendancePolicy): ClassCount | null {
   const counted = mode === 'daily_presence' ? sections.filter((s) => s.keepsDailyRegister === true) : sections
   if (counted.length === 0 && sections.length > 0) return null
-  const notMarked = counted.filter((s) => !s.isComplete).map((s) => ({ sectionId: s.sectionId, name: s.name }))
+  const notMarked = counted.filter((s) => !registerTaken(s)).map((s) => ({ sectionId: s.sectionId, name: s.name }))
   return { taken: counted.length - notMarked.length, total: counted.length, notMarked }
 }
 

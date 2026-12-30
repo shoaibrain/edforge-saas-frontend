@@ -19,11 +19,14 @@ const search = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
 const actions = vi.hoisted(() => ({ value: null as unknown }))
 const data = vi.hoisted(() => ({ value: null as unknown }))
 const touch = vi.hoisted(() => ({ value: false }))
-const absent = vi.hoisted(() => ({ byStudent: null as unknown, taken: null as unknown, asked: [] as boolean[] }))
+const absent = vi.hoisted(() => ({ byStudent: null as unknown, taken: null as unknown, asked: [] as boolean[], lateOnSheets: 0 }))
+const registers = vi.hoisted(() => ({ due: true }))
+vi.mock('../../../../hooks/useAttendanceDue', () => ({ useAttendanceDue: () => ({ due: registers.due, isLoading: false, isError: false }) }))
+
 vi.mock('../useAbsentToday', () => ({
   useAbsentToday: (_s: string, _y: string, { canRead }: { canRead: boolean }) => {
     absent.asked.push(canRead)
-    return { byStudent: canRead ? absent.byStudent : null, taken: absent.taken, readAt: Date.UTC(2027, 1, 10, 17, 20), loading: false, failed: false, retry: () => {} }
+    return { byStudent: canRead ? absent.byStudent : null, taken: absent.taken, readAt: Date.UTC(2027, 1, 10, 17, 20), loading: false, failed: false, retry: () => {}, lateOnSheets: absent.lateOnSheets }
   },
 }))
 const navigate = vi.hoisted(() => vi.fn())
@@ -406,6 +409,20 @@ describe('Students, Absent today', { timeout: 20_000 }, () => {
     expect(screen.queryByText(/Ruth/)).not.toBeInTheDocument()
   })
 
+  it('lists no class as late with its attendance before the first period has ended', async () => {
+    registers.due = false
+    try {
+      search.value = { show: 'today' }
+      absent.byStudent = new Map()
+      absent.taken = { due: 2, waiting: ['s-8A', 's-8B'] }
+      await show()
+      expect(screen.queryByText(/taken attendance/)).not.toBeInTheDocument()
+      expect(screen.getByText('No attendance yet today')).toBeInTheDocument()
+    } finally {
+      registers.due = true
+    }
+  })
+
   it('says when no attendance has been taken yet, never that everyone is in', async () => {
     search.value = { show: 'today' }
     absent.byStudent = new Map()
@@ -422,6 +439,17 @@ describe('Students, Absent today', { timeout: 20_000 }, () => {
     await show()
     expect(screen.getByText('No one is marked absent yet')).toBeInTheDocument()
     expect(screen.queryByText('No attendance yet today')).not.toBeInTheDocument()
+  })
+
+  it('never says nobody when class sheets show late arrivals the list does not hold', async () => {
+    search.value = { show: 'today' }
+    absent.byStudent = new Map()
+    absent.taken = { due: 2, waiting: [], started: true }
+    absent.lateOnSheets = 6
+    await show()
+    expect(screen.getByText('6 came in late')).toBeInTheDocument()
+    expect(screen.queryByText('No one is absent today')).not.toBeInTheDocument()
+    absent.lateOnSheets = 0
   })
 
   it('is a preset on the list as it opens, which reads nothing for it', async () => {

@@ -4,12 +4,14 @@ import { X } from 'lucide-react'
 import { Button, buttonVariants, IconButton } from '@edforge/ui'
 import { Link } from '@tanstack/react-router'
 import { clock } from '../../today/model/words'
-import type { Lesson, Period } from './model'
+import type { Clash, Lesson, Period } from './model'
 
-const WHY: Record<NonNullable<Lesson['exception']>['kind'], (lesson: Lesson, others: string[], cls: string) => string> = {
+/** "Science to 9 and Art to 8 B and 8 C" */
+const down = (clash: Clash) => clash.places.map((p) => `${p.subject} to ${p.classes.join(' and ')}`).join(' and ')
+
+const WHY: Record<NonNullable<Lesson['exception']>['kind'], (lesson: Lesson, clash?: Clash) => string> = {
   no: () => 'No teacher is assigned to this lesson.',
-  two: (lesson, others, cls) =>
-    `${lesson.teachers[0]?.name ?? 'This teacher'} teaches ${lesson.subject} to ${[cls, ...others].join(' and ')} at the same time. One of them needs another teacher or another period.`,
+  two: (_, clash) => (clash ? `${clash.name ?? 'This teacher'} has ${down(clash)} at the same time. One of them needs another teacher or another period.` : ''),
   room: (lesson) => `This lesson is in ${lesson.room}, not in the class’s own room.`,
   exam: () => 'This lesson gives way to an exam paper.',
 }
@@ -19,7 +21,7 @@ export function QuickLook({
   lesson,
   period,
   weekday,
-  others,
+  clash,
   leader,
   onClose,
   onWeek,
@@ -28,8 +30,8 @@ export function QuickLook({
   lesson: Lesson
   period: Period
   weekday: string
-  /** The other classes its teacher is named in at this time. */
-  others: string[]
+  /** Its teacher's other lessons at this time. */
+  clash?: Clash
   leader: boolean
   onClose: () => void
   onWeek?: () => void
@@ -75,7 +77,7 @@ export function QuickLook({
       </div>
       <span className="text-phone-footnote text-text-secondary">{`${weekday}s, Period ${period.number}${period.start ? `, ${clock(period.start)}` : ''}`}</span>
       {lesson.teachers.length > 0 && who && <p className="m-0 text-phone-footnote">{who}</p>}
-      {lesson.exception && <p className="m-0 text-phone-footnote text-text-secondary">{WHY[lesson.exception.kind](lesson, others, cls)}</p>}
+      {lesson.exception && <p className="m-0 text-phone-footnote text-text-secondary">{WHY[lesson.exception.kind](lesson, clash)}</p>}
       <div className="mt-1 flex flex-wrap items-center gap-2">
         {leader && lesson.exception?.kind === 'no' && (
           <Link to={`/academics/classrooms/${lesson.sectionId}/edit` as string} className={buttonVariants()}>
@@ -84,7 +86,7 @@ export function QuickLook({
         )}
         {leader && lesson.exception?.kind === 'two' && (
           <Link to="/academics/setup/timetable" className={buttonVariants({ variant: 'gray' })}>
-            Move {others.at(-1) ?? cls} to another period
+            Move {clash?.places.flatMap((p) => p.classes).find((c) => c !== cls) ?? cls} to another period
           </Link>
         )}
         {onWeek && (

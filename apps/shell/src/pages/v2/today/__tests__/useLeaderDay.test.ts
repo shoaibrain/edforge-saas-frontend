@@ -35,6 +35,8 @@ beforeEach(() => {
   reads.classes = { state: 'ready', data: { items: [
     { sectionId: '9b', sectionName: 'Grade 9 B', primaryTeacherName: 'Richard Brennan', studentCount: 18, attendance: { state: 'not_started' } },
     { sectionId: '7a', sectionName: 'Grade 7 A', primaryTeacherName: 'Bella Rivera', studentCount: 20, attendance: { state: 'not_started' } },
+    // One class has taken attendance, so the morning isn't an unmarked one.
+    { sectionId: '6a', sectionName: 'Grade 6 A', primaryTeacherName: 'Paige Lawson', studentCount: 17, attendance: { state: 'complete' } },
   ] } }
   reads.marks = { state: 'ready', data: { enabled: true, days: [] } }
   reads.away = { state: 'ready', data: { items: [] } }
@@ -71,6 +73,12 @@ describe('useLeaderDay', () => {
     expect(result.current.inSession).toBe(1)
   })
 
+  it('says once that no class took attendance when nothing is marked anywhere', () => {
+    reads.classes = { state: 'ready', data: { items: (reads.classes.data as { items: { sectionId: string }[] }).items.filter((c) => c.sectionId !== '6a') } }
+    const { result } = renderHook(() => useLeaderDay('s', '2027-02-10', '10:48'))
+    expect(result.current.rows.find((r) => r.name === 'Period 1')?.items.map((i) => i.title)).toEqual(['No class took attendance'])
+  })
+
   it('counts no classes in session when there is no clock to go by', () => {
     const { result } = renderHook(() => useLeaderDay('s', '2027-02-10', '10:48', { timeless: true }))
     expect(result.current.state).toBe('ready')
@@ -91,7 +99,7 @@ describe('useLeaderDay', () => {
   it('says what each quiet row found, only from the reads behind it (2.0.2 Today, empty)', () => {
     reads.classes = { state: 'ready', data: { items: (reads.classes.data as { items: object[] }).items.map((c) => ({ ...c, attendance: { state: 'complete' } })) } }
     const quiet = () => renderHook(() => useLeaderDay('s', '2027-02-10', '10:48')).result.current.rows.map((r) => [r.name, r.quiet])
-    expect(quiet()).toEqual([['Period 1', 'Every class took attendance by 10:15 AM.'], ['Period 2', undefined], ['Dismissal', 'Nothing is waiting for you before dismissal.']])
+    expect(quiet()).toEqual([['Period 1', 'Every Period 1 class has taken attendance.'], ['Period 2', undefined], ['Dismissal', 'Nothing is waiting for you before dismissal.']])
     reads.waiting = { state: 'failed' }
     expect(quiet().at(-1)).toEqual(['Dismissal', undefined])
   })
@@ -113,7 +121,7 @@ describe('useLeaderDay', () => {
     reads.register = { state }
     const day = renderHook(() => useLeaderDay('s', '2027-02-10', '10:48', { yearId: 'y' })).result.current
     expect(day.rows.flatMap((r) => r.items)).toEqual([])
-    expect(day.rows.map((r) => r.quiet ?? '').join()).not.toContain('took attendance')
+    expect(day.rows.map((r) => r.quiet ?? '').join()).not.toMatch(/attendance\.|has been taken/)
     expect(!!day.attendanceFailed).toBe(state === 'failed')
   })
 
@@ -210,7 +218,7 @@ describe('what the day says about teachers and unread parts', () => {
   it('never says every class took attendance while one with no teacher hasn’t', () => {
     const items = (reads.classes.data as { items: object[] }).items
     reads.classes = { state: 'ready', data: { items: [{ ...items[0], attendance: { state: 'complete' } }, { ...items[1], primaryTeacherName: undefined }] } }
-    expect(lines()).not.toContain('took attendance')
+    expect(lines()).not.toMatch(/attendance\.|has been taken/)
   })
 
   it('warns of an absent teacher’s class that has no room', () => {
@@ -218,4 +226,12 @@ describe('what the day says about teachers and unread parts', () => {
     mark('absent')
     expect(warnings()).toEqual(['June Park is marked absent · 18 children waiting'])
   })
+  it('speaks for the registers, not for every class, where one in the period keeps none', () => {
+    const line = () => renderHook(() => useLeaderDay('s', '2027-02-10', '10:48', { yearId: 'y' })).result.current.rows.find((r) => r.name === 'Period 1')?.quiet
+    const items = (reads.classes.data as { items: object[] }).items
+    reads.classes = { state: 'ready', data: { items: items.map((c) => ({ ...c, attendance: { state: 'complete' } })) } }
+    reads.register = { state: 'ready', data: { sectionCompletion: { sections: [{ sectionId: '7a', expected: false }] } } }
+    expect(line()).toBe('Every register due in Period 1 has been taken.')
+  })
+
 })

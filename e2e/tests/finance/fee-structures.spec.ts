@@ -1,41 +1,39 @@
-// Fee structures (Wave 3, H4–H7). Pins:
-//   - the year's fees, grouped by type, with a quick look
-//   - By fee | Price sheet keeps the view in the URL
-//   - New fee and Change price are pages, not a modal
+// Fee setup. Pins:
+//   - a grade's fees, an open one in place with what can be done to it
+//   - stopping a fee says first what it does
+//   - New fee is a page, not a modal
+//   - Print prices shows the page before it prints
 
 import { test, expect } from '../../fixtures/test'
 import { mockFinanceApi } from '../../fixtures/finance'
 
-test.describe('Fee structures', () => {
+test.describe('Fee setup', () => {
   test.use({ role: 'TenantAdmin' })
 
-  test.beforeEach(() => {
+  test.beforeEach(async ({ page }) => {
     test.setTimeout(60_000)
+    await mockFinanceApi(page)
+    await page.goto('/finance/configuration/fee-structures')
   })
 
-  test('lists the fees grouped by type and opens a quick look', async ({ page }) => {
-    await mockFinanceApi(page)
-    await page.goto('/finance/configuration/fee-structures?view=list&chip=all')
-    await expect(page.getByRole('region', { name: 'What a year at school costs' })).toBeVisible()
-    await page.getByRole('row', { name: /Tuition Fee/ }).click()
-    const quick = page.getByRole('complementary', { name: 'Fee quick look' })
-    await expect(quick.getByText('Price history')).toBeVisible()
+  test('a fee opens in place and stopping it asks first', async ({ page }) => {
+    await page.getByRole('button', { name: /Tuition Fee/ }).click()
     await expect(page).toHaveURL(/sel=fee-tuition/)
+    await page.getByRole('button', { name: 'Stop charging' }).click()
+    const sheet = page.getByRole('dialog')
+    await expect(sheet.getByRole('heading', { name: 'Stop charging the Tuition Fee?' })).toBeVisible()
+    await sheet.getByRole('button', { name: 'Go back' }).click()
+    await expect(sheet).toBeHidden()
   })
 
-  test('the price sheet is a view in the URL', async ({ page }) => {
-    await mockFinanceApi(page)
-    await page.goto('/finance/configuration/fee-structures?view=list')
-    await page.getByRole('tab', { name: 'Price sheet' }).click()
-    await expect(page).toHaveURL(/view=sheet/)
-    await expect(page.getByRole('table', { name: 'Price sheet: fees by grade' })).toBeVisible()
-  })
-
-  test('New fee opens its own page', async ({ page }) => {
-    await mockFinanceApi(page)
-    await page.goto('/finance/configuration/fee-structures?view=list')
-    await page.getByRole('button', { name: 'New fee' }).click()
+  test('Add a fee opens its own page', async ({ page }) => {
+    await page.getByRole('button', { name: 'Add a fee' }).click()
     await expect(page).toHaveURL(/\/configuration\/fee-structures\/new/)
     await expect(page.getByRole('heading', { name: /^New fee for / })).toBeVisible()
+  })
+
+  test('Print prices shows the page families get', async ({ page }) => {
+    await page.getByRole('button', { name: 'Print prices' }).click()
+    await expect(page.getByRole('dialog').getByRole('table')).toBeVisible()
   })
 })

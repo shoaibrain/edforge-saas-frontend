@@ -37,6 +37,13 @@ describe('useSchoolGradeOptions', () => {
     expect(qc.getQueryData(['school', 'sch-1'])).toBeUndefined()
   })
 
+  it('keeps a kindergarten school\'s PK and K', () => {
+    const qc = client()
+    qc.setQueryData(['schools', 'ten-1'], [{ id: 'sch-1', enabledGradeLevels: ['1', 'K', 'PK'] }])
+    const { result } = renderHook(() => useSchoolGradeOptions('sch-1'), { wrapper: wrap(qc) })
+    expect(result.current.gradeCodes).toEqual(['PK', 'K', '1'])
+  })
+
   it("reads the school's record when the list row names no grades", async () => {
     const qc = client()
     qc.setQueryData(['schools', 'ten-1'], [{ id: 'sch-1' }])
@@ -49,7 +56,7 @@ describe('useSchoolGradeOptions', () => {
   it('prefers the school record already in the cache over the list row', () => {
     const qc = client()
     qc.setQueryData(['schools', 'ten-1'], [{ id: 'sch-1', enabledGradeLevels: ['1'] }])
-    qc.setQueryData(['school', 'sch-1'], { schoolId: 'sch-1', enabledGradeLevels: ['1', '2'] })
+    qc.setQueryData(['school', 'sch-1', 'grades'], { schoolId: 'sch-1', enabledGradeLevels: ['1', '2'] })
     const { result } = renderHook(() => useSchoolGradeOptions('sch-1'), { wrapper: wrap(qc) })
     expect(result.current.gradeCodes).toEqual(['1', '2'])
   })

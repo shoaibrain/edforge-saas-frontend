@@ -1,7 +1,7 @@
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { Check, type LucideIcon } from 'lucide-react'
 import { cn, focusRing } from '../../utils'
-import { GUIDED_ACCENT, type GuidedAccent } from './accent'
+import type { GuidedAccent } from './accent'
 import { CRAYON_INK, type CrayonHue } from '../hig/tones'
 
 export interface OptionCard {
@@ -23,6 +23,7 @@ export interface OptionCardGroupProps {
   options: OptionCard[]
   value?: string
   onChange: (value: string) => void
+  /** @deprecated No effect: a chosen card has one look in every area (C-3). */
   accent?: GuidedAccent
   id?: string
   invalid?: boolean
@@ -35,7 +36,7 @@ export interface OptionCardGroupProps {
 
 /**
  * OptionCardGroup — single choice shown as cards with a title and a hint
- * (course type). A radio group: Tab enters at the chosen card, arrow keys,
+ * (course type), the chosen one on the soft tint with a ring (C-3). A radio group: Tab enters at the chosen card, arrow keys,
  * Home and End move the choice.
  */
 export function OptionCardGroup({
@@ -43,7 +44,6 @@ export function OptionCardGroup({
   options,
   value,
   onChange,
-  accent = 'teal',
   id,
   invalid,
   describedBy,
@@ -116,29 +116,29 @@ export function OptionCardGroup({
               onKeyDown={(event) => onKeyDown(event, index)}
               className={cn(
                 'border text-left transition-colors',
-                pill ? 'inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2' : 'flex flex-col gap-0.5 rounded-lg px-3 py-2.5',
+                pill ? 'inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2' : 'flex flex-col items-start gap-1 rounded-[14px] px-4 py-3.5',
                 focusRing,
                 checked
                   ? pill
                     ? 'border-2 border-[rgb(var(--crayon-teal))] bg-[rgb(var(--crayon-teal-soft))] ring-2 ring-[rgb(var(--crayon-teal)/0.35)]'
-                    : GUIDED_ACCENT[accent].selected
+                    : 'border-separator bg-tint-soft shadow-[inset_0_0_0_1.5px_rgb(var(--tint-ink))]'
                   : pill
                     ? 'border-[rgb(var(--border-primary)/0.5)] bg-[rgb(var(--background-primary))] hover:border-[rgb(var(--crayon-teal))]'
-                    : 'border-[rgb(var(--border-primary)/0.55)] bg-[rgb(var(--background-secondary))] hover:bg-[rgb(var(--background-tertiary))]',
+                    : 'border-separator bg-background-secondary hover:bg-background-tertiary',
                 option.disabled && 'cursor-not-allowed opacity-50',
               )}
             >
               {pill && (checked ? <Check className="h-4 w-4 flex-none text-[rgb(var(--crayon-teal-ink))]" aria-hidden="true" /> : Icon ? <Icon className={cn('h-4 w-4 flex-none', option.iconHue ? CRAYON_INK[option.iconHue] : 'text-[rgb(var(--text-secondary))]')} aria-hidden="true" /> : null)}
               <span
                 className={cn(
-                  pill ? 'text-base font-semibold' : 'text-sm font-semibold',
-                  checked ? (pill ? 'text-[rgb(var(--crayon-teal-ink))]' : GUIDED_ACCENT[accent].ink) : 'text-[rgb(var(--text-primary))]',
+                  pill ? 'text-base font-semibold' : 'text-phone-footnote leading-4.5 font-bold',
+                  checked ? (pill ? 'text-[rgb(var(--crayon-teal-ink))]' : 'text-tint-ink') : 'text-[rgb(var(--text-primary))]',
                 )}
               >
                 {option.title}
               </span>
               {!pill && option.hint && (
-                <span className={cn('text-xs', checked ? GUIDED_ACCENT[accent].ink : 'text-[rgb(var(--text-tertiary))]')}>{option.hint}</span>
+                <span className="text-xs leading-4 text-text-secondary">{option.hint}</span>
               )}
               {!pill && option.visual}
             </button>

@@ -50,6 +50,6 @@ describe('a teacher before the first day', () => {
       ['09:30', 'Grade 8 B', 'Attendance, then Math · Room 203'],
       ['11:00', 'Grade 10 A', 'Science · Room 208'],
     ])
-    expect([seatsSaid(17, 0), seatsSaid(17, 2)]).toEqual(['All 17 are here', '15 here, 2 absent'])
+    expect([seatsSaid(17, 0), seatsSaid(17, 2)]).toEqual(['17 students', '15 here, 2 absent'])
   })
 })

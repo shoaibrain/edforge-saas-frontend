@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { InlineAlert, useAccountBack, useBreakpoint } from '@edforge/ui'
+import { InlineAlert, useAccountBack, useBreakpoint, type MobilePageBack } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { v2FrameOn } from '@/config/nav-v2'
 import { useActiveSchool, useSettings } from '@/lib/shell-context'
@@ -124,7 +124,7 @@ export function SchoolDay({
   const caption = whole ? k('hours', { from: time(whole.start), to: time(whole.end) }) : ''
 
   if (shift && state === 'ready' && (shift === NEW_SHIFT ? canCreate : canEdit)) {
-    const backToDay = { label: k('form.back'), href: DAY_ROUTE, onPress: () => void navigate({ to: DAY_ROUTE, search: manage ? { manage } : {} } as never) }
+    const backToDay: MobilePageBack = { label: k('form.back'), href: DAY_ROUTE, onPress: () => void navigate({ to: DAY_ROUTE, search: manage ? { manage } : {} } as never) }
     return (
       <>
         <ShiftForm data={data} schoolId={schoolId} shift={shift} from={from} back={backToDay} phone={phone} canCreate={canCreate} canDelete={canDelete} onClearDates={() => setDatesBell(null)} />

@@ -13,10 +13,16 @@ test.describe('Students on a phone', () => {
       if (r.url().includes('/api/academics/students?')) asked.push(r.url())
     })
     await page.goto('/academics/students')
-    // The dock owns search on a phone, and carries the list's one job.
+    // The dock owns search on a phone and keeps the area's pages; the list's one job is the small + above Search.
     const dock = page.getByRole('navigation', { name: 'Main' })
-    await expect(dock.getByRole('button', { name: 'Name, ID or parent' })).toBeVisible()
-    await expect(dock.getByRole('button', { name: 'Admit a student' })).toBeVisible()
+    const search = dock.getByRole('button', { name: 'Name, ID or parent' })
+    const admit = dock.getByRole('button', { name: 'Admit a student' })
+    await expect(search).toBeVisible()
+    await expect(admit).toHaveAttribute('data-dock-raised')
+    for (const place of ['Overview', 'Students', 'Classes', 'Exams']) await expect(dock.getByText(place, { exact: true })).toBeVisible()
+    const [plus, circle] = [(await admit.boundingBox())!, (await search.boundingBox())!]
+    expect(plus.y + plus.height).toBeLessThan(circle.y)
+    expect(Math.abs(plus.x + plus.width - (circle.x + circle.width))).toBeLessThan(2)
     const aarav = page.getByRole('list', { name: 'Students' }).getByRole('link', { name: /Aarav Sharma/ })
     await expect(aarav).toBeVisible()
     expect(asked.some((u) => u.includes('limit=500'))).toBe(true)
