@@ -62,7 +62,6 @@ import { SubscribeDialog } from '../../components/calendar/SubscribeDialog'
 import { dayMarks } from './marks'
 import { useDayEvents } from './useDayEvents'
 import { ledgerCovers, schoolDaysIn, schoolDaysInRange } from './status'
-import { DayClasses } from './DayClasses'
 
 const MonthPane = lazy(() => import('./MonthPane'))
 const SchedulePane = lazy(() => import('./SchedulePane'))
@@ -438,7 +437,7 @@ export default function CalendarPage() {
           compact={breakpoint !== 'desktop'}
           onSelectDay={goDay}
           onSelectEvent={selectEvent}
-          classes={view === 'day' && schoolId && !portalOnly ? <DayClasses schoolId={schoolId} day={selectedAd} /> : undefined}
+          classesAt={portalOnly ? undefined : schoolId ?? undefined}
         />
       ) : view === 'year' ? (
         <YearPane

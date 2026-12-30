@@ -75,3 +75,8 @@ it('names a class that ended unmarked instead of calling it done, unless it take
   // Unread attendance is not "done" either.
   expect(teacherToday({ periods: one, bell: BELL, attendance: new Map(), now: '12:00' }).day!.summary).toBe('1 class today.')
 })
+
+it('does not repeat a course the class is already named after', () => {
+  const named = [cls('p5', '4a', '4A Mathematics', 'Mathematics', 'Room 1')]
+  expect(teacherToday({ periods: named, bell: BELL, attendance: ATT, now: '10:48' }).card!.title).toBe('4A Mathematics')
+})

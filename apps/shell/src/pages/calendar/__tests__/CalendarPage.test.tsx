@@ -29,7 +29,7 @@ const state = vi.hoisted(() => ({
 const navigate = vi.hoisted(() => vi.fn())
 const apiGet = vi.hoisted(() => vi.fn())
 
-vi.mock('../DayClasses', () => ({ DayClasses: () => null }))
+vi.mock('../DayClasses', () => ({ DayClasses: () => null, useDayClasses: () => ({ none: true }) }))
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
   useSearch: () => state.search,
