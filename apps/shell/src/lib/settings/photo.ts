@@ -28,7 +28,7 @@ export interface PhotoSteps {
   prepare?: (file: File) => Promise<File>
 }
 
-function prepareForUpload(file: File): Promise<File> {
+export function prepareForUpload(file: File): Promise<File> {
   if (typeof createImageBitmap !== 'function') return Promise.resolve(file)
   return stripImageMetadata(file, { maxEdge: PHOTO_MAX_EDGE })
 }
