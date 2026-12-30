@@ -95,8 +95,20 @@ vi.mock('../approvals/ApprovalsPanel', () => ({ ApprovalsPanel: () => null }))
 const followRead = vi.hoisted(() => ({ value: null as unknown }))
 vi.mock('../useFollowUp', () => ({ useFollowUp: (_s: string, _d: string, { canRead }: { canRead: boolean }) => (!canRead ? { state: 'off' } : followRead.value ?? { state: 'loading' }) }))
 
-const night = vi.hoisted(() => ({ value: { items: [] } as { items: { key: string; title: string; sub: string; residenceId: string; night: string }[]; retry?: () => void; unread?: string; settled?: boolean } }))
-vi.mock('../useNightCheck', () => ({ useNightCheck: () => ({ settled: true, ...night.value }) }))
+const night = vi.hoisted(() => ({ value: {} as { missing?: object[]; retry?: () => void; settled?: boolean } }))
+vi.mock('../useNightCheck', () => ({
+  useNightCheck: () => ({ on: true, missing: [], notTaken: [], today: '2027-02-10', lastNight: '2027-02-09', settled: true, ...night.value }),
+}))
+// The card's own words and states are MissingBoarders.test.tsx's; here, that the page hands it the check.
+vi.mock('../../../../components/today/NightCard', () => ({
+  NightCard: ({ night, buses = [], busHref }: { night: { missing: { students: { name?: string }[] }[]; retry?: () => void }; buses?: { key: string; title: string }[]; busHref?: string }) => (
+    <div>
+      {buses.map((b) => <p key={b.key}>{b.title}{busHref && <a href={busHref}>Open trips</a>}</p>)}
+      {night.missing.flatMap((g) => g.students).map((s) => <h2 key={s.name}>{s.name} is missing</h2>)}
+      {night.retry && <button type="button" onClick={night.retry}>Try again</button>}
+    </div>
+  ),
+}))
 
 const buses = vi.hoisted(() => ({ value: { items: [] } as { items: { key: string; title: string; sub: string }[]; retry?: () => void } }))
 vi.mock('../useBusCheck', () => ({ useBusCheck: () => ({ settled: true, ...buses.value }) }))
@@ -429,38 +441,13 @@ describe('LeaderPage, what is below the day', () => {
 })
 
 describe('LeaderPage, boarders to check on', () => {
-  const missing = { key: 'absent-a', title: 'Alex Rowe was missing last night', sub: 'Cedar House', residenceId: 'h 1', night: '2027-02-09' }
+  const missing = { residenceId: 'h 1', residenceName: 'Cedar House', night: '2027-02-09', students: [{ studentId: 'a', name: 'Alex Rowe' }] }
 
-  it.each(['admin', 'principal', 'vice-principal'] as const)('tells the %s who was missing, with the way to that night', (persona) => {
-    night.value = { items: [missing] }
+  it.each(['admin', 'principal', 'vice-principal'] as const)('shows the %s the night alert', (persona) => {
+    night.value = { missing: [missing] }
     render(<LeaderPage persona={persona} schoolId="s" href={(to) => `/${to}`} />)
-    expect(screen.getByRole('heading', { name: 'Children to check' })).toBeInTheDocument()
-    expect(screen.getByText(missing.title)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Open night attendance' })).toHaveAttribute('href', '/people/residence/night-attendance?residence=h%201&night=2027-02-09')
-    night.value = { items: [] }
-  })
-
-  it('says night attendance couldn’t be checked rather than nothing, with a way to ask again', () => {
-    const retry = vi.fn()
-    night.value = { items: [], retry, unread: 'last night’s' }
-    render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
-    expect(screen.getByText('Couldn\'t check last night’s attendance. A student may be marked missing.')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /try again/i }))
-    expect(retry).toHaveBeenCalled()
-    night.value = { items: [] }
-  })
-
-  it('keeps saying it couldn’t check beside the boarders it did find', () => {
-    night.value = { items: [missing], retry: vi.fn() }
-    render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
-    expect(screen.getByText(missing.title)).toBeInTheDocument()
-    expect(screen.getByText('Couldn\'t check night attendance. A student may be marked missing.')).toBeInTheDocument()
-    night.value = { items: [] }
-  })
-
-  it('draws no section when everyone was in', () => {
-    render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
-    expect(screen.queryByRole('heading', { name: 'Children to check' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Alex Rowe is missing' })).toBeInTheDocument()
+    night.value = {}
   })
 })
 
@@ -493,11 +480,11 @@ describe('LeaderPage, saying nothing else needs you', () => {
   it.each(['admin', 'principal'] as const)('waits for the night checks before telling the %s so', (persona) => {
     attendance.quiet = true
     attendance.notMarked = 0
-    night.value = { items: [], settled: false }
+    night.value = { settled: false }
     const { unmount } = render(<LeaderPage persona={persona} schoolId="s" href={(to) => `/${to}`} />)
     expect(screen.queryByText(/Nothing else needs you today/)).not.toBeInTheDocument()
     unmount()
-    night.value = { items: [] }
+    night.value = {}
     render(<LeaderPage persona={persona} schoolId="s" href={(to) => `/${to}`} />)
     expect(screen.getByText(/Nothing else needs you today/)).toBeInTheDocument()
     attendance.quiet = false

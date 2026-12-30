@@ -14,26 +14,45 @@ export interface TripCheckRead {
 
 export interface BusCheckItem {
   key: string
+  kind: 'left' | 'help'
   title: string
   sub: string
 }
 
-const TRIP = { to_school: 'Trip to school', from_school: 'Trip home' } as const
+const WAY = { to_school: 'on the way to school', from_school: 'on the way home' } as const
+const TRIP = { to_school: 'morning', from_school: 'afternoon' } as const
 
-export function busCheck(live: readonly TripViewDto[], checks: readonly TripCheckRead[], routeName: (routeId: string) => string | undefined, at: (iso: string) => string): BusCheckItem[] {
-  const help = live.flatMap((t) => (t.help ? [{
-    key: `help-${t.tripId}`,
-    title: `The driver on ${routeName(t.routeId) ?? 'a bus route'} asked for help`,
-    sub: `At ${at(t.help.at)} · ${TRIP[t.direction]}`,
-  }] : []))
-  // A trip still running has children on board as it should.
-  const left = checks.flatMap((c) => {
+/** A child on a bus comes before a driver's call (design 2.0.17). */
+export function busCheck(
+  live: readonly TripViewDto[],
+  checks: readonly TripCheckRead[],
+  earlier: readonly TripCheckRead[],
+  routeName: (routeId: string) => string | undefined,
+  at: (iso: string) => string,
+): BusCheckItem[] {
+  const bus = (routeId: string) => {
+    const name = routeName(routeId)
+    // A route already named "Bus 2" is not "the Bus 2 bus".
+    return !name ? 'a bus' : /\bbus\b/i.test(name) ? name : `the ${name} bus`
+  }
+  const left = (list: readonly TripCheckRead[], yesterday: boolean) => list.flatMap((c) => {
     const n = c.leftOnBoard.length
-    return c.status === 'open' || n === 0 ? [] : [{
+    // A trip still running today has children on board as it should; one from yesterday does not.
+    if (n === 0 || (!yesterday && c.status === 'open')) return []
+    const trip = yesterday ? `Yesterday’s ${TRIP[c.direction]} trip` : `The ${TRIP[c.direction]} trip`
+    const ended = yesterday && c.status === 'open' ? 'was never ended' : 'ended'
+    return [{
       key: `left-${c.tripId}`,
-      title: `${n} ${n === 1 ? 'child is' : 'children are'} still marked on ${routeName(c.routeId) ?? 'a bus route'}`,
-      sub: `${TRIP[c.direction]} ended without ${n === 1 ? 'them' : 'all of them'} marked off`,
+      kind: 'left' as const,
+      title: `${n} ${n === 1 ? 'student' : 'students'} may still be on ${bus(c.routeId)}`,
+      sub: `${trip} ${ended} and no one recorded ${n === 1 ? 'the student' : 'them'} getting off. Have someone check the bus now.`,
     }]
   })
-  return [...help, ...left]
+  const help = live.flatMap((t) => (t.help ? [{
+    key: `help-${t.tripId}`,
+    kind: 'help' as const,
+    title: `The driver on ${routeName(t.routeId) ?? 'a bus route'} asked for help`,
+    sub: `At ${at(t.help.at)}, ${WAY[t.direction]}. This stays here until the trip ends.`,
+  }] : []))
+  return [...left(checks, false), ...left(earlier, true), ...help]
 }
