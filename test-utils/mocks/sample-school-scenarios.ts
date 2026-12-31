@@ -15,7 +15,7 @@ import { calendarEventDtos } from '../fixtures/sample-school/calendar'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
-import { TRANSPORT_RULES, childBus, tripAt } from '../fixtures/sample-school/transport'
+import { SAMPLE_ROUTES, TRANSPORT_RULES, childBus, tripAt } from '../fixtures/sample-school/transport'
 import { PHOTO_FORM, TRIP_FORM, sentResponse } from '../fixtures/sample-school/forms'
 import { SAMPLE_OCCUPANCY, passesAt, sheetFor } from '../fixtures/sample-school/residence'
 import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
@@ -912,6 +912,73 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   ],
   [`${TODAY_PAGE}:missing-unread`]: [
     http.get(`${A}/schools/:schoolId/residential-roll-call-alerts`, failed('Night attendance')),
+  ],
+  [`${TODAY_PAGE}:bus-help`]: [
+    http.get(`${A}/transport/live`, () => {
+      const running = tripAt(at(TODAY, '08:15'))
+      return HttpResponse.json({ items: running ? [{ ...running, help: { at: at(TODAY, '08:10') } }] : [] })
+    }),
+  ],
+  [`${TODAY_PAGE}:bus-left`]: [
+    http.get(`${A}/transport/trip-checks`, ({ request }) => {
+      const date = new URL(request.url).searchParams.get('date')
+      if (date !== TODAY) return HttpResponse.json({ items: [] })
+      const bus2 = SAMPLE_ROUTES[1]!
+      return HttpResponse.json({
+        items: [{ tripId: 'trip-bus2-am', routeId: bus2.routeId, direction: 'to_school', status: 'checked', leftOnBoard: [studentNamed('Ethan Carter').id] }],
+      })
+    }),
+  ],
+  [`${TODAY_PAGE}:closed`]: [
+    http.get(`${A}/sections`, ({ request }) => {
+      const q = new URL(request.url).searchParams
+      if (q.get('view') !== 'timetable') return undefined
+      return HttpResponse.json({ date: TODAY, schoolId: SAMPLE.school.id, isSchoolDay: false, bell: { bellScheduleId: null, name: null, dayType: null, source: 'class_periods' }, periods: [] })
+    }),
+    http.get('/api/schools/:schoolId/calendar-dates', () =>
+      HttpResponse.json({
+        items: [
+          { date: TODAY, isInstructionalDay: false, isHoliday: true, calendarEvents: [{ eventType: 'holiday', description: 'Presidents’ Day' }] },
+          { date: addDays(TODAY, 1), isInstructionalDay: true, isHoliday: false, calendarEvents: [] },
+        ],
+      }),
+    ),
+  ],
+  [`${TODAY_PAGE}:home-asked`]: [
+    http.get(`${A}/approvals/inbox`, () => {
+      const olivia = studentNamed('Olivia Gordon')
+      const path = `/academics/students/${olivia.id}/leave-requests/home-ask-1?schoolId=${SAMPLE.school.id}`
+      return HttpResponse.json({
+        items: [
+          {
+            kind: 'student_leave',
+            id: 'home-ask-1',
+            title: `${name(olivia)}: family leave`,
+            since: at(TODAY, '07:30'),
+            approve: { method: 'PATCH', path, body: { action: 'approve', version: 1 } },
+            reject: { method: 'PATCH', path, body: { action: 'reject', version: 1 } },
+            studentLeave: { studentId: olivia.id, studentName: name(olivia), category: 'family', fromDate: TODAY, toDate: TODAY, days: 1, requestedVia: 'guardian' },
+          },
+        ],
+      })
+    }),
+  ],
+  [`${TODAY_PAGE}:not-taken`]: [
+    http.get(`${A}/schools/:schoolId/residential-roll-call-alerts`, ({ request }) => {
+      const q = new URL(request.url).searchParams
+      const date = q.get('date')
+      const session = q.get('session')
+      const girls = SAMPLE_OCCUPANCY[0]!.residence
+      if (date === addDays(TODAY, -1)) {
+        return HttpResponse.json({
+          date,
+          session,
+          absent: [],
+          notTaken: [{ residenceId: girls.residenceId, residenceName: girls.name, residents: girls.occupied }],
+        })
+      }
+      return HttpResponse.json({ date, session, absent: [], notTaken: [] })
+    }),
   ],
   // A student's own scores read the school as it is.
   'academics-exams-my-scores:default': [],
