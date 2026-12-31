@@ -129,7 +129,6 @@ jobs:
         working-directory: tools
         env:
           DESIGN_LOCKED_DIR: ${{ runner.temp }}/design-locked
-          PLAYWRIGHT_BASE_URL: http://localhost:3000
           NODE_OPTIONS: --max-old-space-size=4096
           SCREEN_LIST: ${{ steps.screens.outputs.list }}
           SAMPLE_OVER: ${{ inputs.sample_over || '6' }}
