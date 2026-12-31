@@ -22,7 +22,6 @@ const state = vi.hoisted(() => ({
 }))
 const updateUser = vi.hoisted(() => vi.fn())
 const photo = vi.hoisted(() => ({ start: vi.fn(), complete: vi.fn(), remove: vi.fn() }))
-const staffPhoto = vi.hoisted(() => ({ start: vi.fn(), complete: vi.fn(), remove: vi.fn() }))
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 const STUDENT_ID = vi.hoisted(() => '5c4b3a29-7777-4888-9999-aaaabbbbcccc')
 const student = vi.hoisted(() => ({ dateOfBirth: '2011-03-02', features: undefined as Record<string, boolean> | undefined }))
@@ -55,7 +54,6 @@ vi.mock('@/lib/shell-context', () => ({
 vi.mock('@/services/users.service', () => ({
   usersService: { updateUser, startPhotoUpload: photo.start, completePhotoUpload: photo.complete, removePhoto: photo.remove },
 }))
-vi.mock('@/services/staff-photo.service', () => ({ staffPhotoService: staffPhoto }))
 const imageRead = vi.hoisted(() => vi.fn((_path: string | null | undefined) => null as string | null))
 const stripImageMetadata = vi.hoisted(() => vi.fn(async (file: File, _opts?: unknown) => file))
 vi.mock('@edforge/api-client/photos', async (importOriginal) => ({ ...(await importOriginal<object>()), useApiImage: (path: string | null | undefined) => imageRead(path) }))
@@ -311,7 +309,6 @@ describe('Your profile', () => {
     expect(screen.getByRole('button', { name: 'Change photo' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Remove photo' }))
     await waitFor(() => expect(photo.remove).toHaveBeenCalledWith(PERSONAS.teacher.id))
-    expect(staffPhoto.remove).not.toHaveBeenCalled()
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['user', PERSONAS.teacher.id] })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['users'] })
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['staff'] })
@@ -337,8 +334,6 @@ describe('Your profile', () => {
       fireEvent.change(screen.getByLabelText('Change photo', { selector: 'input' }), { target: { files: [png] } })
       await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Your photo is saved.'))
       expect(stripImageMetadata).toHaveBeenCalledTimes(1)
-      expect(staffPhoto.start).not.toHaveBeenCalled()
-      expect(staffPhoto.complete).not.toHaveBeenCalled()
       expect(photo.start).toHaveBeenCalledWith(PERSONAS.teacher.id, { contentType: 'image/png', size: 1 })
       expect(photo.complete).toHaveBeenCalledWith(PERSONAS.teacher.id, 'photos/u/2.png')
       expect(invalidate).toHaveBeenCalledWith({ queryKey: ['user', PERSONAS.teacher.id] })
@@ -347,14 +342,12 @@ describe('Your profile', () => {
       expect(invalidate).toHaveBeenCalledWith({ queryKey: ['people'] })
     })
 
-    it('reports failure without calling staffPhotoService when sign-in save fails', async () => {
+    it('reports failure when sign-in save fails', async () => {
       photo.complete.mockRejectedValue(new Error('sign-in save failed'))
       renderPage(PERSONAS.teacher, onStaff())
       fireEvent.change(screen.getByLabelText('Change photo', { selector: 'input' }), { target: { files: [png] } })
       await waitFor(() => expect(toast.error).toHaveBeenCalled())
       expect(toast.success).not.toHaveBeenCalled()
-      expect(staffPhoto.start).not.toHaveBeenCalled()
-      expect(staffPhoto.complete).not.toHaveBeenCalled()
     })
 
     it('removes via the USER endpoint only and refreshes staff and people queries', async () => {
@@ -363,7 +356,6 @@ describe('Your profile', () => {
       renderPage(PERSONAS.teacher, onStaff(), qc)
       fireEvent.click(screen.getByRole('button', { name: 'Remove photo' }))
       await waitFor(() => expect(photo.remove).toHaveBeenCalledWith(PERSONAS.teacher.id))
-      expect(staffPhoto.remove).not.toHaveBeenCalled()
       expect(invalidate).toHaveBeenCalledWith({ queryKey: ['user', PERSONAS.teacher.id] })
       expect(invalidate).toHaveBeenCalledWith({ queryKey: ['users'] })
       expect(invalidate).toHaveBeenCalledWith({ queryKey: ['staff'] })
