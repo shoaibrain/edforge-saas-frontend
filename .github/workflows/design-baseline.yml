@@ -56,18 +56,16 @@ jobs:
       - name: Build app (no secrets)
         working-directory: tools
         env:
-          VITE_API_URL: http://localhost:3000/api
-          VITE_COGNITO_REGION: us-east-1
+          VITE_API_URL: http://localhost:9999
+          VITE_COGNITO_REGION: us-west-2
           VITE_COGNITO_USER_POOL_ID: us-east-1_e2e
           VITE_COGNITO_CLIENT_ID: e2e-client
           VITE_COGNITO_DOMAIN: e2e.auth.local
           VITE_REDIRECT_SIGN_IN: http://localhost:3000/
           VITE_REDIRECT_SIGN_OUT: http://localhost:3000/
           PUBLIC_DESIGN_CAPTURE: '1'
-        run: |
-          pnpm build:deploy
-          mkdir -p "$GITHUB_WORKSPACE/app"
-          cp -r output/* "$GITHUB_WORKSPACE/app/"
+          CI: '1'
+        run: bash scripts/build-deploy.sh
 
       - name: Install Chromium for Playwright
         working-directory: tools
