@@ -772,6 +772,23 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${FORM}:off`]: [],
   [`${MESSAGES}:big`]: [],
   [`${MESSAGES}:second`]: [],
+  [`${MESSAGES}:missing`]: [
+    http.get('/api/messages/system/inbox', () =>
+      HttpResponse.json({
+        items: [
+          {
+            sendId: 'night-alert-1',
+            category: 'attendance',
+            title: `Absent at night roll call: ${SAMPLE_OCCUPANCY[0]!.residence.name}`,
+            body: `1 boarder marked absent on ${addDays(TODAY, -1)} with no leave covering the night: Olivia Gordon.`,
+            link: `/people/residence/night-attendance?night=${addDays(TODAY, -1)}`,
+            deliveredAt: at(addDays(TODAY, -1), '20:10'),
+            read: false,
+          },
+        ],
+      }),
+    ),
+  ],
   'final-notices-board:default': [],
   'final-notices-board:empty': [http.get(`${A}/notices`, () => HttpResponse.json({ items: [] }))],
   'final-notices-board:error': [http.get(`${A}/notices`, failed('Notices'))],
@@ -827,6 +844,75 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${TODAY_PAGE}:no-classes`]: NO_CLASSES,
   [`${TODAY_PAGE}:teaches`]: TEACHES,
   [`${TODAY_PAGE}:empty`]: QUIET_MORNING,
+  [`${TODAY_PAGE}:missing`]: [
+    http.get(`${A}/schools/:schoolId/residential-roll-call-alerts`, ({ request }) => {
+      const q = new URL(request.url).searchParams
+      const date = q.get('date')
+      const session = q.get('session')
+      const girls = SAMPLE_OCCUPANCY[0]!.residence
+      const olivia = studentNamed('Olivia Gordon')
+      if (date === TODAY) return HttpResponse.json({ date, session, absent: [], notTaken: [{ residenceId: girls.residenceId, residenceName: girls.name, residents: girls.occupied }] })
+      if (date === addDays(TODAY, -1)) return HttpResponse.json({ date, session, absent: [{ residenceId: girls.residenceId, residenceName: girls.name, studentId: olivia.id, studentName: name(olivia) }], notTaken: [] })
+      return HttpResponse.json({ date, session, absent: [], notTaken: [] })
+    }),
+  ],
+  [`${TODAY_PAGE}:missing-many`]: [
+    http.get(`${A}/schools/:schoolId/residential-roll-call-alerts`, ({ request }) => {
+      const q = new URL(request.url).searchParams
+      const date = q.get('date')
+      const session = q.get('session')
+      const girls = SAMPLE_OCCUPANCY[0]!.residence
+      const boys = SAMPLE_OCCUPANCY[1]!.residence
+      const olivia = studentNamed('Olivia Gordon')
+      const grace = studentNamed('Grace Sullivan')
+      const boy = SAMPLE_OCCUPANCY[1]!.rooms[0]!.beds.find((b) => b.studentId)!
+      if (date === TODAY) {
+        return HttpResponse.json({
+          date,
+          session,
+          absent: [],
+          notTaken: [
+            { residenceId: girls.residenceId, residenceName: girls.name, residents: girls.occupied },
+            { residenceId: boys.residenceId, residenceName: boys.name, residents: boys.occupied },
+          ],
+        })
+      }
+      if (date === addDays(TODAY, -1)) {
+        return HttpResponse.json({
+          date,
+          session,
+          absent: [
+            { residenceId: girls.residenceId, residenceName: girls.name, studentId: olivia.id, studentName: name(olivia) },
+            { residenceId: girls.residenceId, residenceName: girls.name, studentId: grace.id, studentName: name(grace) },
+            { residenceId: boys.residenceId, residenceName: boys.name, studentId: boy.studentId!, studentName: boy.studentName },
+          ],
+          notTaken: [],
+        })
+      }
+      return HttpResponse.json({ date, session, absent: [], notTaken: [] })
+    }),
+  ],
+  [`${TODAY_PAGE}:missing-older`]: [
+    http.get(`${A}/schools/:schoolId/residential-roll-call-alerts`, ({ request }) => {
+      const q = new URL(request.url).searchParams
+      const date = q.get('date')
+      const session = q.get('session')
+      const girls = SAMPLE_OCCUPANCY[0]!.residence
+      const olivia = studentNamed('Olivia Gordon')
+      if (date === addDays(TODAY, -3)) {
+        return HttpResponse.json({
+          date,
+          session,
+          absent: [{ residenceId: girls.residenceId, residenceName: girls.name, studentId: olivia.id, studentName: name(olivia) }],
+          notTaken: [],
+        })
+      }
+      return HttpResponse.json({ date, session, absent: [], notTaken: [{ residenceId: girls.residenceId, residenceName: girls.name, residents: girls.occupied }] })
+    }),
+  ],
+  [`${TODAY_PAGE}:missing-unread`]: [
+    http.get(`${A}/schools/:schoolId/residential-roll-call-alerts`, failed('Night attendance')),
+  ],
   // A student's own scores read the school as it is.
   'academics-exams-my-scores:default': [],
   ['shell-today-counselor:default']: [],
