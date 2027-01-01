@@ -587,6 +587,14 @@ export async function deleteUser(userId: string): Promise<void> {
 }
 
 /**
+ * Deletes an account that never signed in, and its sign-in, for good.
+ * DELETE /users/:id?purge=true
+ */
+export async function purgeUser(userId: string): Promise<void> {
+  return apiDelete(`/users/${userId}?purge=true`)
+}
+
+/**
  * Get user preferences
  * GET /users/:id/preferences
  * Note: Response is normalized to handle backend flat structure
@@ -809,6 +817,7 @@ export const usersService = {
   updateUser,
   changeGlobalRole,
   deleteUser,
+  purgeUser,
 
   // Preferences
   getPreferences,

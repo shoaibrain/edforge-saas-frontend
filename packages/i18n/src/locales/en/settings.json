@@ -623,6 +623,13 @@
       "submit": "Cancel invitation",
       "done": "{{name}}'s invitation was cancelled."
     },
+    "remove": {
+      "action": "Remove account…",
+      "title": "Remove {{name}}'s account?",
+      "body": "This deletes the account and its sign-in for good. They leave this list, and it can't be undone.",
+      "submit": "Remove account",
+      "done": "{{name}}'s account was removed."
+    },
     "refusal": {
       "lastTenantAdmin": "{{name}} is the only organization admin who can sign in. Make someone else an organization admin first.",
       "self": "You can't disable or demote your own account. Ask another organization admin to do it.",

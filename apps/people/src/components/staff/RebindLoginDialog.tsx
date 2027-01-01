@@ -23,6 +23,8 @@ export function RebindLoginDialog({ staff, onClose }: RebindLoginDialogProps) {
   const [selectedUserId, setSelectedUserId] = useState('')
   const [confirmUnlinkActive, setConfirmUnlinkActive] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  // The server also asks for the confirmation when a disabled login signed in before.
+  const [serverAsksConfirm, setServerAsksConfirm] = useState(false)
 
   const usersQuery = useQuery({
     queryKey: ['staff-rebind-users', search],
@@ -44,6 +46,7 @@ export function RebindLoginDialog({ staff, onClose }: RebindLoginDialogProps) {
     onError: (err) => {
       const parsed = readApiError(err)
       if (parsed.code === 'OLD_LOGIN_ACTIVE') {
+        setServerAsksConfirm(true)
         setErrorMessage('The current login has already signed in. Check the confirmation box below to unlink it and switch.')
       } else {
         setErrorMessage(parsed.message ?? 'Could not switch login')
@@ -124,15 +127,15 @@ export function RebindLoginDialog({ staff, onClose }: RebindLoginDialogProps) {
           )}
         </div>
 
-        {staff.accessStatus === 'active' && (
+        {(staff.accessStatus === 'active' || serverAsksConfirm) && (
           <div className="flex items-center justify-between gap-3 rounded-lg border border-[rgb(var(--border-secondary))] px-3 py-2.5">
             <span className="text-xs text-[rgb(var(--text-secondary))]">
-              Confirm unlinking the current active login ({staff.email}) from this staff record.
+              Confirm unlinking the current login ({staff.email}) from this staff record.
             </span>
             <Switch
               checked={confirmUnlinkActive}
               onChange={setConfirmUnlinkActive}
-              aria-label="Confirm unlinking active login"
+              aria-label="Confirm unlinking the current login"
             />
           </div>
         )}

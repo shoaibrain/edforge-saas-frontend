@@ -180,7 +180,7 @@ function AccountFooter({
   isLastAdmin: boolean
   t: Translate
 }) {
-  const [confirming, setConfirming] = useState<'disable' | 'cancel' | null>(null)
+  const [confirming, setConfirming] = useState<'disable' | 'cancel' | 'remove' | null>(null)
   const { enable, enablingId } = useEnableAccount(t)
   const name = personName(person)
   const note = disabled
@@ -201,7 +201,7 @@ function AccountFooter({
       {disabled ? (
         <div className="flex flex-none items-center gap-2">
           {canPurgeUnused && (
-            <Button variant="danger" onClick={() => setConfirming('cancel')}>{t('usersAccess.delete.submit', { defaultValue: 'Remove' })}</Button>
+            <Button variant="danger" onClick={() => setConfirming('remove')}>{t('usersAccess.remove.action')}</Button>
           )}
           <Button variant="outline" onClick={() => enable(person)} isLoading={enablingId === person.userId}>{t('usersAccess.drawer.account.enable')}</Button>
         </div>
@@ -211,7 +211,8 @@ function AccountFooter({
         <Button variant="danger" className="flex-none" disabled={isSelf || isLastAdmin} onClick={() => setConfirming('disable')}>{t('usersAccess.drawer.account.disable')}</Button>
       )}
       {confirming === 'disable' && <DisableAccountDialog person={person} t={t} onClose={() => setConfirming(null)} />}
-      {confirming === 'cancel' && <DeleteAccountDialog person={person} purge={canPurgeUnused} t={t} onClose={() => setConfirming(null)} />}
+      {confirming === 'cancel' && <DeleteAccountDialog person={person} t={t} onClose={() => setConfirming(null)} />}
+      {confirming === 'remove' && <DeleteAccountDialog person={person} purge t={t} onClose={() => setConfirming(null)} />}
     </div>
   )
 }
