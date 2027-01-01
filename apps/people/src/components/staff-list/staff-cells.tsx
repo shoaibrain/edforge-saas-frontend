@@ -105,7 +105,7 @@ export function LastSeenText({ seen, name, onGive, short }: { seen: LastSeen; na
     case 'off':
       return <span className={FAINT}>{t('login.disabled')}</span>
     case 'invited':
-      return <StatusWord tone="info" glyph={<KeyRound />} label={t('staffDir.seen.invited', { defaultValue: 'Invite pending' })} />
+      return <StatusWord tone="info" glyph={<KeyRound />} label={t('staffDir.seen.invited')} />
     case 'notYet':
       return <span className={FAINT}>{t('presence.never')}</span>
     case 'noLogin':

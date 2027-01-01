@@ -133,12 +133,6 @@ export async function giveLogin(staffId: string): Promise<StaffAccountResultDto>
   return apiPost<StaffAccountResultDto>(`/staff/${staffId}/account`, {})
 }
 
-/**
- * Move a staff member's login, if nobody has signed in with it yet, to a new
- * sign-in email. The login is reissued under a new user id, which the
- * response names; the staff id stays. TenantAdmin only.
- * PATCH /staff/:staffId/account (Idempotency-Key required)
- */
 interface RebindStaffLoginOutcome {
   staffId: string
   userId: string
@@ -163,11 +157,31 @@ export async function rebindStaffLogin(
   })
 }
 
-export async function listUnlinkedActiveUsers(search?: string): Promise<UserResponseDto[]> {
-  const page = await apiGet<UserListResponseDto>('/users', { limit: 100, ...(search?.trim() ? { search: search.trim() } : {}) })
-  return (page.items ?? []).filter((u) => !u.staffId && u.status !== 'inactive')
+/** Accounts read page by page, so that nobody is reported missing from the first hundred. */
+const ACCOUNT_PAGES = 50
+
+/**
+ * The accounts a staff record can switch to: not disabled and not on another
+ * staff record. `complete` is false when there were more than the pages read.
+ */
+export async function listSwitchableAccounts(staffId: string): Promise<{ users: UserResponseDto[]; complete: boolean }> {
+  const users: UserResponseDto[] = []
+  let cursor: string | undefined
+  for (let page = 0; page < ACCOUNT_PAGES; page += 1) {
+    const res = await apiGet<UserListResponseDto>('/users', { limit: 100, ...(cursor ? { cursor } : {}) })
+    users.push(...(res.items ?? []).filter((u) => (!u.staffId || u.staffId === staffId) && u.status !== 'inactive' && u.accountStatus !== 'disabled'))
+    if (!res.hasMore || !res.lastEvaluatedKey) return { users, complete: true }
+    cursor = res.lastEvaluatedKey
+  }
+  return { users, complete: false }
 }
 
+/**
+ * Move a staff member's login, if nobody has signed in with it yet, to a new
+ * sign-in email. The login is reissued under a new user id, which the
+ * response names; the staff id stays. TenantAdmin only.
+ * PATCH /staff/:staffId/account (Idempotency-Key required)
+ */
 export async function changeLoginEmail(
   staffId: string,
   data: ChangeLoginEmailDto,
@@ -520,7 +534,7 @@ export const staffService = {
   archiveStaff,
   giveLogin,
   rebindStaffLogin,
-  listUnlinkedActiveUsers,
+  listSwitchableAccounts,
   changeLoginEmail,
   findLoginByEmail,
   sendInvitation,

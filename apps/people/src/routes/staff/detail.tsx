@@ -59,7 +59,6 @@ import {
     ArchiveStaffDialog,
     EmploymentStatusDialog,
     GiveLoginDialog,
-    RebindLoginDialog,
     resendFailed,
     useChangeLoginEmailAction,
     LeaveManagement,
@@ -170,7 +169,7 @@ function LoadingSkeleton() {
 // TAB CONTENT COMPONENTS
 // ============================================================================
 
-function ProfileTab({ staff, security, schoolMap, onGiveLogin, onRebindLogin, canReveal = false }: { staff: StaffResponseDto; security?: SecurityOverview; schoolMap: Map<string, string>; onGiveLogin?: () => void; onRebindLogin?: () => void; /** Show the sensitive-details toggle (a school admin); others keep them masked. */ canReveal?: boolean }) {
+function ProfileTab({ staff, security, schoolMap, onGiveLogin, canReveal = false }: { staff: StaffResponseDto; security?: SecurityOverview; schoolMap: Map<string, string>; onGiveLogin?: () => void; /** Show the sensitive-details toggle (a school admin); others keep them masked. */ canReveal?: boolean }) {
     const { t } = useTranslation('people')
     const [showSensitive, setShowSensitive] = useState(false)
     const mask = (value: string | undefined | null) => (!showSensitive && value ? '••••••••' : (value || '—'))
@@ -478,12 +477,6 @@ function ProfileTab({ staff, security, schoolMap, onGiveLogin, onRebindLogin, ca
                                         <Button variant="outline" size="sm" onClick={onGiveLogin}>
                                             <Key className="h-3.5 w-3.5" />
                                             {t('giveLogin.action')}
-                                        </Button>
-                                    )}
-                                    {onRebindLogin && (
-                                        <Button variant="outline" size="sm" onClick={onRebindLogin}>
-                                            <Key className="h-3.5 w-3.5" />
-                                            Switch login
                                         </Button>
                                     )}
                                 </div>
@@ -1024,7 +1017,6 @@ function DesktopStaffDetail() {
     const setTab = (next: ProfileTab) => void navigate({ to: '/staff/$staffId', params: { staffId }, search: next === 'overview' ? {} : { tab: next }, replace: true })
     const [isAssignModalOpen, setIsAssignModalOpen] = useState(false)
     const [isGiveLoginOpen, setIsGiveLoginOpen] = useState(false)
-    const [isRebindLoginOpen, setIsRebindLoginOpen] = useState(false)
     const [statusOpen, setStatusOpen] = useState<null | { initial?: 'active' }>(null)
     const [isArchiveOpen, setIsArchiveOpen] = useState(false)
     /** Edit details: the Add staff form in edit mode; Save and Cancel come back to this tab. */
@@ -1216,14 +1208,7 @@ function DesktopStaffDetail() {
                 {shown === 'records' && (
                     <div className="flex flex-col gap-6">
                         <LeaveManagement staffId={staffId} firstName={staff.firstName || row.name} canDecide={rights.canDecideLeave} yearStart={year?.startDate?.slice(0, 10)} yearName={year ? localDigits(academicYearLabel(year, calendar), i18n.language) || undefined : undefined} schoolDays={schoolDays} />
-                        <ProfileTab
-                            staff={staff}
-                            security={security}
-                            schoolMap={schoolMap}
-                            onGiveLogin={openGiveLogin}
-                            onRebindLogin={isTenantAdmin && staff.userId && !staff.archivedAt ? () => setIsRebindLoginOpen(true) : undefined}
-                            canReveal={confidential}
-                        />
+                        <ProfileTab staff={staff} security={security} schoolMap={schoolMap} onGiveLogin={openGiveLogin} canReveal={confidential} />
                         <CredentialsSection staffId={staffId} canManage={rights.canEditStaff} />
                         <TrainingsSection staffId={staffId} canManage={rights.canEditStaff} />
                     </div>
@@ -1284,7 +1269,6 @@ function DesktopStaffDetail() {
 
             {changeEmail.dialog}
             {isGiveLoginOpen && <GiveLoginDialog staff={staff} row={row} onClose={() => setIsGiveLoginOpen(false)} />}
-            {isRebindLoginOpen && <RebindLoginDialog staff={staff} onClose={() => setIsRebindLoginOpen(false)} />}
             {statusOpen && <EmploymentStatusDialog staff={staff} initialStatus={statusOpen.initial} onClose={() => setStatusOpen(null)} />}
             {isArchiveOpen && (
                 <ArchiveStaffDialog

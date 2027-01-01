@@ -636,6 +636,10 @@
       "emailInUse": "This email already has an account. Find the person in the list instead.",
       "alreadyActive": "{{name}} has already signed in, so there is no invite to resend.",
       "disabled": "{{name}}'s account is disabled. Enable it before sending a new invite.",
+      "removeSignedIn": "{{name}} has signed in before, so this account can't be removed. Leave it disabled.",
+      "removeStaff": "This account is on {{name}}'s staff record, so it can't be removed.",
+      "removePortal": "This account gives {{name}} parent or student access, so it can't be removed.",
+      "removeChanged": "The account changed while it was being removed. Try again.",
       "delegation": {
         "SELF_MUTATION": "You can't change your own school roles. Ask an organization admin to do it.",
         "TARGET_NOT_JUNIOR": "They hold a role at or above yours at this school, so only an organization admin can change it.",

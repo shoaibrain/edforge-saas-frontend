@@ -1,61 +1,72 @@
 /**
- * Rebind a staff member's login to an existing unlinked user account
- * (e.g. an Organization Admin / TenantAdmin who also teaches at a school,
- * or replacing an unused/expired invite without losing staff class assignments).
+ * Move a staff record to another account in the workspace (an organization
+ * admin who also teaches, or an invite sent to the wrong address). Choose the
+ * account, read what changes, then switch. Callers offer it to an organization
+ * admin only; the server refuses everyone else.
  */
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { useTranslation } from '@edforge/i18n'
 import { readApiError } from '@edforge/api-client/errors'
 import { Button, Drawer, InlineAlert } from '@edforge/ui'
-import { Field, Input, Switch } from '@edforge/ui/forms'
+import { Combobox } from '@edforge/ui/forms'
 import type { StaffResponseDto } from '@aibrains/shared-types'
-import { listUnlinkedActiveUsers, rebindStaffLogin } from '../../services/staff.service'
+import { invalidatePeople } from '../../hooks/useStaff'
+import { listSwitchableAccounts, rebindStaffLogin } from '../../services/staff.service'
 
 export interface RebindLoginDialogProps {
   staff: Pick<StaffResponseDto, 'staffId' | 'firstName' | 'lastSurname' | 'email' | 'userId' | 'accessStatus'>
   onClose: () => void
 }
 
+const REFUSALS = [
+  'OLD_LOGIN_ACTIVE',
+  'CANNOT_UNLINK_SELF',
+  'USER_DISABLED',
+  'STAFF_USER_LINK_CONFLICT',
+  'EMAIL_IN_USE',
+  'EMAIL_IS_STUDENT_LOGIN',
+  'STAFF_NOT_ACTIVE',
+  'ROLE_SYNC_FAILED',
+]
+
 export function RebindLoginDialog({ staff, onClose }: RebindLoginDialogProps) {
+  const { t } = useTranslation('people')
   const queryClient = useQueryClient()
-  const [search, setSearch] = useState('')
-  const [selectedUserId, setSelectedUserId] = useState('')
-  const [confirmUnlinkActive, setConfirmUnlinkActive] = useState(false)
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  // As opened: a refresh after a half-finished switch must not rewrite what is being read.
+  const [before] = useState(staff)
+  const [targetUserId, setTargetUserId] = useState<string | null>(null)
+  const [refusal, setRefusal] = useState<string | null>(null)
   // The server also asks for the confirmation when a disabled login signed in before.
   const [serverAsksConfirm, setServerAsksConfirm] = useState(false)
+  const used = before.accessStatus === 'active' || serverAsksConfirm
 
-  const usersQuery = useQuery({
-    queryKey: ['staff-rebind-users', search],
-    queryFn: () => listUnlinkedActiveUsers(search),
+  // Under `users`, so that any account write refreshes it.
+  const accounts = useQuery({
+    queryKey: ['users', 'switch-login', before.staffId],
+    queryFn: () => listSwitchableAccounts(before.staffId),
+    staleTime: 0,
   })
+  const users = (accounts.data?.users ?? []).filter((u) => u.userId !== before.userId || u.userId === targetUserId)
+  const target = users.find((u) => u.userId === targetUserId)
 
   const mutation = useMutation({
-    mutationFn: () =>
-      rebindStaffLogin(staff.staffId, {
-        targetUserId: selectedUserId,
-        confirmUnlinkActive: confirmUnlinkActive || undefined,
-      }),
+    mutationFn: (userId: string) =>
+      rebindStaffLogin(before.staffId, { targetUserId: userId, confirmUnlinkActive: used || undefined }),
     onSuccess: (res) => {
-      void queryClient.invalidateQueries({ queryKey: ['staff'] })
-      void queryClient.invalidateQueries({ queryKey: ['users'] })
-      toast.success(`Linked ${staff.firstName} ${staff.lastSurname} to ${res.email}`)
+      toast.success(t('switchLogin.done', { name: before.firstName, email: res.email }))
       onClose()
     },
     onError: (err) => {
-      const parsed = readApiError(err)
-      if (parsed.code === 'OLD_LOGIN_ACTIVE') {
-        setServerAsksConfirm(true)
-        setErrorMessage('The current login has already signed in. Check the confirmation box below to unlink it and switch.')
-      } else {
-        setErrorMessage(parsed.message ?? 'Could not switch login')
-      }
+      const { code } = readApiError(err)
+      if (code === 'OLD_LOGIN_ACTIVE') setServerAsksConfirm(true)
+      setRefusal(t(`switchLogin.refusal.${code && REFUSALS.includes(code) ? code : 'other'}`))
     },
+    onSettled: () => invalidatePeople(queryClient),
   })
 
-  const name = `${staff.firstName} ${staff.lastSurname}`.trim()
-  const users = usersQuery.data ?? []
+  const name = `${before.firstName} ${before.lastSurname}`.trim()
 
   return (
     <Drawer
@@ -63,81 +74,64 @@ export function RebindLoginDialog({ staff, onClose }: RebindLoginDialogProps) {
       presentation="auto"
       sheetHeight="auto"
       onClose={() => { if (!mutation.isPending) onClose() }}
-      title={`Switch login for ${name}`}
-      description={`Link ${name}'s staff record (keeping all school and class assignments) to an existing account in People & Access.`}
+      title={t('switchLogin.title', { name: before.firstName })}
+      description={t('switchLogin.description')}
       footer={
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose} disabled={mutation.isPending}>Cancel</Button>
+        <div className="flex w-full flex-wrap justify-end gap-2">
+          <Button variant="outline" onClick={onClose} disabled={mutation.isPending}>{t('switchLogin.cancel')}</Button>
           <Button
-            onClick={() => { setErrorMessage(null); mutation.mutate() }}
-            disabled={!selectedUserId || mutation.isPending}
+            onClick={() => { if (target) { setRefusal(null); mutation.mutate(target.userId) } }}
+            disabled={!target || mutation.isPending}
             isLoading={mutation.isPending}
           >
-            Link account
+            {t(serverAsksConfirm ? 'switchLogin.submitUnlink' : 'switchLogin.submit')}
           </Button>
         </div>
       }
     >
-      <div className="space-y-4">
-        {errorMessage && <InlineAlert variant="danger" title="Could not switch login">{errorMessage}</InlineAlert>}
+      <div className="flex flex-col gap-4">
+        {refusal && <InlineAlert variant="danger">{refusal}</InlineAlert>}
 
-        <Field label="Find unlinked user account" controlId="rebind-user-search">
-          <Input
-            id="rebind-user-search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name or email..."
-          />
-        </Field>
-
-        <div className="max-h-64 overflow-y-auto rounded-lg border border-[rgb(var(--border-secondary))] divide-y divide-[rgb(var(--border-secondary))]">
-          {usersQuery.isLoading ? (
-            <p className="p-3 text-sm text-[rgb(var(--text-tertiary))]">Loading unlinked accounts…</p>
-          ) : usersQuery.isError ? (
-            <div className="p-3">
-              <InlineAlert variant="danger" title="Could not load accounts">
-                {readApiError(usersQuery.error).message ?? 'Failed to load unlinked accounts'}
-              </InlineAlert>
-            </div>
-          ) : users.length === 0 ? (
-            <p className="p-3 text-sm text-[rgb(var(--text-tertiary))]">No unlinked active user accounts found.</p>
-          ) : (
-            users.map((u) => {
-              const label = `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() || u.email
-              const active = selectedUserId === u.userId
-              return (
-                <button
-                  key={u.userId}
-                  type="button"
-                  onClick={() => setSelectedUserId(u.userId)}
-                  className={`flex w-full items-center justify-between px-3 py-2.5 text-left text-sm transition ${
-                    active ? 'bg-[rgb(var(--tint-subtle))] font-medium' : 'hover:bg-[rgb(var(--surface-secondary))]'
-                  }`}
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate text-[rgb(var(--text-primary))]">{label}</span>
-                    <span className="block truncate text-xs text-[rgb(var(--text-tertiary))]">{u.email}</span>
-                  </span>
-                  <span className="ml-2 shrink-0 text-xs text-[rgb(var(--text-secondary))]">
-                    {u.globalRole === 'TenantAdmin' ? 'Organization admin' : u.accountStatus ?? u.status}
-                  </span>
-                </button>
-              )
-            })
-          )}
-        </div>
-
-        {(staff.accessStatus === 'active' || serverAsksConfirm) && (
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-[rgb(var(--border-secondary))] px-3 py-2.5">
-            <span className="text-xs text-[rgb(var(--text-secondary))]">
-              Confirm unlinking the current login ({staff.email}) from this staff record.
+        {accounts.isError ? (
+          <InlineAlert variant="danger">
+            <span className="flex flex-wrap items-center justify-between gap-3">
+              {t('switchLogin.loadFailed')}
+              <Button variant="outline" size="sm" onClick={() => void accounts.refetch()}>{t('switchLogin.retry')}</Button>
             </span>
-            <Switch
-              checked={confirmUnlinkActive}
-              onChange={setConfirmUnlinkActive}
-              aria-label="Confirm unlinking the current login"
-            />
-          </div>
+          </InlineAlert>
+        ) : (
+          <Combobox
+            label={t('switchLogin.account')}
+            optionalText=""
+            placeholder={t('switchLogin.search')}
+            emptyMessage={t('switchLogin.none')}
+            loading={accounts.isPending}
+            helperText={accounts.data && !accounts.data.complete ? t('switchLogin.incomplete') : undefined}
+            value={targetUserId}
+            onChange={(next) => { setTargetUserId(next); setRefusal(null) }}
+            options={users.map((u) => ({
+              value: u.userId,
+              label: `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() || u.email,
+              description: [
+                u.email,
+                u.globalRole === 'TenantAdmin' && t('switchLogin.admin'),
+                u.accountStatus && u.accountStatus !== 'active' && t('switchLogin.invited'),
+              ].filter(Boolean).join(' · '),
+            }))}
+            filterOption={(option, query) => `${option.label} ${option.description}`.toLowerCase().includes(query.trim().toLowerCase())}
+          />
+        )}
+
+        {target && (
+          <section aria-label={t('switchLogin.what')} className="flex flex-col gap-1.5">
+            <h3 className="text-sm font-semibold text-[rgb(var(--text-primary))]">{t('switchLogin.what')}</h3>
+            <ul className="list-disc pl-5 text-sm text-[rgb(var(--text-secondary))]">
+              <li>{t('switchLogin.effectOld', { email: before.email })}</li>
+              <li>{t('switchLogin.effectEmail', { name, email: target.email })}</li>
+              <li>{t('switchLogin.effectRoles', { name, email: target.email })}</li>
+            </ul>
+            {used && <InlineAlert variant="warning">{t('switchLogin.used')}</InlineAlert>}
+          </section>
         )}
       </div>
     </Drawer>

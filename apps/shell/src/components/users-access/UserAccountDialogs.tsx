@@ -111,7 +111,7 @@ export function DisableAccountDialog({ person, t, onClose }: { person: Person; t
  * account and ends every school role; the row stays, shown as disabled.
  * With `purge` the account and its sign-in are deleted for good.
  */
-export function DeleteAccountDialog({ person, t, onClose, purge }: { person: Person; t: Translate; onClose: () => void; purge?: boolean }) {
+export function DeleteAccountDialog({ person, t, onClose, purge, onRemoved }: { person: Person; t: Translate; onClose: () => void; purge?: boolean; onRemoved?: () => void }) {
   const softDelete = useDeleteUser()
   const queryClient = useQueryClient()
   const purgeMutation = useMutation({
@@ -129,6 +129,7 @@ export function DeleteAccountDialog({ person, t, onClose, purge }: { person: Per
       onSuccess: () => {
         toast.success(t(`${copy}.done`, { name }))
         onClose()
+        onRemoved?.()
       },
       onError: fail,
     })
