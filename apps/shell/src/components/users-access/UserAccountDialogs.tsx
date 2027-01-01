@@ -108,14 +108,14 @@ export function DisableAccountDialog({ person, t, onClose }: { person: Person; t
  * Only for an account that never signed in. `DELETE /users/:id` disables the
  * account and ends every school role; the row stays, shown as disabled.
  */
-export function DeleteAccountDialog({ person, t, onClose }: { person: Person; t: Translate; onClose: () => void }) {
+export function DeleteAccountDialog({ person, t, onClose, purge }: { person: Person; t: Translate; onClose: () => void; purge?: boolean }) {
   const mutation = useDeleteUser()
   const { fail, alert, clear } = useAccessRefusal({ person, t, onReloaded: onClose })
   const name = personName(person)
 
   const remove = () => {
     clear()
-    mutation.mutate(person.userId, {
+    mutation.mutate(purge ? { userId: person.userId, purge: true } : person.userId, {
       onSuccess: () => {
         toast.success(t('usersAccess.delete.done', { name }))
         onClose()

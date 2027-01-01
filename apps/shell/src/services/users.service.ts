@@ -582,8 +582,8 @@ export async function changeGlobalRole(
  * Delete user (soft delete)
  * DELETE /users/:id
  */
-export async function deleteUser(userId: string): Promise<void> {
-  return apiDelete(`/users/${userId}`)
+export async function deleteUser(userId: string, opts?: { purge?: boolean }): Promise<void> {
+  return apiDelete(opts?.purge ? `/users/${userId}?purge=true` : `/users/${userId}`)
 }
 
 /**
