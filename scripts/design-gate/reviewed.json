@@ -141,5 +141,14 @@
       "shell-calendar-term",
       "shell-calendar-week"
     ]
+  },
+  {
+    "pr": 2592,
+    "head": "7514122b0cf1dde01e34e2cde39caea08b994715",
+    "verdict": "PR-2592-7514122b0.md",
+    "pages": [
+      "final-documents-staff-papers",
+      "people-staff-give-login"
+    ]
   }
 ]
