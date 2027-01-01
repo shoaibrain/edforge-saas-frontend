@@ -41,8 +41,8 @@ const EYEBROW_TILE = 'grid h-6 w-6 place-items-center rounded-[7px] bg-area-acad
 
 const JOBS_ROW = 'mb-4.5 flex gap-2 phone:-mx-4 phone:-mt-1 phone:mb-3.5 phone:overflow-x-auto phone:px-4 phone:py-1 phone:[scrollbar-width:none] [&>*]:flex-none flex-wrap phone:flex-nowrap'
 
-/** The classwork list, opened on a new assignment for someone who may post one. */
-const homeworkAt = (stream: string, canPost: boolean) => `${stream}?tab=classwork${canPost ? '&mode=new&type=assignment' : ''}`
+/** The classwork list, opened on a new assignment. */
+const homeworkAt = (stream: string) => `${stream}?tab=classwork&mode=new&type=assignment`
 
 export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceHref }) {
   const { date } = useHomeGreeting()
@@ -55,7 +55,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
   const messageParents = useAcadFlag('acadTodayMessageParents') ? '#' : null
   const addPaper = useAcadFlag('acadTodayAddPaper') ? '#' : null
   const check = usePermissionCheck()
-  // The classroom only opens the new-post editor for someone who may schedule; anyone else would get an empty page.
+  // A class's work is added only by those who may schedule; no one else is offered it.
   const canPost = check({ action: 'create', resource: 'scheduling', schoolId })
   const read = useTeacherToday(schoolId, today, now, zone, unread)
   // The time the page's figures are from: the last moment the day was read while online.
@@ -102,7 +102,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
     }
     if (read.state === 'no-school') {
       const stream = read.homeroom && href('classroom/stream', { sectionId: read.homeroom.sectionId })
-      const post = stream && homeworkAt(stream, canPost)
+      const post = canPost && stream && homeworkAt(stream)
       return (
         <>
           <NoSchool schoolId={schoolId} today={today} />
@@ -156,7 +156,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
     const { card, bell, day, unmarked } = read.view
     const roll = card?.takeAttendance ? href('take-attendance/roll#period', { sectionId: card.sectionId }) : null
     const room = card && href('classroom/stream', { sectionId: card.sectionId })
-    const homework = room && homeworkAt(room, canPost)
+    const homework = canPost && room && homeworkAt(room)
     const seeDay = href('calendar/day')
     return (
       <>
