@@ -309,6 +309,65 @@ describe('taking a request back', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: /^Take it back/ })).toBeNull())
   })
 
+  const yes = async () => {
+    await lead(LEAD)
+    await userEvent.click(button())
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Take it back' }))
+  }
+  /** The year, with the waiting request as `now` says, or a failed read. */
+  const reads = (now: () => 'pending' | 'cancelled' | 'approved' | 'unread') =>
+    own(() => {
+      const status = now()
+      if (status === 'unread') return HttpResponse.json({ message: 'down' }, { status: 400 })
+      return HttpResponse.json({ items: YEAR.map((l) => (l.status === 'pending' ? { ...l, status } : l)), hasMore: false })
+    })
+  const cancel = (answer: () => Response) => http.patch('/api/staff/:staffId/leave/:leaveId/cancel', answer)
+
+  it('taken back but the answer was lost: the read says so, and it counts as done', async () => {
+    let status: 'pending' | 'cancelled' = 'pending'
+    open('staff', { handlers: [reads(() => status), cancel(() => ((status = 'cancelled'), HttpResponse.error()))] })
+    await yes()
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(screen.queryByRole('button', { name: /^Take it back/ })).toBeNull()
+  })
+
+  it('the answer and the read both lost: says it is not known', async () => {
+    let status: 'pending' | 'unread' = 'pending'
+    open('staff', { handlers: [reads(() => status), cancel(() => ((status = 'unread'), HttpResponse.error()))] })
+    await yes()
+    await waitFor(() => expect(screen.getByRole('alertdialog')).toHaveTextContent('No answer came back, so this may have been saved.'))
+    expect(screen.getByRole('alertdialog')).not.toHaveTextContent('still waiting')
+  })
+
+  it('cannot be checked first: nothing is sent', async () => {
+    const { sent, handler } = cancels()
+    let status: 'pending' | 'unread' = 'pending'
+    open('staff', { handlers: [handler, reads(() => status)] })
+    await lead(LEAD)
+    await userEvent.click(button())
+    status = 'unread'
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Take it back' }))
+    await waitFor(() => expect(screen.getByRole('alertdialog')).toHaveTextContent('couldn’t be checked, so nothing was sent.'))
+    expect(sent).not.toHaveBeenCalled()
+  })
+
+  it('approved with no approver named: names nobody as the approver', async () => {
+    let status: 'pending' | 'approved' = 'pending'
+    open('staff', { handlers: [reads(() => status), cancel(() => ((status = 'approved'), HttpResponse.json({ message: 'decided' }, { status: 403 })))] })
+    await yes()
+    await waitFor(() => expect(screen.getByRole('alertdialog')).toHaveTextContent('Personal · Feb 18 was approved a moment ago'))
+    expect(screen.getByRole('alertdialog')).not.toHaveTextContent('Margaret Whitfield approved')
+  })
+
+  it('taken back with the refresh failing: the row loses its button', async () => {
+    let status: 'pending' | 'unread' = 'pending'
+    const saved = { ...YEAR.find((l) => l.status === 'pending')!, status: 'cancelled' as const }
+    open('staff', { handlers: [reads(() => status), cancel(() => ((status = 'unread'), HttpResponse.json(saved)))] })
+    await yes()
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Take it back/ })).toBeNull())
+  })
+
   it('approved before the yes: nothing is cancelled', async () => {
     const { sent, handler } = cancels()
     let approved = false

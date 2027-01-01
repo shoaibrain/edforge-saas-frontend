@@ -1556,6 +1556,8 @@
       "takeBackFailedRest": "Your request is still waiting on {{name}}.",
       "lateApproved": "This leave is already approved",
       "lateApprovedBody": "{{name}} approved {{what}} a moment ago, so you can’t take it back here. Ask {{name}} to cancel it.",
+      "takeBackUnread": "Your request couldn’t be checked, so nothing was sent.",
+      "lateApprovedUnnamedBody": "{{what}} was approved a moment ago, so you can’t take it back here. Ask {{name}} to cancel it.",
       "lateDecided": "This leave is already decided",
       "lateDecidedBody": "{{what}} has been decided, so there is nothing to take back.",
       "emptyTitle": "No leave yet this year",

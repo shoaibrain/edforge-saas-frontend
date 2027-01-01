@@ -146,9 +146,11 @@ export function MyLeave({ schoolId, whose }: { schoolId: string; whose: WhoseCho
 
   const takeBackButton = (r: LeaveRow) =>
     r.state === 'wait' ? (
-      <button type="button" className="ef-btn plain px-4" aria-label={t('leaveBoard.my.takeItBackNamed', { what: `${type(r)} · ${range(r)}` })} disabled={!online} onClick={() => setTaking(r)}>
-        {t('leaveBoard.my.takeItBack')}
-      </button>
+      <div className="pb-2">
+        <button type="button" className={cn('ef-btn plain px-4', device !== 'desktop' && 'touch')} aria-label={t('leaveBoard.my.takeItBackNamed', { what: `${type(r)} · ${range(r)}` })} disabled={!online} onClick={() => setTaking(r)}>
+          {t('leaveBoard.my.takeItBack')}
+        </button>
+      </div>
     ) : null
 
   const askButton = (className: string) => (
