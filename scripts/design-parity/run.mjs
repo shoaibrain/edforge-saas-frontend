@@ -184,7 +184,7 @@ if (mode === 'calibrate') {
 } else if (mode === 'parts') {
   // One try each: a page that fails to load is said so, not waited on.
   code = await playwright('design-parity', { DESIGN_PARTS: '1', DESIGN_PARITY_THEMES: opts.themes ?? 'light', DESIGN_PARITY_DEVICES: opts.devices ?? 'desktop,phone' }, ['--retries=0'])
-} else code = await playwright({ parity: 'design-parity', sweep: 'design-sweep', 'off-units': 'design-off-units' }[mode], ['--workers=4','--retries=0'])
+} else code = await playwright({ parity: 'design-parity', sweep: 'design-sweep', 'off-units': 'design-off-units' }[mode])
 stop()
 
 // ── Report ──────────────────────────────────────────────────────────────────

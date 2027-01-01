@@ -19,7 +19,8 @@ vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => rights, useAcadF
 vi.mock('../PromotionRules', () => ({ PromotionRules: () => null }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../hooks', () => ({ useCurrentAcademicYear: () => ({ data: { yearId: 'y' } }) }))
-vi.mock('../../../../hooks/useSections', () => ({ useSections: () => ({ data: { pages: [{ items: [], total: 8 }] } }), getSectionTotalFromPages: () => 8 }))
+const sections = vi.hoisted(() => ({ total: 8 }))
+vi.mock('../../../../hooks/useSections', () => ({ useSections: () => ({ data: { pages: [{ items: [], total: sections.total }] } }), getSectionTotalFromPages: () => sections.total }))
 vi.mock('../../../../services/academics.service', async () => ({
   ...(await vi.importActual<object>('../../../../services/academics.service')),
   updateGradingPolicy: (...a: unknown[]) => updateService(...a),
@@ -61,6 +62,7 @@ beforeEach(() => {
   search = {}
   standardOverride = null
   refused = false
+  sections.total = 8
   ;[navigate, update, create, updateService].forEach((f) => f.mockReset())
   rights.manage = true
   navigate.mockImplementation((opts: { search?: unknown }) => {
@@ -94,6 +96,12 @@ describe('PoliciesTab', () => {
     expect(screen.getByRole('button', { name: /try again|retry/i })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /save|new policy/i })).toBeNull()
     expect(screen.queryByRole('textbox')).toBeNull()
+  })
+
+  it('never says the default grades no classrooms', () => {
+    sections.total = 0
+    wrap(<PoliciesTab />)
+    expect(screen.getByText('Grades every classroom · letter and GPA on a 4.0 scale · every term')).toBeInTheDocument()
   })
 
   it('Try a score rounds first, then matches a letter', async () => {
