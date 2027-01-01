@@ -200,7 +200,7 @@ function AccountFooter({
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[rgb(var(--border-secondary))] pt-4">
-      <p className="min-w-[12rem] flex-1 text-sm text-[rgb(var(--text-secondary))]">{note}</p>
+      <p className="min-w-48 flex-1 text-sm text-[rgb(var(--text-secondary))]">{note}</p>
       {disabled ? (
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           {canPurgeUnused && (
