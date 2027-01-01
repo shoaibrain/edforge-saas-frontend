@@ -97,6 +97,8 @@ export interface SheetPresets {
   waiting?: readonly string[]
   /** So many presets that the screen draws a shorter search and closer words, to keep each one whole. */
   tight?: boolean
+  /** The presets take their own line and wrap, for a sheet with too many to share one with its filters. */
+  wrap?: boolean
 }
 
 /** A dropdown filter pill (D-17): grade, class, school, role. */

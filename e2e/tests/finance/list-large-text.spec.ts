@@ -13,7 +13,7 @@ const cut = (el: Locator) => el.evaluate((n) => n.scrollWidth > n.clientWidth + 
 test.describe('Money lists at double text size, phone', () => {
   test.use({ role: 'Accountant', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
-  for (const list of ['invoices', 'payments?month=all']) {
+  for (const list of ['accounts?view=bills&preset=all', 'payments?month=all']) {
     test(`${list}: the name is whole`, async ({ page }) => {
       await doubleText(page)
       const s = paymentShapes()
@@ -29,7 +29,7 @@ test.describe('Money lists at double text size, phone', () => {
 test.describe('Money tables at double text size, tablet', () => {
   test.use({ role: 'Accountant', viewport: { width: 820, height: 1180 } })
 
-  for (const list of ['invoices', 'payments?month=all']) {
+  for (const list of ['accounts?view=bills&preset=all', 'payments?month=all']) {
     test(`${list}: nothing is drawn over its neighbour`, async ({ page }) => {
       await doubleText(page)
       const s = paymentShapes()
