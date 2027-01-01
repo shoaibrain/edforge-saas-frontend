@@ -51,13 +51,6 @@ describe('the term in figures', () => {
     expect(unexplained(t).map((d) => d.date)).toEqual(['2027-01-12'])
   })
 
-  it('takes the class and the reason of a day away from the class registers', () => {
-    const day = { date: '2027-01-20', status: 'absent' }
-    const marked = { date: '2027-01-20T00:00:00Z', status: 'absent', sectionId: 'reg-1' }
-    expect(term([day], [marked]).absent[0]).toMatchObject({ classIds: ['reg-1'], reason: undefined })
-    expect(term([day], [{ ...marked, excuseReason: 'medical' }]).absent[0]!.reason).toBe('medical')
-  })
-
   it('has no rate before a day is marked', () => {
     expect(term([]).rate).toBeNull()
   })

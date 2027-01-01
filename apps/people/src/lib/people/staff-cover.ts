@@ -2,7 +2,7 @@
  * Who has each class of the people who aren't in today, from the whole school's timetable
  * (GET /academics/sections?view=timetable&scope=school): `cover` is the substitute named on
  * approved leave, `coverNeeded` a class whose teachers are all on leave with nobody named.
- * The timetable doesn't know who has arrived, so a class whose teachers are all not in yet
+ * The timetable doesn't know who has arrived, so a class whose teachers are all out (`isOut`)
  * and that hasn't ended counts as needing a cover too.
  */
 import type { SectionTimetableResponseDto, TimetablePeriodDto } from '@aibrains/shared-types'
@@ -38,7 +38,7 @@ export interface CoverOptions {
   labelOf: (period: TimetablePeriodDto) => string
   /** The school's clock, HH:MM: a class that has ended no longer needs a cover. */
   now: string
-  /** Someone away or not in yet today. */
+  /** On leave or marked absent; once the day has started and been marked, also someone not in yet. */
   isOut: (staffId: string) => boolean
   /** A substitute's name when the timetable leaves it out. */
   nameOf?: (staffId: string) => string | undefined

@@ -24,6 +24,8 @@ export interface NightSeat {
   mark: NightMark
   /** Set when a pass covers tonight: she can't be marked, and this is when she is due back. */
   awayUntil?: string
+  /** The note kept on the saved mark. A save without it would wipe it. */
+  note?: string
 }
 
 export interface NightRoom {
@@ -44,7 +46,7 @@ export function nightRooms(sheet: RollCallSheetResponseDto, passes: readonly Res
   const rooms = new Map<string, NightRoom>()
   for (const r of sheet.residents) {
     const room = rooms.get(r.roomId) ?? { roomId: r.roomId, roomName: r.roomName ?? '', seats: [] }
-    const seat: NightSeat = { studentId: r.studentId, name: r.studentName ?? '', bed: r.bed, mark: markOf(r) }
+    const seat: NightSeat = { studentId: r.studentId, name: r.studentName ?? '', bed: r.bed, mark: markOf(r), ...(r.note && { note: r.note }) }
     // The server sets `leave` only when a pass covers tonight.
     if (r.leave) {
       seat.awayUntil = passById.get(r.leave.leaveId)?.expectedReturn ?? ''
@@ -96,12 +98,15 @@ export function tapSeat(seat: NightSeat): NightSeat {
 }
 
 /** The save body: girls on a pass are left to the pass, never sent as absent. */
-export function nightSaveBody(version: number, rooms: readonly NightRoom[]): SaveRollCallDto {
+export function nightSaveBody(version: number, rooms: readonly NightRoom[], backIn?: { ids: ReadonlySet<string>; note: string }): SaveRollCallDto {
   if (!nightCanSave(rooms)) throw new Error('Night attendance is not fully counted')
   const marks = rooms
     .flatMap((r) => r.seats)
     .filter((s) => s.awayUntil === undefined)
-    .map((s) => ({ studentId: s.studentId, mark: s.mark === 'in' ? ('present' as const) : ('absent' as const) }))
+    .map((s) => {
+      const note = backIn?.ids.has(s.studentId) ? backIn.note : s.note
+      return { studentId: s.studentId, mark: s.mark === 'in' ? ('present' as const) : ('absent' as const), ...(note && { note }) }
+    })
   return { version, marks }
 }
 

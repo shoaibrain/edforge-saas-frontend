@@ -22,6 +22,7 @@ import { canGiveLogin } from '../../lib/staff-lifecycle'
 import { ArchiveStaffDialog, EmploymentStatusDialog, GiveLoginDialog } from '../../components/staff'
 import { usePerson, useStatusLine } from './person'
 import { usePush } from './push'
+import { backTo } from '@edforge/config/back'
 import { ScheduledChangeBanner } from '../../components/profile/ScheduledChangeBanner'
 import { SOFT } from '../../components/people-ui/tones'
 
@@ -48,7 +49,7 @@ export function PhonePerson({ staffId }: { staffId: string }) {
   const ne = i18n.language?.startsWith('ne')
   const kind = calendarKindOf(calendar)
 
-  const back = { label: t('staffList.title'), ...push({ to: '/staff', search: {} }) }
+  const back = backTo(t('staffList.title'), '/people/staff')
   if (loading || error || !staff || !row) {
     return (
       <MobilePageFrame title={t('profile.phone.person')} chrome="pushed" back={back} state={error || (!loading && !staff) ? 'error' : 'loading'} onRetry={refetch} errorTitle={t('detail.notFound.title')}>

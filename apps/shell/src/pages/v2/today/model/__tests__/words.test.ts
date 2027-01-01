@@ -25,6 +25,17 @@ describe('leader Today words', () => {
     expect(w.action).toBe('See the 2 classes')
   })
 
+  it('counts the classes once there are more than three, and says the grade most of them are in', () => {
+    const missed = (...grades: (string | undefined)[]) => grades.map((grade, i) => ({ className: `Class ${i + 1}`, teacher: `Teacher ${i + 1}`, grade }))
+    expect(notMarkedWords(missed('11', '11', '11', '11', '8', '6'), 'Period 1', '10:15')).toEqual({
+      title: '6 classes didn’t take attendance', sub: 'Most are in Grade 11. Period 1 ended at 10:15 AM.', action: 'See the 6 classes',
+    })
+    // Half of them is not most of them, and a grade nobody recorded is never guessed.
+    expect(notMarkedWords(missed('11', '11', '8', '6'), 'Period 1', '10:15').sub).toBe('Period 1 ended at 10:15 AM.')
+    expect(notMarkedWords(missed(undefined, undefined, undefined, '6'), 'Period 1').sub).toBe('Period 1 has ended.')
+    expect(notMarkedWords(missed('11', '11', '11'), 'Period 1', '10:15').title).toBe('Class 1, Class 2 and Class 3 didn’t take attendance')
+  })
+
   it('names a class with no teacher and a cover', () => {
     expect(noTeacherWords({ className: 'Grade 6 A', subject: 'Art', teacher: 'Paige Lawson', room: 'Room 107', waiting: 17 })).toEqual({
       title: 'Grade 6 A has no teacher for Art', sub: 'Paige Lawson isn’t in yet · Room 107 · 17 children waiting', action: 'Find a cover',
