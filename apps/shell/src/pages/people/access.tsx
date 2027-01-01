@@ -3,7 +3,7 @@
  * account presets, Role and School dropdowns, all sent to `GET /users` and kept
  * in the address; one server page at a time, 25 rows by default (25 / 50 /
  * 100, `size` in the URL), Previous and Next by the server's cursor (S8-09);
- * a phone keeps the rows and shows the next 25 under them.
+ * a phone loads the next people under them as the list's end comes near (SC-17).
  * Rows still waiting to sign in carry Resend or New invite; ticked rows get
  * Change role and Disable. A row or card opens the person's quick look
  * (`?person=<id>`), which holds every other account change; Invite a person
@@ -127,6 +127,14 @@ export default function PeopleSettingsPage() {
     const names = new Map(schools.map((s) => [s.id, s.name]))
     return (schoolId: string) => names.get(schoolId)
   }, [schools])
+
+  // The server may answer a page with no match and more to read: an empty phone list reads on before it says "no one".
+  const endFailed = phone && grown.isFetchNextPageError
+  const readOn = phone && users.length === 0 && !!grown.hasNextPage && !endFailed
+  const { fetchNextPage, isFetchingNextPage } = grown
+  useEffect(() => {
+    if (readOn && !isFetchingNextPage) void fetchNextPage()
+  }, [readOn, isFetchingNextPage, fetchNextPage])
 
   const invite = useSendInvitation()
   const showRefusal = useRefusalToast(t)
@@ -265,7 +273,7 @@ export default function PeopleSettingsPage() {
     setPaging({ scope, cursors: next })
   }
 
-  const retry = () => void list.refetch()
+  const retry = () => void (endFailed ? grown.fetchNextPage() : list.refetch())
   const loadFailure = isFilterRefusal(list.error) ? (
     <InlineAlert variant="warning">
       <span className="flex flex-wrap items-center justify-between gap-3">
@@ -285,7 +293,9 @@ export default function PeopleSettingsPage() {
   // Counts add up only for the whole list: with a search or a dropdown on, the presets go without them (DT-1).
   const counted = census.kind === 'counted' && !search.q && !search.role && !school && !search.schoolRole ? census.counts : null
   const counts = counted ? { '': counted.people, active: counted.active, invited: counted.invited, expired: counted.expired, disabled: counted.disabled } : undefined
-  const state = list.isPending ? 'loading' : users.length > 0 ? null : list.isError ? 'error' : filtered ? 'filtered' : 'empty'
+  // How many the list holds under the pressed preset.
+  const inList = counted ? counted[search.account ?? 'people'] : undefined
+  const state = list.isPending || readOn ? 'loading' : users.length > 0 ? null : list.isError ? 'error' : filtered ? 'filtered' : 'empty'
 
   return (
     <AccessFrame
@@ -304,7 +314,7 @@ export default function PeopleSettingsPage() {
 
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-3">
-          {list.isError && users.length > 0 && loadFailure}
+          {list.isError && !endFailed && users.length > 0 && loadFailure}
 
           <DataTable
             sheet={sheet}
@@ -338,22 +348,23 @@ export default function PeopleSettingsPage() {
               ) : undefined
             }
             searchDebounceMs={SERVER_SEARCH_DEBOUNCE_MS}
+            foot={phone && inList !== undefined ? <span aria-live="polite">{pagerLabels.shown(users.length, inList)}</span> : undefined}
+            onEndReached={phone && hasNext && !isFetchingNextPage && !endFailed ? () => void fetchNextPage() : undefined}
+            loadingMoreLabel={phone && isFetchingNextPage ? translate('hig.loading', { ns: 'common' }) : undefined}
           />
+          {endFailed && users.length > 0 && !isFetchingNextPage && loadFailure}
 
-          {(users.length > 0 || cursors.length > 1) && (
+          {!phone && (users.length > 0 || cursors.length > 1) && (
             <CursorPager
-              variant="auto"
               page={cursors.length}
               hasPrev={cursors.length > 1}
               hasNext={hasNext}
               onPrev={() => turnPage(cursors.slice(0, -1))}
-              onNext={() => (phone ? void grown.fetchNextPage() : paged.next && turnPage([...cursors, paged.next]))}
+              onNext={() => paged.next && turnPage([...cursors, paged.next])}
               size={size}
               sizes={ACCESS_PAGE_SIZES}
               onSize={(n) => setSearch({ size: n === ACCESS_PAGE_SIZE ? undefined : n })}
-              shown={users.length}
-              total={counted?.people}
-              loading={phone ? grown.isFetchingNextPage : paged.isPlaceholderData}
+              loading={paged.isPlaceholderData}
               labels={{ page: pagerLabels.page }}
             />
           )}

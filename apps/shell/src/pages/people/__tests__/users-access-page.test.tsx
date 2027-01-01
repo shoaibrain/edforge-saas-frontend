@@ -5,7 +5,7 @@
  * note, and Resend / New invite toast success or the plain-words refusal.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
-import { render, screen, within, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, within, fireEvent, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Outlet, RouterProvider, createMemoryHistory, createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
 import { initI18n } from '@edforge/i18n'
@@ -345,19 +345,83 @@ describe('Users & Access page', () => {
     expect(screen.queryByRole('grid')).not.toBeInTheDocument()
   })
 
-  it('keeps the rows on a phone and shows the next ones under them, with no page size or Previous', async () => {
-    setPhone()
-    mock(apiGet).mockImplementation((_url: string, params: { cursor?: string; limit: number }) =>
-      Promise.resolve(params.limit === 100 || params.cursor ? { items: params.cursor ? [ROWS[1]] : ROWS.slice(0, 2), hasMore: false } : { items: [ROWS[0]], hasMore: true, lastEvaluatedKey: 'page-2' }),
-    )
-    renderAt('/settings/organization/access')
-    await screen.findByText('1 of 2')
-    expect(screen.queryByText('Rows per page')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Previous/ })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /^Show \d+ more$/ }))
-    expect(await screen.findByText('Blake Example')).toBeInTheDocument()
-    expect(screen.getByText('Avery Example')).toBeInTheDocument()
-    expect(screen.getByText('2 of 2')).toBeInTheDocument()
+  describe('the phone list, loaded as its end comes near (SC-17)', () => {
+    let nearEnd: () => Promise<void>
+    beforeEach(() => {
+      setPhone()
+      let seen: IntersectionObserverCallback | undefined
+      vi.stubGlobal(
+        'IntersectionObserver',
+        class {
+          constructor(cb: IntersectionObserverCallback) {
+            seen = cb
+          }
+          observe() {}
+          disconnect() {}
+          unobserve() {}
+          takeRecords() {
+            return []
+          }
+        },
+      )
+      nearEnd = async () => act(async () => seen?.([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver))
+    })
+    afterEach(() => vi.unstubAllGlobals())
+
+    /** Everyone for the counts (100 a read); the list itself one person a page. */
+    const pages = (second: () => Promise<unknown>) =>
+      mock(apiGet).mockImplementation((_url: string, params: { cursor?: string; limit: number }) =>
+        params.limit === 100
+          ? Promise.resolve({ items: ROWS, hasMore: false })
+          : params.cursor
+            ? second()
+            : Promise.resolve({ items: [ROWS[0]], hasMore: true, lastEvaluatedKey: 'page-2' }),
+      )
+
+    it('keeps the rows and adds the next ones, with no button, page size or Previous', async () => {
+      pages(() => Promise.resolve({ items: [ROWS[1]], hasMore: false }))
+      renderAt('/settings/organization/access')
+      expect(await screen.findByText('1 of 4')).toBeInTheDocument()
+      expect(screen.queryByText('Rows per page')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Previous|Show \d+ more/ })).not.toBeInTheDocument()
+      await nearEnd()
+      expect(await screen.findByText('Blake Example')).toBeInTheDocument()
+      expect(screen.getByText('Avery Example')).toBeInTheDocument()
+      expect(screen.getByText('2 of 4')).toBeInTheDocument()
+    })
+
+    it('counts the people under the pressed preset, not everyone, and gives no count under a search', async () => {
+      mock(apiGet).mockImplementation((_url: string, params: { status?: string; limit: number }) =>
+        Promise.resolve({ items: params.limit === 100 ? ROWS : [ROWS[0]], hasMore: false }),
+      )
+      const router = renderAt('/settings/organization/access?account=active')
+      expect(await screen.findByText('1 of 1')).toBeInTheDocument()
+      await act(async () => void router.navigate({ to: '/settings/organization/access', search: { q: 'avery' } } as never))
+      await waitFor(() => expect(screen.queryByText(/^\d+ of \d+$/)).not.toBeInTheDocument())
+    })
+
+    it('says at the end of the list that the next people did not load, and tries that page again', async () => {
+      let fail = true
+      pages(() => (fail ? Promise.reject(new Error('down')) : Promise.resolve({ items: [ROWS[1]], hasMore: false })))
+      renderAt('/settings/organization/access')
+      const avery = await screen.findByText('Avery Example')
+      await nearEnd()
+      const notice = await screen.findByText("We couldn't load people just now. Nothing was changed.")
+      expect(avery.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      fail = false
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+      expect(await screen.findByText('Blake Example')).toBeInTheDocument()
+      expect(screen.getByText('Avery Example')).toBeInTheDocument()
+      expect(screen.queryByText("We couldn't load people just now. Nothing was changed.")).not.toBeInTheDocument()
+    })
+
+    it('reads on past an empty page before it says no one matches', async () => {
+      mock(apiGet).mockImplementation((_url: string, params: { cursor?: string; limit: number }) =>
+        Promise.resolve(params.limit === 100 || params.cursor ? { items: [ROWS[1]], hasMore: false } : { items: [], hasMore: true, lastEvaluatedKey: 'page-2' }),
+      )
+      renderAt('/settings/organization/access?q=blake')
+      expect(await screen.findByText('Blake Example')).toBeInTheDocument()
+    })
   })
 
   it('gives a phone list rows with three fields, never a table or a view switch (DT-5)', async () => {
