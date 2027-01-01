@@ -53,6 +53,31 @@ async function drawToBlob(bitmap: ImageBitmap, width: number, height: number, ty
   )
 }
 
+/** The largest picture that may be picked; it is made smaller on the device before it is sent. */
+export const PHOTO_PICK_MAX_BYTES = 25 * 1024 * 1024
+
+export class UnreadablePhotoError extends Error {
+  constructor() {
+    super('The picture could not be read')
+    this.name = 'UnreadablePhotoError'
+  }
+}
+
+/**
+ * The copy of a picked photo that is uploaded: metadata dropped, at most
+ * 1024px on the longest edge, and within `maxBytes`. A PNG that is still too
+ * large at that size is redrawn at 640px, where it always fits 2 MB.
+ */
+export async function photoForUpload(file: File, maxBytes: number): Promise<File> {
+  if (typeof createImageBitmap !== 'function') return file
+  try {
+    const first = await stripImageMetadata(file, { maxEdge: 1024 })
+    return first.size <= maxBytes ? first : await stripImageMetadata(file, { maxEdge: 640 })
+  } catch {
+    throw new UnreadablePhotoError()
+  }
+}
+
 export interface StudentPhotoPolicy {
   /** The student's birth date (Ed-Fi Student.birthDate, the API's `dateOfBirth`), `YYYY-MM-DD`. */
   birthDate?: string | null

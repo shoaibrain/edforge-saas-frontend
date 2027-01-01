@@ -2,7 +2,8 @@
  * Your profile's photo (#1628 R4B-6, edforge#2842): the uploaded photo, read
  * with the token in its 96px copy, else the generated picture others see for
  * the person (a student's seeded by their student record), else their initials
- * (R-63); Change photo picks a JPEG, PNG or WebP up to 2 MB, and Remove photo
+ * (R-63); Change photo picks a JPEG, PNG or WebP
+ * (made smaller before it is sent), and Remove photo
  * takes it away. Account settings writes exclusively to the sign-in USER
  * endpoint — the backend atomically syncs linked active STAFF records (while
  * keeping inactive/archived staff unaffected so former staff who retain a
@@ -17,6 +18,7 @@ import { showErrorToast } from '@/components/RequestIdRef'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, Button } from '@edforge/ui'
+import { UnreadablePhotoError } from '@edforge/ui/photo'
 import { rowPhotoPath, useApiImage } from '@edforge/api-client/photos'
 import { usersService, type UserResponseDto } from '@/services/users.service'
 import { userAvatarSrc } from '@/hooks/useCurrentUserAvatar'
@@ -51,7 +53,10 @@ export function ProfilePhoto({ profile, name }: { profile: UserResponseDto; name
       refresh()
       void toast.success(t('account.page.photo.saved'))
     },
-    onError: (err: unknown) => showErrorToast(serverErrorMessage(err, t), err),
+    onError: (err: unknown) => {
+      if (err instanceof UnreadablePhotoError) return void toast.error(t('account.page.photo.type'))
+      showErrorToast(serverErrorMessage(err, t), err)
+    },
   })
   const remove = useMutation({
     mutationFn: () => usersService.removePhoto(profile.userId),

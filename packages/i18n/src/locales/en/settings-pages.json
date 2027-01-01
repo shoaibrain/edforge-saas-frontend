@@ -1239,7 +1239,7 @@
         "saved": "Your photo is saved.",
         "removed": "Your photo is removed.",
         "type": "Choose a JPEG, PNG or WebP picture.",
-        "size": "Choose a picture of 2 MB or less."
+        "size": "Choose a picture of 25 MB or less."
       }
     }
   }
