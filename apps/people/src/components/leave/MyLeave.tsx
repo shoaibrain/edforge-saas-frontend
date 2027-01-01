@@ -7,7 +7,7 @@ import { useState, type MouseEvent, type ReactNode } from 'react'
 import { Check, Hourglass, Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolTime, localDigits, schoolDayOf, useSchoolDate } from '@edforge/date-utils'
-import { useAcadFlag } from '@edforge/abac'
+import { useFeature } from '@edforge/api-client/features'
 import { rowPhotoPath, useApiImage } from '@edforge/api-client/photos'
 import { useDockPlace } from '@edforge/config/dock-place'
 import { Avatar, EmptyState, ErrorState, OfflineLine, QueueListSkeleton, StatusWord, cn, focusRingInset, useIsPhone, useOnlineStatus, useQueueDevice } from '@edforge/ui'
@@ -72,9 +72,8 @@ function YearDays({ own }: { own: OwnLeave }) {
   )
 }
 
-function Rows({ title, footnote, rows, sub, end, opens }: {
+function Rows({ title, rows, sub, end, opens }: {
   title: string
-  footnote?: string
   rows: readonly LeaveRow[]
   sub?: (row: LeaveRow) => string
   end: (row: LeaveRow) => ReactNode
@@ -112,7 +111,6 @@ function Rows({ title, footnote, rows, sub, end, opens }: {
           )
         })}
       </ul>
-      {footnote && <p className="m-0 mx-4 mt-1.5 text-xs leading-4 text-[rgb(var(--text-tertiary))]">{footnote}</p>}
     </section>
   )
 }
@@ -130,7 +128,8 @@ export function MyLeave({ schoolId, whose }: { schoolId: string; whose: WhoseCho
   const [asking, setAsking] = useState(false)
   const photo = useApiImage(account?.avatarUrl ? rowPhotoPath(account.avatarUrl) : null)
   // Leave is asked for on a staff record; a login without one has nothing to ask on.
-  const canAsk = useAcadFlag('acadLeaveAsk')
+  // The school's switch alone: asking is for any school that has it on.
+  const canAsk = useFeature('acadStaffSelfLeave')
   const asks = canAsk && !!staffId
   const nothing = !isError && !isLoading && own.ahead.length + own.past.length === 0
   const action = asks && !nothing
@@ -207,7 +206,6 @@ export function MyLeave({ schoolId, whose }: { schoolId: string; whose: WhoseCho
                   <StatusWord tone="success" label={t('leaveBoard.state.ok')} glyph={<Check aria-hidden="true" />} />
                 )
               }
-              footnote={asks ? t('leaveBoard.my.takeBack') : undefined}
             />
             <Rows
               title={t('leaveBoard.my.past')}

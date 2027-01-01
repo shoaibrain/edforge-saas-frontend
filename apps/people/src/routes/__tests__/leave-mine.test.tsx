@@ -33,7 +33,7 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'GENERIC' }) }))
-vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<object>()), useAcadFlag: (flag: string) => flags.on.includes(flag) }))
+vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<object>()), useFeature: (key: string) => flags.on.includes(key) }))
 vi.mock('@edforge/date-utils', async (orig) => {
   const real = await orig<{ useSchoolDate: () => object }>()
   return { ...real, useSchoolToday: () => TODAY, useSchoolDate: () => ({ ...real.useSchoolDate(), today: TODAY, calendar: 'gregorian' }) }
@@ -71,7 +71,7 @@ beforeEach(() => {
   setDesktop({ width: 1440, height: 900 })
   route.search = {}
   net.online = true
-  flags.on = ['acadLeaveAsk']
+  flags.on = ['acadStaffSelfLeave']
 })
 afterEach(async () => {
   cleanup()
@@ -190,6 +190,8 @@ describe('asking for leave', () => {
     open('staff')
     await lead(LEAD)
     expect(screen.getByRole('button', { name: 'Ask for leave' })).toHaveClass('filled')
+    // A request can only be taken back from the toast after sending, so the list promises nothing.
+    expect(screen.queryByText(/take back a request/)).toBeNull()
     cleanup()
     setPhone()
     open('staff')
