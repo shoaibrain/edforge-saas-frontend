@@ -5,10 +5,12 @@
  */
 
 import { useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { apiDelete } from '@edforge/api-client'
 import { Button, InlineAlert, Modal, ModalFooter, RadioGroup } from '@edforge/ui'
 import type { GlobalRole } from '@edforge/types'
-import { useChangeGlobalRole, useDeleteUser, useUpdateUserStatus } from '@/hooks/useUsers'
+import { useChangeGlobalRole, useDeleteUser, userKeys, useUpdateUserStatus } from '@/hooks/useUsers'
 import { GLOBAL_ROLE_CHOICES, firstNameOf, personName, type Translate } from '@/lib/users-access'
 import type { UserResponseDto } from '@/services/users.service'
 import { useAccessRefusal } from './useAccountWrites'
@@ -108,8 +110,14 @@ export function DisableAccountDialog({ person, t, onClose }: { person: Person; t
  * Only for an account that never signed in. `DELETE /users/:id` disables the
  * account and ends every school role; the row stays, shown as disabled.
  */
-export function DeleteAccountDialog({ person, t, onClose }: { person: Person; t: Translate; onClose: () => void }) {
-  const mutation = useDeleteUser()
+export function DeleteAccountDialog({ person, t, onClose, purge }: { person: Person; t: Translate; onClose: () => void; purge?: boolean }) {
+  const queryClient = useQueryClient()
+  const softDelete = useDeleteUser()
+  const purgeMutation = useMutation({
+    mutationFn: (userId: string) => apiDelete<void>(`/users/${userId}?purge=true`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: userKeys.all }),
+  })
+  const mutation = purge ? purgeMutation : softDelete
   const { fail, alert, clear } = useAccessRefusal({ person, t, onReloaded: onClose })
   const name = personName(person)
 
