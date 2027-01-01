@@ -21,9 +21,7 @@ import type { PreviousBalance } from './account-figures'
 import { AccountAgreementCard } from './AccountAgreementCard'
 import { AccountAgreementHistory } from './AccountAgreementHistory'
 import { AccountCreditNotes } from './AccountCreditNotes'
-import { AccountFamily } from './AccountFamily'
 import { AccountOptionalFees } from './AccountOptionalFees'
-import type { FamilySummaryResponse } from '@edforge/types'
 
 function Card({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (
@@ -53,7 +51,6 @@ export function AccountAside({
   name,
   settings,
   format,
-  family,
 }: {
   schoolId: string
   account: StudentAccount
@@ -61,7 +58,6 @@ export function AccountAside({
   name: string
   settings: ResolvedSettings
   format: (amount: number) => string
-  family?: FamilySummaryResponse | null
 }) {
   const { t, i18n } = useTranslation('payments')
   const managesBilling = usePermission('manage', 'billing', schoolId)
@@ -70,7 +66,6 @@ export function AccountAside({
 
   return (
     <div className="flex flex-col gap-4">
-      {family && <AccountFamily summary={family} studentId={account.studentId} money={format} />}
       {previous && (
         <Card
           title={t('studentAccount.aside.previousBalance')}

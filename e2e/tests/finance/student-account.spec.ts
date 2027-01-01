@@ -83,14 +83,10 @@ test.describe('Student account page (Accountant)', () => {
     await expect(page).toHaveURL(/\/finance\/accounts\/stu-aarav/)
     await expect(page.getByRole('heading', { level: 1, name: 'Aarav Sharma' })).toBeVisible()
 
-    const owed = page.getByRole('region', { name: "What's owed" })
+    const owed = page.getByRole('region', { name: 'Open bills' })
     await expect(owed.getByRole('link', { name: 'INV-2082-0001' })).toHaveAttribute('href', /\/finance\/invoices\/inv-1$/)
 
-    await expect(page.getByText('Payment received')).toBeVisible()
-    await expect(page.getByRole('link', { name: /View receipt/ })).toHaveAttribute(
-      'href',
-      /\/finance\/payments\/pay-1\/receipt$/,
-    )
+    await expect(page.locator('a[href$="/finance/payments/pay-1/receipt"]')).toBeVisible()
   })
 
   test('the statement bar downloads the period chosen @smoke', async ({ page }) => {
@@ -100,7 +96,7 @@ test.describe('Student account page (Accountant)', () => {
     await page.getByRole('button', { name: 'Statement', exact: true }).click()
     const bar = page.getByRole('dialog', { name: 'Statement PDF' })
     await expect(bar).toBeVisible()
-    // The ledger opens on this year (G7); the bar starts on the ledger's period.
+    // The bar starts on the ledger's period, which opens on the last three months.
     await expect(bar.getByRole('radio', { name: 'Last month' })).toHaveAttribute('aria-checked', 'false')
 
     await bar.getByRole('radio', { name: 'Last month' }).click()
@@ -141,7 +137,7 @@ test.describe('Student account page (Accountant)', () => {
 
   test('an older statement without the breakdown keeps the summed figures', async ({ page }) => {
     await page.goto('/finance/accounts/stu-aarav')
-    await expect(page.getByText('Payment received')).toBeVisible()
+    await expect(page.getByRole('group', { name: 'The period in figures' })).toBeVisible()
     await expect(page.getByTestId('ledger-breakdown')).toHaveCount(0)
   })
 
@@ -153,18 +149,18 @@ test.describe('Student account page (Accountant)', () => {
       // mockFinanceApi answers accounts with none, so ours go back on top.
       await mockAccounts(page)
       await page.goto('/finance/accounts/stu-aarav')
-      const title = page.getByText('Tuition Fee')
+      const title = page.getByText('2082 Baisakh · Tuition Fee')
       await expect(title).toBeVisible()
       await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
 
-      const due = page.getByText(/^Due .* late$/)
+      const due = page.getByText(/· Due /)
       await due.scrollIntoViewIfNeeded()
       expect(await due.evaluate((el) => el.parentElement!.scrollHeight <= el.parentElement!.clientHeight + 1 && el.parentElement!.scrollWidth <= el.parentElement!.clientWidth + 1)).toBe(true)
-      const amount = page.getByRole('listitem').filter({ hasText: 'Tuition Fee' }).getByText(/^NPR [\d,]+$/)
+      const amount = page.getByRole('listitem').filter({ hasText: '2082 Baisakh · Tuition Fee' }).getByText(/^[\d,]+$/)
       const dueBox = (await due.boundingBox())!
       const amountBox = (await amount.boundingBox())!
       expect(amountBox.y).toBeGreaterThanOrEqual(dueBox.y + dueBox.height - 1)
-      const kind = (await page.getByText('Payment received').boundingBox())!
+      const kind = (await page.getByText(/^(Paid by |Payment received)/).first().boundingBox())!
       const after = (await page.getByText(/^Balance after/).first().boundingBox())!
       expect(after.y >= kind.y + kind.height - 1 || after.x >= kind.x + kind.width - 1).toBe(true)
       await page.setViewportSize({ width: 390, height: 2000 })

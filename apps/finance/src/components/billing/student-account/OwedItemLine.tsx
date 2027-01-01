@@ -10,13 +10,6 @@ import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { formatDateMedium } from '../../../utils/format-date'
 import type { OwedItem } from './account-figures'
 
-const CHIP: Record<OwedItem['state'] | 'previous', string> = {
-  late: 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]',
-  part: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
-  due: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
-  previous: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
-}
-
 export function OwedItemLine({
   item,
   format,
@@ -37,65 +30,43 @@ export function OwedItemLine({
   const { t } = useTranslation('payments')
   const date = item.dueDate ? formatDateMedium(item.dueDate, settings).primary : null
 
-  const chip =
+  const late = item.state === 'late'
+  const name = item.kind === 'previous' ? t('studentAccount.owed.previousBalance') : item.label || item.invoiceNumber
+  const under =
     item.kind === 'previous'
-      ? t('studentAccount.owed.beforeEdforge')
-      : item.state === 'late'
-        ? t('studentAccount.owed.late', { count: item.daysLate })
-        : !date
-          ? t('studentAccount.owed.noDueDate')
-          : item.state === 'part'
-            ? t('studentAccount.owed.partPaid', { date })
-            : t('studentAccount.owed.due', { date })
-
-  const detail =
-    item.kind === 'previous'
-      ? [date ? t('studentAccount.owed.previousAsOf', { date }) : null, note ? `“${note}”` : null]
-          .filter(Boolean)
-          .join(' · ')
-      : item.label
+      ? [t('studentAccount.owed.beforeEdforge'), date ? t('studentAccount.owed.previousAsOf', { date }) : null, note ? `“${note}”` : null]
+      : [date ? (item.state === 'part' ? t('studentAccount.owed.partPaid', { date }) : t('studentAccount.owed.due', { date })) : t('studentAccount.owed.noDueDate')]
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
-      {item.kind === 'invoice' && item.invoiceId ? (
-        <Link
-          to="/invoices/$invoiceId"
-          params={{ invoiceId: item.invoiceId }}
-          className="w-40 shrink-0 text-sm font-semibold text-[rgb(var(--state-success-fg))] hover:underline"
-        >
-          {item.invoiceNumber}
-        </Link>
-      ) : (
-        <span className="w-40 shrink-0 text-sm font-semibold text-[rgb(var(--text-primary))]">
-          {t('studentAccount.owed.previousBalance')}
-        </span>
-      )}
-      <span className="min-w-0 flex-1 basis-40 truncate text-sm text-[rgb(var(--text-secondary))]" title={detail}>
-        {detail}
-      </span>
-      <span
-        className={cn(
-          'inline-flex h-5.5 items-center whitespace-nowrap rounded-full px-2 text-xs font-medium',
-          CHIP[item.kind === 'previous' ? 'previous' : item.state],
-        )}
-      >
-        {chip}
-      </span>
-      {repeat && (
-        <span className="inline-flex h-5.5 items-center whitespace-nowrap rounded-full bg-[rgb(var(--state-warning-bg))] px-2 text-xs font-semibold text-[rgb(var(--state-warning-fg))]">
-          {t('accountPage.repeat')}
-        </span>
-      )}
-      <span className="w-28 shrink-0 text-right">
-        <span className="block text-sm font-semibold tabular-nums text-[rgb(var(--text-primary))]">
-          {format(item.amountDue)}
-        </span>
-        {showTotal && item.total > item.amountDue && (
-          <span className="block text-xs tabular-nums text-[rgb(var(--text-tertiary))]">
-            {t('studentAccount.owed.of', { amount: format(item.total) })}
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <p className="m-0 text-sm font-medium text-[rgb(var(--text-primary))]">{name}</p>
+        <p className="m-0 text-xs text-[rgb(var(--text-secondary))]">
+          {item.kind === 'invoice' && item.invoiceId && (
+            <>
+              <Link to="/invoices/$invoiceId" params={{ invoiceId: item.invoiceId }} className="font-semibold text-[rgb(var(--tint-ink))] hover:underline">
+                {item.invoiceNumber}
+              </Link>
+              {' · '}
+            </>
+          )}
+          {under.filter(Boolean).join(' · ')}
+        </p>
+        {repeat && (
+          <span className="mt-1 inline-flex h-5.5 items-center whitespace-nowrap rounded-full bg-[rgb(var(--state-warning-bg))] px-2 text-xs font-semibold text-[rgb(var(--state-warning-fg))]">
+            {t('accountPage.repeat')}
           </span>
         )}
-      </span>
+      </div>
+      <div className="shrink-0 text-right">
+        <p data-clarity-mask="true" className="m-0 text-sm font-semibold tabular-nums text-[rgb(var(--text-primary))]">{format(item.amountDue)}</p>
+        <p className={cn('m-0 text-xs', late ? 'font-semibold text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--text-secondary))]')}>
+          {late ? t('studentAccount.owed.late', { count: item.daysLate }) : item.kind === 'invoice' ? t('studentAccount.owed.notDue') : null}
+        </p>
+        {showTotal && item.total > item.amountDue && (
+          <p className="m-0 text-xs tabular-nums text-[rgb(var(--text-secondary))]">{t('studentAccount.owed.of', { amount: format(item.total) })}</p>
+        )}
+      </div>
     </div>
   )
 }

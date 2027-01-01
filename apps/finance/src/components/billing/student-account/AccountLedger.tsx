@@ -9,14 +9,11 @@
 
 import { useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
-import {
-  ArrowUpRight,
-} from 'lucide-react'
-import { Button, DateInput, PdfAction, NativeSelect, SegmentedControl, Skeleton } from '@edforge/ui'
+import { Button, DateInput, PdfAction, NativeSelect, Skeleton } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { STATEMENT_PDF_MAX_LINES, useAccountStatement, useDownloadStatementPdf } from '@edforge/finance-services'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
-import { formatSchoolDate, formatSchoolDateRange } from '@edforge/date-utils'
+import { formatSchoolDateRange } from '@edforge/date-utils'
 import { formatDateMedium, schoolDateOptions } from '../../../utils/format-date'
 import {
   ledgerFigures,
@@ -26,6 +23,7 @@ import {
   type LedgerRow,
   type StatementBreakdown,
 } from './ledger-rows'
+import { ledgerWords } from './ledger-words'
 import type { PeriodKey, StatementPeriod } from './statement-periods'
 import { periodName } from './period-label'
 import { StatementTooLong, statementTooLong } from './StatementTooLong'
@@ -53,6 +51,8 @@ export interface AccountLedgerProps {
   today: string
   settings: ResolvedSettings
   format: (amount: number) => string
+  /** What each bill is for, by invoice id: a line names the bill, not only that one was issued. */
+  titles?: ReadonlyMap<string, string>
 }
 
 export function AccountLedger({
@@ -67,6 +67,7 @@ export function AccountLedger({
   today,
   settings,
   format,
+  titles,
 }: AccountLedgerProps) {
   const { t, i18n } = useTranslation('payments')
   const [filter, setFilter] = useState<Filter>('all')
@@ -95,43 +96,27 @@ export function AccountLedger({
   }))
 
   const resetPaging = () => setShown(STEP)
+  // Within three months the year goes without saying.
+  const short = periodKey === 'last3Months' && settings.calendarSystem !== 'bikram_sambat' && !i18n.language?.startsWith('ne')
 
   return (
-    <div>
-      <div className="flex flex-wrap items-center gap-2.5 border-b border-[rgb(var(--border-primary))] px-4 py-3">
-        <SegmentedControl
-          tabs={periodTabs}
+    <section aria-labelledby="account-statement">
+      <div className="mb-2 flex flex-wrap items-center gap-2.5">
+        <h2 id="account-statement" className="flex-1 text-sm font-semibold text-[rgb(var(--text-primary))]">{t('studentAccount.ledger.title')}</h2>
+        <NativeSelect
+          size="sm"
           value={periodKey}
           onChange={(key) => {
             resetPaging()
-            onPeriodKeyChange(key as PeriodKey)
+            onPeriodKeyChange(((key as PeriodKey | null) ?? 'last3Months'))
           }}
+          options={periodTabs.map((p) => ({ value: p.id, label: p.label }))}
           aria-label={t('studentAccount.ledger.period')}
-        />
-        <NativeSelect
-          size="sm"
-          value={filter}
-          onChange={(value) => {
-            resetPaging()
-            setFilter((value as Filter | null) ?? 'all')
-          }}
-          options={filterOptions}
-          aria-label={t('studentAccount.ledger.show')}
-          selectClassName="min-w-44"
-        />
-        <span className="flex-1" />
-        <PdfAction
-          size="inline"
-          label={t('studentAccount.ledger.download')}
-          pendingLabel={t('pdf.preparing')}
-          doneLabel={t('pdf.downloaded')}
-          pending={download.isPending}
-          failed={download.isError}
-          disabled={!valid || !!tooLong}
-          onClick={() => download.mutate({ schoolId, accountId, from: period.from, to: period.to, studentName })}
+          selectClassName="min-w-40"
         />
       </div>
 
+      <div className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]">
       {tooLong && (
         <div className="border-b border-[rgb(var(--border-primary))] px-4 py-3">
           <StatementTooLong
@@ -185,6 +170,63 @@ export function AccountLedger({
         </div>
       ) : (
         <>
+          {statement.truncated && (
+            <p role="status" className="border-b border-[rgb(var(--border-primary))] bg-[rgb(var(--state-warning-bg))] px-4 py-2.5 text-sm text-[rgb(var(--state-warning-fg))]">
+              {t('studentAccount.ledger.truncated')}
+            </p>
+          )}
+
+          {rows.length === 0 ? (
+            <div className="px-4 py-8 text-center">
+              <p className="text-sm font-semibold text-[rgb(var(--text-primary))]">
+                {filter === 'all' ? t('studentAccount.ledger.empty') : t('studentAccount.ledger.emptyFilter')}
+              </p>
+              {filter === 'all' && periodKey !== 'all' && (
+                <>
+                  <p className="mt-1 text-sm text-[rgb(var(--text-tertiary))]">{t('studentAccount.ledger.emptyHint')}</p>
+                  <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => onPeriodKeyChange('all')}>
+                    {t('studentAccount.ledger.showAll')}
+                  </Button>
+                </>
+              )}
+            </div>
+          ) : (
+            <>
+              <table className="w-full border-collapse text-sm tabular-nums">
+                <thead>
+                  <tr className="border-b border-[rgb(var(--border-primary))] text-left text-xs font-semibold text-[rgb(var(--text-secondary))]">
+                    <th scope="col" className="px-4 py-2.5 font-semibold">{t('studentAccount.ledger.dateColumn')}</th>
+                    <th scope="col" className="px-2 py-2.5 font-semibold">{t('studentAccount.ledger.entryColumn')}</th>
+                    <th scope="col" className="px-2 py-2.5 text-right font-semibold">{t('studentAccount.ledger.charged')}</th>
+                    <th scope="col" className="px-2 py-2.5 text-right font-semibold">{t('studentAccount.ledger.paidColumn')}</th>
+                    <th scope="col" className="px-4 py-2.5 text-right font-semibold">{t('studentAccount.ledger.balance')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {periodKey !== 'all' && filter === 'all' && rows.length <= shown && (
+                    <tr className="border-b border-[rgb(var(--border-primary))] align-top">
+                      <DayCell iso={statement.periodFrom} date={formatDateMedium(statement.periodFrom, settings)} short={short} />
+                      <td className="px-2 py-2.5 text-[rgb(var(--text-primary))]">{t('studentAccount.ledger.broughtForward')}</td>
+                      <td />
+                      <td />
+                      <td data-clarity-mask="true" className="whitespace-nowrap px-4 py-2.5 text-right font-semibold text-[rgb(var(--text-primary))]">{format(statement.previousBalance)}</td>
+                    </tr>
+                  )}
+                  {/* Oldest first, so it ends on the balance; "show more" adds older lines above. */}
+                  {rows.slice(0, shown).reverse().map((row) => (
+                    <LedgerLine key={row.key} row={row} today={today} format={format} date={formatDateMedium(row.date, settings)} short={short} titles={titles} formatDay={(d) => formatDateMedium(d, settings).primary} />
+                  ))}
+                </tbody>
+              </table>
+              {rows.length > shown && (
+                <div className="border-t border-[rgb(var(--border-primary))] px-4 py-3">
+                  <Button type="button" variant="outline" size="sm" onClick={() => setShown(shown + STEP)}>
+                    {t('studentAccount.ledger.showMore', { count: Math.min(STEP, rows.length - shown) })}
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
           <div
             aria-label={t('studentAccount.ledger.figures')}
             role="group"
@@ -220,68 +262,34 @@ export function AccountLedger({
 
           {breakdown && <BreakdownLines breakdown={breakdown} format={format} />}
 
-          {statement.truncated && (
-            <p role="status" className="border-b border-[rgb(var(--border-primary))] bg-[rgb(var(--state-warning-bg))] px-4 py-2.5 text-sm text-[rgb(var(--state-warning-fg))]">
-              {t('studentAccount.ledger.truncated')}
-            </p>
-          )}
-
-          {rows.length === 0 ? (
-            <div className="px-4 py-8 text-center">
-              <p className="text-sm font-semibold text-[rgb(var(--text-primary))]">
-                {filter === 'all' ? t('studentAccount.ledger.empty') : t('studentAccount.ledger.emptyFilter')}
-              </p>
-              {filter === 'all' && periodKey !== 'all' && (
-                <>
-                  <p className="mt-1 text-sm text-[rgb(var(--text-tertiary))]">{t('studentAccount.ledger.emptyHint')}</p>
-                  <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => onPeriodKeyChange('all')}>
-                    {t('studentAccount.ledger.showAll')}
-                  </Button>
-                </>
-              )}
-            </div>
-          ) : (
-            <>
-              <table className="w-full border-collapse text-sm tabular-nums">
-                <thead>
-                  <tr className="border-b border-[rgb(var(--border-primary))] text-left text-xs font-semibold text-[rgb(var(--text-secondary))]">
-                    <th scope="col" className="px-4 py-2.5 font-semibold">{t('studentAccount.ledger.dateColumn')}</th>
-                    <th scope="col" className="px-2 py-2.5 font-semibold">{t('studentAccount.ledger.entryColumn')}</th>
-                    <th scope="col" className="px-2 py-2.5 text-right font-semibold">{t('studentAccount.ledger.charged')}</th>
-                    <th scope="col" className="px-2 py-2.5 text-right font-semibold">{t('studentAccount.ledger.paidColumn')}</th>
-                    <th scope="col" className="px-4 py-2.5 text-right font-semibold">{t('studentAccount.ledger.balance')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {/* Oldest first, so it ends on the balance; "show more" adds older lines above. */}
-                  {rows.slice(0, shown).reverse().map((row) => (
-                    <LedgerLine key={row.key} row={row} today={today} format={format} date={formatDateMedium(row.date, settings)} formatDay={(d) => formatDateMedium(d, settings).primary} />
-                  ))}
-                </tbody>
-              </table>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[rgb(var(--border-primary))] px-4 py-3">
-                {rows.length > shown && (
-                  <Button type="button" variant="outline" size="sm" onClick={() => setShown(shown + STEP)}>
-                    {t('studentAccount.ledger.showMore', { count: Math.min(STEP, rows.length - shown) })}
-                  </Button>
-                )}
-                <span className="flex-1" />
-                {periodKey !== 'all' && (
-                  <>
-                    <span className="text-sm text-[rgb(var(--text-secondary))]">
-                      {t('studentAccount.ledger.broughtForwardBefore', { date: formatSchoolDate(statement.periodFrom, 'medium', schoolDateOptions(settings, i18n.language)) })}
-                    </span>
-                    <span className="text-sm font-semibold tabular-nums text-[rgb(var(--text-primary))]">
-                      {format(statement.previousBalance)}
-                    </span>
-                  </>
-                )}
-              </div>
-            </>
-          )}
         </>
       )}
-    </div>
+      <div className="flex flex-wrap items-center gap-2.5 border-t border-[rgb(var(--border-primary))] px-4 py-3 print:hidden">
+        <NativeSelect
+          size="sm"
+          value={filter}
+          onChange={(value) => {
+            resetPaging()
+            setFilter((value as Filter | null) ?? 'all')
+          }}
+          options={filterOptions}
+          aria-label={t('studentAccount.ledger.show')}
+          selectClassName="min-w-44"
+        />
+        <span className="flex-1" />
+        <PdfAction
+          size="inline"
+          label={t('studentAccount.ledger.download')}
+          pendingLabel={t('pdf.preparing')}
+          doneLabel={t('pdf.downloaded')}
+          pending={download.isPending}
+          failed={download.isError}
+          disabled={!valid || !!tooLong}
+          onClick={() => download.mutate({ schoolId, accountId, from: period.from, to: period.to, studentName })}
+        />
+      </div>
+      </div>
+    </section>
   )
 }
 
@@ -334,66 +342,72 @@ function Figure({ label, value, detail }: { label: string; value: string; detail
   )
 }
 
-const LINK =
-  'inline-flex items-center gap-0.5 text-xs font-semibold text-[rgb(var(--state-success-fg))] hover:underline'
+const LINK = 'text-xs font-semibold tabular-nums text-[rgb(var(--tint-ink))] hover:underline'
+
+/** The day, with its weekday (or the other calendar's date) under it. */
+function DayCell({ iso, date, short, today }: { iso: string; date: { primary: string; secondary?: string | null }; short: boolean; today?: string | null }) {
+  const { i18n } = useTranslation('payments')
+  const day = new Date(`${iso.slice(0, 10)}T00:00:00Z`)
+  const language = i18n.language?.startsWith('ne') ? 'ne-NP' : 'en-US'
+  const known = !Number.isNaN(day.getTime())
+  const under = [date.secondary ?? (known ? new Intl.DateTimeFormat(language, { weekday: 'long', timeZone: 'UTC' }).format(day) : null), today].filter(Boolean).join(' · ')
+  return (
+    <td className="whitespace-nowrap px-4 py-2.5 text-[rgb(var(--text-primary))]">
+      {short && known ? new Intl.DateTimeFormat(language, { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(day) : date.primary}
+      {under && <span className="block text-xs text-[rgb(var(--text-secondary))]">{under}</span>}
+    </td>
+  )
+}
 
 function LedgerLine({
   row,
   today,
   format,
   date,
+  short,
+  titles,
   formatDay,
 }: {
   row: LedgerRow
   today: string
   format: (amount: number) => string
   date: { primary: string; secondary?: string | null }
+  short: boolean
+  titles?: ReadonlyMap<string, string>
   formatDay: (isoDay: string) => string
 }) {
   const { t } = useTranslation('payments')
-  const many = row.descriptions.length > 1
-  const under = [date.secondary, row.date === today ? t('studentAccount.ledger.today') : null].filter(Boolean).join(' · ')
+  const { title, number } = ledgerWords(row, titles, t)
 
   return (
     <tr className="border-b border-[rgb(var(--border-primary))] align-top last:border-b-0">
-      <td className="whitespace-nowrap px-4 py-2.5 text-[rgb(var(--text-primary))]">
-        {date.primary}
-        {under && <span className="block text-xs text-[rgb(var(--text-secondary))]">{under}</span>}
-      </td>
+      <DayCell iso={row.date} date={date} short={short} today={row.date === today ? t('studentAccount.ledger.today') : null} />
       <td className="px-2 py-2.5">
-        <p className="flex flex-wrap items-center gap-x-2 text-[rgb(var(--text-primary))]">
-          {many
-            ? t('studentAccount.ledger.kindAcross', {
-                kind: t(`studentAccount.ledger.kinds.${row.kind}`),
-                count: row.descriptions.length,
-              })
-            : t(`studentAccount.ledger.kinds.${row.kind}`)}
-          {row.link?.to === 'invoice' && (
-            <Link to="/invoices/$invoiceId" params={{ invoiceId: row.link.id }} className={LINK}>
-              {t('studentAccount.ledger.viewInvoice')}
-              <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-            </Link>
-          )}
-          {row.link?.to === 'payment' && (
-            <Link to="/payments/$paymentId/receipt" params={{ paymentId: row.link.id }} className={LINK}>
-              {row.kind === 'void' ? t('studentAccount.ledger.viewPayment') : t('studentAccount.ledger.viewReceipt')}
-              <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-            </Link>
-          )}
-        </p>
+        <p className="m-0 text-[rgb(var(--text-primary))]">{title}</p>
+        {row.link?.to === 'invoice' && (
+          <Link to="/invoices/$invoiceId" params={{ invoiceId: row.link.id }} className={LINK}>
+            {number ?? t('studentAccount.ledger.viewInvoice')}
+          </Link>
+        )}
+        {row.link?.to === 'payment' && (
+          <Link to="/payments/$paymentId/receipt" params={{ paymentId: row.link.id }} className={LINK}>
+            {number ?? (row.kind === 'void' ? t('studentAccount.ledger.viewPayment') : t('studentAccount.ledger.viewReceipt'))}
+          </Link>
+        )}
         {row.effectiveDate && (
           <p className="mt-0.5 text-xs text-[rgb(var(--text-secondary))]" data-testid="ledger-previous-as-of">
             {t('studentAccount.ledger.previousAsOf', { date: formatDay(row.effectiveDate) })}
           </p>
         )}
-        {row.descriptions.map((description, index) => (
-          <p key={index} className="mt-0.5 break-words text-xs text-[rgb(var(--text-secondary))]">
-            {description}
-          </p>
-        ))}
+        {!number &&
+          row.descriptions.map((description, index) => (
+            <p key={index} className="mt-0.5 break-words text-xs text-[rgb(var(--text-secondary))]">
+              {description}
+            </p>
+          ))}
       </td>
       <td data-clarity-mask="true" className="whitespace-nowrap px-2 py-2.5 text-right text-[rgb(var(--text-primary))]">{row.amount > 0 ? format(row.amount) : null}</td>
-      <td data-clarity-mask="true" className="whitespace-nowrap px-2 py-2.5 text-right text-[rgb(var(--state-success-fg))]">{row.amount < 0 ? format(-row.amount) : null}</td>
+      <td data-clarity-mask="true" className="whitespace-nowrap px-2 py-2.5 text-right text-[rgb(var(--text-primary))]">{row.amount < 0 ? format(-row.amount) : null}</td>
       <td data-clarity-mask="true" className="whitespace-nowrap px-4 py-2.5 text-right font-semibold text-[rgb(var(--text-primary))]">{format(row.balance)}</td>
     </tr>
   )

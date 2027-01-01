@@ -1085,12 +1085,10 @@
       "back": "Accounts",
       "loading": "Account",
       "balance": "Balance",
-      "owed": "{{amount}} owed",
-      "late_one": "{{amount}} is late · {{count}} day",
-      "late_other": "{{amount}} is late · {{count}} days",
+      "late_one": "{{amount}} is {{count}} day late",
+      "late_other": "{{amount}} is {{count}} days late",
       "inCredit": "In credit · {{amount}}",
       "paidUp": "Paid up",
-      "whatIsOwed": "What is owed",
       "owedFailed": "What is owed didn't load.",
       "previousDues": "Previous dues",
       "due": "Due {{date}}",
@@ -1146,7 +1144,7 @@
       "notFoundBody": "No student at this school matches this link. It may be mistyped, or the student was removed."
     },
     "owed": {
-      "title": "What's owed",
+      "title": "Open bills",
       "order": "In the order Take a payment fills them",
       "previousBalance": "Previous dues",
       "previousAsOf": "Set as of {{date}}",
@@ -1163,7 +1161,8 @@
       "nothing": "Paid up.",
       "mismatch": "These add up to {{amount}}; the account balance is {{balance}}.",
       "loadFailed": "Couldn't load the open invoices.",
-      "unexplained": "No open invoices or previous dues, yet the account balance is {{balance}}. The ledger shows how it got there."
+      "unexplained": "No open invoices or previous dues, yet the account balance is {{balance}}. The ledger shows how it got there.",
+      "notDue": "not due yet"
     },
     "ledger": {
       "dateColumn": "Date",
@@ -1179,7 +1178,8 @@
         "academicYear": "This academic year",
         "all": "All",
         "custom": "Choose dates",
-        "allSub": "Everything on the account"
+        "allSub": "Everything on the account",
+        "last3Months": "Last 3 months"
       },
       "filters": {
         "all": "Everything",
@@ -1236,7 +1236,9 @@
         "refunds": "Refunds",
         "creditAdjustments": "Credit adjustments",
         "creditAdjustmentsNote": "previous dues reduced; not money received, counted in the payments total"
-      }
+      },
+      "title": "Statement",
+      "paidBy": "Paid by {{method}}"
     },
     "invoices": {
       "show": "Show invoices",
@@ -3238,7 +3240,7 @@
       "label": "This account at a glance",
       "head": "Account",
       "credit": "In credit",
-      "owed": "Owed",
+      "owed": "Owes",
       "late_one": "{{amount}} late, the oldest {{count}} day",
       "late_other": "{{amount}} late, the oldest {{count}} days",
       "noneLate": "none of it late",
@@ -3257,7 +3259,8 @@
         "never_paid": "owes and never paid",
         "repeatsPaid_one": "extra copy, paid",
         "repeatsPaid_other": "extra copies, paid"
-      }
+      },
+      "since": "Since {{date}}"
     },
     "repeats": {
       "title_one": "{{fees}} billed more than once: {{count}} extra copy.",
