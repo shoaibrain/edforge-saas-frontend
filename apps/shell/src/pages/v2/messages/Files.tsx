@@ -129,7 +129,7 @@ export function FileTray({ files, actions, schoolId, conversationId, role, onlin
           <li key={f.key} data-clarity-mask="true" data-status={f.status} className="flex items-center gap-2.5 rounded-[var(--radius-md)] bg-[rgb(var(--background-tertiary))] py-1.5 pr-1.5 pl-3">
             <Icon aria-hidden="true" className="h-5 w-5 flex-none text-[rgb(var(--text-secondary))]" />
             <span className="min-w-0 flex-1">
-              <b className="block truncate text-sm font-semibold">{f.name}</b>
+              <b className="block text-sm font-semibold [overflow-wrap:anywhere]">{f.name}</b>
               <small role={bad ? 'alert' : 'status'} className={`flex items-center gap-1.5 text-phone-footnote ${bad ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--text-secondary))]'}`}>
                 {line(f)}
               </small>
@@ -197,7 +197,7 @@ export function ThreadFile({ attachment: a, schoolId, conversationId, role, send
     <button type="button" onClick={open} data-clarity-mask="true" className={`flex w-full max-w-90 cursor-pointer items-center gap-3 rounded-[var(--radius-md)] border-0 bg-[rgb(var(--background-tertiary))] px-3 py-2.5 text-start text-[rgb(var(--text-primary))] ${focusRing}`}>
       <FileText aria-hidden="true" className="h-8 w-8 flex-none text-[rgb(var(--text-secondary))]" />
       <span className="min-w-0">
-        <b className="block truncate text-sm font-semibold">{a.fileName}</b>
+        <b className="block text-sm font-semibold [overflow-wrap:anywhere]">{a.fileName}</b>
         <small className="block text-phone-footnote text-[rgb(var(--text-secondary))]">{read.data?.scan === 'pending' ? t('files.checking') : `${kind} · ${size}`}</small>
       </span>
     </button>
