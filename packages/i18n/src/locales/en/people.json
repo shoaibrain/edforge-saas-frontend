@@ -1837,6 +1837,7 @@
     "current": "Current login",
     "effectAgain": "{{email}} is already the login on this record. Switching to it again gives it {{name}}'s school roles.",
     "unanswered": "No answer came back, so the login may have been switched. Check which account is marked Current login before trying again.",
+    "recordFailed": "The staff record didn't load. Try again before switching.",
     "what": "What changes",
     "effectOld": "{{email}} stops being the login on this record. It loses the school roles from this record and is signed out.",
     "effectEmail": "{{name}}'s staff email changes to {{email}}.",

@@ -49,15 +49,12 @@ function refused(code: string, status = 409) {
 function show() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const onClose = vi.fn()
-  const sheet = (staff: StaffResponseDto) => (
+  render(
     <QueryClientProvider client={client}>
-      <RebindLoginDialog staff={staff} onClose={onClose} />
-    </QueryClientProvider>
+      <RebindLoginDialog staff={STAFF} onClose={onClose} />
+    </QueryClientProvider>,
   )
-  const view = render(sheet(STAFF))
-  /** The page hands the sheet the record as read again. */
-  const reread = (staff: Partial<StaffResponseDto>) => view.rerender(sheet({ ...STAFF, ...staff }))
-  return { onClose, reread }
+  return { onClose }
 }
 
 async function choose(user: ReturnType<typeof userEvent.setup>, query: string, name: RegExp) {
@@ -69,13 +66,18 @@ beforeAll(async () => {
   await initI18n().changeLanguage('en')
 })
 
+/** What the server answers when the staff record is read. */
+let record: () => StaffResponseDto
+
 beforeEach(() => {
   vi.clearAllMocks()
-  mock(apiGet).mockImplementation(async (_url: string, params?: Record<string, unknown>) =>
-    params?.cursor === 'page-2'
+  record = () => STAFF
+  mock(apiGet).mockImplementation(async (url: string, params?: Record<string, unknown>) => {
+    if (url === '/staff/staff-1') return record()
+    return params?.cursor === 'page-2'
       ? { items: [account('user-z', 'Zuri')], hasMore: false }
-      : { items: [account('user-a', 'Avery'), account('taken', 'Taylor', { staffId: 'staff-9' })], hasMore: true, lastEvaluatedKey: 'page-2' },
-  )
+      : { items: [account('user-a', 'Avery'), account('taken', 'Taylor', { staffId: 'staff-9' })], hasMore: true, lastEvaluatedKey: 'page-2' }
+  })
 })
 
 describe('Switch login', () => {
@@ -114,13 +116,12 @@ describe('Switch login', () => {
   it('finishes a half-done switch after reopening, and names the login the record holds now', async () => {
     const user = userEvent.setup()
     mock(apiPatch).mockRejectedValueOnce(refused('ROLE_SYNC_FAILED', 503))
-    const { reread } = show()
+    show()
     await choose(user, 'Avery', /Avery Example/)
+    record = () => ({ ...STAFF, userId: 'user-a', email: 'user-a@school.example', accessStatus: 'active' }) as StaffResponseDto
     await user.click(screen.getByRole('button', { name: 'Switch login' }))
     expect(await screen.findByText(/school access didn't update/)).toBeInTheDocument()
-
-    reread({ userId: 'user-a', email: 'user-a@school.example', accessStatus: 'active' })
-    expect(screen.getByText(/user-a@school.example is already the login on this record/)).toBeInTheDocument()
+    expect(await screen.findByText(/user-a@school.example is already the login on this record/)).toBeInTheDocument()
 
     await user.clear(screen.getByRole('combobox', { name: 'Account' }))
     await choose(user, 'Zuri', /Zuri Example/)
@@ -134,5 +135,24 @@ describe('Switch login', () => {
     await choose(user, 'Avery', /Avery Example/)
     await user.click(screen.getByRole('button', { name: 'Switch login' }))
     expect(await screen.findByText(/may have been switched/)).toBeInTheDocument()
+  })
+
+  it('marks no current login and allows no switch until the record is read again', async () => {
+    const user = userEvent.setup()
+    mock(apiPatch).mockRejectedValue(Object.assign(new Error('Network Error'), { isAxiosError: true, code: 'ERR_NETWORK', config: { method: 'patch' } }))
+    show()
+    await choose(user, 'Avery', /Avery Example/)
+    record = () => {
+      throw Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' })
+    }
+    await user.click(screen.getByRole('button', { name: 'Switch login' }))
+    expect(await screen.findByText(/The staff record didn't load/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Switch login' })).toBeDisabled()
+    expect(screen.queryByText('What changes')).not.toBeInTheDocument()
+
+    record = () => ({ ...STAFF, userId: 'user-a', email: 'user-a@school.example', accessStatus: 'active' }) as StaffResponseDto
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText(/user-a@school.example is already the login on this record/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Switch login' })).toBeEnabled()
   })
 })

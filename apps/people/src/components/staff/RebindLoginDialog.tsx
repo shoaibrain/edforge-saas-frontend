@@ -12,7 +12,7 @@ import { isUnansweredWrite, readApiError } from '@edforge/api-client/errors'
 import { Button, Drawer, InlineAlert } from '@edforge/ui'
 import { Combobox } from '@edforge/ui/forms'
 import type { StaffResponseDto } from '@aibrains/shared-types'
-import { staffKeys } from '../../hooks/useStaff'
+import { staffKeys, useStaffDetail } from '../../hooks/useStaff'
 import { listSwitchableAccounts, rebindStaffLogin } from '../../services/staff.service'
 
 export interface RebindLoginDialogProps {
@@ -31,9 +31,13 @@ const REFUSALS = [
   'ROLE_SYNC_FAILED',
 ]
 
-export function RebindLoginDialog({ staff, onClose }: RebindLoginDialogProps) {
+export function RebindLoginDialog({ staff: opened, onClose }: RebindLoginDialogProps) {
   const { t } = useTranslation('people')
   const queryClient = useQueryClient()
+  const record = useStaffDetail(opened.staffId)
+  const staff = record.data ?? opened
+  // After a refused or unanswered switch the login on the record is not known until it is read again.
+  const [unread, setUnread] = useState(false)
   const [targetUserId, setTargetUserId] = useState<string | null>(null)
   const [refusal, setRefusal] = useState<{ text: string; tone: 'danger' | 'warning' } | null>(null)
   // The server also asks for the confirmation when a disabled login signed in before. It asked
@@ -50,8 +54,14 @@ export function RebindLoginDialog({ staff, onClose }: RebindLoginDialogProps) {
   // The record's own login stays listed: choosing it again finishes a switch whose school roles failed.
   const users = accounts.data?.users ?? []
   const target = users.find((u) => u.userId === targetUserId)
-  const isCurrent = !!target && target.userId === staff.userId
+  const currentId = unread ? undefined : staff.userId
+  const isCurrent = !!target && target.userId === currentId
   const used = !isCurrent && (staff.accessStatus === 'active' || serverAsksConfirm)
+
+  const readAgain = async () => {
+    const [fresh] = await Promise.all([record.refetch(), accounts.refetch()])
+    if (!fresh.isError) setUnread(false)
+  }
 
   const mutation = useMutation({
     mutationFn: (userId: string) =>
@@ -61,6 +71,7 @@ export function RebindLoginDialog({ staff, onClose }: RebindLoginDialogProps) {
       onClose()
     },
     onError: (err) => {
+      setUnread(true)
       const { code, status } = readApiError(err)
       if (code === 'OLD_LOGIN_ACTIVE') setAskedAbout(staff.userId)
       // No answer, or a gateway that gave up waiting: the login may have been switched.
@@ -72,8 +83,10 @@ export function RebindLoginDialog({ staff, onClose }: RebindLoginDialogProps) {
       )
     },
     // Held until the record is read again, so the next press is judged on what the server holds now.
-    onSettled: () =>
-      Promise.all([staffKeys.all, ['people'], ['users']].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
+    onSettled: async (_result, error) => {
+      await Promise.all([staffKeys.all, ['people'], ['users']].map((queryKey) => queryClient.invalidateQueries({ queryKey })))
+      if (error) await readAgain()
+    },
   })
 
   const name = `${staff.firstName} ${staff.lastSurname}`.trim()
@@ -91,7 +104,7 @@ export function RebindLoginDialog({ staff, onClose }: RebindLoginDialogProps) {
           <Button variant="outline" onClick={onClose} disabled={mutation.isPending}>{t('switchLogin.cancel')}</Button>
           <Button
             onClick={() => { if (target) { setRefusal(null); mutation.mutate(target.userId) } }}
-            disabled={!target || mutation.isPending}
+            disabled={!target || unread || mutation.isPending}
             isLoading={mutation.isPending}
           >
             {t(serverAsksConfirm ? 'switchLogin.submitUnlink' : 'switchLogin.submit')}
@@ -102,14 +115,16 @@ export function RebindLoginDialog({ staff, onClose }: RebindLoginDialogProps) {
       <div className="flex flex-col gap-4">
         {refusal && <InlineAlert variant={refusal.tone}>{refusal.text}</InlineAlert>}
 
-        {accounts.isError ? (
+        {(accounts.isError || (unread && !mutation.isPending)) && (
           <InlineAlert variant="danger">
             <span className="flex flex-wrap items-center justify-between gap-3">
-              {t('switchLogin.loadFailed')}
-              <Button variant="outline" size="sm" onClick={() => void accounts.refetch()}>{t('switchLogin.retry')}</Button>
+              {t(unread ? 'switchLogin.recordFailed' : 'switchLogin.loadFailed')}
+              <Button variant="outline" size="sm" onClick={() => void readAgain()}>{t('switchLogin.retry')}</Button>
             </span>
           </InlineAlert>
-        ) : (
+        )}
+
+        {!accounts.isError && (
           <Combobox
             label={t('switchLogin.account')}
             optionalText=""
@@ -124,7 +139,7 @@ export function RebindLoginDialog({ staff, onClose }: RebindLoginDialogProps) {
               label: `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() || u.email,
               description: [
                 u.email,
-                u.userId === staff.userId && t('switchLogin.current'),
+                u.userId === currentId && t('switchLogin.current'),
                 u.globalRole === 'TenantAdmin' && t('switchLogin.admin'),
                 u.accountStatus && u.accountStatus !== 'active' && t('switchLogin.invited'),
               ].filter(Boolean).join(' · '),
@@ -133,7 +148,7 @@ export function RebindLoginDialog({ staff, onClose }: RebindLoginDialogProps) {
           />
         )}
 
-        {target && (
+        {target && !unread && (
           <section aria-label={t('switchLogin.what')} className="flex flex-col gap-1.5">
             <h3 className="text-sm font-semibold text-[rgb(var(--text-primary))]">{t('switchLogin.what')}</h3>
             <ul className="list-disc pl-5 text-sm text-[rgb(var(--text-secondary))]">
