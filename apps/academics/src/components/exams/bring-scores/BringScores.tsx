@@ -326,6 +326,7 @@ export function BringScores({ sectionId, exam: askedExam }: { sectionId: string;
           )}
         </div>
       </>,
+      leaveOnly,
     )
 
   const marked = new Set<string>()

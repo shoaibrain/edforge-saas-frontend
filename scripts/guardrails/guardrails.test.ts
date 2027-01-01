@@ -116,6 +116,8 @@ describe('copy matchers', () => {
     expect(findRollWording('रोल नं.')).toEqual(['रोल'])
     expect(findRollWording('विद्यालय पात्रोले यो दिन बिदा देखाउँछ।')).toEqual([])
     expect(findRollWording('Payroll')).toEqual([])
+    expect(findRollWording('Rollcall')).toEqual(['Rollcall'])
+    expect(findRollWording('Roll back the change')).toEqual([])
     expect(findRollWording("A failure doesn't roll back the others")).toEqual([])
   })
 

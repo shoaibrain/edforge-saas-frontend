@@ -22,8 +22,8 @@
     "GET apps/shell/src/services/audit.service.ts /finance/audit/bulk-export": 1,
     "GET apps/shell/src/services/home.service.ts /academics/sections": 1,
     "GET apps/shell/src/services/record-names.service.ts /academics/students/·": 1,
-    "GET packages/api-client/src/hooks/kinds/message.ts ·": 1,
     "GET packages/api-client/src/hooks/kinds/message.ts /messages/absence-notices/settings": 1,
+    "GET packages/api-client/src/hooks/kinds/message.ts ·": 1,
     "GET packages/api-client/src/hooks/kinds/notice.ts /academics/forms/·/responses": 1,
     "GET packages/api-client/src/hooks/kinds/proposed.ts /academics/exam-duties/mine": 1,
     "GET packages/api-client/src/hooks/kinds/proposed.ts /academics/notices/·/readers": 1,
@@ -54,6 +54,7 @@
     "POST packages/api-client/src/hooks/kinds/transport.ts /academics/transport/routes/·/trips/·/scans": 1,
     "POST packages/api-client/src/hooks/kinds/transport.ts /academics/transport/vehicles": 1,
     "POST packages/finance-services/src/hooks/useBillingTools.ts ·": 1,
+    "PUT packages/api-client/src/hooks/kinds/health-room.ts /academics/health-room/room": 1,
     "PUT packages/api-client/src/hooks/kinds/message.ts /messages/absence-notices/settings?schoolId=·": 1,
     "PUT packages/api-client/src/hooks/kinds/stream.ts /academics/sections/·/stream/·/·/comments/·/visibility?schoolId=·": 1,
     "PUT packages/api-client/src/hooks/kinds/transport.ts /academics/transport/assignments/·": 1

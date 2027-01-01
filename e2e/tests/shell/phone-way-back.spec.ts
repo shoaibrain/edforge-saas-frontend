@@ -4,14 +4,19 @@
  * behind it, each page either shows the dock or a working Back, Cancel or Close.
  */
 import { test, expect, type E2ERole } from '../../fixtures/test'
-import { mockSampleSchool } from '../../fixtures/sample-school'
+import { lessonId, mockSampleSchool } from '../../fixtures/sample-school'
 import { settle } from '../../fixtures/core-routes'
 import { SAMPLE } from '../../../test-utils/fixtures/sample-school'
+import { coverPeriod } from '../../../test-utils/mocks/sample-school-cover'
 import type { Page } from '@playwright/test'
 
 const SECTION = SAMPLE.classes.find((c) => c.short === '8 B')!.id
 const STUDENT = SAMPLE.students[0]!.id
 const STAFF = SAMPLE.staff[0]!.id
+
+/** A lesson with a paper in the unit test, so Enter scores and Bring scores in open on their first step. */
+const LESSON = lessonId('10A', 'Science')
+const COVER = coverPeriod()
 
 const TASKS = [
   `/academics/classrooms/${SECTION}/attendance`,
@@ -22,6 +27,8 @@ const TASKS = [
   // A class has no paper of its own, so these two open on their failed state.
   `/academics/classrooms/${SECTION}/marks`,
   `/academics/classrooms/${SECTION}/marks?view=bring`,
+  `/academics/classrooms/${LESSON}/marks`,
+  `/academics/classrooms/${LESSON}/marks?view=bring`,
   `/academics/classrooms/${SECTION}?mode=marks`,
   `/academics/classrooms/${SECTION}?mode=students`,
 ]
@@ -37,6 +44,8 @@ const ADMIN = [
   `/academics/students/${STUDENT}/leave`,
   '/academics/setup/year',
   '/academics/setup/timetable',
+  `/academics/timetable?view=cover&section=${COVER.sectionId}&period=${COVER.classPeriodId}`,
+  '/people/transport/routes/new',
   '/people/staff/new',
   `/people/staff/${STAFF}/edit`,
   '/people/attendance?mode=mark',
@@ -78,7 +87,7 @@ for (const { persona, role, routes } of ROLES) {
   test.describe(`${persona}: a way out on a phone @persona-smoke`, () => {
     test.use({ role, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
     for (const route of routes) {
-      test(route.replaceAll(SECTION, '$section').replaceAll(STUDENT, '$student').replaceAll(STAFF, '$staff'), async ({ page }) => {
+      test(route.replaceAll(SECTION, '$section').replaceAll(LESSON, '$lesson').replaceAll(COVER.sectionId, '$cover').replaceAll(COVER.classPeriodId, '$period').replaceAll(STUDENT, '$student').replaceAll(STAFF, '$staff'), async ({ page }) => {
         await mockSampleSchool(page, { persona })
         await page.goto(route)
         await settle(page)
