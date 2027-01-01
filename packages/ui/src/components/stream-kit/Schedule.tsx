@@ -43,7 +43,7 @@ export function NowNext({ current, next, sentence, trailing, onOpenWeek }: NowNe
       ) : current ? (
         <span>
           <Trans
-            i18nKey="streamKit.schedule.current"
+            i18nKey={current.staffName ? 'streamKit.schedule.current' : 'streamKit.schedule.currentAlone'}
             ns="common"
             values={{ period: current.classPeriodName, course: current.courseTitle, staff: current.staffName, minutes: n(current.minutesToBell) }}
             components={{ b: strong }}
@@ -52,7 +52,7 @@ export function NowNext({ current, next, sentence, trailing, onOpenWeek }: NowNe
       ) : null}
       {trailing ? <span>{trailing}</span> : next ? (
         <span>
-          <Trans i18nKey="streamKit.schedule.next" ns="common" values={{ course: next.courseTitle, staff: next.staffName }} components={{ b: strong }} />
+          <Trans i18nKey={next.staffName ? 'streamKit.schedule.next' : 'streamKit.schedule.nextAlone'} ns="common" values={{ course: next.courseTitle, staff: next.staffName }} components={{ b: strong }} />
         </span>
       ) : null}
       {onOpenWeek && (

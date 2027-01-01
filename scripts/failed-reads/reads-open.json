@@ -40,7 +40,6 @@
   "apps/academics/src/components/classrooms/progress/useProgressData.ts useQuery": 1,
   "apps/academics/src/components/classrooms/progress/useProgressData.ts useSectionGrades": 1,
   "apps/academics/src/components/classrooms/progress/useProgressData.ts useSectionRoster": 1,
-  "apps/academics/src/components/classrooms/stream/ClassroomStreamView.tsx useSectionRoster": 1,
   "apps/academics/src/components/classrooms/stream/useFamilyScoreCards.tsx useQuery": 1,
   "apps/academics/src/components/classrooms/stream/useScoreCards.tsx useCourse": 1,
   "apps/academics/src/components/classrooms/stream/useScoreCards.tsx useGradingPolicies": 1,

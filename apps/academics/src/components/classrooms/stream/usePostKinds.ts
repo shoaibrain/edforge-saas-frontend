@@ -1,6 +1,7 @@
 /**
  * What this person may post to a classroom, as the server allows it: its
- * teachers set homework; leaders and the office post notices.
+ * teachers set homework; leaders and the office post notices, and teachers too
+ * where the school lets them write to their own classes' families.
  */
 
 import { useResourcePermissions } from '@edforge/abac'
@@ -12,10 +13,12 @@ export type PostKind = 'homework' | 'notice'
 
 export function usePostKinds(section: SectionResponseDto): PostKind[] {
   const noticesOn = useFeature('acadNotices')
+  const teachersWrite = useFeature('acadTeacherNotices')
   const leads = useResourcePermissions('scheduling').create
   const onStaff = useClassroomStaffWrite()
   const kinds: PostKind[] = []
-  if (onStaff({ teacherId: section.primaryTeacherId, coTeacherIds: section.coTeacherIds ?? [] })) kinds.push('homework')
-  if (leads && noticesOn) kinds.push('notice')
+  const teaches = onStaff({ teacherId: section.primaryTeacherId, coTeacherIds: section.coTeacherIds ?? [] })
+  if (teaches) kinds.push('homework')
+  if (noticesOn && (leads || (teaches && teachersWrite))) kinds.push('notice')
   return kinds
 }

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { ChevronRight, Clock, type LucideIcon } from 'lucide-react'
+import { CalendarOff, ChartColumn, ChevronRight, Clock, ListChecks, type LucideIcon, Megaphone, Pencil, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { cn, focusRing } from '../../utils'
 import { useBreakpoint } from '../../hooks/useBreakpoint'
@@ -43,10 +43,19 @@ export interface ComingUpItem {
   weekday: string
   title: string
   detail: string
+  /** What the date is for: its mark before the title and the tint of its tile. */
+  kind?: keyof typeof COMING
   /** Warning when the reader still has to act ("You haven't booked a time yet"). */
   tone?: 'neutral' | 'warning'
   onSelect?: () => void
   href?: string
+}
+
+const COMING = {
+  exam: { Icon: ListChecks, tile: 'bg-[rgb(var(--area-academics-soft))] text-[rgb(var(--area-academics-ink))]', mark: 'text-[rgb(var(--area-academics))]' },
+  meeting: { Icon: Users, tile: 'bg-[rgb(var(--area-people-soft))] text-[rgb(var(--area-people-ink))]', mark: 'text-[rgb(var(--area-people))]' },
+  homework: { Icon: Pencil, tile: 'bg-[rgb(var(--background-tertiary))]', mark: 'text-[rgb(var(--text-secondary))]' },
+  noSchool: { Icon: CalendarOff, tile: 'bg-[rgb(var(--background-tertiary))]', mark: 'text-[rgb(var(--text-secondary))]' },
 }
 
 export interface ComingUpProps {
@@ -64,14 +73,18 @@ export function ComingUp({ title, items, footnote }: ComingUpProps) {
       <h2 className={cn(sectionTitle, 'mx-1 mb-2')}>{title}</h2>
       <ul className={cn(card, 'm-0 list-none overflow-hidden p-0')}>
         {items.slice(0, 3).map((it, i) => {
+          const look = it.kind ? COMING[it.kind] : undefined
           const inner = (
             <>
-              <span className="flex min-h-11 w-16 shrink-0 flex-col items-center justify-center rounded-[12px] bg-[rgb(var(--background-tertiary))]">
+              <span className={cn('flex min-h-11 w-16 shrink-0 flex-col items-center justify-center rounded-[12px]', look?.tile ?? 'bg-[rgb(var(--background-tertiary))]')}>
                 <b className="ef-display text-xl leading-5.5 font-semibold tabular-nums">{n(it.day)}</b>
                 <small className={cn('text-xs leading-3.5 whitespace-nowrap', muted)}>{it.weekday}</small>
               </span>
               <span className="min-w-0 flex-1 text-start">
-                <span className="block text-phone-subhead leading-5 font-semibold">{it.title}</span>
+                <span className="block text-phone-subhead leading-5 font-semibold">
+                  {look && <look.Icon className={cn('me-1.5 inline size-[15px] align-[-2px]', look.mark)} aria-hidden="true" />}
+                  {it.title}
+                </span>
                 <span
                   className={cn(
                     'block text-phone-footnote leading-4.5',
@@ -171,6 +184,12 @@ export function StreamEvent({ timeLabel, quiet, arriving, children }: StreamEven
   )
 }
 
+const TAGS = {
+  homework: { Icon: Pencil, mark: 'text-[rgb(var(--area-academics))]' },
+  scores: { Icon: ChartColumn, mark: 'text-[rgb(var(--area-academics))]' },
+  notice: { Icon: Megaphone, mark: 'text-[rgb(var(--text-secondary))]' },
+}
+
 export interface StreamCardProps {
   /** The poster (`Staff`) and what the post is ("Science · homework"). */
   author: StreamPerson & { role: string }
@@ -179,13 +198,16 @@ export interface StreamCardProps {
   title?: ReactNode
   children?: ReactNode
   footer?: ReactNode
+  /** What the post is, told apart before a word is read: the calendar's glyph and colour, with its word. */
+  tag?: { kind: keyof typeof TAGS; label: string }
   /** Saved on this device, not sent yet (offline). Shows dashed and says so. */
   waiting?: boolean
   className?: string
 }
 
 /** A human post: who posted it, then its own shape. */
-export function StreamCard({ author, timeLabel, title, children, footer, waiting, className }: StreamCardProps) {
+export function StreamCard({ author, timeLabel, title, children, footer, tag, waiting, className }: StreamCardProps) {
+  const look = tag && TAGS[tag.kind]
   const { t } = useTranslation('common')
   const isPhone = useBreakpoint() === 'phone'
   return (
@@ -202,9 +224,15 @@ export function StreamCard({ author, timeLabel, title, children, footer, waiting
           <span className="text-phone-subhead leading-5 font-semibold">{author.name}</span>
           <span className={cn('text-xs leading-4', muted)}>
             {author.role}
-            {isPhone && timeLabel ? ` · ${timeLabel}` : ''}
+            {isPhone && timeLabel ? (author.role ? ` · ${timeLabel}` : timeLabel) : ''}
           </span>
         </span>
+        {tag && look && (
+          <span className="ms-auto inline-flex h-6 items-center gap-1.25 self-start rounded-full ps-1.75 pe-2.25 text-xs font-semibold whitespace-nowrap ring-1 ring-inset ring-[rgb(var(--separator))]">
+            <look.Icon className={cn('size-3.25', look.mark)} strokeWidth={2.25} aria-hidden="true" />
+            {tag.label}
+          </span>
+        )}
       </header>
       {title && <h3 className="ef-display mt-3 mb-0 text-lg leading-6 font-semibold">{title}</h3>}
       {children}
