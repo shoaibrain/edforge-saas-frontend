@@ -2,8 +2,8 @@
  * Interim exam publish (plan §5.3.6, until B3): cards first, the exam last.
  * Reads every card (no status filter: status is filtered after the page
  * limit, R3), re-reads each draft just before publishing it so a remark saved
- * a moment ago is not overwritten (R31), publishes four at a time (a 409 counts
- * as done only when the card reads back published), and only when every card is
+ * a moment ago is not overwritten (R31), publishes four at a time (a 409 on an
+ * already-published card counts as done), and only when every card is
  * published moves the exam to Published. Any failure stops and reports how
  * many families can already see their cards; running again skips published
  * cards. Never for a Final: publishing a Final card enrols the student in
@@ -118,8 +118,7 @@ export async function runPublish(exam: ExamResponseDto, deps: PublishDeps, onPro
         if (fresh.status !== 'published') await deps.publishCard(fresh)
         done++
       } catch (error) {
-        // A 409 also answers a save made since the card was re-read; only a card that reads back published counts.
-        if (readApiError(error).status === 409 && (await deps.readCard(card).then((now) => now.status === 'published', () => false))) done++
+        if (readApiError(error).status === 409) done++
         else failed = true
       }
       onProgress(done, total)

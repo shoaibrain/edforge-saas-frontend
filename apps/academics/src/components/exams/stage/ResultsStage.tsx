@@ -45,8 +45,7 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
   const ready = !!exam && exam.resultGenerationStatus === 'generated'
   const cards = useAllResultCards(examId, ctx.schoolId, ready && ctx.perms.viewCards)
   const classes = useCardClasses(ctx.schoolId, exam?.academicYearId, ready && ctx.perms.viewCards)
-  const profile = useSchoolProfile(ctx.schoolId, ready && ctx.perms.viewCards)
-  const school = profile.data?.name ?? ''
+  const school = useSchoolProfile(ctx.schoolId, ready && ctx.perms.viewCards).data?.name ?? ''
   const letterhead = useReportCardLetterhead(ctx.schoolId, ready && ctx.perms.viewCards)
   const [chosen, setChosen] = useState<string | null>(null)
   const [shown, setShown] = useState<string | null>(null)
@@ -120,14 +119,13 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
   )
 
   if (read.denied || !ctx.perms.viewCards) return <NoAccess title={k('denyTitle')} who={k('denyWho')} back={{ label: k('back'), href: '/home' }} />
-  // The school's name heads every printed report card.
-  const failed = read.error || cards.isError || classes.failed || (profile.isError && !profile.data)
+  const failed = read.error || cards.isError || classes.failed
   if (failed || read.loading || !exam || (ready && (cards.isLoading || classes.loading)))
     return (
       <>
         {head}
         {failed ? (
-          <ErrorState title={k('errorTitle')} size="card" onRetry={() => { read.reload(); void cards.refetch(); classes.reload(); if (profile.isError) void profile.refetch() }} />
+          <ErrorState title={k('errorTitle')} size="card" onRetry={() => { read.reload(); void cards.refetch(); classes.reload() }} />
         ) : (
           <div role="status" aria-label={k('loading')}><SkeletonRows rows={8} className="rounded-xl bg-background-secondary" /></div>
         )}

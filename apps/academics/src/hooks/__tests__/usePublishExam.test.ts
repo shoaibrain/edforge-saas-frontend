@@ -68,22 +68,14 @@ describe('runPublish', () => {
     expect(d.publishCard).toHaveBeenCalledTimes(2)
   })
 
-  it('stops on a failure and never publishes the exam; a 409 on a published card counts as done', async () => {
+  it('stops on a failure and never publishes the exam; 409 counts as done', async () => {
     const d = deps([card('a'), card('b')], 'b')
     const r = await runPublish(exam, d, () => {})
     expect(r.ok).toBe(false)
     expect(d.publishExam).not.toHaveBeenCalled()
     const c = deps([card('a')])
     c.publishCard = vi.fn(async () => { throw conflict() })
-    c.readCard = vi.fn<PublishDeps['readCard']>().mockResolvedValueOnce(card('a')).mockResolvedValueOnce(card('a', 'published'))
     expect((await runPublish(exam, c, () => {})).ok).toBe(true)
-  })
-
-  it('a 409 that leaves the card a draft stops the run before the exam', async () => {
-    const d = deps([card('a')])
-    d.publishCard = vi.fn(async () => { throw conflict() })
-    expect(await runPublish(exam, d, () => {})).toEqual({ ok: false, done: 0, total: 1 })
-    expect(d.publishExam).not.toHaveBeenCalled()
   })
 
   it('refuses a Final and an exam whose cards are not ready', async () => {

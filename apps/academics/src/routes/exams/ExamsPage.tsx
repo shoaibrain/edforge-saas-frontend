@@ -25,7 +25,7 @@ import {
   ChipsDivider,
   ChipsShowing,
   ConfirmSheet,
-  NoAccess, ReadState,
+  NoAccess,
   FilterChips,
   InlineAlert,
   ListKey,
@@ -185,7 +185,6 @@ export function ExamsPage() {
   const columns = visibleFields(tableFields(spec), { layout: 'desktop', quickLook: !!selectedExam })
   const subField = spec.fields.find((f) => f.id === 'sub')!
 
-  if (ctx.yearFailed) return <div className="p-6"><ReadState reads={ctx.reads.slice(0, 1)}>{null}</ReadState></div>
   if (!ctx.yearLoading && !ctx.year) return <div className="p-6"><NoCurrentAcademicYearEmptyState /></div>
   if (refused && !year.isLoading) {
     return (
@@ -216,8 +215,7 @@ export function ExamsPage() {
   return (
     <div className="flex min-h-full min-w-0 flex-col gap-5 p-6 max-lg:p-4">
       <ExamsHead ctx={ctx} canCreate={abilities.create} onCreate={create} createHref="/academics/exams/new" onExport={exportRows} />
-      {/* A failed read would count no exams; the list below says what happened. */}
-      {!(year.isError && !year.data) && <ExamsBand
+      <ExamsBand
         ctx={ctx}
         view={view}
         exams={exams}
@@ -226,7 +224,7 @@ export function ExamsPage() {
         onTerm={(term) => set({ term, flag: undefined, sel: undefined })}
         onFlag={(flag: ExamFlag) => set({ flag: search.flag === flag ? undefined : flag, chip: undefined, sel: undefined })}
         onOpenMarks={(e) => openExam(e, 'marks')}
-      />}
+      />
       {year.data && !year.data.complete && <InlineAlert variant="warning">{k('incomplete')}</InlineAlert>}
       {exams.length > 0 && (
         // The toolbar, the chips and the key read as one block, 12 px apart, as before.
