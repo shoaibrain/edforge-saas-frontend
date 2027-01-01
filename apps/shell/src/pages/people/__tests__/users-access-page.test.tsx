@@ -75,11 +75,13 @@ function conflict(code: string) {
   })
 }
 
+let queryClient: QueryClient
+
 function renderAt(url: string) {
   const rootRoute = createRootRoute({ component: Outlet })
   const accessRoute = createRoute({ getParentRoute: () => rootRoute, path: '/settings/organization/access', component: UsersAccessPage, validateSearch: validateAccessSearch })
   const router = createRouter({ routeTree: rootRoute.addChildren([accessRoute]), history: createMemoryHistory({ initialEntries: [url] }) })
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router as never} />
@@ -413,6 +415,22 @@ describe('Users & Access page', () => {
       expect(await screen.findByText('Blake Example')).toBeInTheDocument()
       expect(screen.getByText('Avery Example')).toBeInTheDocument()
       expect(screen.queryByText("We couldn't load people just now. Nothing was changed.")).not.toBeInTheDocument()
+    })
+
+    it('never asks for the next people while the list is being read again, which would cancel the refresh', async () => {
+      pages(() => Promise.resolve({ items: [ROWS[1]], hasMore: false }))
+      renderAt('/settings/organization/access')
+      await screen.findByText('1 of 4')
+      let answer: (v: unknown) => void = () => {}
+      const nextReads = () => mock(apiGet).mock.calls.filter(([, params]) => (params as { cursor?: string })?.cursor).length
+      mock(apiGet).mockImplementation((_url: string, params?: { limit?: number }) =>
+        params?.limit === 25 ? new Promise((resolve) => (answer = resolve)) : Promise.resolve({ items: ROWS, hasMore: false }),
+      )
+      act(() => void queryClient.invalidateQueries())
+      await nearEnd()
+      expect(nextReads()).toBe(0)
+      await act(async () => answer({ items: [ROWS[2]], hasMore: true, lastEvaluatedKey: 'page-2' }))
+      expect(await screen.findByText('Casey Example')).toBeInTheDocument()
     })
 
     it('reads on past an empty page before it says no one matches', async () => {

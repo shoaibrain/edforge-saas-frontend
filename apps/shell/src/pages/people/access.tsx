@@ -131,10 +131,12 @@ export default function PeopleSettingsPage() {
   // The server may answer a page with no match and more to read: an empty phone list reads on before it says "no one".
   const endFailed = phone && grown.isFetchNextPageError
   const readOn = phone && users.length === 0 && !!grown.hasNextPage && !endFailed
-  const { fetchNextPage, isFetchingNextPage } = grown
+  const { fetchNextPage, isFetching, isFetchingNextPage } = grown
+  // Never cancels a read under way: a refresh after an invite or a change finishes first.
+  const loadNext = useCallback(() => void fetchNextPage({ cancelRefetch: false }), [fetchNextPage])
   useEffect(() => {
-    if (readOn && !isFetchingNextPage) void fetchNextPage()
-  }, [readOn, isFetchingNextPage, fetchNextPage])
+    if (readOn && !isFetching) loadNext()
+  }, [readOn, isFetching, loadNext])
 
   const invite = useSendInvitation()
   const showRefusal = useRefusalToast(t)
@@ -273,7 +275,7 @@ export default function PeopleSettingsPage() {
     setPaging({ scope, cursors: next })
   }
 
-  const retry = () => void (endFailed ? grown.fetchNextPage() : list.refetch())
+  const retry = () => (endFailed ? loadNext() : void list.refetch())
   const loadFailure = isFilterRefusal(list.error) ? (
     <InlineAlert variant="warning">
       <span className="flex flex-wrap items-center justify-between gap-3">
@@ -349,7 +351,7 @@ export default function PeopleSettingsPage() {
             }
             searchDebounceMs={SERVER_SEARCH_DEBOUNCE_MS}
             foot={phone && inList !== undefined ? <span aria-live="polite">{pagerLabels.shown(users.length, inList)}</span> : undefined}
-            onEndReached={phone && hasNext && !isFetchingNextPage && !endFailed ? () => void fetchNextPage() : undefined}
+            onEndReached={phone && hasNext && !isFetching && !endFailed ? loadNext : undefined}
             loadingMoreLabel={phone && isFetchingNextPage ? translate('hig.loading', { ns: 'common' }) : undefined}
           />
           {endFailed && users.length > 0 && !isFetchingNextPage && loadFailure}
