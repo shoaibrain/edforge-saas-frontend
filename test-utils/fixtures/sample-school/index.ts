@@ -322,6 +322,7 @@ export function schoolDto(): SchoolResponseDto {
     address: { street1: s.address.street, city: s.address.city, state: s.address.state, zipCode: s.address.zipCode, country: 'USA' },
     // What the school's printed papers and cards wear (brandFromSchool reads it).
     branding: {
+      formalName: s.name,
       tagline: 'Learning with purpose',
       addressLines: [`${s.address.street}, ${s.address.city}, ${s.address.state}`],
       phone: s.phone,
