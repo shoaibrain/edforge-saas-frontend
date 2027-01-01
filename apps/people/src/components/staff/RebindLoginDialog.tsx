@@ -8,11 +8,11 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
-import { readApiError } from '@edforge/api-client/errors'
+import { isUnansweredWrite, readApiError } from '@edforge/api-client/errors'
 import { Button, Drawer, InlineAlert } from '@edforge/ui'
 import { Combobox } from '@edforge/ui/forms'
 import type { StaffResponseDto } from '@aibrains/shared-types'
-import { invalidatePeople } from '../../hooks/useStaff'
+import { staffKeys } from '../../hooks/useStaff'
 import { listSwitchableAccounts, rebindStaffLogin } from '../../services/staff.service'
 
 export interface RebindLoginDialogProps {
@@ -34,39 +34,49 @@ const REFUSALS = [
 export function RebindLoginDialog({ staff, onClose }: RebindLoginDialogProps) {
   const { t } = useTranslation('people')
   const queryClient = useQueryClient()
-  // As opened: a refresh after a half-finished switch must not rewrite what is being read.
-  const [before] = useState(staff)
   const [targetUserId, setTargetUserId] = useState<string | null>(null)
-  const [refusal, setRefusal] = useState<string | null>(null)
-  // The server also asks for the confirmation when a disabled login signed in before.
-  const [serverAsksConfirm, setServerAsksConfirm] = useState(false)
-  const used = before.accessStatus === 'active' || serverAsksConfirm
+  const [refusal, setRefusal] = useState<{ text: string; tone: 'danger' | 'warning' } | null>(null)
+  // The server also asks for the confirmation when a disabled login signed in before. It asked
+  // about one login: after a half-finished switch the record holds another.
+  const [askedAbout, setAskedAbout] = useState<string>()
+  const serverAsksConfirm = !!staff.userId && askedAbout === staff.userId
 
   // Under `users`, so that any account write refreshes it.
   const accounts = useQuery({
-    queryKey: ['users', 'switch-login', before.staffId],
-    queryFn: () => listSwitchableAccounts(before.staffId),
+    queryKey: ['users', 'switch-login', staff.staffId],
+    queryFn: () => listSwitchableAccounts(staff.staffId),
     staleTime: 0,
   })
-  const users = (accounts.data?.users ?? []).filter((u) => u.userId !== before.userId || u.userId === targetUserId)
+  // The record's own login stays listed: choosing it again finishes a switch whose school roles failed.
+  const users = accounts.data?.users ?? []
   const target = users.find((u) => u.userId === targetUserId)
+  const isCurrent = !!target && target.userId === staff.userId
+  const used = !isCurrent && (staff.accessStatus === 'active' || serverAsksConfirm)
 
   const mutation = useMutation({
     mutationFn: (userId: string) =>
-      rebindStaffLogin(before.staffId, { targetUserId: userId, confirmUnlinkActive: used || undefined }),
+      rebindStaffLogin(staff.staffId, { targetUserId: userId, confirmUnlinkActive: used || undefined }),
     onSuccess: (res) => {
-      toast.success(t('switchLogin.done', { name: before.firstName, email: res.email }))
+      toast.success(t('switchLogin.done', { name: staff.firstName, email: res.email }))
       onClose()
     },
     onError: (err) => {
-      const { code } = readApiError(err)
-      if (code === 'OLD_LOGIN_ACTIVE') setServerAsksConfirm(true)
-      setRefusal(t(`switchLogin.refusal.${code && REFUSALS.includes(code) ? code : 'other'}`))
+      const { code, status } = readApiError(err)
+      if (code === 'OLD_LOGIN_ACTIVE') setAskedAbout(staff.userId)
+      // No answer, or a gateway that gave up waiting: the login may have been switched.
+      const unanswered = isUnansweredWrite(err) || [408, 502, 504].includes(status ?? 0)
+      setRefusal(
+        unanswered
+          ? { text: t('switchLogin.unanswered'), tone: 'warning' }
+          : { text: t(`switchLogin.refusal.${code && REFUSALS.includes(code) ? code : 'other'}`), tone: 'danger' },
+      )
     },
-    onSettled: () => invalidatePeople(queryClient),
+    // Held until the record is read again, so the next press is judged on what the server holds now.
+    onSettled: () =>
+      Promise.all([staffKeys.all, ['people'], ['users']].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
   })
 
-  const name = `${before.firstName} ${before.lastSurname}`.trim()
+  const name = `${staff.firstName} ${staff.lastSurname}`.trim()
 
   return (
     <Drawer
@@ -74,7 +84,7 @@ export function RebindLoginDialog({ staff, onClose }: RebindLoginDialogProps) {
       presentation="auto"
       sheetHeight="auto"
       onClose={() => { if (!mutation.isPending) onClose() }}
-      title={t('switchLogin.title', { name: before.firstName })}
+      title={t('switchLogin.title', { name: staff.firstName })}
       description={t('switchLogin.description')}
       footer={
         <div className="flex w-full flex-wrap justify-end gap-2">
@@ -90,7 +100,7 @@ export function RebindLoginDialog({ staff, onClose }: RebindLoginDialogProps) {
       }
     >
       <div className="flex flex-col gap-4">
-        {refusal && <InlineAlert variant="danger">{refusal}</InlineAlert>}
+        {refusal && <InlineAlert variant={refusal.tone}>{refusal.text}</InlineAlert>}
 
         {accounts.isError ? (
           <InlineAlert variant="danger">
@@ -114,6 +124,7 @@ export function RebindLoginDialog({ staff, onClose }: RebindLoginDialogProps) {
               label: `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() || u.email,
               description: [
                 u.email,
+                u.userId === staff.userId && t('switchLogin.current'),
                 u.globalRole === 'TenantAdmin' && t('switchLogin.admin'),
                 u.accountStatus && u.accountStatus !== 'active' && t('switchLogin.invited'),
               ].filter(Boolean).join(' · '),
@@ -126,9 +137,15 @@ export function RebindLoginDialog({ staff, onClose }: RebindLoginDialogProps) {
           <section aria-label={t('switchLogin.what')} className="flex flex-col gap-1.5">
             <h3 className="text-sm font-semibold text-[rgb(var(--text-primary))]">{t('switchLogin.what')}</h3>
             <ul className="list-disc pl-5 text-sm text-[rgb(var(--text-secondary))]">
-              <li>{t('switchLogin.effectOld', { email: before.email })}</li>
-              <li>{t('switchLogin.effectEmail', { name, email: target.email })}</li>
-              <li>{t('switchLogin.effectRoles', { name, email: target.email })}</li>
+              {isCurrent ? (
+                <li>{t('switchLogin.effectAgain', { name, email: target.email })}</li>
+              ) : (
+                <>
+                  <li>{t('switchLogin.effectOld', { email: staff.email })}</li>
+                  <li>{t('switchLogin.effectEmail', { name, email: target.email })}</li>
+                  <li>{t('switchLogin.effectRoles', { name, email: target.email })}</li>
+                </>
+              )}
             </ul>
             {used && <InlineAlert variant="warning">{t('switchLogin.used')}</InlineAlert>}
           </section>

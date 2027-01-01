@@ -40,21 +40,24 @@ const account = (userId: string, firstName: string, extra: Record<string, unknow
   ...extra,
 })
 
-function refused(code: string) {
+function refused(code: string, status = 409) {
   return Object.assign(new Error('Request failed with status code 409'), {
-    response: { status: 409, data: { statusCode: 409, errorCode: 'CONFLICT', code, message: 'refused', timestamp: '2026-12-10T06:00:00.000Z', requestId: 'req-test', path: '/staff/staff-1/account' } },
+    response: { status, data: { statusCode: status, errorCode: 'CONFLICT', code, message: 'refused', timestamp: '2026-12-10T06:00:00.000Z', requestId: 'req-test', path: '/staff/staff-1/account' } },
   })
 }
 
 function show() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const onClose = vi.fn()
-  render(
+  const sheet = (staff: StaffResponseDto) => (
     <QueryClientProvider client={client}>
-      <RebindLoginDialog staff={STAFF} onClose={onClose} />
-    </QueryClientProvider>,
+      <RebindLoginDialog staff={staff} onClose={onClose} />
+    </QueryClientProvider>
   )
-  return { onClose }
+  const view = render(sheet(STAFF))
+  /** The page hands the sheet the record as read again. */
+  const reread = (staff: Partial<StaffResponseDto>) => view.rerender(sheet({ ...STAFF, ...staff }))
+  return { onClose, reread }
 }
 
 async function choose(user: ReturnType<typeof userEvent.setup>, query: string, name: RegExp) {
@@ -106,5 +109,30 @@ describe('Switch login', () => {
     expect(await screen.findByText("That account is a student's login. Choose another account.")).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Show options' }))
     expect(screen.queryByRole('option', { name: /Taylor/ })).not.toBeInTheDocument()
+  })
+
+  it('finishes a half-done switch after reopening, and names the login the record holds now', async () => {
+    const user = userEvent.setup()
+    mock(apiPatch).mockRejectedValueOnce(refused('ROLE_SYNC_FAILED', 503))
+    const { reread } = show()
+    await choose(user, 'Avery', /Avery Example/)
+    await user.click(screen.getByRole('button', { name: 'Switch login' }))
+    expect(await screen.findByText(/school access didn't update/)).toBeInTheDocument()
+
+    reread({ userId: 'user-a', email: 'user-a@school.example', accessStatus: 'active' })
+    expect(screen.getByText(/user-a@school.example is already the login on this record/)).toBeInTheDocument()
+
+    await user.clear(screen.getByRole('combobox', { name: 'Account' }))
+    await choose(user, 'Zuri', /Zuri Example/)
+    expect(screen.getByText(/^user-a@school.example stops being the login/)).toBeInTheDocument()
+  })
+
+  it('says it does not know, when no answer comes back', async () => {
+    const user = userEvent.setup()
+    mock(apiPatch).mockRejectedValue(Object.assign(new Error('Network Error'), { isAxiosError: true, code: 'ERR_NETWORK', config: { method: 'patch' } }))
+    show()
+    await choose(user, 'Avery', /Avery Example/)
+    await user.click(screen.getByRole('button', { name: 'Switch login' }))
+    expect(await screen.findByText(/may have been switched/)).toBeInTheDocument()
   })
 })
