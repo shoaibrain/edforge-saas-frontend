@@ -464,6 +464,7 @@
   },
   "day": {
     "drawn": {
+      "addBell": "Add a bell for some grades",
       "bell": "The bell",
       "shifts": "Shifts",
       "range": "{{from}} to {{to}}",

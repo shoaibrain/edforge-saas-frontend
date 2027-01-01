@@ -97,6 +97,11 @@ export function DrawnRoomsPage({ schoolId, readOnly, canCreate }: { schoolId: st
           {classrooms.length > 0 && (
             <SettingsSection title={k('drawn.classrooms')}>{rows(classrooms, true)}</SettingsSection>
           )}
+          {canCreate && (
+            <Link {...EDITOR} className="ef-tlink self-start">
+              {k('drawn.add')}
+            </Link>
+          )}
           {shared.length > 0 && (
             <SettingsSection title={k('drawn.shared')} foot={k('drawn.foot')}>
               {rows(shared, false)}
