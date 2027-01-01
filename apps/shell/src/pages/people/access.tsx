@@ -123,6 +123,11 @@ export default function PeopleSettingsPage() {
     return items.filter((u) => u.schoolRoles.some((r) => r.roles.includes(role) && (!school || r.schoolId === school)))
   }, [phone, grown.data, paged.data, search.schoolRole, school])
 
+  const namesakes = useMemo(() => {
+    const names = users.map(personName)
+    return new Set(names.filter((name, i) => names.indexOf(name) !== i))
+  }, [users])
+
   const schoolName = useMemo(() => {
     const names = new Map(schools.map((s) => [s.id, s.name]))
     return (schoolId: string) => names.get(schoolId)
@@ -185,6 +190,7 @@ export default function PeopleSettingsPage() {
     schoolRoleOn: !!search.schoolRole,
     invite: (u) => <InviteButton user={u} sending={sendingId === u.userId} t={t} onInvite={sendInvite} />,
     bulk: bulkActions,
+    namesakes,
   })
   const url = useTableUrlState(search as Record<string, unknown>, setSearch, sheet, { sizes: ACCESS_PAGE_SIZES })
   const selection = useListSelection({ pageIds: users.map((u) => u.userId), resetKey: scope + String(cursor) })
