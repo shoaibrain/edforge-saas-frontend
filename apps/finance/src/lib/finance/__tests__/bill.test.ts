@@ -74,9 +74,8 @@ describe('periods', () => {
     expect(labelsOf(periodsOf({ kind: 'year' }, months, terms, '2083'), 'bs')).toEqual(['Year 2083'])
   })
 
-  it('opens on the term the school is in, else this month', () => {
-    expect(defaultPick(terms, '2026-11-20', 'bs')).toEqual({ kind: 'term', termId: 't2' })
-    expect(defaultPick([], '2026-11-20', 'bs')).toEqual({ kind: 'months', keys: ['2083-08'] })
+  it('opens on this month, in the school calendar', () => {
+    expect(defaultPick('2026-11-20', 'bs')).toEqual({ kind: 'months', keys: ['2083-08'] })
   })
 
   it('a term covers the months its days fall in', () => {

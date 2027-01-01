@@ -127,7 +127,8 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
 
   // Finance (S2-03): the /billing prefix is flattened and the dashboard is the overview.
   { from: '/finance/dashboard', to: '/finance' },
-  { from: '/finance/billing', to: '/finance/invoices' },
+  // The design's Bill students is at /finance/billing.
+  { from: '/finance/billing', to: '/finance/invoices/generate' },
   { from: '/finance/billing/invoices', to: '/finance/invoices' },
   { from: '/finance/billing/payments', to: '/finance/payments' },
   { from: '/finance/billing/accounts', to: '/finance/accounts' },

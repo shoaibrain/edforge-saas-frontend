@@ -140,10 +140,28 @@ const dockReady = () =>
 
 const aashik = { studentId: 'stu-1', studentName: 'Aashik Gupta' }
 
+const openPeriod = () => {
+  fireEvent.click(screen.getByRole('button', { description: 'Period' }))
+  return screen.getByRole('dialog', { name: 'What are the invoices for?' })
+}
+const pressUse = (sheet: HTMLElement) => fireEvent.click(within(sheet).getByRole('button', { name: /^Use / }))
+const pickTerm = () => {
+  const sheet = openPeriod()
+  fireEvent.click(within(sheet).getByRole('tab', { name: 'Term' }))
+  pressUse(sheet)
+}
+/** Adds months to this month, which the sheet opens on. */
+const addMonths = (...names: RegExp[]) => {
+  const sheet = openPeriod()
+  for (const name of names) fireEvent.click(within(sheet).getByRole('button', { name }))
+  pressUse(sheet)
+}
+
 describe('Bill students: one child', () => {
-  it('opens on the term the school is in, with its due fees ticked and test fees hidden', async () => {
+  it('opens on this month, and a term has its due fees ticked and test fees hidden', async () => {
     render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
-    expect(screen.getByRole('button', { name: /Second Term/, pressed: true })).toBeTruthy()
+    expect(screen.getByRole('button', { description: 'Period' }).textContent).toBe('Mangsir')
+    pickTerm()
     expect(screen.getAllByText('Second Term 2083').length).toBeGreaterThan(0)
     await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
     expect(screen.queryByText('CP4 probe fee')).toBeNull()
@@ -153,6 +171,7 @@ describe('Bill students: one child', () => {
 
   it('issues one invoice for the label with autoIssue and the generated period', async () => {
     render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    pickTerm()
     await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
     await dockReady()
     fireEvent.click(screen.getByRole('button', { name: 'Issue invoice' }))
@@ -165,6 +184,7 @@ describe('Bill students: one child', () => {
 
   it('a one-off charge alone can not be billed, and the page says a fee is needed', async () => {
     render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    pickTerm()
     await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
     for (const box of screen.getAllByRole('checkbox', { name: /^Bill / })) if ((box as HTMLInputElement).checked) fireEvent.click(box)
     fireEvent.click(screen.getByRole('button', { name: /One-off charge/ }))
@@ -179,8 +199,7 @@ describe('Bill students: one child', () => {
 
   it('several months make one invoice per month', async () => {
     render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
-    fireEvent.click(screen.getByRole('button', { name: /^Mangsir/ }))
-    fireEvent.click(screen.getByRole('button', { name: /^Poush/ }))
+    addMonths(/^Poush/)
     await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Computer Lab Fee' }) as HTMLInputElement).checked).toBe(true))
     await dockReady()
     fireEvent.click(screen.getByRole('button', { name: 'Keep as draft' }))
@@ -192,7 +211,6 @@ describe('Bill students: one child', () => {
   it('a fee an active agreement covers starts ticked and is sent, so the server prices it by the agreement', async () => {
     h.labCovered = true
     render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
-    fireEvent.click(screen.getByRole('button', { name: /^Mangsir/ }))
     await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Computer Lab Fee' }) as HTMLInputElement).checked).toBe(true))
     expect(screen.getByText('priced by the family agreement')).toBeTruthy()
     await dockReady()
@@ -206,7 +224,6 @@ describe('Bill students: one child', () => {
   it('an opt-in fee the student is not assigned to starts unticked and says why', async () => {
     h.labNotAssigned = true
     render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
-    fireEvent.click(screen.getByRole('button', { name: /^Mangsir/ }))
     const group = await screen.findByText(/Doesn.t apply/)
     expect(screen.queryByRole('checkbox', { name: 'Bill Computer Lab Fee', checked: true })).toBeNull()
     fireEvent.click(within(group.closest('li')!).getByRole('button', { name: 'Show' }))
@@ -223,6 +240,7 @@ describe('Bill students: one child', () => {
   it('an active agreement opens the override dialog; the override retries with the reason', async () => {
     h.generate.mockRejectedValueOnce({ response: { status: 409, data: { code: 'AGREEMENT_ACTIVE', agreementId: 'agr-1', coveredFeeTypes: ['tuition'] } } })
     render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    pickTerm()
     await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
     await dockReady()
     fireEvent.click(screen.getByRole('button', { name: 'Issue invoice' }))
@@ -235,10 +253,10 @@ describe('Bill students: one child', () => {
   })
 
   it('a fee already on the child\'s draft for the label is not offered again', async () => {
-    h.invoices = [{ id: 'd1', studentId: 'stu-1', status: 'draft', academicYear: '2083', billingPeriod: 'Second Term 2083', invoiceNumber: 'INV-D1', lineItems: [{ feeStructureId: 'tech' }], amountPaid: 0, grandTotal: 1000 }]
+    h.invoices = [{ id: 'd1', studentId: 'stu-1', status: 'draft', academicYear: '2083', billingPeriod: 'Mangsir 2083', invoiceNumber: 'INV-D1', lineItems: [{ feeStructureId: 'lab' }], amountPaid: 0, grandTotal: 1000 }]
     render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
-    expect(await screen.findByText(/Already has a Second Term 2083 draft/)).toBeTruthy()
-    await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Bill Technology Fee' })).toBeNull())
+    expect(await screen.findByText(/Already has a Mangsir 2083 draft/)).toBeTruthy()
+    await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Bill Computer Lab Fee' })).toBeNull())
     expect(screen.getByText(/Already billed/)).toBeTruthy()
   })
 
@@ -285,6 +303,7 @@ describe('Bill students: one child', () => {
   it("a draft of last year is not this year's draft", async () => {
     h.invoices = [{ id: 'd0', studentId: 'stu-1', status: 'draft', academicYear: '2082', billingPeriod: 'Second Term 2083', invoiceNumber: 'INV-D0', lineItems: [{ feeStructureId: 'tech' }], amountPaid: 0, grandTotal: 1000 }]
     render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    pickTerm()
     await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
     expect(screen.queryByText(/Already has a Second Term 2083 draft/)).toBeNull()
   })
@@ -292,7 +311,7 @@ describe('Bill students: one child', () => {
   it('a month already billed for the child can not be picked', () => {
     h.invoices = [{ id: 'x', studentId: 'stu-1', status: 'issued', academicYear: '2083', billingPeriod: 'Kartik 2083', invoiceNumber: 'INV-K', lineItems: [], amountPaid: 0, grandTotal: 1 }]
     render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
-    expect((screen.getByRole('button', { name: /^Kartik/ }) as HTMLButtonElement).disabled).toBe(true)
+    expect((within(openPeriod()).getByRole('button', { name: /^Kartik/ }) as HTMLButtonElement).disabled).toBe(true)
   })
 })
 
@@ -319,6 +338,7 @@ describe('Bill students: many students go in groups of 25', () => {
     h.bulk.mockReset().mockImplementation(async ({ data }: { data: { studentIds: string[] } }) => ({ mode: 'sync', generated: data.studentIds.length, skipped: 0, invoiceIds: data.studentIds.map((id) => `inv-${id}`) }))
     h.issue.mockResolvedValue({ issued: 30, failedIds: [] })
     render(<BillStudentsPage schoolId="s-1" />)
+    pickTerm()
     fireEvent.click(screen.getByRole('button', { name: '+ All grades · 31' }))
     await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
     await dockReady()
@@ -336,6 +356,7 @@ describe('Bill students: many students go in groups of 25', () => {
       .mockResolvedValueOnce({ mode: 'sync', generated: 25, skipped: 0, invoiceIds: Array.from({ length: 25 }, (_, i) => `inv-${i}`) })
       .mockRejectedValueOnce({ response: { status: 403 } })
     render(<BillStudentsPage schoolId="s-1" />)
+    pickTerm()
     fireEvent.click(screen.getByRole('button', { name: '+ All grades · 31' }))
     await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
     await dockReady()
@@ -350,6 +371,7 @@ describe('Bill students: a run the server moves to the background', () => {
     h.bulk.mockResolvedValue({ mode: 'async', jobId: 'job-1' })
     h.job.mockReset().mockResolvedValue({ status: 'succeeded', succeeded: 4, skipped: 0, failed: 0, invoiceIds: ['a', 'b', 'c', 'd'] })
     render(<BillStudentsPage schoolId="s-1" />)
+    pickTerm()
     fireEvent.click(screen.getByRole('button', { name: '+ All grades · 31' }))
     await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
     await dockReady()
@@ -363,6 +385,7 @@ describe('Bill students: a run the server moves to the background', () => {
     h.bulk.mockResolvedValue({ mode: 'async', jobId: 'job-2' })
     h.job.mockReset().mockRejectedValue({ response: { status: 403 } })
     render(<BillStudentsPage schoolId="s-1" />)
+    pickTerm()
     fireEvent.click(screen.getByRole('button', { name: '+ All grades · 31' }))
     await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
     await dockReady()
@@ -374,6 +397,7 @@ describe('Bill students: a run the server moves to the background', () => {
 describe('Bill students: whole grades', () => {
   it('confirms once, makes drafts for the grades, then issues them', async () => {
     render(<BillStudentsPage schoolId="s-1" />)
+    pickTerm()
     fireEvent.click(screen.getByRole('button', { name: '+ All grades · 31' }))
     await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
     await dockReady()
@@ -410,6 +434,7 @@ describe('Bill students in the page kit (S8-12)', () => {
   it('has the page title as its one h1, with the way back, the drafts link and Cancel', () => {
     h.draftTotals = { count: 7, amount: 9000 }
     render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    pickTerm()
     expect(screen.getAllByRole('heading', { level: 1 }).map((n) => n.textContent)).toEqual(['Bill students'])
     expect(screen.getByRole('button', { name: 'Accounts' })).toBeTruthy()
     expect(screen.getByText('7 drafts')).toBeTruthy()
@@ -420,6 +445,7 @@ describe('Bill students in the page kit (S8-12)', () => {
 describe('Bill students: before it goes out', () => {
   const pickAll = async () => {
     render(<BillStudentsPage schoolId="s-1" />)
+    pickTerm()
     fireEvent.click(screen.getByRole('button', { name: '+ All grades · 31' }))
     await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
     await dockReady()

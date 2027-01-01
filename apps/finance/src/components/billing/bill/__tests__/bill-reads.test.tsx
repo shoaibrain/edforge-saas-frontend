@@ -33,7 +33,7 @@ vi.mock('@tanstack/react-router', () => ({
 
 import { BillStudentsPage } from '../BillStudentsPage'
 
-const TECH = { id: 'tech', schoolId: 'sch-1', name: 'Technology Fee', feeType: 'tuition', amount: 1000, frequency: 'quarterly', gradeLevels: [], isActive: true, academicYear: '2083', academicYearId: 'y', taxRate: 0, taxType: 'none', effectiveFrom: '2026-04-14', createdAt: '', updatedAt: '' }
+const TECH = { id: 'tech', schoolId: 'sch-1', name: 'Technology Fee', feeType: 'tuition', amount: 1000, frequency: 'monthly', gradeLevels: [], isActive: true, academicYear: '2083', academicYearId: 'y', taxRate: 0, taxType: 'none', effectiveFrom: '2026-04-14', createdAt: '', updatedAt: '' }
 
 const calls: string[] = []
 const record = ({ request }: { request: Request }) => {
@@ -88,8 +88,8 @@ describe('Bill students reads (S4-07)', () => {
 
     expect(gets(/\/invoices(\?|$)/)).toEqual(['GET /finance/schools/sch-1/invoices?studentId=stu-1&limit=100'])
     expect(gets(/\/student-accounts(\?|$)/)).toEqual(['GET /finance/schools/sch-1/student-accounts?studentId=stu-1'])
-    // The default pick is this month until the terms arrive, then the term the school is in.
-    expect(gets(/\/billable-fees/).at(-1)).toContain('billingPeriod=Second+Term+2026')
+    // The page opens on this month.
+    expect(gets(/\/billable-fees/).at(-1)).toContain('billingPeriod=November+2026')
     expect(gets(/academicYear=2083&/).filter((c) => c.includes('/invoices?'))).toEqual([])
     expect(gets(/\/payments(\?|$)/)).toEqual([])
   })
@@ -100,7 +100,7 @@ describe('BillStudentsPage when the school year is not read', () => {
     server.use(http.get('*/schools/:schoolId/academic-years', () => new HttpResponse(null, { status: 500 })))
     renderPage()
     expect(await screen.findByText('bill.period.readFailed')).toBeInTheDocument()
-    expect(screen.queryByText(/bill\.period\.yearNote/)).not.toBeInTheDocument()
+    expect(screen.queryByText('bill.period.field')).not.toBeInTheDocument()
     const before = gets(/academic-years$|academic-years\?/).length
     fireEvent.click(screen.getByRole('button', { name: 'bill.period.retry' }))
     await waitFor(() => expect(gets(/academic-years$|academic-years\?/).length).toBeGreaterThan(before))
