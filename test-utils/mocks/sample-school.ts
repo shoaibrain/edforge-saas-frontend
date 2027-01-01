@@ -503,7 +503,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     // The planned read: staff who look after the student, and a family for its own.
     http.get(`${A}/schools/:schoolId/health-alerts`, ({ request }) => {
       const studentId = new URL(request.url).searchParams.get('studentId')
-      // A class's read names no alert: Take attendance draws one only in its `alert` state.
+      // The server would name Ethan Carter here. The drawing shows an alert only in Take attendance's `alert` state, which serves its own.
       if (!studentId && !family) return HttpResponse.json({ items: [] })
       return family || ['admin', 'principal', 'vice-principal', 'teacher', 'nurse'].includes(persona ?? '') ? HttpResponse.json(healthAlerts(studentId, ownChildren)) : refused('FORBIDDEN')
     }),
