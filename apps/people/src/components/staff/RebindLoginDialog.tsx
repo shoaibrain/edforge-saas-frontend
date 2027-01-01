@@ -8,7 +8,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { readApiError } from '@edforge/api-client/errors'
 import { Button, Drawer, InlineAlert } from '@edforge/ui'
-import { Field, Input } from '@edforge/ui/forms'
+import { Field, Input, Switch } from '@edforge/ui/forms'
 import type { StaffResponseDto } from '@aibrains/shared-types'
 import { listUnlinkedActiveUsers, rebindStaffLogin } from '../../services/staff.service'
 
@@ -125,15 +125,16 @@ export function RebindLoginDialog({ staff, onClose }: RebindLoginDialogProps) {
         </div>
 
         {staff.accessStatus === 'active' && (
-          <label className="flex items-start gap-2 text-xs text-[rgb(var(--text-secondary))]">
-            <input
-              type="checkbox"
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-[rgb(var(--border-secondary))] px-3 py-2.5">
+            <span className="text-xs text-[rgb(var(--text-secondary))]">
+              Confirm unlinking the current active login ({staff.email}) from this staff record.
+            </span>
+            <Switch
               checked={confirmUnlinkActive}
-              onChange={(e) => setConfirmUnlinkActive(e.target.checked)}
-              className="mt-0.5"
+              onChange={setConfirmUnlinkActive}
+              aria-label="Confirm unlinking active login"
             />
-            <span>Confirm unlinking the current active login ({staff.email}) from this staff record.</span>
-          </label>
+          </div>
         )}
       </div>
     </Drawer>

@@ -333,8 +333,7 @@ export function useDeleteUser() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (input: string | { userId: string; purge?: boolean }) =>
-      typeof input === 'string' ? deleteUser(input) : deleteUser(input.userId, { purge: input.purge }),
+    mutationFn: (userId: string) => deleteUser(userId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: userKeys.all }),
   })
 }
