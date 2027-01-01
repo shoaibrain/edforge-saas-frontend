@@ -36,12 +36,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: tools
-          fetch-depth: 0
           persist-credentials: false
 
       - uses: pnpm/action-setup@v4
-        with:
-          package_json_file: tools/package.json
 
       - uses: actions/setup-node@v4
         with:
@@ -56,16 +53,18 @@ jobs:
       - name: Build app (no secrets)
         working-directory: tools
         env:
-          VITE_API_URL: http://localhost:9999
-          VITE_COGNITO_REGION: us-west-2
+          VITE_API_URL: http://localhost:3000/api
+          VITE_COGNITO_REGION: us-east-1
           VITE_COGNITO_USER_POOL_ID: us-east-1_e2e
           VITE_COGNITO_CLIENT_ID: e2e-client
           VITE_COGNITO_DOMAIN: e2e.auth.local
           VITE_REDIRECT_SIGN_IN: http://localhost:3000/
           VITE_REDIRECT_SIGN_OUT: http://localhost:3000/
           PUBLIC_DESIGN_CAPTURE: '1'
-          CI: '1'
-        run: bash scripts/build-deploy.sh
+        run: |
+          pnpm build:deploy
+          mkdir -p "$GITHUB_WORKSPACE/app"
+          cp -r output/* "$GITHUB_WORKSPACE/app/"
 
       - name: Install Chromium for Playwright
         working-directory: tools
@@ -129,10 +128,11 @@ jobs:
         working-directory: tools
         env:
           DESIGN_LOCKED_DIR: ${{ runner.temp }}/design-locked
+          PLAYWRIGHT_BASE_URL: http://localhost:3000
           NODE_OPTIONS: --max-old-space-size=4096
           SCREEN_LIST: ${{ steps.screens.outputs.list }}
           SAMPLE_OVER: ${{ inputs.sample_over || '6' }}
         run: |
           read -r -a screens <<< "$SCREEN_LIST"
           echo "Running design baseline across ${#screens[@]} base screen(s)..."
-          node scripts/design-gate/gate.mjs --part design --base HEAD --public-log --sample-over "$SAMPLE_OVER" --out "$RUNNER_TEMP/design-gate" "${screens[@]}"
+          node scripts/design-gate/gate.mjs --app ../app --public-log --sample-over "$SAMPLE_OVER" --out "$RUNNER_TEMP/design-gate" "${screens[@]}"
