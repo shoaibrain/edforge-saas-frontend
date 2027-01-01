@@ -276,6 +276,7 @@ const REFUSALS: Record<string, { key: string; tone: RefusalTone }> = {
   LAST_TENANT_ADMIN: { key: 'lastTenantAdmin', tone: 'danger' },
   SELF_DEACTIVATION_FORBIDDEN: { key: 'self', tone: 'danger' },
   EMAIL_IN_USE: { key: 'emailInUse', tone: 'danger' },
+  EMAIL_IS_STAFF_RECORD: { key: 'emailIsStaffRecord', tone: 'warning' },
   ACCOUNT_ALREADY_ACTIVE: { key: 'alreadyActive', tone: 'warning' },
   ACCOUNT_DISABLED: { key: 'disabled', tone: 'warning' },
 }
