@@ -128,7 +128,12 @@ export interface Gap {
   design: string
   react: string
   reason: string
+  /** The devices whose drawing has the part, when not all of them do. */
+  devices?: Device[]
 }
+
+/** The masks a capture takes on one device. A mask for a part the device's drawing lacks would match nothing. */
+export const gapsOn = (gaps: Gap[] | undefined, device: Device) => gaps?.filter((g) => !g.devices || g.devices.includes(device))
 
 /**
  * The flags a capture ran with. The mocked build turns the sample school's "internal" flags on
