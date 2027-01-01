@@ -82,13 +82,10 @@ const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<str
 /** Screens whose page sits at another address than the locked one; `$params` are filled like the route's. */
 const BUILT_AT: Readonly<Record<string, string>> = {
   'academics-classes-grading-policies': '/academics/classrooms?tab=policies',
-  'finance-accounts-statement': '/finance/accounts/$studentId',
   'finance-billing-bill-students': '/finance/invoices/generate',
   'finance-billing-invoices': '/finance/accounts?view=bills',
   'people-residence-allocate-bed': '/people/residence/rooms?give=1',
   'people-residence-out-passes': '/people/residence?view=passes',
-  'people-residence-student-room': '/home?view=my-room',
-  'pending-student-leave-ask': '/people/leave',
   'shell-today-approvals': '/home#decisions',
   'shell-settings-rooms': '/academics/setup/rooms',
 }
