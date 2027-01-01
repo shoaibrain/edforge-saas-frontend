@@ -126,7 +126,7 @@ describe('Roll call: marked and saved states, search above 30 (S11-03)', () => {
       expect(screen.getAllByText('Present')).toHaveLength(2)
       expect(screen.getByText('Absent')).toBeInTheDocument()
       expect(screen.getByText('Remote')).toBeInTheDocument()
-      expect(screen.getByText('Roll 2 · Medical')).toBeInTheDocument()
+      expect(screen.getByText('S-174 · Medical')).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Save attendance' })).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument()
 

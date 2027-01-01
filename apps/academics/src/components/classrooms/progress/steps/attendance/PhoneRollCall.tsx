@@ -209,7 +209,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
   const meta = (s: RollCallStudent, e: RollEntry) => {
     const lock = locked.get(s.studentId)
     const parts: string[] = []
-    if (s.roll) parts.push(t('attendance.phone.roll', { roll: s.roll }))
+    if (s.number) parts.push(s.number)
     if (lock) parts.push(t('attendance.phone.lockedMeta', { where: lock.where || t('classrooms.progress.roll.anotherClassroom'), status: t(`attendance.status.${lock.status}.label`).toLowerCase() }))
     if (e.status && e.status !== 'present') {
       parts.push(t(`attendance.status.${e.status}.label`))

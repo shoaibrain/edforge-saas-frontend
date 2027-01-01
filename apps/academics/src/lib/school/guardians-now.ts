@@ -1,5 +1,6 @@
 import { getStudent } from '../../services/academics.service'
 import { isOmitted } from './optional-fields'
+import { requireSchool } from './require-school'
 
 /** The published DTO has no `version` yet; the server sends it. */
 export const versionOf = (record: object): number | undefined => (record as { version?: number }).version
@@ -10,7 +11,7 @@ export const versionOf = (record: object): number | undefined => (record as { ve
  * changed since.
  */
 export async function guardiansNow(studentId: string, schoolId: string | null | undefined) {
-  const student = await getStudent(studentId, schoolId ?? undefined)
+  const student = await getStudent(studentId, requireSchool(schoolId))
   if (isOmitted(student, 'guardians')) throw new Error('guardians-not-read')
   return { guardians: student.guardians ?? [], version: versionOf(student) }
 }
