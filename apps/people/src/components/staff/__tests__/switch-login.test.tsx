@@ -49,12 +49,19 @@ function refused(code: string, status = 409) {
 function show() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const onClose = vi.fn()
-  render(
-    <QueryClientProvider client={client}>
-      <RebindLoginDialog staff={STAFF} onClose={onClose} />
-    </QueryClientProvider>,
-  )
-  return { onClose }
+  const open = () =>
+    render(
+      <QueryClientProvider client={client}>
+        <RebindLoginDialog staff={STAFF} onClose={onClose} />
+      </QueryClientProvider>,
+    )
+  const view = open()
+  /** Cancel, then the Sign-in row again: a new sheet over the same cache. */
+  const reopen = () => {
+    view.unmount()
+    open()
+  }
+  return { onClose, reopen }
 }
 
 async function choose(user: ReturnType<typeof userEvent.setup>, query: string, name: RegExp) {
@@ -140,7 +147,7 @@ describe('Switch login', () => {
   it('marks no current login and allows no switch until the record is read again', async () => {
     const user = userEvent.setup()
     mock(apiPatch).mockRejectedValue(Object.assign(new Error('Network Error'), { isAxiosError: true, code: 'ERR_NETWORK', config: { method: 'patch' } }))
-    show()
+    const { reopen } = show()
     await choose(user, 'Avery', /Avery Example/)
     record = () => {
       throw Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' })
@@ -149,6 +156,14 @@ describe('Switch login', () => {
     expect(await screen.findByText(/The staff record didn't load/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Switch login' })).toBeDisabled()
     expect(screen.queryByText('What changes')).not.toBeInTheDocument()
+
+    reopen()
+    await choose(user, 'Example', /Avery Example/)
+    expect(await screen.findByText(/The staff record didn't load/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Switch login' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Show options' }))
+    expect(screen.queryByRole('option', { name: /Current login/ })).not.toBeInTheDocument()
+    await user.keyboard('{Escape}')
 
     record = () => ({ ...STAFF, userId: 'user-a', email: 'user-a@school.example', accessStatus: 'active' }) as StaffResponseDto
     await user.click(screen.getByRole('button', { name: 'Try again' }))
