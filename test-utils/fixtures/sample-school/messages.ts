@@ -62,7 +62,7 @@ export function sampleTalks(who: 'parent' | 'student') {
     const last = items[items.length - 1]
     return {
       conversation: {
-        conversationId: relatedId(SAMPLE.school.id, `c0${t.key}`.padEnd(8, '0').replace(/[^0-9a-f]/g, 'd')),
+        conversationId: relatedId(SAMPLE.school.id, `c0${t.key}`.replace('o', 'e').padEnd(8, '0').replace(/[^0-9a-f]/g, 'd')),
         schoolId: SAMPLE.school.id,
         kind: 'direct' as const,
         members: [{ party: me, label: `${p.firstName} ${p.lastName}` }, t.with],
