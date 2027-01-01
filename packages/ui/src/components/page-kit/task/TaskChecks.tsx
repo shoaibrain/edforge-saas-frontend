@@ -22,7 +22,7 @@ export function TaskChecks({
   return (
     <section
       data-task-checks=""
-      className="rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-5"
+      className="rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-5 shadow-raised dark:shadow-none dark:ring-[0.5px] dark:ring-separator"
     >
       <h3 className="m-0 mb-3 text-lg leading-6.5 font-semibold text-[rgb(var(--text-primary))]">
         {title}

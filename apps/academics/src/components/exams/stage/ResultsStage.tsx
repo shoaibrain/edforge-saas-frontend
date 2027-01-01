@@ -149,7 +149,7 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
         <>
           {whole ? null : <p role="alert" className="mx-1 mb-4 text-phone-footnote text-state-warning-fg">{k('partial', { count: all.length, value: formatNumber(all.length) })}</p>}
           <div className="mb-1 flex items-center justify-between gap-3">
-            <h2 className="m-0 text-phone-body font-semibold">{k('reportCards')}</h2>
+            <h2 className="m-0 text-phone-body leading-6 font-semibold">{k('reportCards')}</h2>
             <Button variant="plain" onClick={(e) => { from.current = e.currentTarget; setLaid('all') }}>{k('openAll', { value: formatNumber(all.length) })}</Button>
           </div>
           {published ? <p className="mb-3 mt-0 text-phone-footnote text-text-secondary">{k('corrected')}</p> : null}
@@ -180,7 +180,7 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
               <div className="min-w-0">
                 <div className="mx-1 mb-2 flex items-center justify-between gap-3">
                   <div>
-                    <h3 className="m-0 text-phone-headline font-semibold">{stack.name}</h3>
+                    <h3 className="m-0 text-phone-body leading-6 font-semibold">{stack.name}</h3>
                     <p className="m-0 text-phone-footnote text-text-secondary">{k('cards', { count: rows.length, value: formatNumber(rows.length) })}</p>
                   </div>
                   <Button variant="plain" onClick={(e) => { from.current = e.currentTarget; setLaid(stack.id) }}>{k('openAll', { value: formatNumber(rows.length) })}</Button>
@@ -193,7 +193,7 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
                   </GroupedList>
                 ) : (
                   <div className="overflow-x-auto rounded-xl bg-background-secondary">
-                    <table aria-label={stack.name} className="w-full border-collapse text-left text-phone-footnote">
+                    <table aria-label={stack.name} className="w-full border-collapse text-left text-phone-footnote leading-4.5">
                       <thead>
                         <tr>
                           <th scope="col" className="px-3 py-2.5 font-semibold text-text-secondary">{k('student')}</th>
@@ -221,7 +221,7 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
               </div>
               {desktop && top ? (
                 <div className="sticky top-20">
-                  <h3 className="mb-3 mt-0 text-phone-headline font-semibold">{k('preview')}</h3>
+                  <h3 className="mb-3 mt-0 text-phone-body leading-6 font-semibold">{k('preview')}</h3>
                   <button type="button" aria-label={k('openCard', { name: top.studentIdentity?.legalName })} onClick={() => setOpenId(top.cardId)}>
                     <Preview kind="issued" face={face(top)} size={{ w: 340 }} count={rows.length} />
                   </button>

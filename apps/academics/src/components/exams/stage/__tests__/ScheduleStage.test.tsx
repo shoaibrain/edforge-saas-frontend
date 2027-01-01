@@ -52,12 +52,12 @@ describe('ScheduleStage', () => {
   it('shows a teacher the schedule with nothing to run', () => {
     render(<ScheduleStage examId="e1" read={read({ enterMarks: true })} />)
     expect(screen.queryByRole('button', { name: 'Print schedule' })).not.toBeInTheDocument()
-    expect(screen.getByRole('radiogroup', { name: 'Exam stage' })).toBeInTheDocument()
+    expect(screen.getByRole('tablist', { name: 'Exam stage' })).toBeInTheDocument()
   })
 
   it('leaves the stages out for someone who only reads', () => {
     render(<ScheduleStage examId="e1" read={read({})} />)
-    expect(screen.queryByRole('radiogroup', { name: 'Exam stage' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tablist', { name: 'Exam stage' })).not.toBeInTheDocument()
   })
 
   it('asks for papers on a new exam', () => {

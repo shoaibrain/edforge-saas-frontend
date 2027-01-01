@@ -15,6 +15,8 @@ export interface UseCurrencyOptions {
    * digits/symbols when the operator explicitly selects Nepali.
    */
   platformLanguage?: unknown;
+  /** A figure with no symbol while the school's currency isn't known, never a guessed one (format and formatWhole). */
+  bareWhenUnknown?: boolean;
 }
 
 export function normalizeCurrencyLocale(
@@ -54,6 +56,8 @@ export function useCurrency(
 ) {
   const currencyLocale = normalizeCurrencyLocale(options.platformLanguage);
 
+  const showSymbol = !(options.bareWhenUnknown && settings.currencyConfigured === false);
+
   return useMemo(() => {
     const short = currencyLocale === "ne" ? toNepaliShortMoney : asIs;
     return {
@@ -62,6 +66,7 @@ export function useCurrency(
         formatCurrency(amount, settings.currency, {
           decimals: opts?.decimals ?? 2,
           locale: currencyLocale,
+          showSymbol,
         }),
 
       /** Whole units unless there are paisa: "NPR 1,50,000", "NPR 1,500.50". One money format per screen. */
@@ -69,6 +74,7 @@ export function useCurrency(
         formatCurrency(amount, settings.currency, {
           decimals: hasFraction(amount) ? 2 : 0,
           locale: currencyLocale,
+          showSymbol,
         }),
 
       /** Compact format: "NPR 4.9L", "$150K", or "रू ४.९ लाख" */
@@ -89,5 +95,5 @@ export function useCurrency(
           }),
         ),
     };
-  }, [currencyLocale, settings.currency]);
+  }, [currencyLocale, settings.currency, showSymbol]);
 }

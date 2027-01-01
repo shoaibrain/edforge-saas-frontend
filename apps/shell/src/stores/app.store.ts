@@ -77,7 +77,8 @@ export const useAppStore = create<AppStore>()(
         const transitioning = !opts?.silent && prev !== null
         set({ activeSchoolId: schoolId, isSchoolTransitioning: transitioning })
         if (transitioning && schoolId) {
-          armSchoolTransitionErrorToast(schoolId)
+          // A failed read says so in a toast; the page stays readable under it.
+          armSchoolTransitionErrorToast(schoolId, () => set({ isSchoolTransitioning: false }))
         }
         broadcastSchoolChange(schoolId, get().activeSchoolStatus)
       },

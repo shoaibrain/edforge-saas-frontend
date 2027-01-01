@@ -30,6 +30,7 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('@edforge/config/school-context-channel', () => ({
   getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' } }),
+  appLinkClick: () => () => {},
 }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
 vi.mock('../../../../lib/api', () => ({
@@ -187,7 +188,7 @@ describe('ClassroomFormPage', () => {
 
     await startScience(user)
     await waitFor(() => expect(within(checks()).getByText('The school-wide check found nothing else')).toBeInTheDocument())
-    expect(apiPost).toHaveBeenLastCalledWith('/academics/sections/check', {
+    expect(apiPost).toHaveBeenLastCalledWith(`/academics/sections/check?schoolId=${SCHOOL}`, {
       mode: 'create',
       section: {
         sectionNumber: 'Science 7 A',
@@ -258,6 +259,8 @@ describe('ClassroomFormPage', () => {
     expect(screen.getByText(/can't add one/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Create classroom/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('form')).not.toBeInTheDocument()
+    // The browser follows this link, so it carries the module's path.
+    expect(screen.getByRole('link', { name: /classrooms/i })).toHaveAttribute('href', '/academics/classrooms')
   })
 
   it('labels a period row with its period set', () => {
@@ -683,7 +686,7 @@ describe('ClassroomFormPage, edit', () => {
     // The dry run checks the dated change too.
     await waitFor(() =>
       expect(apiPost).toHaveBeenCalledWith(
-        '/academics/sections/check',
+        `/academics/sections/check?schoolId=${SCHOOL}`,
         expect.objectContaining({ mode: 'update', schoolId: SCHOOL, sectionId: 'sci-7a', section: expect.objectContaining({ effectiveDate: '2026-01-05' }) }),
       ),
     )
