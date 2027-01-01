@@ -19,7 +19,8 @@ vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => rights, useAcadF
 vi.mock('../PromotionRules', () => ({ PromotionRules: () => null }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../hooks', () => ({ useCurrentAcademicYear: () => ({ data: { yearId: 'y' } }) }))
-vi.mock('../../../../hooks/useSections', () => ({ useSections: () => ({ data: { pages: [{ items: [], total: 8 }] } }), getSectionTotalFromPages: () => 8 }))
+const sections = vi.hoisted(() => ({ total: 8 }))
+vi.mock('../../../../hooks/useSections', () => ({ useSections: () => ({ data: { pages: [{ items: [], total: sections.total }] } }), getSectionTotalFromPages: () => sections.total }))
 vi.mock('../../../../services/academics.service', async () => ({
   ...(await vi.importActual<object>('../../../../services/academics.service')),
   updateGradingPolicy: (...a: unknown[]) => updateService(...a),
@@ -59,6 +60,7 @@ const wrap = (ui: React.ReactNode) => render(<QueryClientProvider client={new Qu
 beforeEach(() => {
   search = {}
   standardOverride = null
+  sections.total = 8
   ;[navigate, update, create, updateService].forEach((f) => f.mockReset())
   rights.manage = true
   navigate.mockImplementation((opts: { search?: unknown }) => {
@@ -83,6 +85,12 @@ describe('PoliciesTab', () => {
     expect(within(cards[0]).getByText('Grades all 8 classrooms · letter and GPA on a 4.0 scale · every term')).toBeInTheDocument()
     expect(within(cards[0]).getByText('Scale covers 0–100 with no gaps · weights total 100% · pass mark starts a letter')).toBeInTheDocument()
     expect(within(cards[1]).getByRole('button', { name: 'Make default' })).toBeInTheDocument()
+  })
+
+  it('never says the default grades no classrooms', () => {
+    sections.total = 0
+    wrap(<PoliciesTab />)
+    expect(screen.getByText('Grades every classroom · letter and GPA on a 4.0 scale · every term')).toBeInTheDocument()
   })
 
   it('Try a score rounds first, then matches a letter', async () => {
