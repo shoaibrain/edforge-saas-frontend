@@ -14,6 +14,9 @@ vi.mock('@edforge/api-client/features', () => ({ useFeature: () => state.notices
 vi.mock('../../../../hooks/useClassroomStaffWrite', () => ({ useClassroomStaffWrite: () => () => state.onStaff }))
 vi.mock('@edforge/api-client/hooks', () => ({ useCreateNotice: () => ({ mutateAsync: notice }) }))
 vi.mock('@edforge/config/dock-place', () => ({ useDockPlace: () => undefined }))
+vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { calendarSystem: 'bikram_sambat', timezone: 'Asia/Kathmandu' } }) }))
+const dateField = vi.hoisted(() => vi.fn(() => null))
+vi.mock('@edforge/ui', async (orig) => ({ ...(await orig<object>()), DateInput: dateField }))
 vi.mock('../../../../services/academics.service', () => ({ createClassworkItem: (...a: unknown[]) => create(...(a as [])) }))
 
 const section = { sectionId: 'sec-1', sectionName: 'Grade 8 B', courseName: 'Math', currentEnrollment: 17 } as never
@@ -52,6 +55,13 @@ describe('a new post in a classroom', () => {
     write('No school on Friday.')
     await waitFor(() => expect(notice).toHaveBeenCalledWith(expect.objectContaining({ audience: 'families', sectionIds: ['sec-1'], publish: true })))
     expect(create).not.toHaveBeenCalled()
+  })
+
+  it('asks for the due date in the school’s calendar, under a kind the writer can see', () => {
+    state.onStaff = true
+    page()
+    expect(screen.getByRole('radio', { name: /homework/i })).toBeInTheDocument()
+    expect(dateField).toHaveBeenCalledWith(expect.objectContaining({ calendarSystem: 'bikram_sambat' }), undefined)
   })
 
   it('offers no post to someone the server would refuse', () => {
