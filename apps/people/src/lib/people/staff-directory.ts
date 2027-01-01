@@ -134,7 +134,6 @@ export type LastSeen =
   | { kind: 'since'; day: string }
   | { kind: 'band'; band: 'today' | 'week' | 'older' }
   | { kind: 'noLogin' }
-  | { kind: 'invited' }
   | { kind: 'off' }
   | { kind: 'notYet' }
 
@@ -168,8 +167,7 @@ export function lastSeenOf(input: { item?: PresenceSummaryItem; row: Pick<Person
   if (timed) return timed
   if (item?.band && item.band !== 'never') return { kind: 'band', band: item.band }
   if (row.login === 'disabled') return { kind: 'off' }
-  if (!row.staff.userId || row.login === 'none') return { kind: 'noLogin' }
-  if (row.login === 'invited') return { kind: 'invited' }
+  if (!row.staff.userId || row.login === 'none' || row.login === 'invited') return { kind: 'noLogin' }
   return { kind: 'notYet' }
 }
 

@@ -47,12 +47,14 @@ describe('a teacher nobody has given a class yet', () => {
 
 describe('a teacher on a closed day', () => {
   it('is told there is no school, not shown a blank page', () => {
+    may.post = true
     today.value = { state: 'no-school', noClasses: false, homeroom: { sectionId: 'home', name: '8 B' }, context: { grades: new Set(), periodAt: () => undefined } }
     render(<TeacherPage schoolId="school" href={(to) => `/${to}`} />)
     expect(screen.getByText('No school today')).toBeInTheDocument()
     expect(screen.getByText('Give homework')).toBeInTheDocument()
     expect(screen.queryByText('Take attendance')).not.toBeInTheDocument()
     today.value = null
+    may.post = false
   })
 })
 
@@ -115,14 +117,13 @@ describe('a teacher whose attendance couldn’t be read', () => {
 
 describe('Give homework', () => {
   const card = { eyebrow: 'Next', title: 'Grade 9 B, Math', line: '11:00 AM', sectionId: '9b', takeAttendance: false }
-  it.each([
-    [true, '/classroom/stream?tab=classwork&mode=new&type=assignment'],
-    [false, '/classroom/stream?tab=classwork'],
-  ])('opens a new post only for someone who may write one (%s)', (post, address) => {
+  it.each([true, false])('is offered, opening a new post, only to someone who may write one (%s)', (post) => {
     may.post = post
     today.value = { ...HOMEROOM, view: { ...HOMEROOM.view, unmarked: [], card } }
     render(<TeacherPage schoolId="school" href={(to) => `/${to}`} />)
-    expect(screen.getByRole('link', { name: 'Give homework' })).toHaveAttribute('href', address)
+    const link = screen.queryByRole('link', { name: 'Give homework' })
+    if (post) expect(link).toHaveAttribute('href', '/classroom/stream?tab=classwork&mode=new&type=assignment')
+    else expect(link).not.toBeInTheDocument()
     today.value = null
     may.post = false
   })

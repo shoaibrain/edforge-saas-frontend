@@ -193,25 +193,18 @@ function AccountFooter({
           ? t('usersAccess.drawer.account.cancelNote')
           : t('usersAccess.drawer.account.disableNote')
 
-  const canPurgeUnused = !person.lastLoginAt && !person.staffId && !isSelf && !isLastAdmin
-
   return (
     <div className="flex items-center justify-between gap-3 border-t border-[rgb(var(--border-secondary))] pt-4">
       <p className="text-sm text-[rgb(var(--text-secondary))]">{note}</p>
       {disabled ? (
-        <div className="flex flex-none items-center gap-2">
-          {canPurgeUnused && (
-            <Button variant="danger" onClick={() => setConfirming('cancel')}>{t('usersAccess.delete.submit', { defaultValue: 'Remove' })}</Button>
-          )}
-          <Button variant="outline" onClick={() => enable(person)} isLoading={enablingId === person.userId}>{t('usersAccess.drawer.account.enable')}</Button>
-        </div>
+        <Button variant="outline" className="flex-none" onClick={() => enable(person)} isLoading={enablingId === person.userId}>{t('usersAccess.drawer.account.enable')}</Button>
       ) : waiting ? (
         <Button variant="danger" className="flex-none" disabled={isSelf} onClick={() => setConfirming('cancel')}>{t('usersAccess.actions.cancelInvite')}</Button>
       ) : (
         <Button variant="danger" className="flex-none" disabled={isSelf || isLastAdmin} onClick={() => setConfirming('disable')}>{t('usersAccess.drawer.account.disable')}</Button>
       )}
       {confirming === 'disable' && <DisableAccountDialog person={person} t={t} onClose={() => setConfirming(null)} />}
-      {confirming === 'cancel' && <DeleteAccountDialog person={person} purge={canPurgeUnused} t={t} onClose={() => setConfirming(null)} />}
+      {confirming === 'cancel' && <DeleteAccountDialog person={person} t={t} onClose={() => setConfirming(null)} />}
     </div>
   )
 }
