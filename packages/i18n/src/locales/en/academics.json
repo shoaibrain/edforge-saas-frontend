@@ -5271,7 +5271,10 @@
           "returning": "Left as {{id}}: re-enrolled into this year",
           "returningNeedsYear": "A student who left: tick Admit to re-enroll them",
           "ambiguous": "Matches more than one record, one of them a student who left: admit or re-enroll them one by one",
-          "section": "No class “{{value}}” this year"
+          "section": "No class “{{value}}” this year",
+          "sectionNeedsYear": "Choose the academic year to place students in a section",
+          "sectionNotJoined": "Added, but not every classroom of the section took the student",
+          "relationship": "The relationship is not one the school records use"
         },
         "downloadFixes": "Download the {{count}} row to fix",
         "downloadFixes_other": "Download the {{count}} rows to fix",
@@ -5640,7 +5643,7 @@
         "numberHelp": "As printed on the certificate.",
         "title": "What it is (optional)",
         "file": "File",
-        "photoTypes": "A PNG, JPEG or WebP image up to 20 MB",
+        "photoTypes": "A PNG or JPEG image up to 20 MB",
         "fileTypes": "A PDF or an image up to 20 MB",
         "choose": "Choose file",
         "chooseAnother": "Choose another",
