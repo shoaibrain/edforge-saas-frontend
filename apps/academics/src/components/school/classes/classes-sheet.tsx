@@ -23,6 +23,8 @@ export interface ClassesSheetOptions {
   grades: readonly { value: string; label: string }[]
   /** The day is a school day with its overview read: the attendance presets mean something. */
   dayKnown: boolean
+  /** Too early in the day to list classes as not marked. */
+  early?: boolean
   /** How many classes have no classwork this term; the preset is offered only above zero. */
   noWork?: number
   /** While No classwork yet is the preset: the class's subjects with none. It takes the attendance column's place. */
@@ -246,7 +248,7 @@ export function classesSheet(o: ClassesSheetOptions): TableSheet<ClassRow> {
             ...(o.dayKnown
               ? [
                   { value: 'marked', label: t('classes.presets.marked') },
-                  { value: 'not', label: t('classes.presets.notMarked') },
+                  ...(o.early ? [] : [{ value: 'not', label: t('classes.presets.notMarked') }]),
                 ]
               : []),
             { value: 'tofix', label: t('classes.presets.toFix') },

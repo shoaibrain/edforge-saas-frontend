@@ -8,6 +8,7 @@
  * console logging for query strategies, fallback states, and data consistency.
  */
 
+import { useSchoolTimetable } from '@edforge/api-client/hooks'
 import { attendanceDueNow, registerTaken } from '@edforge/api-client/register-taken'
 import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-client/school-reads'
 import { useEffect, useMemo } from 'react'
@@ -22,8 +23,6 @@ import { ATTENDANCE_TREND_DAYS } from '@edforge/config/attendance'
 import { addIsoDays, localDigits, schoolDateParts, schoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { apiGet } from '../lib/api'
-import { getClassPeriods } from '../services/class-period.service'
-import { classPeriodKeys } from './useClassPeriods'
 import { useSettings } from '../lib/shell-context'
 import { useAuthStore } from '../stores/auth.store'
 import {
@@ -693,21 +692,15 @@ export function useClassesNotMarkedCount(schoolId: string | null, whose: 'school
     return counted.filter((s) => !registerTaken(s) && own.has(s.sectionId)).length
   }, [schoolId, whose, inferred, overview.data, overview.error, overview.isError, classrooms.data, classrooms.isError, mine])
   // The school's count says nothing until its first period has ended, as the Academics overview does.
-  // The class periods are a read of the badge's own, made only once there is something to count.
+  // The day's timetable is Today's own read, asked for here only once there is something to count.
   const gated = whose === 'school' && !!count
-  const periods = useQuery({
-    queryKey: classPeriodKeys.list(schoolId ?? ''),
-    queryFn: () => getClassPeriods(schoolId!),
-    enabled: gated && !!schoolId,
-    staleTime: SCHOOL_READ_STALE_MS,
-    refetchOnWindowFocus: false,
-  })
+  const day = useSchoolTimetable(schoolId, today, { canRead: gated })
   const config = useQuery<{ startTime?: string }>({ queryKey: schoolConfigurationKey(schoolId), enabled: false })
   if (!gated) return count
   const now = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(new Date())
-  // No badge when the periods can't be read: there is no time to hold anyone to.
-  if (periods.isError || config.isError) return undefined
-  return periods.data && attendanceDueNow(periods.data.items, config.data?.startTime, now) ? count : undefined
+  // No badge when the timetable can't be read: there is no time to hold anyone to.
+  if (config.isError) return undefined
+  return day.data && attendanceDueNow(day.data.periods, config.data?.startTime, now) ? count : undefined
 }
 
 const CALENDAR_AHEAD_DAYS = 30

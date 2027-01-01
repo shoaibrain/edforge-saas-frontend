@@ -1,6 +1,6 @@
 import userEvent from '@testing-library/user-event'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, act, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { initI18n } from '@edforge/i18n'
 import { RollCall, type RollCallProps } from '../RollCall'
@@ -320,6 +320,26 @@ describe('<RollCall> safety (RC-4)', () => {
     expect(within(dialog).getByText('Save with 1 missing?')).toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save attendance' }))
     expect(onSave).toHaveBeenCalledOnce()
+  })
+
+  const MISSING = [entry(1, 'Sabina Rai', 'Unexcused Absence')]
+  const ask = (extra: { callsNow?: boolean; pending?: boolean }) => {
+    render(<Harness kind="safety" initial={MISSING} onSave={vi.fn()} saveLabel="Save attendance" {...extra} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Save/ }))
+    return screen.getByRole('alertdialog')
+  }
+
+  it('tells a residence head to call the principal, and the principal to make the calls', () => {
+    expect(ask({})).toHaveTextContent("Missing: Sabina Rai. EdForge doesn't call anyone. Call the principal now.")
+    cleanup()
+    expect(ask({ callsNow: true })).toHaveTextContent("EdForge doesn't call anyone. Make the calls now.")
+  })
+
+  it('offline, says no one else sees it yet', () => {
+    const dialog = ask({ pending: true })
+    expect(dialog).toHaveTextContent("You're offline, with 1 missing")
+    expect(dialog).toHaveTextContent('Sabina Rai is saved as missing on this phone only. No one else sees it until the phone is online.')
+    expect(within(dialog).getByRole('button', { name: 'Save on this phone' })).toBeInTheDocument()
   })
 })
 

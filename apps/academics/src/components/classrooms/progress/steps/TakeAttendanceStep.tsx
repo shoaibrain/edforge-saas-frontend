@@ -320,7 +320,6 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
       {!saved && (
         // The system's save bar (W3-H, S11-05): counts and state, then Save.
         <StickySaveBar
-          className="[&>div:first-child]:flex-col [&>div:first-child]:items-start [&>div:last-child]:flex-none"
           summary={<span className="tabular-nums">{summary}</span>}
           status={saveState?.text}
           statusTone={saveState?.tone}

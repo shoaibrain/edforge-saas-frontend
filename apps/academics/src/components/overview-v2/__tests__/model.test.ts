@@ -33,10 +33,12 @@ describe('leader overview model', () => {
   })
 
   it('holds a class to its register only once the school day has got that far', () => {
-    const periods = [{ endTime: '11:00' }, { endTime: '10:45' }, { endTime: '09:00', isAcademic: false }]
-    expect(attendanceDueNow(periods, '10:00', '00:22')).toBe(false)
-    expect(attendanceDueNow(periods, '10:00', '10:45')).toBe(true)
+    const meetings = [{ endTime: '11:00' }, { endTime: '10:45' }, { endTime: null }]
+    expect(attendanceDueNow(meetings, '10:00', '00:22')).toBe(false)
+    expect(attendanceDueNow(meetings, '10:00', '10:44')).toBe(false)
+    expect(attendanceDueNow(meetings, '10:00', '10:45')).toBe(true)
     expect(attendanceDueNow([], '10:00', '10:00')).toBe(true)
+    expect(attendanceDueNow([{ endTime: null }], '10:00', '10:00')).toBe(true)
     expect(attendanceDueNow([], undefined, '23:00')).toBe(false)
   })
 

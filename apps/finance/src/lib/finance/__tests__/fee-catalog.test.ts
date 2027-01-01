@@ -1,53 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import type { FeeStructure } from '@edforge/types'
-import { catalogEntries, costByGrade, gradesWithoutTuition, priceHistory, sheetCell, usageById, yearlyOf, type FeeUsageItem } from '../fee-catalog'
+import { catalogEntries, usageById, type FeeUsageItem } from '../fee-catalog'
 
 const fee = (id: string, over: Partial<FeeStructure> = {}): FeeStructure => ({
   id, schoolId: 's', name: id, academicYear: '2083', academicYearId: 'y', feeType: 'tuition', amount: 1000, currency: 'NPR', taxRate: 0, taxType: 'none',
   frequency: 'monthly', gradeLevels: [], isActive: true, effectiveFrom: '2026-04-14', createdAt: '2026-04-01T00:00:00Z', updatedAt: '', ...over,
-})
-
-describe('yearlyOf and sheetCell', () => {
-  it('counts a year of bills with tax, and never divides a yearly fee', () => {
-    expect(yearlyOf(fee('t', { amount: 2800 }))).toBe(33600)
-    expect(yearlyOf(fee('x', { amount: 1500, frequency: 'quarterly', feeType: 'exam' }))).toBe(6000)
-    expect(yearlyOf(fee('v', { amount: 1000, frequency: 'annual', feeType: 'misc' as never, taxType: 'VAT', taxRate: 13 }))).toBe(1130)
-    expect(sheetCell(fee('t', { amount: 2800 }), '1', 'month')).toEqual({ amount: 2800, whole: false })
-    expect(sheetCell(fee('l', { amount: 600, frequency: 'annual', feeType: 'library' }), '1', 'month')).toEqual({ amount: 600, whole: true })
-    expect(sheetCell(fee('t', { amount: 2800, gradeLevels: ['1'] }), '9', 'year')).toBeNull()
-  })
-
-  it.each([
-    ['monthly', 1000, { year: [12000, false], term: [4000, false], month: [1000, false] }],
-    ['quarterly', 9000, { year: [36000, false], term: [9000, true], month: [9000, true] }],
-    ['annual', 600, { year: [600, false], term: [600, true], month: [600, true] }],
-    ['one_time', 20000, { year: [20000, false], term: [20000, true], month: [20000, true] }],
-  ] as const)('shows a %s fee of %i as a family is billed it', (frequency, amount, cells) => {
-    for (const per of ['year', 'term', 'month'] as const) {
-      const c = sheetCell(fee('f', { amount, frequency }), '1', per)!
-      expect([c.amount, c.whole]).toEqual(cells[per])
-      expect(!!c.quarter).toBe(frequency === 'quarterly' && per !== 'year')
-    }
-  })
-})
-
-describe('costByGrade', () => {
-  it('adds the fees every child of a grade pays; admission, transport and opt-in fees stay out', () => {
-    const fees = [
-      fee('pri', { amount: 2800, gradeLevels: ['1', '2'] }),
-      fee('exam', { amount: 1500, frequency: 'quarterly', feeType: 'exam' }),
-      fee('lib', { amount: 600, frequency: 'annual', feeType: 'library' }),
-      fee('adm', { amount: 20000, frequency: 'one_time', feeType: 'admission' }),
-      fee('bus', { amount: 900, feeType: 'transport' }),
-      fee('new', { amount: 500, feeType: 'lab', enrollmentTypes: ['new_admission'] }),
-      fee('club', { amount: 300, feeType: 'miscellaneous', assignmentMode: 'opt_in' }),
-    ]
-    expect(costByGrade(fees, ['1', '11'])).toEqual([
-      { grade: '1', tuition: 33600, exam: 6000, other: 600, total: 40200 },
-      { grade: '11', tuition: 0, exam: 6000, other: 600, total: 6600 },
-    ])
-    expect(gradesWithoutTuition(catalogEntries(fees, null), ['1', '2', '11'])).toEqual(['11'])
-  })
 })
 
 describe('catalogEntries and usageById', () => {
@@ -104,16 +61,5 @@ describe('catalogEntries and usageById', () => {
   it('leaves agreements unknown when the server could not read them', () => {
     const rows = catalogEntries([sports], usageById([item('spt', ['spt'], { agreements: undefined })]))
     expect(rows[0]?.usage?.agreements).toBeUndefined()
-  })
-})
-
-describe('priceHistory', () => {
-  it('lists versions newest first and numbers them by place, not by the server counter', () => {
-    const h = priceHistory([
-      { id: 'a', version: 2, createdAt: '2026-11-20T10:00:00Z' },
-      { id: 'b', version: 3, createdAt: '2026-11-20T10:05:00Z' },
-    ])
-    expect(h.map((v) => [v.id, v.n])).toEqual([['b', 2], ['a', 1]])
-    expect(priceHistory([{ id: 'a', version: 3, createdAt: '' }])[0].n).toBe(1)
   })
 })

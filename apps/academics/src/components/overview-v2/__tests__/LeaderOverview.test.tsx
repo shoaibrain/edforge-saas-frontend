@@ -18,6 +18,7 @@ vi.mock('@edforge/api-client/hooks', () => ({
   figureValue: () => 0,
   useStudentsEnrolled: () => ({ state: 'ready' }),
   useInquirySummary: () => read({ byStage: { new: 3, admitted: 2 }, oldestOpenCreatedOn: '2027-02-06' }),
+  useSchoolTimetable: () => ({ ...read({ periods: state.periods }), state: 'ready' }),
   useRemindAttendance: () => ({ mutate: state.remind, isPending: false }),
 }))
 vi.mock('../../school/classrooms/usePhoneClasses', () => ({ usePhoneClasses: () => ({ sections: state.unavailable ? [] : state.sections, loading: false, error: false }) }))
@@ -33,7 +34,6 @@ vi.mock('../../../hooks/useAttendance', () => ({
 vi.mock('../../../hooks/useSchool', () => ({ useCurrentAcademicYear: () => read({ yearId: 'y1' }), useGradingPeriods: () => read([{ name: 'Winter term', startDate: '2027-01-04', endDate: '2027-03-19' }]) }))
 vi.mock('../../../hooks/useExams', () => ({ useYearExams: () => read({ items: [{ examId: 'x1', examName: 'Unit test 2', startDate: '2027-02-01', endDate: '2027-02-05' }] }) }))
 vi.mock('../../../hooks/useExamsContext', () => ({ useExamPermissions: () => ({ view: true }) }))
-vi.mock('../../../hooks/useScheduleResources', () => ({ useSchoolClassPeriods: () => read({ items: state.periods }) }))
 
 describe('LeaderOverview', () => {
   beforeAll(async () => {

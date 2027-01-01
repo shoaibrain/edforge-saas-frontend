@@ -636,7 +636,7 @@ describe('AvatarStack (A-5)', () => {
 })
 
 describe('rows and tiles (#756 §3.3)', () => {
-  it('a grouped list is radius 16 with 0.5px hairlines on a phone, and the shipped values elsewhere', () => {
+  it('a grouped list is radius 12 with 1px separators at every width, like the kit (.ef-group)', () => {
     render(
       <GroupedList aria-label="Needs you">
         <ListRow title="2 classes haven’t taken attendance" icon={GraduationCap} iconTone="violet" href="/c" />
@@ -644,7 +644,8 @@ describe('rows and tiles (#756 §3.3)', () => {
       </GroupedList>,
     )
     const list = screen.getByRole('list')
-    expect(list).toHaveClass('rounded-xl', 'phone:rounded-2xl', 'phone:divide-y-[0.5px]')
+    expect(list).toHaveClass('rounded-xl', 'divide-y')
+    expect(list.className).not.toMatch(/phone:(rounded|divide)/)
     const [needs, person] = within(list).getAllByRole('link')
     expect(needs).toHaveClass('min-h-12', 'phone:min-h-13', 'phone:px-fixed-14', 'py-2')
     expect(person).toHaveClass('phone:min-h-14')

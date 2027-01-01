@@ -9,9 +9,8 @@ import { toast } from 'sonner'
 import { usePermission } from '@edforge/abac'
 import { useFeature } from '@edforge/api-client/features'
 import { figureValue, useApprovalsInbox, useInquirySummary, useRemindAttendance, useStudentsEnrolled } from '@edforge/api-client/hooks'
-import { localDigits, useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
+import { localDigits, useSchoolToday } from '@edforge/date-utils'
 import { readApiError } from '@edforge/api-client'
-import { attendanceDueNow } from '@edforge/api-client/register-taken'
 import { ErrorState, MobilePageFrame, NoAccess, OfflineBanner, PageSchoolLine, Skeleton, SkeletonRow, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { NoCurrentAcademicYearEmptyState } from '../common'
 import { useActiveSchoolId } from '../../stores/app.store'
@@ -19,8 +18,7 @@ import { useAttendanceOverview } from '../../hooks/useAttendance'
 import { useCurrentAcademicYear, useGradingPeriods } from '../../hooks/useSchool'
 import { useYearExams } from '../../hooks/useExams'
 import { useExamPermissions } from '../../hooks/useExamsContext'
-import { useSchoolClassPeriods } from '../../hooks/useScheduleResources'
-import { useSchoolDays } from '../../hooks/useSchoolDays'
+import { useAttendanceDue } from '../../hooks/useAttendanceDue'
 import { usePhoneClasses } from '../school/classrooms/usePhoneClasses'
 import { classNames, earlyGrades } from '../school/classes/classes-model'
 import { useAcademicsI18n } from '../../lib/i18n'
@@ -89,18 +87,14 @@ export function LeaderOverview() {
   // Counted as the Classes page counts them: a class under daily attendance is one register, not one per subject.
   const classes = usePhoneClasses({ ownClasses: false })
   const notMarked = canAttendance && attendance.data?.isInstructionalDay !== false ? classes.sections.filter((s) => s.today === 'notTaken') : []
-  const periods = useSchoolClassPeriods(schoolId, notMarked.length > 0)
-  const hours = useSchoolDays(schoolId, notMarked.length > 0 && periods.data?.items.length === 0)
-  const timeZone = useSchoolSettings()?.timezone
-  const now = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(new Date())
-  const due = !!periods.data && attendanceDueNow(periods.data.items, hours.hours?.startTime, now)
+  const registers = useAttendanceDue(schoolId, notMarked.length > 0)
 
   const perGrade = new Map<string, number>()
   for (const s of classes.sections) if (s.grade) perGrade.set(s.grade, (perGrade.get(s.grade) ?? 0) + 1)
   const early = earlyGrades(perGrade)
   const digits = (text: string) => localDigits(text, i18n.language)
   /** As the school calls it: "7 A" on a phone, "7 A, Bella Rivera" where there is room for one or two. */
-  const missing = due
+  const missing = registers.due
     ? notMarked.map((s) => ({
         key: s.openId,
         name: s.grade ? classNames(s.grade, s.letter, (perGrade.get(s.grade) ?? 0) <= 1, early.has(s.grade), t, digits, i18n.language).code : (s.title ?? ''),
@@ -152,13 +146,13 @@ export function LeaderOverview() {
   ]
 
   const unavailable = !!attendance.data?.sectionCompletion.unavailable
-  const attendanceUnread = unavailable || (canAttendance && !!yearId && (classes.error || periods.isError))
+  const attendanceUnread = unavailable || (canAttendance && !!yearId && (classes.error || registers.isError))
   const unchecked = [
     attendanceUnread ? w.t('attendance', 'Attendance') : '',
     inbox.state === 'failed' ? w.t('uncheckedResults', 'results waiting to publish') : '',
     inquiries.state === 'failed' ? w.t('uncheckedApplications', 'enrollment applications') : '',
   ].filter(Boolean)
-  const loading = year.isLoading || (!!yearId && ((canAttendance && attendance.isLoading) || (canAttendance && (classes.loading || periods.isLoading)) || (examPerms.view && exams.isLoading)))
+  const loading = year.isLoading || (!!yearId && ((canAttendance && attendance.isLoading) || (canAttendance && (classes.loading || registers.isLoading)) || (examPerms.view && exams.isLoading)))
   const failed = year.isError || attendance.isError || exams.isError
   const refused = [year.error, attendance.error, exams.error].some((e) => readApiError(e)?.status === 403)
   /** A school with a year and no classes yet: the first thing to do stands where the list would. */

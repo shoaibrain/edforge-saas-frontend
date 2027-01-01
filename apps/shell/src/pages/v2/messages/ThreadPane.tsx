@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { ConversationComposer, ConversationThread, ConversationThreadSkeleton, ErrorState, useOnlineStatus, type ConversationDay, type ConversationMessage } from '@edforge/ui'
 import { useConversationMessages, useMarkConversationRead, useRecipients, useSendMessage, type Conversation, type ConversationPage } from '@edforge/api-client/hooks'
 import type { RoleContext } from '@edforge/api-client'
-import { formatSchoolDate, formatSchoolTime } from '@edforge/date-utils'
+import { formatSchoolDate, formatSchoolTime, schoolToday } from '@edforge/date-utils'
 import { mergeMessages, myReadSeq, others, partyKey, quoteOf, readMarks, titleOf, transcriptDays, viewerIn } from './conversation-model'
 import { senderOf } from './sender'
 import { NOTHING_UNSENT, threadKey, useUnsent, type Outgoing } from './unsent'
@@ -46,7 +46,8 @@ export function ThreadPane({ composerTo, notice, about: aboutLine, schoolId, con
   const myStaffId = me.startsWith('staff:') ? me.slice('staff:'.length) : ''
   const self = viewerIn(conversation, me, staff)
   // Names for the colleagues who answered for the office: they are not members of the thread.
-  const colleagues = useRecipients(schoolId, { role, canRead: asOffice })
+  const directColleague = staff && conversation.kind === 'direct' ? others(conversation, self, '')[0]?.party : undefined
+  const colleagues = useRecipients(schoolId, { role, canRead: asOffice || directColleague?.kind === 'staff' })
   const [before, setBefore] = useState<number | undefined>(undefined)
   const [kept, setKept] = useState<Line[]>([])
   const latest = useConversationMessages(schoolId, id, { role })
@@ -109,7 +110,7 @@ export function ThreadPane({ composerTo, notice, about: aboutLine, schoolId, con
         formatSchoolTime(m.sentAt, { timeZone: when.timeZone, language: when.language })
       ),
       text: m.text,
-      replyTo: quoted && { name: nameOf(quoted).name, text: quoteOf(quoted.text) },
+      replyTo: quoted && { name: partyKey(quoted.sender) === me ? t('you') : nameOf(quoted).name, text: quoteOf(quoted.text) },
       readBy: marks.allRead === m.seq ? undefined : read?.map((p) => ({ id: partyKey(p.party), name: p.name })),
       readByEveryone: marks.allRead === m.seq,
     }
@@ -149,6 +150,16 @@ export function ThreadPane({ composerTo, notice, about: aboutLine, schoolId, con
   const restricted = [conversation, latest.data!].some((from) => (from as { guardianContactRestricted?: boolean }).guardianContactRestricted === true)
   const nextBefore = before && older.data ? older.data.nextBefore : latest.data!.nextBefore
   const about = people[0]
+  const job = directColleague?.kind === 'staff' ? colleagues.rows.find((r) => r.party.kind === 'staff' && r.party.id === directColleague.id)?.role : undefined
+  // Said only of colleagues, and only while the first message is still there to say who started it.
+  const first = items[0]
+  const started =
+    staff && !nextBefore && first?.seq === 1 && conversation.members.every((m) => m.party.kind === 'staff')
+      ? t(conversation.kind === 'group' ? 'startedGroup' : 'startedTalk', {
+          name: partyKey(first.sender) === me ? t('you') : nameOf(first).name,
+          date: formatSchoolDate(schoolToday(when.timeZone, new Date(conversation.createdAt)), 'monthDay', { language: when.language, timeZone: when.timeZone }),
+        })
+      : undefined
   return (
     <ConversationThread
       title={title}
@@ -162,7 +173,8 @@ export function ThreadPane({ composerTo, notice, about: aboutLine, schoolId, con
           notice
         )
       }
-      sub={conversation.kind === 'group' ? t('groupSub', { count: conversation.members.length, names: people.map((p) => p.name.split(' ')[0]).join(', ') }) : aboutLine}
+      sub={conversation.kind === 'group' ? t('groupSub', { count: conversation.members.length, names: people.map((p) => p.name.split(' ')[0]).join(', ') }) : aboutLine ?? (job ? t(`job.${job}`, { defaultValue: '' }) || undefined : undefined)}
+      start={started}
       members={conversation.kind === 'group' ? people.map((p) => ({ id: partyKey(p.party), name: p.name })) : undefined}
       direct={conversation.kind === 'direct' && about ? { id: partyKey(about.party), name: about.name } : undefined}
       earlier={nextBefore ? { label: t('earlier'), onPress: () => setBefore(nextBefore) } : undefined}

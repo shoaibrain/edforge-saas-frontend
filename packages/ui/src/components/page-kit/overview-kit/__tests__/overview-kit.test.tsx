@@ -25,6 +25,17 @@ describe('DaySpine', () => {
     render(<DaySpine label="Day" rows={rows} nowWord=", now" />)
     expect(screen.getAllByText(', now')).toHaveLength(1)
   })
+
+  // At 1024 px a button beside the words left them a word a line; the browser spec today-leave-card measures it.
+  it('puts a card’s button under its words when they don’t fit side by side, and measures its own column', () => {
+    render(<DaySpine label="Day" rows={rows} nowWord=", now" />)
+    expect(screen.getByRole('region', { name: 'Day' })).toHaveClass('@container/day')
+    const button = screen.getByRole('link', { name: 'Find a cover' })
+    const card = button.parentElement!.parentElement!
+    expect(card).toHaveClass('flex-wrap', 'narrow-day:flex-col')
+    expect(card.firstElementChild).toHaveTextContent('Grade 6 A has no teacher for Art')
+    expect(card.firstElementChild).toHaveClass('basis-60', 'narrow-day:basis-auto')
+  })
 })
 
 describe('OverviewLead', () => {
@@ -34,12 +45,11 @@ describe('OverviewLead', () => {
     expect(screen.getByText(/staff in/).closest('p')).toHaveTextContent('44 of 48 staff in · 26 classes in session')
   })
 
-  it('keeps the words in the heading when the sentence opens something, with the link over it', () => {
+  it('makes the sentence itself the link when it opens something, as the heading is drawn', () => {
     render(<OverviewLead sentence="412 of 438 students are in" sentenceHref="/students" />)
     const link = screen.getByRole('link', { name: '412 of 438 students are in' })
     expect(link).toHaveAttribute('href', '/students')
-    // The drawn heading has its own look; a link around the words would change it.
-    expect(screen.getByRole('heading', { name: '412 of 438 students are in' })).not.toContainElement(link)
+    expect(screen.getByRole('heading', { name: '412 of 438 students are in' })).toContainElement(link)
   })
 })
 

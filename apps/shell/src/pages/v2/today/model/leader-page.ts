@@ -7,6 +7,7 @@
 import { formatSchoolDate } from '@edforge/date-utils'
 import { schoolDayOf } from '@edforge/date-utils'
 import { figureValue, type Figure } from '@edforge/api-client/hooks'
+import type { Payment as SharedPayment } from '@aibrains/shared-types'
 import type { Payment } from '@edforge/types'
 import { newestFirst } from './accountant-today'
 import { clock, plural } from './words'
@@ -85,10 +86,11 @@ export function examsToWriteNeed(exams: readonly ExamToWrite[], today: string): 
 }
 
 export interface CounterPayment {
+  studentId?: string
   paymentId: string
   /** "Blake Bennett, 10 A" */
   who: string
-  /** "Card", "Apple Pay" */
+  /** "Card", "Phone wallet" */
   method: string
   /** "HH:MM" at the school. */
   at: string
@@ -98,27 +100,36 @@ export interface CounterPayment {
 export interface CounterWords {
   title: string
   summary: string
-  rows: Array<{ key: string; title: string; sub: string; value: string; to: string; initials: string }>
+  rows: Array<{ key: string; studentId?: string; title: string; sub: string; value: string; to: string; initials: string }>
   foot?: { text: string; label: string; to: string; aria: string }
 }
 
 const initials = (who: string) => who.split(',')[0].split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase()
 
-export const COUNTER_TITLE = 'The counter this morning'
+/** The drawn title is a morning's; from noon, or with the school's clock unread, it says "today". */
+export const counterTitle = (now: string | undefined) => (now && now < '12:00' ? 'The counter this morning' : 'The counter today')
 
 /** "The counter this morning": the count and total so far, the latest two. */
 export function counterWords(o: { count: number; total: number; asOf: string | undefined; latest: readonly CounterPayment[] }, money: (n: number) => string): CounterWords | null {
   if (o.count === 0) return null
   const latest = o.latest.slice(0, 2)
   return {
-    title: COUNTER_TITLE,
+    title: counterTitle(o.asOf),
     summary: `${plural(o.count, 'payment')}, ${money(o.total)}${o.asOf ? `, as of ${clock(o.asOf)}` : ''}.`,
-    rows: latest.map((p) => ({ key: p.paymentId, title: p.who, sub: [p.method, p.at && clock(p.at)].filter(Boolean).join(' · '), value: money(p.amount), to: 'receipt', initials: initials(p.who) })),
-    foot: o.count > latest.length ? { text: `Latest ${latest.length} of ${o.count}`, label: 'See all', to: 'payments', aria: 'See all payments this morning, in Finance' } : undefined,
+    rows: latest.map((p) => ({ key: p.paymentId, studentId: p.studentId, title: p.who, sub: [p.method, p.at && clock(p.at)].filter(Boolean).join(' · '), value: money(p.amount), to: 'receipt', initials: initials(p.who) })),
+    foot: o.count > latest.length ? { text: `Latest ${latest.length} of ${o.count}`, label: 'See all', to: 'payments', aria: 'See all of today’s payments, in Finance' } : undefined,
   }
 }
 
-const METHOD: Record<string, string> = { cash: 'Cash', cheque: 'Check', bank_transfer: 'Bank' }
+const METHOD: Record<string, string> = { cash: 'Cash', cheque: 'Check', bank_transfer: 'Bank', card: 'Card' }
+
+/** A card payment says whether a card or a phone's wallet paid; without that only the counter's own card machine is named. */
+const methodOf = (p: Payment & Pick<SharedPayment, 'paidWith'>) => (p.paidWith === 'phone_wallet' ? 'Phone wallet' : p.paidWith === 'card' ? 'Card' : METHOD[p.gateway ?? ''] ?? '')
+
+/** "Grade 10 A" as a payer's row says it: "10 A". A class with no course is the one the student belongs to. */
+export function classOf(sections: readonly { courseId?: string; sectionName?: string }[] | undefined) {
+  return sections?.find((s) => !s.courseId)?.sectionName?.replace(/^Grade (?=\d)/, '').replace(/^Kindergarten/, 'K')
+}
 
 /** A voided, failed or waiting payment is not money at the counter. */
 const TAKEN: ReadonlySet<string> = new Set(['completed', 'partially_refunded'])
@@ -144,6 +155,6 @@ export function latestAtCounter(payments: readonly Payment[] | undefined, today:
   const hhmm = (iso: string) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(new Date(iso))
   return [...(payments ?? [])]
     .sort(newestFirst)
-    .flatMap((p) => (p.studentName && p.paidAt && TAKEN.has(p.status) && schoolDayOf(p.paidAt, timeZone) === today ? [{ paymentId: p.id, who: p.studentName, method: METHOD[p.gateway ?? ''] ?? '', at: timeless || !p.paidAt.includes('T') ? '' : hhmm(p.paidAt), amount: p.amount }] : []))
+    .flatMap((p) => (p.studentName && p.paidAt && TAKEN.has(p.status) && schoolDayOf(p.paidAt, timeZone) === today ? [{ paymentId: p.id, who: p.studentName, studentId: p.studentId ?? undefined, method: methodOf(p), at: timeless || !p.paidAt.includes('T') ? '' : hhmm(p.paidAt), amount: p.amount }] : []))
     .slice(0, 2)
 }

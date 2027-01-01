@@ -1,12 +1,15 @@
 /**
- * Your profile's photo (#1628 R4B-6): the uploaded photo, read with the
- * token in its 96px copy, else the generated picture others see for the
- * person (a student's seeded by their student record), else their initials
- * (R-63); Change photo picks a JPEG, PNG or WebP up
- * to 2 MB, and Remove photo takes it away. Everyone who sees the person's
- * avatar sees the new photo once it is saved. A student sees Add or Change
- * photo only where their school allows it at their age (A-1); otherwise the
- * control is not there at all, while Remove photo stays for a photo they have.
+ * Your profile's photo (#1628 R4B-6, edforge#2842): the uploaded photo, read
+ * with the token in its 96px copy, else the generated picture others see for
+ * the person (a student's seeded by their student record), else their initials
+ * (R-63); Change photo picks a JPEG, PNG or WebP up to 2 MB, and Remove photo
+ * takes it away. Account settings writes exclusively to the sign-in USER
+ * endpoint — the backend atomically syncs linked active STAFF records (while
+ * keeping inactive/archived staff unaffected so former staff who retain a
+ * parent login can still manage their personal photo). A student sees Add or
+ * Change photo only where their school allows it at their age (A-1); otherwise
+ * the control is not there at all, while Remove photo stays for a photo they
+ * have.
  */
 import { useRef } from 'react'
 import { toast } from 'sonner'
@@ -31,7 +34,12 @@ export function ProfilePhoto({ profile, name }: { profile: UserResponseDto; name
   const photo = useApiImage(rowPhotoPath(profile.photoUrl))
   const userId = useAuthStore((s) => s.user?.id)
   const { studentId } = useStudentIdentity()
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['user', profile.userId] })
+  const { staffId } = profile
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ['user', profile.userId] })
+    void queryClient.invalidateQueries({ queryKey: ['users'] })
+    if (staffId) for (const key of ['staff', 'people']) void queryClient.invalidateQueries({ queryKey: [key] })
+  }
 
   const upload = useMutation({
     mutationFn: (file: File) =>
@@ -40,16 +48,16 @@ export function ProfilePhoto({ profile, name }: { profile: UserResponseDto; name
         complete: (key) => usersService.completePhotoUpload(profile.userId, key),
       }),
     onSuccess: () => {
-      void refresh()
-      toast.success(t('account.page.photo.saved'))
+      refresh()
+      void toast.success(t('account.page.photo.saved'))
     },
     onError: (err: unknown) => showErrorToast(serverErrorMessage(err, t), err),
   })
   const remove = useMutation({
     mutationFn: () => usersService.removePhoto(profile.userId),
     onSuccess: () => {
-      void refresh()
-      toast.success(t('account.page.photo.removed'))
+      refresh()
+      void toast.success(t('account.page.photo.removed'))
     },
     onError: (err: unknown) => showErrorToast(serverErrorMessage(err, t), err),
   })
