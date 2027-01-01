@@ -22,6 +22,7 @@
  */
 import { useId, type ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
+import type { AppPath } from '@edforge/config/back'
 import { cn, focusRing } from '../../utils'
 import { useIsPhone } from '../../hooks/useBreakpoint'
 import { PageSchoolLine } from '../hig/PageSchoolLine'
@@ -69,7 +70,7 @@ export interface PageHeroProps {
    * from 768 px too, for a linked page opened from its module's Overview
    * ("‹ Academics" above Curriculum, P-3).
    */
-  back?: { label: string; href?: string; onClick?: () => void; everyWidth?: boolean }
+  back?: { label: string; href?: AppPath; onClick?: () => void; everyWidth?: boolean }
   title: ReactNode
   subtitle?: ReactNode
   state?: { chip: ReactNode; sentence: ReactNode }

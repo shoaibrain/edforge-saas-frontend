@@ -15,8 +15,9 @@
  */
 import type { ReactNode } from 'react'
 import { abacSchoolRoleSchema } from '@aibrains/shared-types'
-import { Avatar, Button, Who, type SheetBulkAction, type TableSheet } from '@edforge/ui'
+import { Button, Who, type SheetBulkAction, type TableSheet } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
+import { PhotoAvatar } from '@/components/people/PhotoAvatar'
 import { ACCOUNT_STATUSES, GLOBAL_ROLES, USER_SEARCH_MAX_LENGTH, inviteActionOf, personName, type SchoolNameOf, type Translate } from '@/lib/users-access'
 import type { UserListItem } from '@/services/users.service'
 import type { PresenceSummaryItem } from '@/hooks/useUsers'
@@ -38,7 +39,7 @@ export interface AccessSheetContext {
 // A long name or address is cut short, or it holds the column wide and pushes the last columns off a narrow screen.
 const cut = (text: string) => <span className="block max-w-40 truncate xl:max-w-60" title={text}>{text}</span>
 const email = (u: UserListItem) => (u.email ? cut(u.email) : undefined)
-const face = (u: UserListItem) => <Avatar name={personName(u)} src={personPicture('user', u.userId, u.avatarUrl)} size="md" className="flex-none" aria-hidden />
+const face = (u: UserListItem) => <PhotoAvatar name={personName(u)} photoUrl={u.photoUrl} src={personPicture('user', u.userId, u.avatarUrl)} size="md" className="flex-none" aria-hidden />
 
 export function accessSheet({ t, language, schoolName, schools, presenceMap, schoolRoleOn, invite, bulk }: AccessSheetContext): TableSheet<UserListItem> {
   const all = t('usersAccess.toolbar.all')

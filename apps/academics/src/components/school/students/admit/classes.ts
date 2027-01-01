@@ -10,6 +10,31 @@ export function registerSections(sections: readonly SectionResponseDto[], grade:
     .sort((a, b) => (a.sectionNumber ?? '').localeCompare(b.sectionNumber ?? '', undefined, { numeric: true }))
 }
 
+/**
+ * The classes of a grade where the school has set no register section, each
+ * standing as one of its sections: one per section letter, or the grade as one
+ * class where its sections are numbered by subject. A teacher or room is named
+ * only when the whole class shares it.
+ */
+export function classesWithoutRegister(all: readonly SectionResponseDto[], grade: string, chosenByStudent: (courseId: string) => boolean): SectionResponseDto[] {
+  const open = all.filter((s) => s.gradeLevel === grade && s.status !== 'closed' && s.keepsDailyRegister !== false && !chosenByStudent(s.courseId ?? ''))
+  if (!open.length) return []
+  const letter = (s: SectionResponseDto) => sectionLetter(s.sectionNumber ?? '', grade, s.courseName ?? '')
+  // One section per course under different labels is numbering by subject, not two classes.
+  const bySubject = new Set(open.map((s) => s.courseId)).size === open.length && new Set(open.map(letter)).size > 1
+  const groups = new Map<string, SectionResponseDto[]>()
+  for (const s of open) {
+    const key = bySubject ? '' : letter(s)
+    groups.set(key, [...(groups.get(key) ?? []), s])
+  }
+  return [...groups]
+    .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
+    .map(([key, rows]) => {
+      const shared = <K extends 'primaryTeacherName' | 'locationRoomNumber' | 'roomNumber'>(k: K) => (rows.every((s) => s[k] === rows[0][k]) ? rows[0][k] : undefined)
+      return { ...rows[0], sectionNumber: key, primaryTeacherName: shared('primaryTeacherName'), locationRoomNumber: shared('locationRoomNumber'), roomNumber: shared('roomNumber') }
+    })
+}
+
 export function classCode(s: Pick<SectionResponseDto, 'gradeLevel' | 'sectionNumber'>): string {
   return [s.gradeLevel, s.sectionNumber].filter(Boolean).join(' ')
 }

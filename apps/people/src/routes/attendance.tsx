@@ -235,7 +235,6 @@ function DesktopAttendance() {
       </div>
 
       <StickySaveBar
-        layout="inline"
         status={dirty ? t('attendance.unsaved') : undefined}
         statusTone="warning"
         primary={{ label: t('attendance.save', { date: format(date, 'monthDay') }), onPress: () => void save(), busy: saving, disabled: !ready || lines.length === 0 }}

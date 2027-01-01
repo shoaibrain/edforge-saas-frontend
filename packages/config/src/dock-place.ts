@@ -6,6 +6,7 @@
  * foot). A page that says nothing keeps the frame its route had before v2.
  */
 import { useLayoutEffect, useRef, useSyncExternalStore, type ComponentType } from 'react'
+import type { AppPath } from './back'
 
 type Glyph = ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>
 
@@ -28,6 +29,8 @@ export interface DockJobAction {
    * `filled` on a record.
    */
   style?: 'create' | 'filled' | 'quiet'
+  /** A list job that adds nothing ("Send 2 receipts"): a phone keeps its words, where a + would not say it. */
+  words?: boolean
 }
 
 /** One row of the record's More menu: Edit first, the rare ones next, the destructive one last. */
@@ -43,7 +46,7 @@ export interface DockMoreItem {
 export interface DockBack {
   /** Where Back goes, in words: "Students". VoiceOver hears "Back to Students". */
   label: string
-  href?: string
+  href?: AppPath
   onPress?: () => void
 }
 

@@ -1,7 +1,8 @@
 /**
  * Step 3: the grade, which follows from the last grade passed, and the section,
- * chosen by the office with its homeroom teacher, seats and room in view. Only
- * sections that keep the daily register are offered.
+ * chosen by the office with its homeroom teacher, seats and room in view. The
+ * sections that keep the daily register are offered; where a school has set
+ * none, its classes are.
  */
 import { Button, NativeSelect, Avatar, cn, focusRing } from '@edforge/ui'
 import { AlertTriangle } from 'lucide-react'

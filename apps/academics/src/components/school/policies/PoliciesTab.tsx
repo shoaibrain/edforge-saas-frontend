@@ -176,8 +176,8 @@ function PolicyCard({
           </h3>
           <p className="text-sm text-[rgb(var(--text-secondary))]">
             {policy.schemeType === 'division'
-              ? policy.isDefault ? t('school.policies.gradesAllDivision', { count: classrooms }) : t('school.policies.notUsedDivision')
-              : policy.isDefault ? t('school.policies.gradesAll', { count: classrooms, scale: policy.gpaScale }) : t('school.policies.notUsed', { scale: policy.gpaScale })}
+              ? policy.isDefault ? (classrooms ? t('school.policies.gradesAllDivision', { count: classrooms }) : t('school.policies.gradesEveryDivision')) : t('school.policies.notUsedDivision')
+              : policy.isDefault ? (classrooms ? t('school.policies.gradesAll', { count: classrooms, scale: policy.gpaScale }) : t('school.policies.gradesEvery', { scale: policy.gpaScale })) : t('school.policies.notUsed', { scale: policy.gpaScale })}
           </p>
           {policy.description && <p className="mt-1 text-sm text-[rgb(var(--text-tertiary))]">{policy.description}</p>}
         </div>

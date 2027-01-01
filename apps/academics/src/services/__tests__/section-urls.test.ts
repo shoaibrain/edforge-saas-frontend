@@ -59,10 +59,16 @@ describe('classroom URLs', () => {
     expect(apiMock.apiPost).toHaveBeenCalledWith(`/academics/sections/${SECTION}/reopen?schoolId=${SCHOOL}`, {})
   })
 
-  it('checkSection → POST /academics/sections/check with the mode and draft as sent', async () => {
+  it('checkSection → POST /academics/sections/check?schoolId= for an edit, the body as sent', async () => {
     const body = { mode: 'update' as const, schoolId: SCHOOL, sectionId: SECTION, section: { maxEnrollment: 30, effectiveDate: '2026-11-20' } }
     await checkSection(body)
-    expect(apiMock.apiPost).toHaveBeenCalledWith('/academics/sections/check', body)
+    expect(apiMock.apiPost).toHaveBeenCalledWith(`/academics/sections/check?schoolId=${SCHOOL}`, body)
+  })
+
+  it('checkSection names the school of a new classroom, which its body only carries inside the draft', async () => {
+    const body = { mode: 'create' as const, section: { schoolId: SCHOOL, courseId: 'c' } }
+    await checkSection(body)
+    expect(apiMock.apiPost).toHaveBeenCalledWith(`/academics/sections/check?schoolId=${SCHOOL}`, body)
   })
 
   it('getSectionIdentifierAvailability → GET /academics/sections/identifier-availability with every query field', async () => {

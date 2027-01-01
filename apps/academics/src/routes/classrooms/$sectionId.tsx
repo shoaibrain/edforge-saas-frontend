@@ -39,6 +39,7 @@ import { useClassroomStaffWrite } from '../../hooks/useClassroomStaffWrite'
 import { ClassroomActionsMenu } from '../../components/classrooms/ClassroomActionsMenu'
 import { ClosedClassroomBanner } from '../../components/classrooms/ClosedClassroomBanner'
 import { CloseClassroomPage } from '../../components/classrooms/people/CloseClassroomPage'
+import { useClassEntry } from '../../lib/class-entry'
 import { classroomSubtitle, classroomTitle, publishClassroomCrumb } from '../../lib/classroom-title'
 import { sortGradeCodes } from '../../schemas/course.form'
 import { gradeName } from '../../components/school/curriculum/labels'
@@ -153,6 +154,7 @@ function ClassroomDetail() {
   }, [canClose, search.mode, search.tab, navigate])
   const rawTab = search?.tab || 'overview'
   const activeTab: ClassroomDetailTab = VALID_TABS.has(rawTab) ? (rawTab as ClassroomDetailTab) : 'overview'
+  useClassEntry(sectionId, activeTab === 'overview' && !search.mode)
 
   // Old Progress links (?view=, ?tab=grades|attendance) are mapped by
   // parseClassroomSearch, but the router keeps the raw keys in the URL and

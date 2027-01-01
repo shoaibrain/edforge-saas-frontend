@@ -11,7 +11,7 @@ import { Check, MoreHorizontal, PenLine } from 'lucide-react'
 import { Textarea, cn, focusRing } from '@edforge/ui'
 import type { RollEntry, RollStatus } from '../../../../../lib/progress-steps'
 import { ROLL_MORE, isBehindMore } from '../../../../attendance/attendanceStatus'
-import { moreAllowed, moreChoice, rollMoreTitle } from './roll-more'
+import { moreAllowed, moreChoice } from './roll-more'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 
@@ -54,7 +54,6 @@ export function RollMoreButton({ name, status, onPress, expanded, disabled, cont
 
 export interface RollMoreMenuProps {
   name: string
-  roll?: string | number | null
   entry: RollEntry
   locked: boolean
   readOnly: boolean
@@ -64,7 +63,7 @@ export interface RollMoreMenuProps {
 }
 
 /** Wide screens: the ⋯ and its menu beside the row (Excused, Remote, Add a note). */
-export function RollMoreMenu({ name, roll, entry, locked, readOnly, onChoose, onNote, t }: RollMoreMenuProps) {
+export function RollMoreMenu({ name, entry, locked, readOnly, onChoose, onNote, t }: RollMoreMenuProps) {
   const [open, setOpen] = useState(false)
   const [noteOpen, setNoteOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
@@ -102,7 +101,6 @@ export function RollMoreMenu({ name, roll, entry, locked, readOnly, onChoose, on
     live[(at + (e.key === 'ArrowDown' ? 1 : -1) + live.length) % live.length]?.focus()
   }
 
-  const title = rollMoreTitle(name, roll, t)
   return (
     <div ref={root} className="relative flex-none" data-roll-detail>
       <RollMoreButton
@@ -118,12 +116,12 @@ export function RollMoreMenu({ name, roll, entry, locked, readOnly, onChoose, on
         <div
           id={`${id}-more`}
           role="dialog"
-          aria-label={title}
+          aria-label={name}
           onKeyDown={onKey}
           className="absolute end-0 top-full z-30 mt-1.5 flex w-80 flex-col gap-1 rounded-2xl border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-elevated))] p-2 shadow-popover"
         >
-          <p className="m-0 px-2 pb-1 pt-1 text-xs font-semibold text-[rgb(var(--text-tertiary))]">{title}</p>
-          <div role="menu" aria-label={title} className="flex flex-col">
+          <p className="m-0 px-2 pb-1 pt-1 text-xs font-semibold text-[rgb(var(--text-tertiary))]">{name}</p>
+          <div role="menu" aria-label={name} className="flex flex-col">
             {ROLL_MORE.map((s, i) => {
               const on = entry.status === s
               const blocked = readOnly || !moreAllowed(s, locked)

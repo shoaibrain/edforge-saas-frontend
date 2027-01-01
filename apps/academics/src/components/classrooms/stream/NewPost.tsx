@@ -15,6 +15,8 @@ import type { CreateNoticeDto, SectionResponseDto } from '@aibrains/shared-types
 import { createClassworkItem } from '../../../services/academics.service'
 import { classroomTitle } from '../../../lib/classroom-title'
 import type { ClassroomSearch } from '../../../lib/classroom-search'
+import { getSchoolContext } from '@edforge/config/school-context-channel'
+import { schoolToday } from '@edforge/date-utils'
 import { postTitle } from './postTitle'
 import { usePostKinds, type PostKind } from './usePostKinds'
 
@@ -32,6 +34,7 @@ export function NewPost({ section, schoolId }: { section: SectionResponseDto; sc
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const kind = picked ?? kinds.find((k) => k === asked) ?? kinds[0]
+  const regional = getSchoolContext().resolvedSettings
   const name = classroomTitle(section)
   const title = t('classroom.post.title', { name })
   const back = () => void navigate({ search: {} as never, replace: true })
@@ -68,7 +71,8 @@ export function NewPost({ section, schoolId }: { section: SectionResponseDto; sc
         <InlineAlert variant="info" title={t('classroom.post.notYours')} />
       ) : (
         <>
-          {kinds.length > 1 && (
+          {/* Shown with one kind too, so a message is not saved as homework unsaid. */}
+          {(kinds.length > 1 || kind === 'homework') && (
             <SegmentedControl
               aria-label={t('classroom.post.kind')}
               value={kind}
@@ -81,7 +85,7 @@ export function NewPost({ section, schoolId }: { section: SectionResponseDto; sc
           </Field>
           {kind === 'homework' && (
             <Field label={t('classroom.post.due')}>
-              <DateInput value={due} onChange={setDue} />
+              <DateInput value={due} onChange={setDue} calendarSystem={regional?.calendarSystem ?? 'gregorian'} today={schoolToday(regional?.timezone)} />
             </Field>
           )}
           <p className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">{t(`classroom.post.who.${kind}`, { count: section.currentEnrollment, name })}</p>

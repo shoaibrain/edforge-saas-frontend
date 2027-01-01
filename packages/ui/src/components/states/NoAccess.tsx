@@ -8,6 +8,7 @@ import type { MouseEvent, ReactNode } from 'react'
 import { ChevronLeft, Lock } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { appLinkClick } from '@edforge/config/school-context-channel'
+import type { AppPath } from '@edforge/config/back'
 import { cn } from '../../utils'
 import { PageHero } from '../page-kit/PageHero'
 import { StateCircle } from './EmptyState'
@@ -23,7 +24,7 @@ export interface NoAccessProps {
    * click navigates in the app (the shell's router, or `onClick` when given);
    * a click that asks for a new tab keeps the browser's own behaviour.
    */
-  back?: { label?: ReactNode; href?: string; onClick?: () => void }
+  back?: { label?: ReactNode; href?: AppPath; onClick?: () => void }
   /** Heading level of the title. The kit draws it as an h2 under the frame's page title; 1 only where nothing else names the page. @default 2 */
   level?: 1 | 2
   /**

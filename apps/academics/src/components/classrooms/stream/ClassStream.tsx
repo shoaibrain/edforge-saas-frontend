@@ -33,6 +33,7 @@ import { formatFileSize } from '../../../lib/presigned-upload'
 import { useFamilyScoreCards, type ScoreReader, type StreamExtra } from './useFamilyScoreCards'
 import { dayWords, weekday } from './dayWords'
 import { NoticeReceipts } from './NoticeReceipts'
+import { postTitle } from './postTitle'
 
 export interface ClassTeacher {
   courseName: string
@@ -106,7 +107,8 @@ function Post({ post, schoolId, sectionId, teacher, role, receipts }: { post: St
         author={{ name, role: name === kind ? '' : kind }}
         tag={notice ? { kind: 'notice', label: t('classroom.notice') } : post.kind === 'classwork' && post.classwork?.type !== 'material' ? { kind: 'homework', label: t('classroom.tag.homework') } : undefined}
         timeLabel={time}
-        title={post.title}
+        /* A post made from one message is named by its first words: they are not said twice. */
+        title={post.title && post.text && postTitle(post.text) === post.title ? undefined : post.title}
         footer={
           <>
             {notice && receipts && <NoticeReceipts schoolId={schoolId} noticeId={post.postId} />}

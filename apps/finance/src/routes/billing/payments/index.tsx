@@ -300,7 +300,7 @@ function Payments({ schoolId }: { schoolId: string }) {
       onChange: (value) => url.set({ q: value || undefined }),
       matches: search && !data.found.loading ? rows.length : undefined,
     },
-    jobs: action ? { [action.label]: { onPress: action.onPress, icon: action.icon, enabled: action.enabled } } : {},
+    jobs: action ? { [action.label]: { onPress: action.onPress, icon: action.icon, enabled: action.enabled, words: sendAll } } : {},
   })
   usePageActions(
     inDock
