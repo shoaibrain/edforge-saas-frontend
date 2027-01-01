@@ -53,6 +53,9 @@ export function readableOnWhite(color: string): string {
   return `rgb(${r}, ${g}, ${b})`
 }
 
+/** Printed papers take PNG, JPEG and WebP logos; an SVG one prints as no logo. */
+const printable = (url: string) => !/\.svg(?=$|[?#])/i.test(url)
+
 /**
  * How a fee receipt reads with the settings on screen. Every value is a sample,
  * and the card says so: nothing here is a real receipt.
@@ -75,7 +78,7 @@ export function ReceiptPreview({ name, tagline, details, logoUrl, accent, amount
         {date && <span className="text-xs text-[rgb(var(--text-tertiary))]">{date}</span>}
       </div>
       <div className="flex items-center gap-3">
-        {logoUrl ? (
+        {logoUrl && printable(logoUrl) ? (
           <img src={logoUrl} alt="" className="h-11 w-11 flex-none rounded-lg object-contain" />
         ) : (
           <span

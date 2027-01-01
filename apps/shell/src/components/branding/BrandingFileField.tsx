@@ -373,6 +373,13 @@ function BrandingFileFieldInner({
         </p>
       )}
 
+      {assetType === 'logo' && stagedKey.toLowerCase().endsWith('.svg') && (
+        <p className="text-xs text-[rgb(var(--state-danger-fg))] flex items-start gap-1" role="status">
+          <AlertCircle className="w-3 h-3 mt-0.5 flex-shrink-0" />
+          <span>{t('form.upload.svgStored')}</span>
+        </p>
+      )}
+
       {errorMessage && (
         <p id={`${id}-err`} className="text-xs text-[rgb(var(--state-danger-fg))] flex items-start gap-1" role="alert">
           <AlertCircle className="w-3 h-3 mt-0.5 flex-shrink-0" />
