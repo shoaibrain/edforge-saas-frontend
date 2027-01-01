@@ -15,7 +15,8 @@ import { calendarEventDtos } from '../fixtures/sample-school/calendar'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
-import { SAMPLE_ROUTES, TRANSPORT_RULES, childBus, tripAt } from '../fixtures/sample-school/transport'
+import { childBus, tripAt, TRANSPORT_RULES, SAMPLE_ROUTES } from '../fixtures/sample-school/transport'
+import { CHANGED_BODY, DRAWN_NOTICE, drawnNotice, sampleTags } from '../fixtures/sample-school/notices'
 import { PHOTO_FORM, TRIP_FORM, sentResponse } from '../fixtures/sample-school/forms'
 import { SAMPLE_OCCUPANCY, passesAt, sheetFor } from '../fixtures/sample-school/residence'
 import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
@@ -319,6 +320,27 @@ const collectors = (answer: Parameters<typeof http.get>[1]) => http.get('/api/ac
 
 /** The moment and the last place the lost-signal states draw. */
 export const SIGNAL_LOST = { driver: { now: at(TODAY, '08:20'), last: at(TODAY, '08:03') }, parent: { now: at(TODAY, '08:10'), last: at(TODAY, '08:03') } } as const
+
+const NOTICE = 'final-notices-compose'
+const drawn = (...args: Parameters<typeof drawnNotice>) => http.get(`/api/academics/notices/${DRAWN_NOTICE}`, () => HttpResponse.json(drawnNotice(...args)))
+/**
+ * The conflict: the live notice as it was opened, then, in the seconds after Save is refused, Daniel
+ * Okafor's edit of 10:41 AM. Held by the time of the refusal, so every capture starts on the notice as opened.
+ */
+function changedUnderneath(): HttpHandler[] {
+  let refusedAt = 0
+  const refused = () => Date.now() - refusedAt < 10_000
+  const live = { status: 'published' as const, updatedAt: '2027-02-10T15:00:00.000Z' }
+  return [
+    http.get(`/api/academics/notices/${DRAWN_NOTICE}`, () => HttpResponse.json(refused() ? drawnNotice('bus', { ...live, body: CHANGED_BODY, version: 4, updatedAt: '2027-02-10T17:41:00.000Z' }) : drawnNotice('bus', live))),
+    http.patch(`/api/academics/notices/${DRAWN_NOTICE}`, () => {
+      refusedAt = Date.now()
+      return HttpResponse.json({ code: 'NOTICE_CHANGED', message: 'The notice changed' }, { status: 409 })
+    }),
+  ]
+}
+const noticesOff = http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { acadNotices: false } }))
+const publishFails = http.patch(`/api/academics/notices/${DRAWN_NOTICE}`, () => HttpResponse.json({ message: 'unavailable' }, { status: 503 }))
 
 /** A quiet morning: every class took attendance, no leave is waiting, every exam paper is written. */
 const QUIET_MORNING: readonly HttpHandler[] = [
@@ -759,6 +781,16 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${MESSAGES}:loading`]: inbox(held),
   [`${MESSAGES}:error`]: inbox(() => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 })),
   [`${MESSAGES}:offline`]: [],
+  [`${NOTICE}:default`]: [drawn('bus')],
+  [`${NOTICE}:scheduled`]: [drawn('scheduled')],
+  [`${NOTICE}:staff`]: [drawn('staff')],
+  [`${NOTICE}:too-large`]: [drawn('tag'), http.get('/api/academics/schools/:schoolId/tags', () => HttpResponse.json(sampleTags(3240)))],
+  [`${NOTICE}:empty`]: [],
+  [`${NOTICE}:loading`]: [http.get('/api/tenants/my/settings', held)],
+  [`${NOTICE}:error`]: [drawn('bus'), publishFails],
+  [`${NOTICE}:offline`]: [drawn('bus')],
+  [`${NOTICE}:conflict`]: changedUnderneath(),
+  [`${NOTICE}:off`]: [noticesOff],
   [`${FORM}:default`]: fresh,
   [`${FORM}:offline`]: fresh,
   [`${FORM}:save-error`]: [...fresh, http.put(`${FORMS}/:formId/responses/:studentId`, noNetwork)],
