@@ -1,7 +1,7 @@
 /**
  * Users & Access page (/settings/organization/access), mocked at the apiGet/apiPost
- * boundary with the real wire envelope: the pulse band counts a complete
- * list, the URL filters reach GET /users, each account shows its badge and
+ * boundary with the real wire envelope: the account presets count a
+ * complete list, the URL filters reach GET /users, each account shows its badge and
  * note, and Resend / New invite toast success or the plain-words refusal.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
@@ -130,16 +130,12 @@ describe('Users & Access page', () => {
     expect(screen.queryByText(/Casey/)).not.toBeInTheDocument()
   })
 
-  it('counts the pulse band from a complete list', async () => {
+  it('counts a complete list on the account presets, with no totals band or count of who is online', async () => {
     renderAt('/settings/organization/access')
-    const band = await screen.findByRole('region', { name: 'Accounts at a glance' })
-    await within(band).findByText('4 people with an account', { exact: false })
-    expect(within(band).getAllByText('1 active · 1 invited · 1 expired · 1 disabled').length).toBeGreaterThan(0)
-    expect(within(band).getByRole('img', { name: '1 active · 1 invited · 1 expired · 1 disabled' })).toBeInTheDocument()
-    // To check: links to the expired and invited filters.
-    expect(within(band).getByRole('link', { name: /1\s*invitation expired/ })).toBeInTheDocument()
-    expect(within(band).getByRole('link', { name: /1\s*not accepted yet/ })).toBeInTheDocument()
-    // The band's census (100 a page) and the list's first server page (25 rows, S8-09), side by side.
+    for (const name of [/^All\s*4$/, /^Active\s*1$/, /^Invited\s*1$/]) expect(await screen.findByRole('button', { name })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Accounts at a glance' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Online now')).not.toBeInTheDocument()
+    // The count's read (100 a page) and the list's first server page (25 rows, S8-09), side by side.
     expect(mock(apiGet).mock.calls).toEqual(expect.arrayContaining([['/users', { limit: 100 }], ['/users', { limit: 25 }]]))
     expect(mock(apiGet).mock.calls.filter(([u]) => u === '/users')).toHaveLength(2)
     expect(screen.queryByText('Showing 4 people')).not.toBeInTheDocument()
@@ -150,14 +146,11 @@ describe('Users & Access page', () => {
       Promise.resolve(params.cursor === 'page-5' ? { items: [], hasMore: true, lastEvaluatedKey: 'page-6' } : { items: [ROWS[0]], hasMore: true, lastEvaluatedKey: params.cursor ? `page-${Number(params.cursor.slice(5)) + 1}` : 'page-2' }),
     )
     renderAt('/settings/organization/access')
-    await screen.findByText('This workspace has more than 500 people, so the totals are left out.')
-    // Five census pages, and one list page.
-    expect(mock(apiGet).mock.calls.filter(([, p]) => p.limit === 100)).toHaveLength(5)
+    // Five pages of counting, and one list page.
+    await waitFor(() => expect(mock(apiGet).mock.calls.filter(([, p]) => p.limit === 100)).toHaveLength(5))
     expect(mock(apiGet).mock.calls.filter(([, p]) => p.limit === 25)).toEqual([['/users', { limit: 25 }]])
-    const band = screen.getByRole('region', { name: 'Accounts at a glance' })
-    // No partial totals: "—", named for screen readers.
-    expect(within(band).getAllByLabelText('Not counted').length).toBeGreaterThanOrEqual(1)
-    expect(within(band).queryByText(/\d+ people with an account/)).not.toBeInTheDocument()
+    // No partial totals.
+    expect(screen.queryByRole('button', { name: /^All\s*\d/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Previous/ })).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: /Next/ }))
@@ -268,15 +261,14 @@ describe('Users & Access page', () => {
     expect(apiPost).toHaveBeenCalledWith('/users/user-c/invitations', {})
   })
 
-  it('puts Invite a person in the page header row above the band, and export in the toolbar\'s More', async () => {
+  it('puts Invite a person in the page header row above the table, and export in the toolbar\'s More', async () => {
     renderAt('/settings/organization/access')
     await screen.findByText('Avery Example')
     const invite = screen.getByRole('button', { name: 'Invite a person' })
-    const band = screen.getByRole('region', { name: 'Accounts at a glance' })
     const search = screen.getByRole('searchbox', { name: 'Search people' })
     const view = screen.getByRole('radiogroup', { name: 'View' })
     const more = screen.getByRole('button', { name: 'More' })
-    expect(invite.compareDocumentPosition(band) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(invite.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(search.closest('[data-table-toolbar]')?.contains(invite)).toBe(false)
     expect(view.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     fireEvent.click(more)
@@ -351,6 +343,21 @@ describe('Users & Access page', () => {
     expect(within(cards).getAllByRole('listitem')).toHaveLength(4)
     expect(within(cards).getByText('Sent 7 Mangsir · lasts 7 days')).toBeInTheDocument()
     expect(screen.queryByRole('grid')).not.toBeInTheDocument()
+  })
+
+  it('keeps the rows on a phone and shows the next ones under them, with no page size or Previous', async () => {
+    setPhone()
+    mock(apiGet).mockImplementation((_url: string, params: { cursor?: string; limit: number }) =>
+      Promise.resolve(params.limit === 100 || params.cursor ? { items: params.cursor ? [ROWS[1]] : ROWS.slice(0, 2), hasMore: false } : { items: [ROWS[0]], hasMore: true, lastEvaluatedKey: 'page-2' }),
+    )
+    renderAt('/settings/organization/access')
+    await screen.findByText('1 of 2')
+    expect(screen.queryByText('Rows per page')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Previous/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^Show \d+ more$/ }))
+    expect(await screen.findByText('Blake Example')).toBeInTheDocument()
+    expect(screen.getByText('Avery Example')).toBeInTheDocument()
+    expect(screen.getByText('2 of 2')).toBeInTheDocument()
   })
 
   it('gives a phone list rows with three fields, never a table or a view switch (DT-5)', async () => {

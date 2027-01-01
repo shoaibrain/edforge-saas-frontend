@@ -103,7 +103,7 @@ export function useUsersPage(params: ListUsersParams, enabled = true) {
 }
 
 /**
- * The pulse-band totals: reads the unfiltered list on, up to the page cap.
+ * The account totals: reads the unfiltered list on, up to the page cap.
  * The unfiltered table shares this query, so one read serves both.
  */
 export function useAccountCensus(enabled = true): AccountCensus {
