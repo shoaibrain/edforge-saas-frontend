@@ -47,7 +47,7 @@ export function findHonorifics(raw) {
  * says attendance, exam number or ID. The verbs "roll back", "roll over" and "roll out" stay, and so does
  * an inner word ("Payroll", "पात्रोले").
  */
-const ROLL = /\brolls?\b(?![ -]?(?:back|over|out|up)\b)(?:[ -](?:call|no|numbers?)\b)?|(?<![\u0900-\u097F])रोल(?:मा|\s*कल)?/gi
+const ROLL = /\brollcalls?\b|\brolls?\b(?![ -]?(?:back|over|out|up)\b)(?:[ -](?:call|no|numbers?)\b)?|(?<![\u0900-\u097F])रोल(?:मा|\s*कल)?/gi
 
 export function findRollWording(raw) {
   return [...stripPlaceholders(raw).matchAll(ROLL)].map((m) => m[0])

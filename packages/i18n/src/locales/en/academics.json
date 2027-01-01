@@ -2370,7 +2370,7 @@
       "closed": "This classroom is closed, so no one can join it.",
       "inactive": "This classroom no longer takes students.",
       "outOfScope": "You can change only the classrooms you teach or manage.",
-      "notInClassroom": "They’re no longer in that classroom. We reloaded the list.",
+      "notInClassroom": "They’re no longer in that classroom. The list is up to date again.",
       "moveDifferentCourse": "Students move only between classrooms of the same course and year."
     },
     "pageTitle": "Classrooms",
@@ -2934,10 +2934,10 @@
         "saved": "Exam numbers saved",
         "refusal": {
           "disabled": "Exam numbers are not turned on for this school yet. Nothing was saved.",
-          "taken": "Someone gave out these numbers meanwhile. {{list}} We reloaded the list; change them and save again.",
+          "taken": "Someone gave out these numbers meanwhile. {{list}} The list is up to date again; change them and save again.",
           "takenBy": "{{roll}} is held by {{names}}.",
           "changed": "Someone changed this classroom's exam numbers meanwhile. The list is up to date again; check it and save again.",
-          "rosterChanged": "Students joined or left this classroom meanwhile. We reloaded the list; check it and save again.",
+          "rosterChanged": "Students joined or left this classroom meanwhile. The list is up to date again; check it and save again.",
           "closed": "This classroom is closed, so its exam numbers can't change.",
           "outOfScope": "You can change exam numbers only in the classrooms you teach or manage.",
           "notFound": "This classroom no longer exists.",
@@ -4004,7 +4004,7 @@
       "errors": {
         "defaultRequired": "Choose another default first.",
         "defaultInactive": "An inactive policy can't be the default.",
-        "defaultConflict": "Another change to the default was saving at the same time. We reloaded the list; try again.",
+        "defaultConflict": "Another change to the default was saving at the same time. The list is up to date again; try again.",
         "invalidFields": "These fields can't be saved: {{fields}}."
       },
       "adminOnly": "Only the school admin changes grade scales and promotion rules.",
@@ -5947,7 +5947,7 @@
         "role": "Your role can't change promotion rules.",
         "roleRead": "Your role can't see promotion rules.",
         "changed": "This rule changed meanwhile. We reloaded it; check it and try again.",
-        "gone": "This rule was removed meanwhile. We reloaded the list.",
+        "gone": "This rule was removed meanwhile. The list is up to date again.",
         "invalid": "Use a number from 0 to 100 for both values.",
         "failed": "Couldn't save the rule. Try again."
       }
