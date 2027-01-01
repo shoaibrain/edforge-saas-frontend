@@ -55,7 +55,7 @@ export function NoticeBoard({ sendId }: { sendId: string | null }) {
             !pushed && canWrite && compose
               ? { 'New notice': { onPress: () => history.push(compose), icon: Megaphone, phoneGlyph: true, drawn: true } }
               : undefined,
-          back: pushed ? { label: 'Notices', href: '/messages/sent/all' } : messages ? { label: 'Messages', href: messages } : { label: 'Today', href: '/home' },
+          back: pushed ? { label: 'Notices', onPress: () => history.push('/messages/sent/all') } : messages ? { label: 'Messages', href: '/messages' } : { label: 'Today', href: '/home' },
         },
   )
 

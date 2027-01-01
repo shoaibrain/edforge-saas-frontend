@@ -61,6 +61,9 @@
   "office": "School office",
   "you": "You",
   "forOffice": "for the office",
+  "startedTalk": "{{name}} started this conversation on {{date}}. Messages are kept for 400 days.",
+  "startedGroup": "{{name}} started this group on {{date}}. Messages are kept for 400 days.",
+  "job": {"Principal": "Principal", "VicePrincipal": "Vice principal", "Teacher": "Teacher", "Accountant": "Accountant", "Staff": "Staff", "Counselor": "Counselor", "Nurse": "Nurse"},
   "groupSub": "{{count}} people · {{names}} and you",
   "groupSub_one": "{{count}} person · {{names}} and you",
   "today": "Today",
@@ -145,6 +148,8 @@
     "open": "Read the notice"
   },
   "segmentUnread": "{{segment}}, {{count}} unread",
+  "aboutClass": "About {{name}} · Grade {{grade}} {{section}}",
+  "aboutGradeUnread": "About {{name}} · Grade {{grade}} · section didn’t load",
   "aboutGrade": "About {{name}} · Grade {{grade}}",
   "noteJob": {
     "attendance": "See {{name}}’s attendance",
@@ -203,6 +208,11 @@
     "answerHere": "The answer shows here.",
     "ifApproved": "If it’s approved, the teacher marks {{name}} excused in attendance on those days."
   },
+  "writeTeacherAbout": "Write to {{name}} about {{child}}",
+  "teacherClosed": {
+    "title": "You can’t message this teacher from here",
+    "body": "Write to the school office and they will help."
+    },
   "form": {
     "title": "Forms",
     "off": "Your school doesn’t send forms in EdForge yet. Forms from the school still come home on paper.",

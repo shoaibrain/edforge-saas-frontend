@@ -6,6 +6,7 @@
 import { useLayoutEffect } from 'react'
 import { useConversationDevice } from '@edforge/ui'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
+import type { AppPath } from '@edforge/config/back'
 import { schoolToday } from '@edforge/date-utils'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
@@ -31,7 +32,7 @@ export default function AbsenceNotesPage() {
   const role = v2Role(user, schoolId)
   // Back goes to Messages once that page is served; until then, to Today.
   const messages = role ? placeHref('messages', role) : null
-  const back = messages ? { label: 'Messages', href: messages } : { label: 'Today', href: '/home' }
+  const back: { label: string; href: AppPath } = messages ? { label: 'Messages', href: '/messages' } : { label: 'Today', href: '/home' }
   useDockPlace(device === 'desktop' ? null : { shape: 'list', kind: 'Student', places: false, back })
   // Pushed on the phone: the page draws its own title, the dock holds the way back.
   const phone = device === 'phone'

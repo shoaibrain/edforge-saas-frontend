@@ -19,22 +19,21 @@ import { useSchoolDays } from '../../hooks/usePeopleData'
 import { useSchools } from '../../hooks/useSchools'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { navigateApp } from '@edforge/config/school-context-channel'
+import { backTo } from '@edforge/config/back'
 import { isHalfDay, isTaken, isWaiting, jobKey, leaveTypeKey, workingDaysOff, type LeaveState, type ProfileTab, type SectionLite } from '../../lib/people'
 import { AssignToSchoolModal, CredentialsSection, EditAssignmentModal, EmploymentHistory, TrainingsSection } from '../../components/staff'
 import { LeaveDecisionSheet, type LeaveDecision } from './LeaveDecisionSheet'
 import { useLeaveDecisions } from '../../hooks/useLeaveDecisions'
 import { usePerson } from './person'
-import { usePush } from './push'
 
 const STATE_TONE: Record<LeaveState, 'warning' | 'success' | 'neutral'> = { wait: 'warning', ok: 'success', away: 'neutral', taken: 'neutral', no: 'neutral', cancelled: 'neutral' }
 
 export function PhonePersonRecord({ staffId, tab }: { staffId: string; tab: Exclude<ProfileTab, 'overview' | 'access'> }) {
   const { t } = useTranslation('people')
-  const push = usePush()
   const { schoolId, staff, row, loading, error, refetch } = usePerson(staffId)
   const rights = useStaffRights(schoolId)
   const name = row?.name ?? ''
-  const back = { label: name || t('staffList.title'), ...push({ to: '/staff/$staffId', params: { staffId }, search: {} }) }
+  const back = backTo(name || t('staffList.title'), `/people/staff/${staffId}`)
   const title = t(`profile.phone.tab.${tab}`)
   if (loading || error || !staff || !row) {
     return <MobilePageFrame chrome="pushed" hideTabBar title={title} back={back} state={error || (!loading && !staff) ? 'error' : 'loading'} onRetry={refetch}>{null}</MobilePageFrame>

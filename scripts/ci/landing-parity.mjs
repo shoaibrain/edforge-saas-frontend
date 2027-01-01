@@ -26,8 +26,10 @@ const doc = JSON.parse(readFileSync(LEDGER, 'utf8'))
 const map = JSON.parse(readFileSync(join(ROOT, 'scripts/design-parity/map.json'), 'utf8')).screens
 const { faithful } = JSON.parse(readFileSync(join(ROOT, 'scripts/design-parity/calibration.json'), 'utf8'))
 
-const sync = spawnSync('node', [join(ROOT, 'scripts/design-parity/sync-approved.mjs'), '--check'], { cwd: ROOT, stdio: 'inherit' })
-if (sync.status !== 0) process.exit(1)
+if (!process.env.DESIGN_SOURCE_DIR) {
+  const sync = spawnSync('node', [join(ROOT, 'scripts/design-parity/sync-approved.mjs'), '--check'], { cwd: ROOT, stdio: 'inherit' })
+  if (sync.status !== 0) process.exit(1)
+}
 
 const fail = []
 const gaps = []

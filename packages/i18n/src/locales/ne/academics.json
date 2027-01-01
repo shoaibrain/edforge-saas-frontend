@@ -179,6 +179,8 @@
     "askOffice": "फोन गर्नु अघि कार्यालयमा सोध्नुहोस्",
     "contactRestricted": "प्रतिबन्धित",
     "contactRestrictedHint": "सम्पर्क प्रतिबन्धित: यी विवरण अन्य अभिभावकलाई नदिनुहोस्।",
+    "contactElsewhere": "फोन गर्नु अघि जाँच्नुहोस्",
+    "contactElsewhereHint": "यो व्यक्ति वा नम्बर अर्को अभिलेखमा \"सम्पर्क नगर्ने\" चिन्ह लगाइएको छ। प्रयोग गर्नु अघि कार्यालयमा सोध्नुहोस्।",
     "link": {
       "linked": "पोर्टल जोडिएको",
       "invited": "निमन्त्रणा पठाइएको",
@@ -266,7 +268,7 @@
       "title": "Ed-Fi Demographics",
       "description": "Flash I / II reporting का लागि IEMIS-aligned fields। Edits audited हुन्छन्।",
       "editTitle": "Demographics सम्पादन",
-      "editDescription": "{{student}} का Ed-Fi descriptor fields। Changes audited हुन्छन्।",
+      "editDescription": "{{student}} को पृष्ठभूमि विवरण। परिवर्तनहरू अभिलेखमा रहन्छन्।",
       "thisStudent": "यो विद्यार्थी",
       "identity": "Identity",
       "sex": "लिङ्ग",
@@ -280,7 +282,7 @@
       "notSpecifiedOption": "— Not specified —",
       "noDisabilitiesPeriod": "No disabilities recorded.",
       "ethnicityDescriptorUri": "Ethnicity descriptor URI",
-      "ethnicityHelper": "V1 का लागि free-text URI (ethnicity catalog Sprint 6 मा आउँछ)।",
+      "ethnicityHelper": "ऐच्छिक। वेब ठेगानाको रूपमा लेखिन्छ।",
       "format": "Format",
       "addDisability": "Disability थप्नुहोस्",
       "disability": "Disability",
@@ -5745,6 +5747,9 @@
         }
       },
       "admit": {
+        "collectsAnswer": "लैजान पाउने: {{who}}",
+        "collectsNobody": "कसैमा चिन्ह लगाइएको छैन, त्यसैले {{name}} लाई कसैले लैजान पाउँदैन। पछि अभिलेखमा थप्न सकिन्छ।",
+        "collects": "{{name}} लाई कसले लैजान पाउँछ?",
         "title": "विद्यार्थी भर्ना",
         "theChild": "बालक",
         "familyOf": "{{name}} परिवार",
@@ -5848,6 +5853,8 @@
         "noFamilyDetail": "अभिभावकको मोबाइलबाट सुरु हुन्छ।",
         "invoice": "पहिलो शुल्क {{amount}}",
         "invoiceLater": "सेवा र शुल्कपछि पहिलो बिल",
+        "invoiceOnAdmit": "भर्ना हुँदा कर र छुटसहितको बिल बन्छ",
+        "invoiceOnRecord": "पहिलो बिल अभिलेखमा हुन्छ",
         "checked": "भर्दै जाँचिएको",
         "check": {
           "familyFound": "मोबाइलबाट परिवार भेटियो",
@@ -5879,6 +5886,9 @@
         "healthWait": "यो सबै पछि पनि भर्न सकिन्छ।",
         "healthTooLong": "यीमध्ये एउटा १०० अक्षरभन्दा लामो छ। बीचमा अल्पविराम राख्नुहोस्, बाँकी नर्सलाई छोड्नुहोस्।",
         "done": {
+          "fees": "शुल्क हेर्नुहोस्",
+          "bus": "बस रुटमा थप्नुहोस्",
+          "notJoined": "{{classes}} मा थपिएन। कक्षाबाट थप्नुहोस्।",
           "title": "{{name}} {{where}} मा भर्ना भयो",
           "number": "विद्यार्थी नम्बर {{number}}।",
           "seat": "{{teacher}} ले भोलिको हाजिरीमा {{name}} लाई देख्नुहुनेछ।",
@@ -6140,7 +6150,8 @@
         "rest": "नआएकालाई A वा L थिच्नुहोस्; अनुमति सहित र दूरस्थ ⋯ मा छन्।"
       },
       "state": {
-        "notSaved": "अझै सेभ भएको छैन। सेभ गरेपछि कक्षाको हाजिरी लिइएको गनिन्छ; त्यसअघि यही उपकरणमा राखिन्छ।"
+        "notSaved": "अझै सेभ भएको छैन। सेभ गरेपछि कक्षाको हाजिरी लिइएको गनिन्छ; त्यसअघि यही उपकरणमा राखिन्छ।",
+        "notSavedChange": "अझै सुरक्षित भएको छैन। सुरक्षित नगरेसम्म परिवर्तन यही यन्त्रमा राखिन्छ।"
       },
       "pastUnrecorded": "यो मितिका लागि अझै रेकर्ड गरिएको छैन — सेभ नगरेसम्म तलको हाजिरी उपस्थित मानिनेछ।",
       "change": "बदल्नुहोस्",
@@ -6351,12 +6362,19 @@
       "noReasonCount_other": "{{n}} जनाको कारण लेखिएको छैन",
       "noWord_one": "{{n}} को घरबाट खबर आएको छैन",
       "noWord_other": "{{n}} जनाको घरबाट खबर आएको छैन",
+      "sheetLate_one": "{{n}} जना कक्षाको हाजिरीमा ढिलो जनाइएका छन्",
+      "sheetLate_other": "{{n}} जना कक्षाको हाजिरीमा ढिलो जनाइएका छन्",
       "waiting_one": "{{classes}} ले हाजिरी लिएको छैन",
       "waiting_other": "{{classes}} ले हाजिरी लिएका छैनन्",
       "waitingMany_one": "{{n}} कक्षाले हाजिरी लिएको छैन",
       "waitingMany_other": "{{n}} कक्षाले हाजिरी लिएका छैनन्",
       "asOf": "{{time}} सम्मको",
       "empty": {
+        "late": {
+          "title_one": "{{n}} जना ढिलो आए",
+          "title_other": "{{n}} जना ढिलो आए",
+          "body": "कक्षाको हाजिरीमा ढिलो जनाइएकाहरू यहाँ सूचीमा देखिँदैनन्।"
+        },
         "early": {
           "title": "आज अझै हाजिरी लिइएको छैन",
           "body": "हरेक कक्षाले सेभ गरेपछि अनुपस्थित विद्यार्थी यहाँ देखिन्छन्।"
@@ -6415,6 +6433,7 @@
       "here": "{{name}} उपस्थित"
     },
     "leave": {
+      "seat": "बिदामा",
       "asked": "{{until}}सम्म {{kind}} बिदा मागिएको: {{names}}",
       "granted": "{{until}}सम्म {{kind}} बिदा: {{names}}",
       "kind": {
@@ -6461,6 +6480,7 @@
     "savedBy": "{{name}} ले यो दिन {{time}} मा सुरक्षित गर्नुभयो।",
     "savedDay": "यो दिन {{time}} मा सुरक्षित गरिएको हो।",
     "changingDay": "{{day}} को सुरक्षित हाजिरी बदल्दै। बितेको दिनबारे परिवारलाई नयाँ सन्देश पठाइँदैन।",
+    "cameInNote": "{{name}} {{time}} मा आइपुगेकाले अनुपस्थित होइन, ढिलो देखाइन्छ।",
     "hintBlank": "यस दिनको हाजिरी अझै सुरक्षित गरिएको छैन। तपाईंले लगाउनुभएका विद्यार्थीको मात्र हाजिरी सुरक्षित हुन्छ।",
     "hintClearTouch": "बदल्न अनुहारमा थिच्नुहोस्। सुरक्षित चिन्ह हटाउन थिचिराख्नुहोस्।",
     "hintClearDesktop": "बदल्न अनुहारमा क्लिक गर्नुहोस्। सुरक्षित चिन्ह हटाउन दायाँ क्लिक गर्नुहोस्।",
@@ -6597,7 +6617,6 @@
       "noTeacherYet": "अझै कक्षा शिक्षक छैन",
       "presentToday": "आज उपस्थित",
       "notIn": "आजको हाजिरी भएको छैन।",
-      "notInAfter": "आजको हाजिरी भएको छैन। पहिलो घण्टी {{time}} मा सकियो।",
       "week": "यो हप्ताको उपस्थिति",
       "size": "आकार",
       "sizeLine": "{{capacity}} जनाको कोठामा {{students}} विद्यार्थी।",
@@ -6774,6 +6793,7 @@
     "absentIn": "{{month}} मा अनुपस्थित",
     "lateIn": "{{month}} मा ढिलो",
     "inAt": "{{time}} मा आएको",
+    "lateNotLoaded": "ढिलो आएको विवरण लोड हुन सकेन। फेरि प्रयास गर्न अभिलेख पुनः खोल्नुहोस्।",
     "key": {
       "present": "विद्यालयमा",
       "absent": "अनुपस्थित",
@@ -6872,6 +6892,7 @@
     "notShown": "तपाईंलाई देखाइएको छैन",
     "askOffice": "फोन गर्नु अघि कार्यालयमा सोध्नुहोस्",
     "contactRestricted": "सम्पर्क नगर्नुहोस्",
+    "contactElsewhere": "फोन गर्नु अघि जाँच्नुहोस्: अर्को अभिलेखमा \"सम्पर्क नगर्ने\"",
     "alsoHere": "यसै विद्यालयमा",
     "home": "घर",
     "manageGuardians": "अभिभावक व्यवस्थापन",
@@ -7194,6 +7215,7 @@
     "noGrade": "No grade",
     "ready": "{{value}} ready",
     "sent": "{{value}} sent",
+    "sentOf": "{{total}} मध्ये {{sent}} पठाइयो",
     "student": "Student",
     "buildingTitle": "Making the report cards",
     "buildingBody": "This page fills in when they are done.",
@@ -7450,5 +7472,91 @@
     "halfHourBreak": "Half an hour for lunch between shifts.",
     "break_one": "{{value}} minute between shifts.",
     "break_other": "{{value}} minutes between shifts."
+  },
+  "overviewV2": {
+    "head": {
+      "needOne": "{{n}} thing needs you",
+      "needMany": "{{n}} things need you",
+      "today": "{{needs}} today.",
+      "nothing": "हेर्नुपर्ने केही छैन।",
+      "unchecked": "Today in Academics",
+      "tomorrow": "tomorrow",
+      "examsStart": "Exams start {{when}}.",
+      "first": "{{needs}} first.",
+      "nothingFirst": "Nothing needs you first."
+    },
+    "track": {
+      "named": "{{name}} exams",
+      "brief": "Exams, {{from}} to {{to}}",
+      "says": "{{name}}, {{from}} to {{to}}"
+    },
+    "list": {
+      "more": "{{names}}, and {{n}} more."
+    },
+    "home": {
+      "notTaken": "attendance isn’t taken yet.",
+      "absent": "{{n}} absent today",
+      "late": "{{n}} came in late",
+      "allHere": "all here today.",
+      "students_one": "{{n}} विद्यार्थी",
+      "students_other": "{{n}} विद्यार्थी"
+    },
+    "todayIs": "Today is {{date}}. {{line}}.",
+    "today": "आज",
+    "loading": "लोड हुँदैछ…",
+    "reminderSent": "सम्झना पठाइयो।",
+    "remindedSome": "{{sent}} of {{total}} reminded. The rest have no one to remind.",
+    "remindedNone": "No one could be reminded.",
+    "remindFailed": "Couldn’t send the reminder. Try again.",
+    "now": "अहिले",
+    "reminded": "सम्झाइयो",
+    "remind": "सम्झाउनुहोस्",
+    "remindBoth": "Remind both",
+    "remindAll": "Remind all {{n}}",
+    "seeWhich": "See which",
+    "resultsReady": "{{exam}} results are ready to publish",
+    "waitingSince": "Waiting since {{day}}",
+    "checkPublish": "Check and publish",
+    "applicationOne": "{{n}} enrollment application",
+    "applicationMany": "{{n}} enrollment applications",
+    "oldest": "Oldest is from {{date}}",
+    "attendance": "हाजिरी",
+    "uncheckedResults": "results waiting to publish",
+    "uncheckedApplications": "enrollment applications",
+    "noAccessTitle": "शैक्षिक तपाईंको कामको भाग होइन",
+    "noAccessWho": "You can still open Students. Ask your school admin if you need more.",
+    "errorTitle": "Today's Academics couldn't load",
+    "errorBody": "विद्यालयको सर्भरले जवाफ दिएन। तपाईंले लेखेको केही हराएको छैन। जडान जाँचेर फेरि प्रयास गर्नुहोस्।",
+    "couldNotCheck": "Couldn’t check just now: {{what}}.",
+    "needsYou": "तपाईंले हेर्नुपर्ने",
+    "alsoWaiting": "Also waiting",
+    "title": "शैक्षिक",
+    "yourHomeroom": "Your homeroom",
+    "openClass": "{{name}} खोल्नुहोस्",
+    "enterScores": "अंक भर्नुहोस्",
+    "setHomework": "Set homework",
+    "yourDay": "तपाईंको दिन",
+    "timetableFailed": "Your timetable couldn’t load.",
+    "noMore": "No more classes today.",
+    "noClasses": "आज कक्षा छैन।",
+    "scoresToFinish": "Scores to finish",
+    "allEntered": "All {{n}} entered",
+    "someEntered": "{{total}} मध्ये {{entered}} भरियो",
+    "enterLast": "Enter the last {{n}}",
+    "done": "सकियो",
+    "steps": {
+      "classes": "Add your classes",
+      "classesLine": "Grades, sections and homeroom teachers. Unlocks attendance and timetables. About {{time}} minutes.",
+      "students": "Bring in students",
+      "studentsLine": "Import a spreadsheet or admit one at a time.",
+      "exam": "Plan your first exam",
+      "examLine": "After classes and courses are in.",
+      "done": "{{n}} of {{of}} done",
+      "seeAll": "See all steps",
+      "add": "Add classes",
+      "later": "अहिले होइन"
+    },
+    "missing_one": "{{n}} कक्षाको हाजिरी लिइएको छैन",
+    "missing_other": "{{n}} कक्षाको हाजिरी लिइएको छैन"
   }
 }

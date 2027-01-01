@@ -180,8 +180,7 @@ describe('Staff on the sample school, by role', () => {
   it('keeps the Today card up while a desktop search is typed, and drops it in the hand', async () => {
     search.value = { q: 'Paige Lawson' }
     renderAs('admin')
-    await ready()
-    expect(card()).not.toBeNull()
+    await waitFor(() => expect(card()).not.toBeNull(), { timeout: 5000 })
     cleanup()
     const desktop = window.matchMedia
     window.matchMedia = (query: string) => ({ ...desktop(query), matches: query.includes('pointer: coarse') })
@@ -194,15 +193,14 @@ describe('Staff on the sample school, by role', () => {
     }
   })
 
-  it('gives a way back to Today to everyone whose places do not include Staff', async () => {
-    renderAs('teacher')
-    await waitFor(() => expect(getDockPlace()).toMatchObject({ shape: 'list', back: { href: '/home' } }))
-  })
-
-  it('keeps the places for the vice principal', async () => {
-    renderAs('vice-principal')
-    await waitFor(() => expect(getDockPlace()?.kind).toBe('Staff'))
-    expect(getDockPlace()?.back).toBeUndefined()
+  // Back to Today would take the place of People's pages in a phone dock; the dock's house leads there.
+  it('says no Back, so the dock keeps the places for everyone who reads Staff', async () => {
+    for (const id of ['teacher', 'vice-principal']) {
+      renderAs(id)
+      await waitFor(() => expect(getDockPlace()?.kind).toBe('Staff'))
+      expect(getDockPlace()?.back).toBeUndefined()
+      cleanup()
+    }
   })
 
   it('Add staff and Import only for the admin and the principal, and no More', async () => {
@@ -237,6 +235,24 @@ describe('the sample day adds up', () => {
     const counts = ['All', 'In today', 'Away', 'Not marked'].map((label) => Number(preset(new RegExp(`^${label}\\s*\\d+$`))!.textContent!.replace(/\D/g, '')))
     expect(counts).toEqual([48, 44, 3, 1])
     expect(counts[0]).toBe(counts[1] + counts[2] + counts[3])
+  })
+
+  it('before the first period starts nobody is "not in" and only the people away are asked about', async () => {
+    vi.setSystemTime(new Date('2027-02-10T00:19:00-07:00'))
+    renderAs('principal')
+    await waitFor(() => expect(card()?.textContent).toContain('goes to Kyle Lindgren'), { timeout: 5000 })
+    expect(card()!.querySelector('p')!.textContent).toBe('3 are away. 1 of 48 not marked yet.')
+    expect(card()!.querySelectorAll('[data-today-row="unmarked"]')).toHaveLength(0)
+    expect(card()!.textContent).not.toContain('has no cover')
+  })
+
+  it('with nobody marked, the card names who is away and says the rest are not marked', async () => {
+    server.use(http.get('/api/schools/:schoolId/staff-attendance', () => HttpResponse.json({ enabled: true, days: [] })))
+    renderAs('principal')
+    await waitFor(() => expect(card()?.textContent).toContain('goes to Kyle Lindgren'), { timeout: 5000 })
+    expect(card()!.querySelector('p')!.textContent).toBe('3 are away. 45 of 48 not marked yet.')
+    expect(card()!.querySelectorAll('[data-today-row="unmarked"]')).toHaveLength(0)
+    expect(card()!.textContent).not.toContain('has no cover')
   })
 
   it('the card puts Paige Lawson first with her class that has no cover, then who has each away person’s classes', async () => {
@@ -492,7 +508,8 @@ describe('See all on the Today card (rule 5b)', () => {
     busierDay()
     renderAs('principal')
     await ready()
-    const see = await within(await waitFor(() => card()!, { timeout: 5000 })).findByRole('button', { name: 'See all 6' }, { timeout: 5000 })
+    await waitFor(() => expect(card()).not.toBeNull(), { timeout: 5000 })
+    const see = await within(card()!).findByRole('button', { name: 'See all 6' }, { timeout: 5000 })
     expect([...card()!.querySelectorAll('[data-today-row]')]).toHaveLength(3)
     fireEvent.click(see)
     expect(navigate).toHaveBeenCalledTimes(1)

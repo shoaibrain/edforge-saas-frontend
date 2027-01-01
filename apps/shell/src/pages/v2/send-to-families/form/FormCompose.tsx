@@ -28,8 +28,8 @@ import { usePicker } from '../notice/use-picker'
 import { KINDS, MAX_QUESTIONS, blockedBy, createBody, draftOf, emptyDraft, newQuestion, updateBody, type DraftQuestion, type FormDraft } from './model'
 import { Preview } from './Preview'
 
-// The list of forms arrives with the who-answered page; until then the way back is Messages.
-const FORMS = '/messages'
+// The list of family forms.
+const FORMS = '/messages/sent/forms'
 const MAKERS: readonly V2Role[] = ['admin', 'principal', 'vice-principal', 'staff']
 const KIND_ICON = { yes_no: ToggleLeft, choice: List, text: Type } as const
 const chip = 'ef-press inline-flex min-h-9 items-center gap-1.5 rounded-full border-0 px-3.5 py-1.5 text-sm leading-5 font-medium disabled:opacity-60 phone:min-h-11 md:touch:min-h-11'
@@ -47,6 +47,7 @@ function nextThursday(today: string): string {
 
 export function FormCompose() {
   useFramePage()
+  const navigate = useNavigate()
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const role = v2Role(user, schoolId)
@@ -56,7 +57,7 @@ export function FormCompose() {
   const title = editId ? 'Family form' : 'New family form'
   // Only the editor is a task; a refusal or a switched-off school is an ordinary page with its way back.
   const editing = !!role && MAKERS.includes(role) && switches.status !== 'loading' && switches.isOn('acadGuardianForms')
-  useDockPlace(editing ? { shape: 'task', kind: 'Notice and form' } : { shape: 'record', kind: 'Notice and form', back: { label: 'Forms', href: FORMS } })
+  useDockPlace(editing ? { shape: 'task', kind: 'Notice and form' } : { shape: 'record', kind: 'Notice and form', back: { label: 'Forms', onPress: () => void navigate({ href: FORMS }) } })
 
   if (!role || !MAKERS.includes(role)) {
     return (

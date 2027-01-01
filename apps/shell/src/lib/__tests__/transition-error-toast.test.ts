@@ -56,4 +56,14 @@ describe('school transition error toast', () => {
     fireError(['home', 'overview', 's2'], 500)
     expect(toast.error).toHaveBeenCalledTimes(1)
   })
+
+  it('ignores a refusal for this role, and tells the switch only about a real failure', () => {
+    const onFail = vi.fn()
+    armSchoolTransitionErrorToast('s2', onFail)
+    fireError(['home', 'alerts', 's2'], 403)
+    expect(toast.error).not.toHaveBeenCalled()
+    expect(onFail).not.toHaveBeenCalled()
+    fireError(['home', 'overview', 's2'], 500)
+    expect(onFail).toHaveBeenCalledTimes(1)
+  })
 })

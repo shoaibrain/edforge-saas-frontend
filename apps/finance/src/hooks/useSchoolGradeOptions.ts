@@ -11,51 +11,20 @@
  *
  * The grades come from the shell's boot school list when its row names
  * them; otherwise from the identity `/schools/:schoolId` endpoint (same
- * shape, same `['school', id]` cache entry as the shell).
+ * shape, its own `['school', id, 'grades']` entry: the shell keeps
+ * a mapped record under `['school', id]`, which has no `gradeRange`).
  */
 
 import { useMemo } from 'react'
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { apiGet } from '@edforge/api-client'
-import { getGradeLevelsInRange, type GradeLevel, type SchoolResponseDto } from '@aibrains/shared-types'
+import { GRADE_LEVEL_OPTIONS, getGradeLevelsInRange, type GradeLevel, type SchoolResponseDto } from '@aibrains/shared-types'
 
 /** What this hook reads of a school; the boot list carries only some of it. */
 type SchoolRead = Partial<Pick<SchoolResponseDto, 'schoolId' | 'name' | 'gradeRange'>> & {
   id?: string
   enabledGradeLevels?: string[]
 }
-
-interface GradeOption {
-  value: string
-  label: string
-}
-
-/**
- * Canonical 20-code grade catalog. Trimmed mirror of the academics-app
- * `GRADE_LEVEL_OPTIONS` so finance doesn't depend on academics MFE
- * package internals. Order matches the catalog.
- */
-const GRADE_LEVEL_OPTIONS: readonly GradeOption[] = [
-  { value: 'ECD', label: 'ECD' },
-  { value: 'PPC', label: 'PPC' },
-  { value: 'PG', label: 'Pre-K (PG)' },
-  { value: 'NUR', label: 'Nursery (NUR)' },
-  { value: 'LKG', label: 'LKG' },
-  { value: 'UKG', label: 'UKG' },
-  { value: 'KG', label: 'Kindergarten' },
-  { value: '1', label: 'Grade 1' },
-  { value: '2', label: 'Grade 2' },
-  { value: '3', label: 'Grade 3' },
-  { value: '4', label: 'Grade 4' },
-  { value: '5', label: 'Grade 5' },
-  { value: '6', label: 'Grade 6' },
-  { value: '7', label: 'Grade 7' },
-  { value: '8', label: 'Grade 8' },
-  { value: '9', label: 'Grade 9' },
-  { value: '10', label: 'Grade 10' },
-  { value: '11', label: 'Grade 11' },
-  { value: '12', label: 'Grade 12' },
-]
 
 export interface UseSchoolGradeOptionsResult {
   /** Filter chip options — always begins with "All Grades" sentinel. */
@@ -120,15 +89,14 @@ export function useSchoolGradeOptions(
 ): UseSchoolGradeOptionsResult {
   const queryClient = useQueryClient()
   // The grades come from the boot school list when it has them: no second
-  // read of the school. The shared `['school', id]` entry is never seeded
-  // with this partial row (Settings reads the full record from it).
+  // read of the school.
   const listedGrades = listedSchool(queryClient, schoolId)?.school.enabledGradeLevels?.join(',')
   const listed = useMemo<SchoolRead | undefined>(
     () => (listedGrades ? { schoolId: schoolId ?? undefined, enabledGradeLevels: listedGrades.split(',') } : undefined),
     [listedGrades, schoolId],
   )
   const { data: record, isLoading } = useQuery({
-    queryKey: ['school', schoolId],
+    queryKey: ['school', schoolId, 'grades'],
     queryFn: () => apiGet<SchoolRead>(`/schools/${schoolId}`),
     enabled: !!schoolId && !listed,
     staleTime: 10 * 60 * 1000,

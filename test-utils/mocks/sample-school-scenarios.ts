@@ -9,17 +9,20 @@
 
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import { type SectionAttendanceResponseDto, type SendStaffMessageDto, type StaffMessageSendDto, GRADE_LEVEL_OPTIONS } from '@aibrains/shared-types'
-import { SAMPLE, name, relatedId, sampleFamily, studentNamed, studentsOf, workspaceSettingsDto, staffDto, staffNamed, classByKey, userIdOf, academicYearDto, schoolDto } from '../fixtures/sample-school'
-import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay, SECTIONS, lessonSectionDto, courseDto } from '../fixtures/sample-school/day'
+import { SAMPLE, name, relatedId, sampleFamily, studentNamed, studentsOf, workspaceSettingsDto, staffDto, staffNamed, classByKey, userIdOf, academicYearDto, schoolDto, sessionPersona } from '../fixtures/sample-school'
+import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay, SECTIONS, lessonSectionDto, courseDto, staffRef } from '../fixtures/sample-school/day'
+import { calendarEventDtos } from '../fixtures/sample-school/calendar'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
-import { childBus, tripAt, TRANSPORT_RULES } from '../fixtures/sample-school/transport'
+import { childBus, tripAt, TRANSPORT_RULES, SAMPLE_ROUTES } from '../fixtures/sample-school/transport'
 import { CHANGED_BODY, DRAWN_NOTICE, drawnNotice, sampleTags } from '../fixtures/sample-school/notices'
 import { PHOTO_FORM, TRIP_FORM, sentResponse } from '../fixtures/sample-school/forms'
 import { SAMPLE_OCCUPANCY, passesAt, sheetFor } from '../fixtures/sample-school/residence'
 import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
 import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
+import { formsList } from '../fixtures/sample-school/forms-list'
+import { surveyForm, surveyResponses, tripForm, tripResponses } from '../fixtures/sample-school/form-answers'
 import { DRAWN_INVOICE, askedVoid, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, expectedNotes } from '../fixtures/sample-school/money'
 import { SWITCHES_ON, scoresAsked, cashTodayOf, moneyDashboard, paymentsSummaryOf, switchesOn, configuration } from './sample-school'
 import { timetableHandlers, winterPaperHandlers } from './sample-school-timetable'
@@ -126,6 +129,63 @@ const bigSchool = students(({ request }) => {
   })
   return HttpResponse.json({ items: rows, hasMore: false, total: rows.length })
 })
+/** Today before the first roll is saved: no class is marked and nobody is down as absent. */
+const NONE_MARKED = [
+  http.get(`${A}/attendance/overview`, () => {
+    const overview = attendanceOverview(TODAY)
+    return HttpResponse.json({
+      ...overview,
+      todaySummary: { ...overview.todaySummary, totalRecorded: 0, present: 0, absent: 0, excused: 0, late: 0 },
+      sectionCompletion: { ...overview.sectionCompletion, sections: overview.sectionCompletion.sections?.map((s) => ({ ...s, recordedCount: 0 })) },
+    })
+  }),
+  http.get(`${A}/sections/summary`, () => {
+    const summary = sectionsSummary()
+    return HttpResponse.json({ ...summary, items: summary.items.map((s) => ({ ...s, attendance: { ...s.attendance, state: 'not_started' } })) })
+  }),
+  http.get(`${A}/attendance`, () => HttpResponse.json({ items: [], hasMore: false })),
+]
+/** A teacher who isn't on the timetable yet. */
+const NO_CLASSES = [
+  http.get(`${A}/sections`, ({ request }) => {
+    const q = new URL(request.url).searchParams
+    if (q.get('view') !== 'timetable') return HttpResponse.json({ items: [], hasMore: false, total: 0 })
+    return HttpResponse.json({ date: TODAY, schoolId: SAMPLE.school.id, isSchoolDay: true, bell: { bellScheduleId: null, name: null, dayType: null, source: 'class_periods' }, periods: [] })
+  }),
+  http.get(`${A}/sections/summary`, () => HttpResponse.json({ ...sectionsSummary('-') })),
+  // What the whole staff has next: the two things the drawing lists.
+  http.get('/api/schools/:schoolId/calendar-events', ({ params, request }) => {
+    const q = new URL(request.url).searchParams
+    const [from, to] = [String(q.get('from')), String(q.get('to'))]
+    const items = calendarEventDtos(from, to).filter((e) => e.description !== 'Exams due from teachers' && e.description !== 'Proctors’ briefing')
+    return HttpResponse.json({ schoolId: params.schoolId, from, to, items })
+  }),
+]
+const PRINCIPAL_TEACHES = [{ order: 3, section: 'Grade 12 A', course: 'Government' }, { order: 7, section: 'Grade 11 A', course: 'Civics' }]
+/** A principal who also teaches two periods, as drawn: Government in Period 3 and Civics after lunch. */
+const TEACHES = [
+  http.get(`${A}/sections`, ({ request }) => {
+    const q = new URL(request.url).searchParams
+    if (q.get('view') !== 'timetable' || q.get('from') || q.get('teacher')) return undefined
+    const { staffId, firstName, lastName } = sessionPersona('principal').persona
+    const periods = periodsOn(TODAY).map((p) => {
+      const taught = PRINCIPAL_TEACHES.find((t) => t.order === p.order && t.section === p.sectionName)
+      return taught && staffId ? { ...p, sectionId: `taught-${p.sectionId}`, courseName: taught.course, staff: [staffRef(staffNamed(`${firstName} ${lastName}`))] } : p
+    })
+    return HttpResponse.json({ date: TODAY, schoolId: SAMPLE.school.id, isSchoolDay: true, bell: { bellScheduleId: null, name: null, dayType: null, source: 'class_periods' }, periods })
+  }),
+  // Their two classes are their own, and not yet marked.
+  http.get(`${A}/sections/summary`, () => {
+    const summary = sectionsSummary()
+    const own = summary.items
+      .flatMap((s) => {
+        const taught = PRINCIPAL_TEACHES.find((t) => t.section === s.sectionName)
+        const period = taught && periodsOn(TODAY).find((p) => p.order === taught.order && p.sectionName === taught.section)
+        return period ? [{ ...s, sectionId: `taught-${period.sectionId}`, attendance: { ...s.attendance, state: 'not_started' as const } }] : []
+      })
+    return HttpResponse.json({ ...summary, items: [...summary.items, ...own] })
+  }),
+]
 const LEAVE_SCHOOL = 'pending-leaving-leave-school'
 const withdraw = (answer: Parameters<typeof http.post>[1]) => http.post('/api/academics/schools/:schoolId/years/:yearId/students/:studentId/withdraw', answer)
 const ROLL = 'academics-classes-rollcall'
@@ -650,14 +710,35 @@ const RULES_SCENARIOS: Record<string, readonly HttpHandler[]> = {
 }
 
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
-  'final-notices-board:default': [],
+  'pending-forms-list:default': [],
+  'pending-forms-list:off': [http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { acadGuardianForms: false } }))],
+  'pending-forms-list:empty': [http.get(`${A}/forms`, () => HttpResponse.json({ items: [] }))],
+  'pending-forms-list:loading': [http.get(`${A}/forms`, held)],
+  'pending-forms-list:error': [http.get(`${A}/forms`, () => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 }))],
+  'pending-forms-list:offline': [],
+  'pending-forms-list:big': [http.get(`${A}/forms`, () => HttpResponse.json({ items: formsList(true) }))],
+  'pending-forms-responses:default': [],
+  'pending-forms-responses:teacher': [
+    http.get(`${A}/forms/:formId`, () => HttpResponse.json(surveyForm())),
+    http.get(`${A}/forms/:formId/responses`, ({ request }) => HttpResponse.json(surveyResponses(new URL(request.url).searchParams.get('state') ?? 'answered'))),
+  ],
+  'pending-forms-responses:offline': [],
+  'pending-forms-responses:closed': [http.get(`${A}/forms/:formId`, () => HttpResponse.json({ ...tripForm(), status: 'closed' }))],
+  'pending-forms-responses:empty': [http.get(`${A}/forms/:formId/responses`, ({ request }) => {
+    const all = tripResponses('missing')
+    const asked = tripResponses('answered')
+    return HttpResponse.json(new URL(request.url).searchParams.get('state') === 'missing' && all.state === 'missing' && asked.state === 'answered'
+      ? { state: 'missing', missingStudentIds: [...all.missingStudentIds, ...asked.items.map((i) => i.studentId)], missingTotal: all.missingTotal + asked.items.length }
+      : { state: 'answered', items: [] })
+  })],
+  'pending-forms-responses:error': [http.get(`${A}/forms/:formId/responses`, () => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 }))],
+  'pending-forms-responses:loading': [http.get(`${A}/forms/:formId/responses`, held)],
+  'pending-forms-responses:off': [http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { acadGuardianForms: false } }))],
   'pending-forms-compose:default': [http.get(`${A}/forms/${DRAFT_FORM}`, () => HttpResponse.json(draftForm()))],
   'pending-forms-compose:published': [http.get(`${A}/forms/${DRAFT_FORM}`, () => HttpResponse.json({ ...draftForm(), status: 'published' }))],
   'pending-forms-compose:loading': [http.get(`${A}/forms/${DRAFT_FORM}`, held)],
   'pending-forms-compose:error': [http.get(`${A}/forms/${DRAFT_FORM}`, failed('Form'))],
   'pending-forms-compose:off': [http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { acadGuardianForms: false } }))],
-  'final-notices-board:empty': [http.get(`${A}/notices`, () => HttpResponse.json({ items: [] }))],
-  'final-notices-board:error': [http.get(`${A}/notices`, failed('Notices'))],
   'academics-classes-add-section:default': ADD_SECTION,
   ...Object.fromEntries(['default', 'offline'].map((st) => [`finance-reports-collections:${st}`, [collectionsDashboard(false)]])),
   'finance-reports-collections:big': [collectionsDashboard(true)],
@@ -754,6 +835,26 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${FORM}:off`]: [],
   [`${MESSAGES}:big`]: [],
   [`${MESSAGES}:second`]: [],
+  [`${MESSAGES}:missing`]: [
+    http.get('/api/messages/system/inbox', () =>
+      HttpResponse.json({
+        items: [
+          {
+            sendId: 'night-alert-1',
+            category: 'attendance',
+            title: `Absent at night roll call: ${SAMPLE_OCCUPANCY[0]!.residence.name}`,
+            body: `1 boarder marked absent on ${addDays(TODAY, -1)} with no leave covering the night: Olivia Gordon.`,
+            link: `/people/residence/night-attendance?night=${addDays(TODAY, -1)}`,
+            deliveredAt: at(addDays(TODAY, -1), '20:10'),
+            read: false,
+          },
+        ],
+      }),
+    ),
+  ],
+  'final-notices-board:default': [],
+  'final-notices-board:empty': [http.get(`${A}/notices`, () => HttpResponse.json({ items: [] }))],
+  'final-notices-board:error': [http.get(`${A}/notices`, failed('Notices'))],
   [`${ABSENCE}:default`]: absentMorning,
   [`${TEXT_QUEUE}:default`]: absentMorning,
   // Nobody absent, or a read that failed.
@@ -802,7 +903,146 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
     // The accountant asks for the day's takings from today on.
     http.get('/api/finance/schools/:schoolId/payments/summary', ({ request }) => (new URL(request.url).searchParams.has('to') ? undefined : held())),
   ],
+  [`${TODAY_PAGE}:none-marked`]: NONE_MARKED,
+  [`${TODAY_PAGE}:no-classes`]: NO_CLASSES,
+  [`${TODAY_PAGE}:teaches`]: TEACHES,
   [`${TODAY_PAGE}:empty`]: QUIET_MORNING,
+  [`${TODAY_PAGE}:missing`]: [
+    http.get(`${A}/schools/:schoolId/residential-roll-call-alerts`, ({ request }) => {
+      const q = new URL(request.url).searchParams
+      const date = q.get('date')
+      const session = q.get('session')
+      const girls = SAMPLE_OCCUPANCY[0]!.residence
+      const olivia = studentNamed('Olivia Gordon')
+      if (date === TODAY) return HttpResponse.json({ date, session, absent: [], notTaken: [{ residenceId: girls.residenceId, residenceName: girls.name, residents: girls.occupied }] })
+      if (date === addDays(TODAY, -1)) return HttpResponse.json({ date, session, absent: [{ residenceId: girls.residenceId, residenceName: girls.name, studentId: olivia.id, studentName: name(olivia) }], notTaken: [] })
+      return HttpResponse.json({ date, session, absent: [], notTaken: [] })
+    }),
+  ],
+  [`${TODAY_PAGE}:missing-many`]: [
+    http.get(`${A}/schools/:schoolId/residential-roll-call-alerts`, ({ request }) => {
+      const q = new URL(request.url).searchParams
+      const date = q.get('date')
+      const session = q.get('session')
+      const girls = SAMPLE_OCCUPANCY[0]!.residence
+      const boys = SAMPLE_OCCUPANCY[1]!.residence
+      const olivia = studentNamed('Olivia Gordon')
+      const grace = studentNamed('Grace Sullivan')
+      const boy = SAMPLE_OCCUPANCY[1]!.rooms[0]!.beds.find((b) => b.studentId)!
+      if (date === TODAY) {
+        return HttpResponse.json({
+          date,
+          session,
+          absent: [],
+          notTaken: [
+            { residenceId: girls.residenceId, residenceName: girls.name, residents: girls.occupied },
+            { residenceId: boys.residenceId, residenceName: boys.name, residents: boys.occupied },
+          ],
+        })
+      }
+      if (date === addDays(TODAY, -1)) {
+        return HttpResponse.json({
+          date,
+          session,
+          absent: [
+            { residenceId: girls.residenceId, residenceName: girls.name, studentId: olivia.id, studentName: name(olivia) },
+            { residenceId: girls.residenceId, residenceName: girls.name, studentId: grace.id, studentName: name(grace) },
+            { residenceId: boys.residenceId, residenceName: boys.name, studentId: boy.studentId!, studentName: boy.studentName },
+          ],
+          notTaken: [],
+        })
+      }
+      return HttpResponse.json({ date, session, absent: [], notTaken: [] })
+    }),
+  ],
+  [`${TODAY_PAGE}:missing-older`]: [
+    http.get(`${A}/schools/:schoolId/residential-roll-call-alerts`, ({ request }) => {
+      const q = new URL(request.url).searchParams
+      const date = q.get('date')
+      const session = q.get('session')
+      const girls = SAMPLE_OCCUPANCY[0]!.residence
+      const olivia = studentNamed('Olivia Gordon')
+      if (date === addDays(TODAY, -3)) {
+        return HttpResponse.json({
+          date,
+          session,
+          absent: [{ residenceId: girls.residenceId, residenceName: girls.name, studentId: olivia.id, studentName: name(olivia) }],
+          notTaken: [],
+        })
+      }
+      return HttpResponse.json({ date, session, absent: [], notTaken: [{ residenceId: girls.residenceId, residenceName: girls.name, residents: girls.occupied }] })
+    }),
+  ],
+  [`${TODAY_PAGE}:missing-unread`]: [
+    http.get(`${A}/schools/:schoolId/residential-roll-call-alerts`, failed('Night attendance')),
+  ],
+  [`${TODAY_PAGE}:bus-help`]: [
+    http.get(`${A}/transport/live`, () => {
+      const running = tripAt(at(TODAY, '08:15'))
+      return HttpResponse.json({ items: running ? [{ ...running, help: { at: at(TODAY, '08:10') } }] : [] })
+    }),
+  ],
+  [`${TODAY_PAGE}:bus-left`]: [
+    http.get(`${A}/transport/trip-checks`, ({ request }) => {
+      const date = new URL(request.url).searchParams.get('date')
+      if (date !== TODAY) return HttpResponse.json({ items: [] })
+      const bus2 = SAMPLE_ROUTES[1]!
+      return HttpResponse.json({
+        items: [{ tripId: 'trip-bus2-am', routeId: bus2.routeId, direction: 'to_school', status: 'checked', leftOnBoard: [studentNamed('Ethan Carter').id] }],
+      })
+    }),
+  ],
+  [`${TODAY_PAGE}:closed`]: [
+    http.get(`${A}/sections`, ({ request }) => {
+      const q = new URL(request.url).searchParams
+      if (q.get('view') !== 'timetable') return undefined
+      return HttpResponse.json({ date: TODAY, schoolId: SAMPLE.school.id, isSchoolDay: false, bell: { bellScheduleId: null, name: null, dayType: null, source: 'class_periods' }, periods: [] })
+    }),
+    http.get('/api/schools/:schoolId/calendar-dates', () =>
+      HttpResponse.json({
+        items: [
+          { date: TODAY, isInstructionalDay: false, isHoliday: true, calendarEvents: [{ eventType: 'holiday', description: 'Presidents’ Day' }] },
+          { date: addDays(TODAY, 1), isInstructionalDay: true, isHoliday: false, calendarEvents: [] },
+        ],
+      }),
+    ),
+  ],
+  [`${TODAY_PAGE}:home-asked`]: [
+    http.get(`${A}/approvals/inbox`, () => {
+      const olivia = studentNamed('Olivia Gordon')
+      const path = `/academics/students/${olivia.id}/leave-requests/home-ask-1?schoolId=${SAMPLE.school.id}`
+      return HttpResponse.json({
+        items: [
+          {
+            kind: 'student_leave',
+            id: 'home-ask-1',
+            title: `${name(olivia)}: family leave`,
+            since: at(TODAY, '07:30'),
+            approve: { method: 'PATCH', path, body: { action: 'approve', version: 1 } },
+            reject: { method: 'PATCH', path, body: { action: 'reject', version: 1 } },
+            studentLeave: { studentId: olivia.id, studentName: name(olivia), category: 'family', fromDate: TODAY, toDate: TODAY, days: 1, requestedVia: 'guardian' },
+          },
+        ],
+      })
+    }),
+  ],
+  [`${TODAY_PAGE}:not-taken`]: [
+    http.get(`${A}/schools/:schoolId/residential-roll-call-alerts`, ({ request }) => {
+      const q = new URL(request.url).searchParams
+      const date = q.get('date')
+      const session = q.get('session')
+      const girls = SAMPLE_OCCUPANCY[0]!.residence
+      if (date === addDays(TODAY, -1)) {
+        return HttpResponse.json({
+          date,
+          session,
+          absent: [],
+          notTaken: [{ residenceId: girls.residenceId, residenceName: girls.name, residents: girls.occupied }],
+        })
+      }
+      return HttpResponse.json({ date, session, absent: [], notTaken: [] })
+    }),
+  ],
   // A student's own scores read the school as it is.
   'academics-exams-my-scores:default': [],
   ['shell-today-counselor:default']: [],
@@ -815,6 +1055,23 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${STUDENT_TODAY}:default`]: [],
   // A boarder reads the school as it is: the evening routine has no read yet.
   [`${STUDENT_TODAY}:boarder`]: [],
+  [`${STUDENT_TODAY}:closed`]: [
+    http.get(`${A}/sections`, ({ request }) => {
+      const q = new URL(request.url).searchParams
+      if (q.get('view') !== 'timetable') return undefined
+      const from = q.get('from') ?? TODAY
+      const to = q.get('to') ?? from
+      return HttpResponse.json({ schoolId: SAMPLE.school.id, from, to, scope: q.get('scope') ?? 'me', items: [], nonSchoolDates: [TODAY] })
+    }),
+    http.get('/api/schools/:schoolId/calendar-dates', () =>
+      HttpResponse.json({
+        items: [
+          { date: TODAY, isInstructionalDay: false, isHoliday: true, calendarEvents: [{ eventType: 'holiday', description: 'Presidents’ Day' }] },
+          { date: new Date(Date.parse(`${TODAY}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10), isInstructionalDay: true, isHoliday: false, calendarEvents: [] },
+        ],
+      }),
+    ),
+  ],
   [`${STUDENT_TODAY}:offline`]: [],
   [`${STUDENT_TODAY}:empty`]: [http.get(`${A}/classwork`, () => HttpResponse.json({ topics: [], items: [] }))],
   [`${STUDENT_TODAY}:loading`]: [http.get(`${A}/sections`, held)],

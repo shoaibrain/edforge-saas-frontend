@@ -210,8 +210,9 @@ export function TaskCommit({
             id={lineId}
             role={failed ? "alert" : undefined}
             className={cn(
-              "order-first basis-full leading-4.5",
+              "order-first basis-full",
               footnote ? "text-phone-footnote" : "text-sm tabular-nums",
+              "leading-4.5",
               failed
                 ? cn(
                     "flex items-start gap-1.5 rounded-[var(--radius-lg)] px-4 py-3 text-start",
