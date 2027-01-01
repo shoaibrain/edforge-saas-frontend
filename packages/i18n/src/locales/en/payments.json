@@ -1630,6 +1630,8 @@
     "outsideBsRange": "BS: outside the supported calendar range"
   },
   "invoicesMonth": {
+    "termsFailed": "The terms could not be read, so the term filter is empty.",
+    "retryTerms": "Try again",
     "phone": {
       "back": "Finance",
       "backToday": "Today",
@@ -3023,7 +3025,10 @@
       "billedMonth": "billed this month",
       "left": "left to pay",
       "late_one": "{{count}} late",
-      "late_other": "{{count}} late"
+      "late_other": "{{count}} late",
+      "drafts": "{{count}} drafts to issue",
+      "drafts_one": "{{count}} draft to issue",
+      "drafts_other": "{{count}} drafts to issue"
     },
     "title": "Invoices",
     "noun": "invoices",
@@ -3048,7 +3053,10 @@
       "old": "60+ days late",
       "due": "Due",
       "part": "Part paid",
-      "void": "Voided"
+      "void": "Voided",
+      "paid": "Paid",
+      "draft": "Drafts",
+      "written": "Written off"
     },
     "status": {
       "draft": "Draft",
@@ -3058,7 +3066,15 @@
       "overdue": "Late",
       "cancelled": "Voided",
       "written_off": "Written off"
-    }
+    },
+    "term": "Term",
+    "check": "To check",
+    "checkSameFee": "Same fee twice",
+    "checkTest": "Test records",
+    "byIssued": "Months by issue date",
+    "byDue": "Months by due date",
+    "loadedOnly": "Only the bills loaded so far are checked.",
+    "loadMore": "Load more"
   },
   "accountsList": {
     "students": "Students",
