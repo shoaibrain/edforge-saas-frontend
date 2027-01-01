@@ -315,7 +315,13 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
   useEffect(() => {
     if (opened.current || roll.loading || roll.failed || !roll.rulesReady) return
     opened.current = true
-    if (readOnly || roll.offline.pending?.length || roll.dirty && roll.lostIds.length > 0) return
+    // A day that is only read is the saved page, and the address has to say so: the shell reads
+    // the address, and on a phone an unsaved roll is a task, with no dock and so no way back.
+    if (readOnly) {
+      if (search.saved !== 1) setSaved(true)
+      return
+    }
+    if (roll.offline.pending?.length || roll.dirty && roll.lostIds.length > 0) return
     const marked = roll.server.size > 0 && roll.ids.every((id) => roll.server.has(id) || roll.lockedIds.has(id))
     if (search.saved === 1 && roll.server.size === 0) setSaved(false)
     else if (search.saved !== 1 && marked) setSaved(true)

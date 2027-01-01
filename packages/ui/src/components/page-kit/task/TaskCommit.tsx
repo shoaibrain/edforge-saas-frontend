@@ -16,6 +16,7 @@
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { CircleAlert, Loader2, X } from "lucide-react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { cn, focusRingInset } from "../../../utils";
 import { useBreakpoint } from "../../../hooks/useBreakpoint";
@@ -193,7 +194,8 @@ export function TaskCommit({
         {phone ? (quiet.shortLabel ?? quiet.label) : quiet.label}
       </button>
     );
-    return (
+    // A sibling of the page, as the design draws it: the foot is the shell's, not part of what is being filled in.
+    return createPortal(
       <div
         data-task-foot={phone ? "phone" : "tablet"}
         style={keyboard ? { bottom: kbInset } : undefined}
@@ -227,7 +229,8 @@ export function TaskCommit({
         {keyboard ? null : lead}
         {keyboard ? null : plain}
         {filled}
-      </div>
+      </div>,
+      document.body,
     );
   }
 

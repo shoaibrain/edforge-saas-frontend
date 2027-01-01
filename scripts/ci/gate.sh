@@ -63,6 +63,7 @@ env_self_test() {
 case "$step" in
   static)
     pnpm turbo typecheck --concurrency=4
+    node scripts/school-routes/calls.mjs # after typecheck: it reads types through the built packages
     node scripts/failed-reads/check.mjs
     pnpm check:icons
     pnpm turbo lint --concurrency=4
