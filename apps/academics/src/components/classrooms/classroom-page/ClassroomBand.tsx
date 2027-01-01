@@ -6,7 +6,7 @@
  * - The strip is the class: its faces, how many students, the room.
  * - Four columns, each with its one link: Attendance today, This month,
  *   the term's marks, and students absent three or more days.
- * - Under it, Students: the first three by roll, and "All N".
+ * - Under it, Students: the first three, and "All N".
  *
  * One component serves every width: the phone's pushed screen and the
  * desktop Overview tab. Every figure comes from useClassroomGlance, whose
@@ -30,7 +30,7 @@ import { useEnterMarks } from './useEnterMarks'
 /** The faces' crayons, in the board's order. */
 const FACE_TONES: readonly CrayonHue[] = ['violet', 'orange', 'teal', 'blue']
 
-/** How many students the Students panel lists, by roll. */
+/** How many students the Students panel lists. */
 const BAND_STUDENTS = 3
 
 export type ClassroomGo = (search: Record<string, unknown>) => void
@@ -60,7 +60,7 @@ function useBandText() {
   return { k, n, count, language }
 }
 
-/** "1", "2", "10", then names; a roster with no roll numbers keeps its own order. */
+/** "1", "2", "10", then names; a roster with no exam numbers keeps its own order. */
 function byRoll(a: { roll: string | null; name: string }, b: { roll: string | null; name: string }): number {
   if (a.roll && b.roll) return a.roll.localeCompare(b.roll, undefined, { numeric: true })
   if (a.roll) return -1
@@ -233,7 +233,7 @@ function ClassroomWeek({ section, schoolId }: { section: SectionResponseDto; sch
   )
 }
 
-/** Students: the first three by roll, and the way to all of them (People). */
+/** Students: the first three, and the way to all of them (People). */
 function ClassroomStudents({ section, schoolId, go }: { section: SectionResponseDto; schoolId: string; go: ClassroomGo }) {
   const { k, n, language } = useBandText()
   // The same read as the glance's faces: nothing is fetched twice.
@@ -243,6 +243,7 @@ function ClassroomStudents({ section, schoolId, go }: { section: SectionResponse
       (roster.data?.students ?? [])
         .map((s) => ({
           id: s.studentId,
+          number: s.studentNumber,
           name: s.studentName?.trim() || s.studentNumber || '',
           roll: (s as { rollNumber?: string | null }).rollNumber ?? null,
         }))
@@ -260,7 +261,7 @@ function ClassroomStudents({ section, schoolId, go }: { section: SectionResponse
         {students.slice(0, BAND_STUDENTS).map((s) => (
           <li key={s.id} className="flex min-h-11 flex-col justify-center border-b-[0.5px] border-[rgb(var(--border-primary)/0.15)] py-1.5 last:border-b-0">
             <span className="text-phone-subhead font-medium text-[rgb(var(--text-primary))]">{s.name}</span>
-            {s.roll && <span className="text-phone-footnote tabular-nums text-[rgb(var(--text-secondary))]">{k('students.roll', { roll: localDigits(s.roll, language) })}</span>}
+            {s.number && <span className="text-phone-footnote tabular-nums text-[rgb(var(--text-secondary))]">{localDigits(s.number, language)}</span>}
           </li>
         ))}
       </ul>

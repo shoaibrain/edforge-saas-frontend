@@ -71,7 +71,7 @@
         "SECTION_CLOSED": "कक्षाकोठा बन्द गरियो",
         "SECTION_COUNTER_REPAIRED": "कक्षाकोठाको सङ्ख्या सच्याइयो",
         "SECTION_REOPENED": "कक्षाकोठा फेरि खोलियो",
-        "SECTION_ROLL_NUMBERS_SET": "रोल नम्बर तोकियो",
+        "SECTION_ROLL_NUMBERS_SET": "परीक्षा नम्बर तोकियो",
         "SECTION_STUDENT_DROPPED": "विद्यार्थीलाई कक्षाकोठाबाट हटाइयो",
         "SECTION_STUDENT_ENROLLED": "विद्यार्थीलाई कक्षाकोठामा थपियो",
         "SECTION_STUDENT_MOVED": "विद्यार्थीलाई अर्को कक्षाकोठामा सारियो",
@@ -194,7 +194,7 @@
       "gradeLevel": "कक्षा",
       "letterGradeEarned": "अक्षर ग्रेड",
       "numericGradeEarned": "अङ्क ग्रेड",
-      "rollNumber": "रोल नम्बर",
+      "rollNumber": "परीक्षा नम्बर",
       "sectionId": "कक्षाकोठा",
       "courseCode": "पाठ्यक्रम कोड",
       "reason": "कारण"

@@ -18,11 +18,6 @@ export function rollSummary(counts: RollCounts, t: Translate, n: (value: number)
   ].join(' · ')
 }
 
-/** The title of the ⋯ menu or sheet: "Lasata Shakya · Roll 8". */
-export function rollMoreTitle(name: string, roll: string | number | null | undefined, t: Translate): string {
-  return roll ? t('p5.roll.more.title', { name, roll }) : name
-}
-
 /** The next mark when a ⋯ status is chosen: choosing the one already on goes back to present. */
 export function moreChoice(current: RollStatus | null, chosen: RollStatus): RollStatus {
   return current === chosen ? 'present' : chosen

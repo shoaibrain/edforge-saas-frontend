@@ -106,13 +106,16 @@ describe('copy matchers', () => {
 
   it('flags Roll for attendance but keeps roll numbers and roll back', () => {
     expect(findRollWording('Roll')).toEqual(['Roll'])
-    expect(findRollWording('Take roll')).toEqual(['Take roll'])
+    expect(findRollWording('Take roll')).toEqual(['roll'])
     expect(findRollWording('Roll call for Grade 5')).toEqual(['Roll call'])
-    expect(findRollWording('{{count}} on the roll at some point')).toEqual(['on the roll'])
+    expect(findRollWording('{{count}} on the roll at some point')).toEqual(['roll'])
     expect(findRollWording('रोलमा रहेका {{total}} मध्ये')).toEqual(['रोलमा'])
-    expect(findRollWording('Roll {{roll}}')).toEqual([])
-    expect(findRollWording('Search by name, roll or student ID')).toEqual([])
-    expect(findRollWording('Roll numbers')).toEqual([])
+    expect(findRollWording('Roll {{roll}}')).toEqual(['Roll'])
+    expect(findRollWording('Search by name, roll or student ID')).toEqual(['roll'])
+    expect(findRollWording('Roll numbers')).toEqual(['Roll numbers'])
+    expect(findRollWording('रोल नं.')).toEqual(['रोल'])
+    expect(findRollWording('विद्यालय पात्रोले यो दिन बिदा देखाउँछ।')).toEqual([])
+    expect(findRollWording('Payroll')).toEqual([])
     expect(findRollWording("A failure doesn't roll back the others")).toEqual([])
   })
 

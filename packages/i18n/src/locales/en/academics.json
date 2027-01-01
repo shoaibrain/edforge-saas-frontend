@@ -402,7 +402,6 @@
   "ageLabel": "{{age}} yrs",
   "attendance": {
     "phone": {
-      "roll": "Roll {{roll}}",
       "listLabel": "Students",
       "day": {
         "today": "{{date}} · Today",
@@ -1141,7 +1140,7 @@
         "done": "No marks entered yet.",
         "check": "Nothing to check."
       },
-      "roll": "Roll {{roll}}",
+      "roll": "Exam no. {{roll}}",
       "upTo": "Up to {{full}}",
       "enter": "Enter",
       "partsAria": "Enter marks for {{name}}",
@@ -1381,7 +1380,7 @@
       "loadingRoster": "Loading students…",
       "noStudents": "No active students in this grade.",
       "noneMatch": "No students match.",
-      "sectionRoll": "Section {{section}} · Roll {{roll}}",
+      "sectionRoll": "Section {{section}} · Exam no. {{roll}}",
       "notInSectionRow": "Not in a section of this course",
       "changedByOther": "Changed by someone else",
       "cellAria": "{{part}} mark for {{name}}, out of {{full}}",
@@ -2687,7 +2686,7 @@
       "students": "Students",
       "seats": "{{count}} of {{max}} seats",
       "rosterPdf": "Roster PDF",
-      "rollNumbers": "Roll numbers",
+      "rollNumbers": "Exam numbers",
       "addStudents": "Add students",
       "outsideTitle": "Students not in {{course}}'s grades: {{count}}.",
       "outsideBody": "They joined before grade checks existed, so grade reports place them in the wrong course. Move each to a classroom for their grade, or change the course's grades.",
@@ -2909,16 +2908,16 @@
         "outOfScope": "You can print class lists only for the classrooms you teach or manage."
       },
       "rolls": {
-        "title": "Roll numbers",
+        "title": "Exam numbers",
         "subtitle": "{{classroom}} · Each student's number in this classroom. No two students can share one.",
         "note": "Leave a box empty to clear a number. A student who moves to another classroom gets a new number there.",
         "numberByName": "Number by name",
         "col": {
-          "roll": "Roll no.",
+          "roll": "Exam no.",
           "student": "Student",
           "grade": "Grade"
         },
-        "rollFor": "Roll number for {{name}}",
+        "rollFor": "Exam number for {{name}}",
         "repeated": "Also given to {{names}}",
         "anotherStudent": "another student",
         "emptyTitle": "No students yet",
@@ -2930,19 +2929,19 @@
         "noChanges": "No changes",
         "repeats": "{{count}} number is given to more than one student",
         "repeats_other": "{{count}} numbers are given to more than one student",
-        "save": "Save roll numbers",
+        "save": "Save exam numbers",
         "cancel": "Cancel",
-        "saved": "Roll numbers saved",
+        "saved": "Exam numbers saved",
         "refusal": {
-          "disabled": "Roll numbers are not turned on for this school yet. Nothing was saved.",
+          "disabled": "Exam numbers are not turned on for this school yet. Nothing was saved.",
           "taken": "Someone gave out these numbers meanwhile. {{list}} We reloaded the list; change them and save again.",
           "takenBy": "{{roll}} is held by {{names}}.",
-          "changed": "Someone changed this classroom's roll numbers meanwhile. We reloaded the list; check it and save again.",
+          "changed": "Someone changed this classroom's exam numbers meanwhile. We reloaded the list; check it and save again.",
           "rosterChanged": "Students joined or left this classroom meanwhile. We reloaded the list; check it and save again.",
-          "closed": "This classroom is closed, so its roll numbers can't change.",
-          "outOfScope": "You can change roll numbers only in the classrooms you teach or manage.",
+          "closed": "This classroom is closed, so its exam numbers can't change.",
+          "outOfScope": "You can change exam numbers only in the classrooms you teach or manage.",
           "notFound": "This classroom no longer exists.",
-          "failed": "Could not save the roll numbers. Check your connection and try again."
+          "failed": "Could not save the exam numbers. Check your connection and try again."
         }
       }
     },
@@ -6023,7 +6022,6 @@
   "phoneLists": {
     "students": {
       "class": "Class",
-      "roll": "Roll {{value}}",
       "absentToday": "Absent today",
       "status": "Status",
       "backToday": "Back today"
@@ -6118,10 +6116,9 @@
       },
       "students": {
         "title": "Students",
-        "note_one": "first {{value}} by roll",
-        "note_other": "first {{value}} by roll",
-        "all": "All {{value}}",
-        "roll": "Roll {{roll}}"
+        "note_one": "first {{value}}",
+        "note_other": "first {{value}}",
+        "all": "All {{value}}"
       },
       "week": {
         "title": "This week"
@@ -6131,7 +6128,6 @@
       "more": {
         "label": "More marks for {{name}}",
         "labelWith": "More marks for {{name}}: {{status}}",
-        "title": "{{name}} · Roll {{roll}}",
         "excused": "Absent with permission; counted apart",
         "remote": "Joined from home; counts as present",
         "note": "Add a note",
