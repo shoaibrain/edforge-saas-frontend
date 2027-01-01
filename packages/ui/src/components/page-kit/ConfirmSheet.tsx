@@ -90,9 +90,9 @@ export type ConfirmSheetProps = ConfirmSheetBase & ({ onConfirm: () => void; con
 const BTN = 'inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50'
 
 /** The box's buttons, the kit's own. Grey unless the step is the page's one main action or destroys something. */
-const BOX_BTN = 'ef-btn touch:min-h-11 touch:text-base'
+const BOX_BTN = 'ef-btn h-auto whitespace-normal py-1.5 touch:min-h-11 touch:text-base touch:leading-[1.4]'
 const BOX_TONE = {
-  neutral: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]',
+  neutral: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))] hover:brightness-[.97] dark:bg-[color-mix(in_srgb,rgb(var(--text-primary))_14%,transparent)]',
   danger: 'bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-danger-fg))]',
   primary: 'filled',
 }
@@ -180,7 +180,7 @@ function PlainConfirm({ open, title, body, checks, checksLabel, checkStatusLabel
                 </p>
               )}
               {error && (
-                <div role="alert" className="mb-3.5 flex items-start gap-1.5 text-sm leading-5 text-[rgb(var(--state-danger-fg))] [&_b]:font-semibold">
+                <div role="alert" className="mb-3.5 flex items-start gap-1.5 text-sm leading-[1.55] text-[rgb(var(--state-danger-fg))] [&_b]:font-bold">
                   <CircleAlert aria-hidden="true" className="mt-px size-4.5 flex-none stroke-[1.75]" />
                   <div className="min-w-0">{error}</div>
                 </div>
