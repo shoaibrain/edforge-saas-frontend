@@ -149,7 +149,9 @@ export interface Bill {
 export function lateWhat(bill: Bill, language: string): { key: 'feeLateFor' | 'feeLateNamed' | 'feeLateBill' | 'feeLate'; fee?: string; period?: string } {
   const period = billingPeriodName(bill, language)
   const fee = bill.lineItems?.length === 1 ? bill.lineItems[0]!.description.trim() : ''
-  if (fee && period && !fee.toLowerCase().includes(period.toLowerCase())) return { key: 'feeLateFor', fee, period }
+  // "January tuition" already names January 2027.
+  const month = period?.match(/^(\p{L}+) \p{Nd}{4}$/u)?.[1] ?? period
+  if (fee && period && !fee.toLowerCase().includes(month!.toLowerCase())) return { key: 'feeLateFor', fee, period }
   if (fee) return { key: 'feeLateNamed', fee }
   return period ? { key: 'feeLateBill', period } : { key: 'feeLate' }
 }

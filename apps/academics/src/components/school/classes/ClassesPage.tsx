@@ -124,14 +124,7 @@ export function ClassesPage() {
   const readsPolicies = persona === 'teacher' || (persona === 'lead' && !c.adds)
   const body = loading || data.forbidden || data.error ? content : (
     <>
-      {readsPolicies && (
-        <p className="-mt-1 mb-0">
-          <Link to="/classrooms" search={{ tab: 'policies' } as never} className="ef-btn plain px-0! max-lg:min-h-11">
-            {t('school.tabs.policies')}
-            <ChevronRight className="h-4.5 w-4.5" aria-hidden="true" />
-          </Link>
-        </p>
-      )}
+      {readsPolicies && (persona === 'teacher' || empty) && <PoliciesLink />}
       {content}
       {/* The drawing has no way from here to Exams; the link stays for a teacher until Exams is a place of theirs. */}
       {persona !== 'lead' && canViewExams && (
@@ -171,6 +164,18 @@ export function ClassesPage() {
       />
       {body}
     </div>
+  )
+}
+
+function PoliciesLink() {
+  const { t } = useAcademicsI18n()
+  return (
+    <p className="-mt-1 mb-0">
+      <Link to="/classrooms" search={{ tab: 'policies' } as never} className="ef-btn plain px-0! max-lg:min-h-11">
+        {t('school.tabs.policies')}
+        <ChevronRight className="h-4.5 w-4.5" aria-hidden="true" />
+      </Link>
+    </p>
   )
 }
 
@@ -435,6 +440,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
           </>
         )}
       </p>
+      {persona === 'lead' && !c.adds && <PoliciesLink />}
       {applied === 'nowork' && noWorkRooms > 0 && (
         <p className="m-0 text-sm leading-5.5 tabular-nums text-text-secondary">
           {counted('classes.noWork.classrooms', noWorkRooms)} · {counted('classes.noWork.classes', noWork.size)}

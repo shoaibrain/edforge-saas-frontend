@@ -252,7 +252,7 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
     }
     const onSuccess = (o: CoverOffer) => {
       if (o.substituteNotified === false) setUnreached(name)
-      showHigToast({ message: `${name} is covering ${head ? coverTitle(head, true).replace(/^Cover /, '') : 'the class'}`, onUndo: () => act.mutate({ offerId: o.offerId, action: 'release', version: o.version }, { onSuccess: released(name) }) })
+      showHigToast({ message: `${name} is covering ${head ? coverTitle(head, true).replace(/^Cover /, '') : 'the class'}`, onUndo: () => act.mutate({ offerId: o.offerId, action: 'release', version: o.version }, { onSuccess: released(name), onError: fail({ act: 'release', who: name }) }) })
     }
     if (open) act.mutate({ offerId: open.offerId, action: 'assign', staffId: pick.staffId }, { onSuccess, onError: fail(tried) })
     else {

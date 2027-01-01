@@ -7,9 +7,9 @@
  */
 import { Fragment, useMemo, type ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { ArrowUp, BadgeCheck, ChevronRight, ListChecks } from 'lucide-react'
-import { getArchetypeDefaults } from '@aibrains/shared-types'
+import { ArrowUp, BadgeCheck, ChevronRight, ListChecks, Pencil } from 'lucide-react'
 import { useResourcePermissions } from '@edforge/abac'
+import { useSchoolEnabledGradeOptions } from '@edforge/api-client/school-reads'
 import { useDockPlace } from '@edforge/config/dock-place'
 import { useTenantContext } from '@edforge/forms'
 import {
@@ -30,7 +30,9 @@ import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { useGradingPolicies } from '../../../hooks/useGrades'
 import { usePromotionRules } from '../../../hooks/usePromotionRules'
-import { letterBands } from '../../../lib/school/policy'
+import { gradeWord } from '../classes/classes-model'
+import { letterScale, promotionGroups, promotionKey } from './gradingLines'
+import { archetypeDefaults } from './promotionDefaults'
 
 /** A translated sentence with controls where its `[[…]]` marks are, in whatever order the language puts them. */
 function sentence(text: string, parts: Record<string, ReactNode>): ReactNode {
@@ -38,14 +40,6 @@ function sentence(text: string, parts: Record<string, ReactNode>): ReactNode {
 }
 
 const editor = (search: Record<string, unknown>) => ({ to: '/classrooms', search: { tab: 'policies', ...search } as never })
-
-function promotionDefaults(archetype: string | null) {
-  try {
-    return getArchetypeDefaults(archetype ?? 'GENERIC').promotionDefaults
-  } catch {
-    return getArchetypeDefaults('GENERIC').promotionDefaults
-  }
-}
 
 export function DrawnGrading() {
   const { t, i18n } = useAcademicsI18n()
@@ -56,6 +50,7 @@ export function DrawnGrading() {
   const archetype = useTenantContext().archetype ?? null
   const policies = useGradingPolicies(schoolId)
   const rules = usePromotionRules(schoolId)
+  const grades = useSchoolEnabledGradeOptions(schoolId)
   const phone = useBreakpoint() === 'phone'
   useDockPlace({ shape: 'record', kind: 'SchoolSettings', back: { label: k('back'), href: '/settings' } })
 
@@ -71,16 +66,13 @@ export function DrawnGrading() {
     </SettingValue>
   )
 
-  const bands = def && def.schemeType !== 'division' ? letterBands(def) : []
-  const top = bands[0]
-  const second = bands[1]
-  const lowest = bands[bands.length - 1]
+  const scale = def && def.schemeType !== 'division' ? letterScale(def) : null
+  const moving = promotionGroups(rules.data ?? [], grades.options.map((o) => o.value), archetypeDefaults(archetype))
 
-  const rule = promotionDefaults(archetype)
-  const own = (rules.data ?? []).some((r) => r.passingThresholdPct !== rule.passingThresholdPct || r.minAttendancePct !== rule.minAttendancePct)
+  const rulesUnread = rules.isError || grades.failed || (rules.data === undefined && rules.fetchStatus === 'paused')
 
   const body = () => {
-    if (policies.isLoading || rules.isLoading) return <SettingsSkeleton />
+    if (policies.isLoading || rules.isLoading || grades.isLoading) return <SettingsSkeleton />
     // A first read waiting for a connection has no data and no error: that is not "no policy".
     if (policies.isError || (policies.data === undefined && policies.fetchStatus === 'paused')) return <ErrorState title={k('loadFailed')} onRetry={() => void policies.refetch()} />
     return (
@@ -88,10 +80,11 @@ export function DrawnGrading() {
         <SettingsSection title={k('grades')}>
           {def ? (
             <SettingsRules>
+              <SettingsRule icon={Pencil}>{t('school.gradingRead.outOf')}</SettingsRule>
               <SettingsRule icon={BadgeCheck}>
-                {top && second && lowest
-                  ? sentence(k('letters', { letters: '[[letters]]', a: top.letter, aMin: top.min, b: second.letter, bMin: second.min }), {
-                      letters: value(k('letterRange', { from: top.letter, to: lowest.letter }), () => openPolicy(def.policyId)),
+                {scale
+                  ? sentence(k('letters', { letters: '[[letters]]', a: scale.first.letter, aMin: scale.first.min, b: scale.second.letter, bMin: scale.second.min }), {
+                      letters: value(k(scale.signed ? 'letterRangeSigned' : 'letterRange', { from: scale.first.letter, to: scale.bottom }), () => openPolicy(def.policyId)),
                     })
                   : sentence(k('policy', { policy: '[[policy]]' }), { policy: value(def.policyName, () => openPolicy(def.policyId)) })}
               </SettingsRule>
@@ -132,21 +125,37 @@ export function DrawnGrading() {
           </SettingsSection>
         )}
         <SettingsSection title={k('movingUp')}>
-          {!rules.isError && (
+          {rulesUnread ? (
+            <ErrorState
+              size="inline"
+              title={k('loadFailed')}
+              onRetry={() => {
+                void rules.refetch()
+                if (grades.failed) grades.retry()
+              }}
+            />
+          ) : (
             <SettingsRules>
-              <SettingsRule icon={ArrowUp}>
-                {sentence(k(own ? 'movesMostly' : 'moves', { pass: '[[pass]]', attendance: '[[attendance]]' }), {
-                  pass: value(k('percent', { n: rule.passingThresholdPct }), () => void navigate(editor({}))),
-                  attendance: value(k('percent', { n: rule.minAttendancePct }), () => void navigate(editor({}))),
-                })}
-              </SettingsRule>
+              {moving.map((g) => (
+                <SettingsRule key={g.grades.join()} icon={ArrowUp}>
+                  {sentence(
+                    t(`school.gradingRead.${promotionKey(g, moving.length === 1)}`, { pass: '[[pass]]', attendance: '[[attendance]]', grades: list.format(g.grades.map((code) => gradeWord(code, t, String))) }),
+                    {
+                      pass: value(k('percent', { n: g.pass }), () => void navigate(editor({}))),
+                      attendance: value(k('percent', { n: g.attendance }), () => void navigate(editor({}))),
+                    },
+                  )}
+                </SettingsRule>
+              ))}
             </SettingsRules>
           )}
-          <SettingsFoot>
-            <Link {...editor({})} className="ef-tlink mx-0! px-0!">
-              {k(canManage ? 'planner' : 'seePlanner')}
-            </Link>
-          </SettingsFoot>
+          {canManage && (
+            <SettingsFoot>
+              <Link {...editor({})} className="ef-tlink mx-0! px-0!">
+                {k('planner')}
+              </Link>
+            </SettingsFoot>
+          )}
         </SettingsSection>
         {!canManage && <ReadOnlyLine>{k('readOnly')}</ReadOnlyLine>}
       </>
@@ -154,7 +163,7 @@ export function DrawnGrading() {
   }
 
   return (
-    <SettingsPage busy={policies.isLoading} head={<PageHead title={k('title')} sub={k('sub')} className={phone ? '[&>div]:mt-0' : undefined} />}>
+    <SettingsPage busy={policies.isLoading} head={<PageHead title={k('title')} sub={k('sub')} schoolLine className={phone ? '[&>div]:mt-0' : undefined} />}>
       {body()}
     </SettingsPage>
   )
