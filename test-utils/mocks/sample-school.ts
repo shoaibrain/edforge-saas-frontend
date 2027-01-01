@@ -501,10 +501,12 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return HttpResponse.json(studentAttendance(String(params.studentId), url.searchParams.get('startDate'), url.searchParams.get('endDate')))
     }),
     // The planned read: staff who look after the student, and a family for its own.
-    http.get(`${A}/schools/:schoolId/health-alerts`, ({ request }) =>
-      family || ['admin', 'principal', 'vice-principal', 'teacher', 'nurse'].includes(persona ?? '')
-        ? HttpResponse.json(healthAlerts(new URL(request.url).searchParams.get('studentId'), ownChildren))
-        : refused('FORBIDDEN')),
+    http.get(`${A}/schools/:schoolId/health-alerts`, ({ request }) => {
+      const studentId = new URL(request.url).searchParams.get('studentId')
+      // A class's read names no alert: Take attendance draws one only in its `alert` state.
+      if (!studentId && !family) return HttpResponse.json({ items: [] })
+      return family || ['admin', 'principal', 'vice-principal', 'teacher', 'nurse'].includes(persona ?? '') ? HttpResponse.json(healthAlerts(studentId, ownChildren)) : refused('FORBIDDEN')
+    }),
 
     http.get(`${A}/leave-requests`, ({ request }) => {
       const q = new URL(request.url).searchParams
@@ -685,8 +687,6 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       if (from && to) return HttpResponse.json({ sectionId: url.searchParams.get('sectionId'), schoolId: SAMPLE.school.id, from, to, dates: s ? sectionAttendanceDays(s, from, to) : [] })
       return HttpResponse.json({ items: s ? sectionAttendance(s, url.searchParams.get('date') ?? TODAY) : [], hasMore: false })
     }),
-    // Nobody has an alert here; the Take attendance `alert` state names one.
-    http.get(`${A}/schools/:schoolId/health-alerts`, () => HttpResponse.json({ items: [] })),
     http.get(`${A}/attendance`, ({ request }) => {
       const q = new URL(request.url).searchParams
       // Late arrivals only for a read that asks for them.

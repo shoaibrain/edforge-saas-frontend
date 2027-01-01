@@ -143,9 +143,12 @@ export const SECTIONS: readonly SampleSection[] =
   SAMPLE.classes.flatMap((c) => [{ dto: sectionDto(c), class: c }, ...lessonsOf(c.key).map((l) => ({ dto: lessonSectionDto(l), class: c, lesson: l }))])
 export const sectionById = (id: unknown) => SECTIONS.find((s) => s.dto.sectionId === id)
 
+/** A subject class's exam number as its score sheets print it: the grade, then the place in the class list (1001, 0801). */
+const examNumber = (x: { gradeLevel: string }, i: number) => `${x.gradeLevel.padStart(2, '0')}${String(i + 1).padStart(2, '0')}`
+
 export function rosterDto(s: SampleSection): SectionRosterResponseDto {
   const students = studentsOf(s.class).map((x, i) => ({
-    studentId: x.id, studentName: name(x), studentNumber: x.studentNumber, currentGradeLevel: x.gradeLevel, sectionId: s.dto.sectionId, rollNumber: String(i + 1), enrolledAt: `${SAMPLE.year.startDate}T08:00:00.000Z`,
+    studentId: x.id, studentName: name(x), studentNumber: x.studentNumber, currentGradeLevel: x.gradeLevel, sectionId: s.dto.sectionId, rollNumber: s.lesson ? examNumber(x, i) : String(i + 1), enrolledAt: `${SAMPLE.year.startDate}T08:00:00.000Z`,
   }))
   return { sectionId: s.dto.sectionId, sectionNumber: s.dto.sectionNumber, ...(s.dto.courseName && { courseName: s.dto.courseName }), students, totalCount: students.length }
 }
