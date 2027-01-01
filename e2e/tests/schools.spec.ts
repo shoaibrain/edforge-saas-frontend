@@ -11,7 +11,6 @@ import type { Page } from '@playwright/test'
 import { test, expect } from '../fixtures/test'
 import { expectNoHorizontalOverflow } from '../fixtures/hig'
 import { mockTwoSchools, paidPct, TWO_SCHOOLS } from '../fixtures/two-schools'
-import { E2E_TENANT } from '../fixtures/role-data.mjs'
 
 const WIDTHS = [
   { name: 'phone', width: 375, height: 812 },
