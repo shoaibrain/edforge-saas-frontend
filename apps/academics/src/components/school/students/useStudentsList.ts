@@ -58,8 +58,8 @@ export interface StudentsList {
   sections: ReadonlyMap<string, ClassSection>
   termName: string | null
   yearId: string | null
-  /** Students enrolled this year, as Academics and Today count them; null while unknown or not readable. */
-  enrolled: number | null
+  /** Students enrolled this year, as Academics and Today count them: null while it loads, undefined when it can't be read (the list then counts its own active rows). */
+  enrolled: number | null | undefined
   attendanceOn: boolean
   loading: boolean
   error: unknown
@@ -164,7 +164,7 @@ export function useStudentsList(schoolId: string): StudentsList {
   return {
     rows,
     total: roster.total,
-    enrolled: summary.data?.totalEnrolled ?? null,
+    enrolled: canSeeMovements && !summary.error ? (summary.data?.totalEnrolled ?? null) : undefined,
     perGrade,
     sections,
     termName,

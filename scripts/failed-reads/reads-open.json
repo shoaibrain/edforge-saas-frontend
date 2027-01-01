@@ -91,7 +91,6 @@
   "apps/academics/src/components/school/gradebook/useClassroomBook.ts useSectionGrades": 1,
   "apps/academics/src/components/school/gradebook/useClassroomBook.ts useSectionRoster": 1,
   "apps/academics/src/components/school/policies/PoliciesTab.tsx useCurrentAcademicYear": 1,
-  "apps/academics/src/components/school/policies/PoliciesTab.tsx useGradingPolicies": 1,
   "apps/academics/src/components/school/policies/PoliciesTab.tsx useSections": 1,
   "apps/academics/src/components/school/students/AddStudentPage.tsx useCurrentAcademicYear": 1,
   "apps/academics/src/components/school/students/AddStudentPage.tsx useFeeStructures": 1,

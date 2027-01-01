@@ -248,7 +248,8 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   const count = Math.max(total, data.total ?? 0)
   // The school's figure is its enrolled students (the approved screen, L-15), the same count as Academics and Today.
   // All counts everyone listed, so when the two differ the line says which one this is.
-  const enrolled = data.enrolled
+  const complete = data.total === null || total >= data.total
+  const enrolled = !complete ? null : data.enrolled === undefined ? data.rows.filter((r) => statusGroup(r.student.status) === 'active').length : data.enrolled
   const allEnrolled = enrolled === data.rows.length
   // A list that couldn't load has no count: "0 students" would claim the school has none.
   const failed = err != null && total === 0
@@ -258,6 +259,8 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
       ? undefined
       : teacher
         ? t('studentsList.teacherSub', { count: myClasses, students: t('studentsList.studentCount', { count, n: formatNumber(count) }), classes: formatNumber(myClasses) })
+        : enrolled === null && complete
+          ? data.termName ?? undefined
         : enrolled === null
           ? // Pages still on their way: say how far it is, so a search that misses is not read as "not here".
             t('studentsList.subLoading', { count: data.total ?? total, n: formatNumber(total), total: formatNumber(data.total ?? total) })
