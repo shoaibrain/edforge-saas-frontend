@@ -21,16 +21,17 @@
  * Take a payment (#717 spec §5.2).
  */
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useFinanceFlag, useIsConcessionApprover } from '@edforge/abac'
-import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
-import { AlertTriangle, ArrowLeft, Receipt, UserX } from 'lucide-react'
-import { Avatar, Button, EmptyState, Skeleton, Tabs, buttonVariants, useIsPhone } from '@edforge/ui'
+import { Link, useParams, useSearch } from '@tanstack/react-router'
+import { AlertTriangle, ArrowLeft, UserX } from 'lucide-react'
+import { Avatar, Button, EmptyState, Skeleton, buttonVariants, useIsPhone } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
 import { readApiError } from '@edforge/api-client/errors'
 import { useTranslation } from '@edforge/i18n'
 import { appLinkClick } from '@edforge/config/school-context-channel'
 import {
+  useAccountStatement,
   useCurrentAcademicYear,
   useFamilySummary,
   useFeeStructures,
@@ -39,11 +40,13 @@ import {
   useStudentFamily,
   useStudentInvoiceHistory,
 } from '@edforge/finance-services'
-import { useCurrency } from '@edforge/types/use-currency'
+import { formatCurrency } from '@aibrains/shared-types/utils/currency'
+import { hasFraction, normalizeCurrencyLocale, useCurrency } from '@edforge/types/use-currency'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import {
   AccountAside,
+  AccountFamily,
   AccountHeader,
   AccountInvoices,
   AccountLedger,
@@ -56,7 +59,6 @@ import {
   type PeriodKey,
 } from '../../../components/billing/student-account'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
-import { useYearLabel } from '../../../hooks/useYearLabel'
 import { calendarKind, dayLabel } from '../../../lib/finance'
 import { FollowUpHistory } from '../../../components/billing/follow-up/FollowUpHistory'
 import { collapseFees } from '../../../components/billing/generate-invoice/catalog'
@@ -66,7 +68,7 @@ import { AccountRepeats } from '../../../components/billing/student-account/Acco
 import { PreviousDuesDialog } from '../../../components/billing/student-account/PreviousDuesDialog'
 import { accountFigures } from '../../../components/billing/student-account/account-model'
 import { PhoneAccount } from '../../../components/billing/student-account/PhoneAccount'
-import { ReadFailed, readFailed } from '../../../components/shared/ReadFailed'
+import { ReadFailed } from '../../../components/shared/ReadFailed'
 
 type AccountTab = 'ledger' | 'invoices'
 
@@ -114,7 +116,6 @@ export default function StudentAccountPage() {
 
 function DesktopStudentAccount() {
   const { t, i18n } = useTranslation('payments')
-  const navigate = useNavigate()
   const { studentId } = useParams({ strict: false }) as { studentId: string }
   const search = useSearch({ strict: false }) as { tab?: AccountTab }
   const carried = useCarriedName()
@@ -125,6 +126,8 @@ function DesktopStudentAccount() {
   const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
   // Paisa only where there are any.
   const money = (n: number) => format(n, { decimals: Math.round(n * 100) % 100 === 0 ? 0 : 2 })
+  // A column of money reads without the currency beside every figure.
+  const figure = (n: number) => formatCurrency(n, settings.currency, { showSymbol: false, decimals: hasFraction(n) ? 2 : 0, locale: normalizeCurrencyLocale(i18n.language) })
   const structuresRead = useFeeStructures(schoolId)
   const structures = structuresRead.data
   const studentFamilyRead = useStudentFamily(schoolId, studentId)
@@ -135,32 +138,35 @@ function DesktopStudentAccount() {
   const approver = useIsConcessionApprover(schoolId)
 
   const accounts = useStudentAccounts(schoolId, { studentId })
+  const studentAccount = accounts.data?.find((a) => a.studentId === studentId) ?? null
   const history = useStudentInvoiceHistory(schoolId, studentId)
   const hasAccount = !!accounts.data?.some((a) => a.studentId === studentId)
   const student = useStudent(schoolId, studentId, { enabled: !accounts.isLoading && !accounts.error && !hasAccount })
   const yearRead = useCurrentAcademicYear(schoolId)
   const academicYear = yearRead.data
-  const { label: yearLabel } = useYearLabel()
 
   const today = useSchoolToday()
   const periods = statementPeriods({ today, calendarSystem: settings.calendarSystem, academicYear })
-  // The ledger opens on this year; a month alone often reads empty.
+  // The ledger opens on the last three months, as drawn.
   const [picked, setPeriodKey] = useState<PeriodKey | null>(null)
-  const periodKey: PeriodKey = picked ?? (periods.some((p) => p.key === 'academicYear') ? 'academicYear' : 'thisMonth')
+  const periodKey: PeriodKey = picked ?? 'last3Months'
   // Set from the shown period when the cashier switches to a custom one.
   const [custom, setCustom] = useState({ from: '', to: '' })
   const preset = periods.find((p) => p.key === periodKey) ?? periods[0]
   const activeKey: PeriodKey = periodKey === 'custom' ? 'custom' : preset.key
   const period = periodKey === 'custom' ? custom : { from: preset.from, to: preset.to }
 
-  const tab: AccountTab = search.tab === 'invoices' ? 'invoices' : 'ledger'
-  const setTab = (next: string) =>
-    void navigate({
-      to: '/accounts/$studentId',
-      params: { studentId },
-      search: { ...search, tab: next === 'invoices' ? 'invoices' : undefined },
-      replace: true,
-    })
+  const validPeriod = !!period.from && !!period.to && period.from <= period.to
+  // The same read the ledger shows: the totals beside it are its totals.
+  const statementRead = useAccountStatement(schoolId, studentAccount?.id ?? '', period, { enabled: !!studentAccount && validPeriod })
+  // A failed read is said by the statement itself; the totals beside it stay away.
+  const statement = statementRead.error ? undefined : statementRead.data
+  const invoicesRef = useRef<HTMLElement>(null)
+  // A link to a student's bills (?tab=invoices) lands on them.
+  const toInvoices = search.tab === 'invoices' && !!studentAccount && history.isSuccess
+  useEffect(() => {
+    if (toInvoices) invoicesRef.current?.scrollIntoView?.({ block: 'start' })
+  }, [toInvoices])
 
   if (!schoolId) {
     return (
@@ -185,7 +191,7 @@ function DesktopStudentAccount() {
     )
   }
 
-  const account = accounts.data?.find((a) => a.studentId === studentId) ?? null
+  const account = studentAccount
   const invoices = history.data ?? []
   const invoicesTab = (
     <AccountInvoices
@@ -278,6 +284,7 @@ function DesktopStudentAccount() {
         payInMenu={account.balance > 0 && !takesHere && can('take-payment')}
         settings={settings}
         onSetDues={() => setSettingDues(true)}
+        canBill={can('bill-students')}
       />
 
       {figures && <AccountRepeats repeats={figures.repeats} studentId={studentId} name={name} money={money} />}
@@ -293,12 +300,6 @@ function DesktopStudentAccount() {
               </p>
             )}
             <div className="flex flex-wrap gap-2 pt-2 print:hidden">
-              {can('bill-students') && (
-                <Link to="/invoices/generate" search={{ studentId }} state={carryName(name)} className={buttonVariants({ variant: 'secondary', size: 'md' })}>
-                  <Receipt className="h-4 w-4" aria-hidden="true" />
-                  {t('accountPage.bill')}
-                </Link>
-              )}
               {approver && (
                 <Link to="/credit-notes/new" search={{ studentId }} state={carryName(name)} className={buttonVariants({ variant: 'secondary', size: 'md' })}>
                   {t('accountPage.creditNote')}
@@ -308,45 +309,33 @@ function DesktopStudentAccount() {
             </div>
           </section>
 
-          <section className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]">
-            <Tabs
-              tabs={[
-                { id: 'ledger', label: t('studentAccount.ledger.tab') },
-                {
-                  id: 'invoices',
-                  label: t('studentAccount.ledger.invoicesTab'),
-                  count: history.isSuccess ? invoices.length : undefined,
-                },
-              ]}
-              value={tab}
-              onChange={setTab}
-              aria-label={t('studentAccount.page.history')}
-              className="border-b border-[rgb(var(--border-primary))] px-4"
-            />
-            {tab === 'ledger' ? (
-              <AccountLedger
-                schoolId={schoolId}
-                accountId={account.id}
-                studentName={name}
-                periods={periods}
-                periodKey={activeKey}
-                period={period}
-                onPeriodKeyChange={(key) => {
-                  if (key === 'custom' && periodKey !== 'custom') setCustom({ from: period.from, to: period.to })
-                  setPeriodKey(key)
-                }}
-                onCustomChange={setCustom}
-                today={today}
-                settings={settings}
-                format={format}
-              />
-            ) : (
-              invoicesTab
-            )}
-          </section>
+          <AccountLedger
+            schoolId={schoolId}
+            accountId={account.id}
+            studentName={name}
+            periods={periods}
+            periodKey={activeKey}
+            period={period}
+            onPeriodKeyChange={(key) => {
+              if (key === 'custom' && periodKey !== 'custom') setCustom({ from: period.from, to: period.to })
+              setPeriodKey(key)
+            }}
+            onCustomChange={setCustom}
+            today={today}
+            settings={settings}
+            format={figure}
+              titles={new Map(invoices.map((i) => [i.id, i.lineItems?.[0]?.description ?? i.billingPeriod]))}
+          />
           {followUpOn && (
             <FollowUpHistory schoolId={schoolId} studentId={studentId} dayLabel={(iso) => dayLabel(iso, calendarKind(settings.calendarSystem), lang)} money={money} canEdit />
           )}
+          <section ref={invoicesRef} aria-labelledby="account-bills" className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]">
+            <h2 id="account-bills" className="border-b border-[rgb(var(--border-primary))] px-4 py-3 text-sm font-semibold text-[rgb(var(--text-primary))]">
+              {t('studentAccount.ledger.invoicesTab')}
+            </h2>
+            {invoicesTab}
+          </section>
+          <AccountAside schoolId={schoolId} account={account} previous={previous} name={name} settings={settings} format={money} />
         </div>
 
         <div className="min-w-0 space-y-4">
@@ -362,14 +351,16 @@ function DesktopStudentAccount() {
             format={money}
             repeatIds={repeatIds}
           />
-          <AccountAside schoolId={schoolId} account={account} previous={previous} name={name} settings={settings} format={money} family={family} />
+          {family && <AccountFamily summary={family} studentId={account.studentId} money={money} />}
           <ReadFailed reads={[studentFamilyRead, familyRead]} title={t('loadFailed.family')} />
           <ReadFailed reads={[yearRead]} title={t('loadFailed.year')} />
-          {figures && !readFailed(yearRead) && (
-            <section aria-labelledby="account-year" className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-4 py-3">
-              <h2 id="account-year" className="text-sm font-semibold text-[rgb(var(--text-primary))]">{academicYear ? t('accountPage.band.year', { year: yearLabel(academicYear) }) : t('accountPage.band.yearNone')}</h2>
-              <dl className="mt-2 grid grid-cols-3 gap-2 text-sm text-[rgb(var(--text-secondary))]">
-                {([['billed', figures.year.billed], ['paid', figures.year.paid], ['owes', Math.max(0, account.balance)]] as const).map(([key, value]) => (
+          {statement && (
+            <section aria-labelledby="account-since" className="space-y-2">
+              <h2 id="account-since" className="text-sm font-semibold text-[rgb(var(--text-primary))]">
+                {periodKey === 'all' ? t('studentAccount.ledger.periods.allSub') : t('accountPage.band.since', { date: dayLabel(period.from, calendarKind(settings.calendarSystem), lang) })}
+              </h2>
+              <dl className="grid grid-cols-3 gap-2 rounded-xl bg-[rgb(var(--background-primary))] px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">
+                {([['billed', statement.periodCharges], ['paid', statement.periodPayments], ['owes', statement.closingBalance]] as const).map(([key, value]) => (
                   <div key={key}>
                     <dt>{t(`accountPage.totals.${key}`)}</dt>
                     <dd data-clarity-mask="true" className="text-base font-semibold tabular-nums text-[rgb(var(--text-primary))]">{money(value)}</dd>

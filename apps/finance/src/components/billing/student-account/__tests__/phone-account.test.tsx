@@ -82,9 +82,10 @@ describe('PhoneAccount', () => {
   it('shows the balance with how much is late, what is owed oldest first, and no table', () => {
     show()
     expect(screen.getByRole('heading', { level: 1, name: 'Asha Thakur' })).toBeTruthy()
-    expect(screen.getByText('NPR 12,500 owed')).toBeTruthy()
-    expect(screen.getByText(/NPR 4,000 is late · \d+ days/)).toBeTruthy()
-    const owed = screen.getByRole('region', { name: 'What is owed' })
+    expect(screen.getByText('Owes')).toBeTruthy()
+    expect(screen.getByText('NPR 12,500')).toBeTruthy()
+    expect(screen.getByText(/NPR 4,000 is \d+ days late/)).toBeTruthy()
+    const owed = screen.getByRole('region', { name: 'Open bills' })
     const rows = within(owed).getAllByRole('link')
     expect(rows[0]!.textContent).toContain('Kartik')
     expect(rows[1]!.textContent).toContain('Mangsir')
@@ -93,7 +94,7 @@ describe('PhoneAccount', () => {
 
   it('Take a payment opens the counter on this student', () => {
     show()
-    fireEvent.click(screen.getByRole('button', { name: 'Take a payment' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Take NPR 12,500' }))
     expect(h.navigate).toHaveBeenCalledWith({ to: '/counter', search: { studentId: 'stu-1' }, state: expect.any(Function) })
     expect(h.navigate.mock.lastCall?.[0].state({})).toEqual({ studentName: 'Asha Thakur' })
   })
@@ -103,7 +104,7 @@ describe('PhoneAccount', () => {
     h.invoices = []
     show()
     expect(screen.getAllByText('Paid up').length).toBeGreaterThan(0)
-    expect(screen.queryByRole('button', { name: 'Take a payment' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Take NPR 12,500' })).toBeNull()
   })
 })
 
@@ -114,8 +115,23 @@ describe('the statement on a phone', () => {
     h.statement = { data: { lines, truncated: true } }
     show()
     expect(screen.getByText(en.studentAccount.ledger.truncated)).toBeTruthy()
-    expect(screen.getByRole('region', { name: en.studentAccount.ledger.tab })).toBeTruthy()
+    expect(screen.getByRole('region', { name: en.studentAccount.ledger.title })).toBeTruthy()
     expect(screen.queryByText(/Balance after/)).toBeNull()
+  })
+
+  it('names a payment by how it was paid, under what was brought forward', () => {
+    h.statement = {
+      data: {
+        periodFrom: '2026-08-01',
+        previousBalance: 0,
+        lines: [{ entryType: 'payment', date: '2026-10-12', debit: 0, credit: 4000, balance: 0, referenceId: 'pay-1', description: 'Payment R-1104 via Bank transfer · invoice INV-A' }],
+      },
+    }
+    show()
+    const rows = within(screen.getByRole('region', { name: en.studentAccount.ledger.title })).getAllByRole('listitem')
+    expect(rows[0]!.textContent).toContain('Brought forward')
+    expect(rows[1]!.textContent).toContain('Paid by Bank transfer')
+    expect(rows[1]!.textContent).toContain('R-1104')
   })
 
   it('a failed read says so and offers retry', () => {

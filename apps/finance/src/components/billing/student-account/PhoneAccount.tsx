@@ -12,7 +12,8 @@ import { useTranslation } from '@edforge/i18n'
 import { useCanMoney } from '../../../lib/money/useCanMoney'
 import { GroupedList, ListRow, MobileCardList, MobileCardRow, MobilePageFrame, OfflineBanner, StickySaveBar } from '@edforge/ui'
 import { useStudentAccounts, useStudentInvoiceHistory } from '@edforge/finance-services'
-import { useCurrency } from '@edforge/types/use-currency'
+import { hasFraction, normalizeCurrencyLocale, useCurrency } from '@edforge/types/use-currency'
+import { formatCurrency } from '@aibrains/shared-types/utils/currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { calendarKind, dayLabel } from '../../../lib/finance'
 import { useFinanceFlag } from '@edforge/abac'
@@ -35,6 +36,8 @@ export function PhoneAccount({ schoolId, studentId, studentName }: { schoolId: s
   const calendar = calendarKind(settings.calendarSystem)
   const { formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
   const can = useCanMoney(schoolId)
+  // A column of money reads without the currency beside every figure.
+  const figure = (n: number) => formatCurrency(n, settings.currency, { showSymbol: false, decimals: hasFraction(n) ? 2 : 0, locale: normalizeCurrencyLocale(i18n.language) })
   const accounts = useStudentAccounts(schoolId, { studentId })
   const history = useStudentInvoiceHistory(schoolId, studentId)
   const [showAll, setShowAll] = useState(false)
@@ -76,11 +79,17 @@ export function PhoneAccount({ schoolId, studentId, studentName }: { schoolId: s
 
   const metaOf = (item: OwedItem) => {
     const due = item.dueDate ? k('due', { date: dayLabel(item.dueDate, calendar, lang) }) : ''
-    const late = item.state === 'late'
-    const text = late ? [due, k('daysLate', { count: item.daysLate })].filter(Boolean).join(' · ') : due
+    const text = [item.kind === 'invoice' && item.label ? item.invoiceNumber : '', due].filter(Boolean).join(' · ')
     // Wraps: a cut-off due date is worse than a second line.
-    return text ? <span className={`whitespace-normal ${late ? lateText(item.daysLate) : ''}`}>{text}</span> : undefined
+    return text ? <span className="whitespace-normal">{text}</span> : undefined
   }
+  const amountOf = (item: OwedItem) => (
+    <span data-clarity-mask="true" className="flex flex-col items-end text-sm font-normal tabular-nums">
+      <span>{figure(item.amountDue)}</span>
+      {item.state === 'late' ? <span className={`text-xs ${lateText(item.daysLate)}`}>{k('daysLate', { count: item.daysLate })}</span> : item.kind === 'invoice' && <span className="text-xs text-[rgb(var(--text-secondary))]">{t('studentAccount.owed.notDue')}</span>}
+    </span>
+  )
+  const titles = new Map((history.data ?? []).map((i) => [i.id, i.lineItems?.[0]?.description ?? i.billingPeriod]))
 
   return (
     <>
@@ -93,7 +102,7 @@ export function PhoneAccount({ schoolId, studentId, studentName }: { schoolId: s
           account.balance > 0 && can('take-payment-from-family-record') ? (
             <StickySaveBar
               primary={{
-                label: k('takePayment'),
+                label: t('accountPage.take', { amount: formatWhole(account.balance) }),
                 onPress: () => void navigate({ to: '/counter', search: { studentId }, state: carryName(name) }),
               }}
             />
@@ -101,15 +110,14 @@ export function PhoneAccount({ schoolId, studentId, studentName }: { schoolId: s
         }
       >
         <section aria-label={k('balance')} className="flex flex-col gap-0.5">
-          <p className="m-0 text-3xl font-bold tabular-nums text-[rgb(var(--text-primary))]">
-            {account.balance > 0 ? k('owed', { amount: formatWhole(account.balance) }) : formatWhole(Math.abs(account.balance))}
-          </p>
+          <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{account.balance < 0 ? t('accountPage.band.credit') : t('accountPage.band.owed')}</p>
+          <p data-clarity-mask="true" className="m-0 text-3xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{formatWhole(Math.abs(account.balance))}</p>
           {statusLine && <p className="m-0 text-base">{statusLine}</p>}
         </section>
 
         {(history.isLoading || items.length > 0 || history.isError) && (
           <MobileCardList
-            header={k('whatIsOwed')}
+            header={t('studentAccount.owed.title')}
             items={shown}
             getKey={(i) => i.key}
             state={history.isLoading ? 'loading' : history.isError ? 'error' : 'ready'}
@@ -123,7 +131,7 @@ export function PhoneAccount({ schoolId, studentId, studentName }: { schoolId: s
               <MobileCardRow
                 title={item.kind === 'previous' ? k('previousDues') : item.label || item.invoiceNumber}
                 meta={metaOf(item)}
-                trailing={formatWhole(item.amountDue)}
+                trailing={amountOf(item)}
                 href={item.invoiceId ? `/finance/invoices/${item.invoiceId}` : undefined}
                 onPress={item.invoiceId ? () => void navigate({ to: '/invoices/$invoiceId', params: { invoiceId: item.invoiceId! } }) : undefined}
               />
@@ -131,7 +139,7 @@ export function PhoneAccount({ schoolId, studentId, studentName }: { schoolId: s
           />
         )}
 
-        <PhoneStatement schoolId={schoolId} studentId={studentId} accountId={account.id} settings={settings} money={formatWhole} />
+        <PhoneStatement schoolId={schoolId} studentId={studentId} accountId={account.id} settings={settings} money={formatWhole} figure={figure} titles={titles} />
         <PhoneOptionalFees schoolId={schoolId} studentId={studentId} money={formatWhole} />
         {followUpOn && (
           <div className="px-4 pb-4">
