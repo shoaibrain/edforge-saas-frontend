@@ -19,6 +19,13 @@ describe('who a classroom post is from', () => {
     expect(screen.getByText('Read chapter 7')).toBeInTheDocument()
   })
 
+  it('says a one-message post once, not as its title too', () => {
+    rows.splice(0, rows.length, post({ title: 'Read chapter 7', text: 'Read chapter 7. Bring questions.' }))
+    page()
+    expect(screen.queryByText('Read chapter 7')).not.toBeInTheDocument()
+    expect(screen.getByText('Read chapter 7. Bring questions.')).toBeInTheDocument()
+  })
+
   it('shows the name the server sends', () => {
     rows.splice(0, rows.length, post({ authorName: 'Rachel Bennett' }))
     page()
