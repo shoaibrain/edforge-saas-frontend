@@ -276,6 +276,14 @@ describe('Take attendance', () => {
     expect(persistLocally).toHaveBeenCalledWith([expect.objectContaining({ studentId: 's2', expectedVersion: 2 })])
   })
 
+  it('a read-only roll puts ?saved=1 in the address, so the phone keeps its way back', async () => {
+    section.status = 'closed'
+    section.endDate = '2026-11-24'
+    show()
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '.', replace: true })))
+    expect(navigate.mock.calls.at(-1)?.[0].search({})).toEqual({ saved: 1 })
+  })
+
   it('a closed classroom is read only and says when it closed', async () => {
     section.status = 'closed'
     section.endDate = '2026-11-24'

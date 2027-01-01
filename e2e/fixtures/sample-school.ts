@@ -37,7 +37,7 @@ import { PHOTO_FORM, TRIP_FORM } from '../../test-utils/fixtures/sample-school/f
 /** The persona ids mockSampleSchool takes: every persona of the fixture, and the signed-out visitor. */
 export const SAMPLE_PERSONA_IDS = [...SAMPLE.personas.map((p) => p.id), 'visitor'] as const
 
-const lessonId = (classKey: string, subject: string) => lessonSectionDto(lessonsOf(classKey).find((l) => l.subject === subject)!).sectionId
+export const lessonId = (classKey: string, subject: string) => lessonSectionDto(lessonsOf(classKey).find((l) => l.subject === subject)!).sectionId
 
 /** The record each approved screen is drawn on, by screen id or its start; the rest open on the first of each kind below. */
 import { BUS_2_ROUTE } from '../../test-utils/fixtures/sample-school/transport'

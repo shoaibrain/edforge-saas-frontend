@@ -25,7 +25,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Check, CircleCheck, Lock, Undo2, WifiOff } from 'lucide-react'
+import { Check, CircleCheck, Lock, RefreshCw, Undo2, WifiOff } from 'lucide-react'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { formatSchoolDate, formatSchoolTime, useSchoolSettings } from '@edforge/date-utils'
 import {
@@ -532,10 +532,17 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
     </TaskPage>
   )
 
+  const cancel = { label: k('cancel'), onPress: () => void navigate({ to: '/classrooms/$sectionId', params: { sectionId } }) }
+  // The dock is hidden here, so a page with nothing to score still carries its way out on touch.
+  const leaveOnly = dev === 'desktop' ? undefined : <TaskCommit wayOut={cancel} />
+
   if (s.denied)
-    return frame(<NoAccess title={k('denyTitle')} who={k('denyWho')} back={{ label: k('back'), href: '/home' }} />)
+    return frame(<NoAccess title={k('denyTitle')} who={k('denyWho')} back={{ label: k('back'), href: '/home' }} />, leaveOnly)
   if (s.error)
-    return frame(<ErrorState title={k('errorTitle')} description={k('errorBody')} onRetry={s.reload} size="card" />)
+    return frame(
+      <ErrorState title={k('errorTitle')} description={k('errorBody')} onRetry={dev === 'desktop' ? s.reload : undefined} size="card" />,
+      dev === 'desktop' ? undefined : <TaskCommit wayOut={cancel} commit={{ label: t('common:states.tryAgain'), icon: <RefreshCw aria-hidden="true" className="size-5" />, onPress: s.reload }} />,
+    )
   if (s.loading || s.missing || !s.exam)
     return frame(
       <div role="status" aria-label={k('loading')}>
@@ -543,6 +550,7 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
         <div className="h-5" />
         <SkeletonRows rows={9} className="rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))]" />
       </div>,
+      leaveOnly,
     )
 
   // Send: every score of the parts being sent is in, and nothing is waiting on an answer. A student
@@ -588,7 +596,6 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
     </Modal>
   )
 
-  const cancel = { label: k('cancel'), onPress: () => void navigate({ to: '/classrooms/$sectionId', params: { sectionId } }) }
   const nothing = s.saved.size === 0 && order.every((id) => !edits[id]?.notTaking && parts.every((p) => !typedOf(edits[id], p.code)))
   const booksLine = dev === 'phone' && view === 'books'
   const outcome = canEdit ? (left && !booksLine ? k('left', { count: left }) : k('booksIn', { n: counts.in, all: counts.all })) : k('reading', { n: counts.in, all: counts.all })

@@ -365,7 +365,7 @@
   --state-success-border: 63 150 95;
   --state-warning-border: 184 135 58;
   --state-danger-border: 185 84 77;
-  --segment-selected: 72 85 83;
+  --segment-selected: 92 86 76;
   --cal-holiday-bg: 80 38 26;
   --cal-holiday-fg: 250 190 170;
   --cal-vacation-bg: 28 52 78;
@@ -375,6 +375,10 @@
   --cal-event: 95 184 117;
   --file-pdf: 208 112 107;
   --file-pdf-fg: 29 53 51;
+}
+
+[data-theme="dark-more-contrast"] {
+  --segment-selected: 114 108 97;
 }
 
 /* Element defaults live in the base layer, after Tailwind's preflight, so

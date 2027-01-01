@@ -8,7 +8,7 @@ import { Button, GroupedList, ListRow, Sheet, Textarea } from '@edforge/ui'
 import { EXCUSE_TYPES } from '../../../../attendance/roster/excuseTypes'
 import { ROLL_MORE } from '../../../../attendance/attendanceStatus'
 import type { RollCall } from './useRollCall'
-import { moreAllowed, moreChoice, rollMoreTitle } from './roll-more'
+import { moreAllowed, moreChoice } from './roll-more'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 
@@ -30,7 +30,7 @@ export function StudentRollSheet({ studentId, onClose, roll, t }: StudentRollShe
       open={!!student}
       onClose={onClose}
       closeOnBack
-      title={student ? rollMoreTitle(student.name, student.roll, t) : undefined}
+      title={student?.name}
       padded={false}
       footer={
         <Button size="lg" className="w-full" onClick={onClose}>

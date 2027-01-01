@@ -41,7 +41,7 @@ export const COPY_CHECKS = [
 ]
 
 /** Rules checked in every locale, not only English. */
-const ALL_LANGUAGES = new Set(['voice/honorifics', 'copy/welcome-banner'])
+const ALL_LANGUAGES = new Set(['voice/honorifics', 'voice/roll', 'copy/welcome-banner'])
 
 export const SOURCE_RULES = [
   ...COPY_CHECKS.map(([id]) => id),

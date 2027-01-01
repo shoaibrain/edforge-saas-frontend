@@ -411,7 +411,7 @@ function RollRow({
 }) {
   const asksReason = entry.status === 'absent' || entry.status === 'excused'
   const missingReason = needsReason(entry)
-  const who = student.roll ? t('attendance.phone.roll', { roll: student.roll }) : student.number
+  const who = student.number
   const reasonText = entry.reason ? t(`classrooms.progress.roll.reason.${entry.reason}`) : ''
   return (
     <div
@@ -480,7 +480,7 @@ function RollRow({
               )
             })}
           </div>
-          <RollMoreMenu name={student.name} roll={student.roll} entry={entry} locked={locked} readOnly={readOnly} onChoose={onChoose} onNote={onNote} t={t} />
+          <RollMoreMenu name={student.name} entry={entry} locked={locked} readOnly={readOnly} onChoose={onChoose} onNote={onNote} t={t} />
         </>
       )}
     </div>
