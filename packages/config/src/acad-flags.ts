@@ -67,7 +67,6 @@ export const ACAD_UI_FLAGS = {
   peopleCover: 'sample',
   peopleStaffImport: 'sample',
   // Today buttons the design draws with no page behind them yet.
-  acadTodayFindCover: 'sample',
   acadTodayMessageParents: 'sample',
   acadTodayAssignWriters: 'sample',
   acadTodayEnterScores: 'sample',
@@ -76,6 +75,10 @@ export const ACAD_UI_FLAGS = {
   acadTakeAttendancePage: 'all',
   // The v2 bus pages (Drive mode, My child's bus): the internal test school only, until the school-wide release.
   acadBusPages: 'internal',
+  // Ways into Cover a class (edforge#2766): waits for the server's `acadCoverAssign`.
+  acadTodayFindCover: 'internal',
+  // Ask on that sheet: no design yet for where a teacher accepts, so real schools only Assign.
+  acadCoverAsk: 'sample',
 } as const satisfies Record<string, AcadFlagState>
 
 export type AcadFlag = keyof typeof ACAD_UI_FLAGS
@@ -122,7 +125,7 @@ export const NO_SERVER_SWITCH: readonly AcadFlag[] = [
 ]
 
 /** Flags whose part sends through another switch's feature. Every other flag's switch has the flag's own name. */
-const SWITCH_NAMED: Partial<Record<AcadFlag, string>> = { acadStaffReminders: 'acadStaffMessages', acadBusPages: 'acadTransport' }
+const SWITCH_NAMED: Partial<Record<AcadFlag, string>> = { acadStaffReminders: 'acadStaffMessages', acadBusPages: 'acadTransport', acadTodayFindCover: 'acadCoverAssign' }
 
 /** The server switch an 'internal' flag waits for, or null where the backend has none. A new flag waits for one. */
 export function serverSwitchFor(flag: AcadFlag): string | null {
