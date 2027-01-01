@@ -3,6 +3,7 @@
  * by classroom with what their family said, each question summed, and one
  * family's answers. Read only: nothing here sends anything.
  */
+import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 import { ChevronRight, PenLine } from 'lucide-react'
 import { useForm, useFormAnswers, useFormUnanswered } from '@edforge/api-client/hooks'
@@ -32,9 +33,10 @@ export function Answers({ formId }: { formId: string }) {
   const device = useConversationDevice()
   const role = v2Role(user, schoolId)
   useFramePage()
+  const navigate = useNavigate()
   const messages = role ? placeHref('messages', role) : null
   useDockPlace(
-    device === 'desktop' ? null : { shape: 'list', kind: 'Notice and form', places: false, back: units['pending-forms-list'].length ? { label: 'Forms', href: '/messages/sent/forms' } : messages ? { label: 'Messages', href: messages } : { label: 'Today', href: '/home' } },
+    device === 'desktop' ? null : { shape: 'list', kind: 'Notice and form', places: false, back: units['pending-forms-list'].length ? { label: 'Forms', onPress: () => void navigate({ href: '/messages/sent/forms' }) } : messages ? { label: 'Messages', href: '/messages' } : { label: 'Today', href: '/home' } },
   )
   if (!schoolId || !role) return null
   return <Body key={`${schoolId} ${formId}`} schoolId={schoolId} formId={formId} reads={READERS.has(role)} mine={role === 'teacher'} phone={device === 'phone'} />

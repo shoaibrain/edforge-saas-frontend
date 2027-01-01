@@ -47,6 +47,7 @@ function nextThursday(today: string): string {
 
 export function FormCompose() {
   useFramePage()
+  const navigate = useNavigate()
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const role = v2Role(user, schoolId)
@@ -56,7 +57,7 @@ export function FormCompose() {
   const title = editId ? 'Family form' : 'New family form'
   // Only the editor is a task; a refusal or a switched-off school is an ordinary page with its way back.
   const editing = !!role && MAKERS.includes(role) && switches.status !== 'loading' && switches.isOn('acadGuardianForms')
-  useDockPlace(editing ? { shape: 'task', kind: 'Notice and form' } : { shape: 'record', kind: 'Notice and form', back: { label: 'Forms', href: FORMS } })
+  useDockPlace(editing ? { shape: 'task', kind: 'Notice and form' } : { shape: 'record', kind: 'Notice and form', back: { label: 'Forms', onPress: () => void navigate({ href: FORMS }) } })
 
   if (!role || !MAKERS.includes(role)) {
     return (

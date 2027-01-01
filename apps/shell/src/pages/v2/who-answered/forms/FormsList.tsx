@@ -77,7 +77,7 @@ export function FormsList() {
           kind: 'Notice and form',
           places: false,
           jobs: canMake ? { 'Make a form': { onPress: start, icon: Plus, phoneGlyph: true, drawn: true, enabled: online } } : undefined,
-          back: messages ? { label: 'Messages', href: messages } : { label: 'Today', href: '/home' },
+          back: messages ? { label: 'Messages', href: '/messages' } : { label: 'Today', href: '/home' },
         },
   )
 
