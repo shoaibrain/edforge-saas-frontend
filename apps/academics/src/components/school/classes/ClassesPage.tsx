@@ -128,7 +128,7 @@ export function ClassesPage() {
         <p className="-mt-1 mb-0">
           <Link to="/classrooms" search={{ tab: 'policies' } as never} className="ef-btn plain px-0! max-lg:min-h-11">
             {t('school.tabs.policies')}
-            <ChevronRight className="h-[18px] w-[18px]" aria-hidden="true" />
+            <ChevronRight className="h-4.5 w-4.5" aria-hidden="true" />
           </Link>
         </p>
       )}
