@@ -437,7 +437,7 @@ function ShowSheet<Row>({
               aria-checked={cur === v}
               onClick={() => url.setFilter(f.key, v)}
               className={cn(
-                "relative h-9 min-w-12 rounded-full border-0 px-3.5 font-sans text-sm font-medium after:absolute after:inset-x-0 after:-inset-y-1 active:scale-[.96] motion-reduce:active:scale-100",
+                "relative min-h-9 min-w-12 max-w-full rounded-[18px] border-0 px-3.5 py-1.5 font-sans text-sm font-medium leading-5 [overflow-wrap:anywhere] after:absolute after:inset-x-0 after:-inset-y-1 active:scale-[.96] motion-reduce:active:scale-100",
                 cur === v
                   ? "bg-tint-soft text-tint-ink"
                   : "bg-background-primary text-text-primary shadow-[inset_0_0_0_0.5px_rgb(var(--separator))]",
