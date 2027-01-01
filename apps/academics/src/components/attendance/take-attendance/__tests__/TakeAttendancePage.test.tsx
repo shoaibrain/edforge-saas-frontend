@@ -110,6 +110,25 @@ describe('Take attendance', () => {
     { studentId: 's2', status: 'absent', version: 1, updatedAt: '2027-02-09T16:44:00Z', updatedBy: 'u1' },
   ]
 
+  it('changing today, someone who has come in is said to be late, not absent', async () => {
+    search.value = { saved: 1 }
+    records.value = savedDay.map((r) => ({ ...r, updatedAt: '2027-02-10T16:41:00Z' }))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const page = () => (
+      <QueryClientProvider client={client}>
+        <TakeAttendancePage />
+      </QueryClientProvider>
+    )
+    const { rerender } = render(page())
+    await userEvent.click(screen.getAllByRole('button', { name: 'Change attendance' })[0])
+    // The router drops ?saved=1; the mock does it by hand.
+    search.value = {}
+    rerender(page())
+    expect(screen.queryByText(/came in at/)).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: /^Came in/ }))
+    expect(screen.getByText(/^Changing the .* save\. Simon Myers came in at .*, so they show as late, not absent\.$/)).toBeInTheDocument()
+  })
+
   it('a past day opens as the saved page, saying who saved it', () => {
     search.value = { day: '2027-02-09', saved: 1 }
     records.value = savedDay
@@ -240,6 +259,29 @@ describe('Take attendance', () => {
     await userEvent.type(screen.getByRole('textbox'), 'Has a cold')
     reread(2)
     expect(screen.getByRole('textbox')).toHaveValue('Has a cold')
+  })
+
+  it('shows what someone else marked, and writes over it only when told to', async () => {
+    records.value = [{ studentId: 's1', status: 'present', version: 1 }, { studentId: 's2', status: 'present', version: 1 }]
+    const user = userEvent.setup()
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const page = () => <QueryClientProvider client={client}><TakeAttendancePage /></QueryClientProvider>
+    const view = render(page())
+    await user.click(screen.getByRole('button', { name: /^Simon Myers/ }))
+    records.value = [{ studentId: 's1', status: 'present', version: 1 }, { studentId: 's2', status: 'late', version: 2 }]
+    view.rerender(page())
+    expect(screen.getByText(/Simon Myers: now Late/)).toBeInTheDocument()
+    expect(persistLocally).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Save mine' }))
+    expect(persistLocally).toHaveBeenCalledWith([expect.objectContaining({ studentId: 's2', expectedVersion: 2 })])
+  })
+
+  it('a read-only roll puts ?saved=1 in the address, so the phone keeps its way back', async () => {
+    section.status = 'closed'
+    section.endDate = '2026-11-24'
+    show()
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '.', replace: true })))
+    expect(navigate.mock.calls.at(-1)?.[0].search({})).toEqual({ saved: 1 })
   })
 
   it('a closed classroom is read only and says when it closed', async () => {
@@ -379,12 +421,29 @@ describe('Take attendance', () => {
     expect(persistLocally).toHaveBeenCalledWith([expect.objectContaining({ studentId: 's2', status: 'absent' })])
   })
 
-  it('a student with leave asked for today is off the seats, named in one line under them', async () => {
+  it('a student with leave asked for today keeps the seat, unmarked by the leave, and is named under the seats', async () => {
     leave.on = true
     leave.items = [{ leaveId: 'l1', studentId: 's2', fromDate: '2027-02-10', toDate: '2027-02-12', days: 3, category: 'sick', status: 'pending' }]
     show()
     expect(await screen.findByText('Sick leave asked until Friday: Simon Myers')).toBeInTheDocument()
-    expect(screen.queryAllByRole('button', { name: /^Simon Myers/ })).toHaveLength(0)
+    expect(screen.getByRole('button', { name: /^Simon Myers, here/ })).toBeInTheDocument()
+  })
+
+  it('a student on approved leave keeps the seat, and the seat says so', async () => {
+    leave.on = true
+    leave.items = [{ leaveId: 'l1', studentId: 's2', fromDate: '2027-02-10', toDate: '2027-02-12', days: 3, category: 'sick', status: 'approved' }]
+    show()
+    expect(await screen.findByText('Sick leave until Friday: Simon Myers')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /^Simon Myers.*On leave/ })).toBeInTheDocument()
+  })
+
+  it('a day already marked for everyone opens as saved, however the page was reached', async () => {
+    records.value = [
+      { studentId: 's1', status: 'present', version: 1 },
+      { studentId: 's2', status: 'absent', version: 1 },
+    ]
+    show()
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '.', replace: true })))
   })
 
   it('a refused save says so beside the button, keeps the marks, and the button tries again', async () => {

@@ -14,7 +14,7 @@ import { Banknote, Pencil, Phone, Wallet, type LucideIcon, Send } from 'lucide-r
 import { ABACContext } from '@edforge/abac'
 import { RecordColumns, RecordGroup, RecordMore, RecordPageHead, RecordRow, recordButton } from '@edforge/ui'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
-import { getSchoolContext } from '@edforge/config/school-context-channel'
+import { getSchoolContext, navigateApp } from '@edforge/config/school-context-channel'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import { useCurrency } from '@edforge/types/use-currency'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
@@ -108,12 +108,7 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit, on
   const takes = useTakesPaymentFromRecord(student.schoolId)
   const pays = owing > 0 && ((sees.takePayment && takes) || data.persona === 'parent')
   const takeWords = data.persona === 'parent' ? 'Pay {amount}' : 'Take {amount}'
-  const take = () =>
-    void navigate(
-      data.persona === 'parent'
-        ? { to: '/parent-portal/fees' as never }
-        : ({ to: '/finance/counter', search: { studentId: student.studentId } } as never),
-    )
+  const take = () => navigateApp(data.persona === 'parent' ? '/parent-portal/fees' : `/finance/counter?studentId=${encodeURIComponent(student.studentId)}`)
   const job = pays && (!page || page === 'fees')
   // The admin and the accountant remind from a record, as drawn.
   const remind = useRemindFamily({ studentId: student.studentId, schoolId: data.schoolId, enabled: owing > 0 && (data.persona === 'admin' || data.persona === 'accountant'), k, day })
@@ -121,7 +116,8 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit, on
   const absence = useAbsenceReason({
     studentId: student.studentId,
     schoolId: student.schoolId,
-    classroomId: homeClassroom(student.classrooms)?.classroomId,
+    // Where every class has a subject, the register that marked the day is the one whose teacher adds why.
+    classroomId: homeClassroom(student.classrooms)?.classroomId ?? missed?.sectionId,
     enabled: data.persona === 'teacher' && !!missed,
   })
   const asks = absence.homeroom && !!missed && !page
@@ -303,6 +299,7 @@ type Words = ReturnType<typeof useRecordFormat>['k']
 /** The latest published results: which exam, where the reader can be told, and the day they came out. */
 function gradesLine(data: StudentRecordData, k: Words, day: (date: string) => string, timeZone?: string): string {
   if (data.cardsFailed) return k('loadFailed')
+  if (data.cardsPending) return k('loading')
   const card = data.cards[data.cards.length - 1]
   if (!card) return k('gradesNone')
   const published = card.publishedAt ? k('published', { date: day(schoolDayOf(card.publishedAt, timeZone) ?? '') }) : k('gradesPublished')

@@ -3,6 +3,7 @@
  * Pure English sentences with no counts the reads didn't give, so a figure
  * nobody could read is left out, never said as zero (one-count rule).
  */
+import { getGradeLevelLabel } from '@aibrains/shared-types'
 import { figureValue, type Figure } from '@edforge/api-client/hooks'
 
 /** "Richard Brennan and Bella Rivera", "A, B and C". */
@@ -60,16 +61,39 @@ export function leadFigures(f: { notMarked?: number; collectedWeek?: string | nu
 export interface NotMarked {
   className: string
   teacher: string
+  /** The class's grade, by its catalog code. */
+  grade?: string
 }
+
+/** Up to this many classes are named with their teachers; more are counted (Shell 23). */
+export const NAMED_CLASSES = 3
 
 /** A finished period whose classes didn't take attendance. */
 export function notMarkedWords(classes: readonly NotMarked[], period: string, endedAt?: string) {
   const names = classes.map((c) => c.className)
   const teachers = classes.map((c) => c.teacher)
+  const ended = `${period} ${endedAt ? `ended at ${clock(endedAt)}` : 'has ended'}.`
+  if (names.length > NAMED_CLASSES) {
+    const most = classes.find((c) => c.grade && classes.filter((o) => o.grade === c.grade).length * 2 > classes.length)?.grade
+    return {
+      title: `${names.length} classes didn’t take attendance`,
+      sub: `${most ? `Most are in ${getGradeLevelLabel(most)}. ` : ''}${ended}`,
+      action: `See the ${names.length} classes`,
+    }
+  }
   return {
     title: `${andList(names)} didn’t take attendance`,
-    sub: `${period} ${endedAt ? `ended at ${clock(endedAt)}` : 'has ended'}. ${teachers.length === 1 ? 'Its teacher is' : 'Their teachers are'} ${andList(teachers)}.`,
+    sub: `${ended} ${teachers.length === 1 ? 'Its teacher is' : 'Their teachers are'} ${andList(teachers)}.`,
     action: names.length === 1 ? `See ${names[0]}` : `See the ${names.length} classes`,
+  }
+}
+
+/** A finished period on a morning when no class at all has taken attendance. */
+export function noneMarkedWords(count: number, period: string, endedAt?: string) {
+  return {
+    title: 'No class took attendance',
+    sub: `${period} ${endedAt ? `ended at ${clock(endedAt)}` : 'has ended'}. Until a class does, no one shows as absent or late.`,
+    action: `See the ${count} classes`,
   }
 }
 

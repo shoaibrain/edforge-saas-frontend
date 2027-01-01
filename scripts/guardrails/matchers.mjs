@@ -43,20 +43,14 @@ export function findHonorifics(raw) {
 }
 
 /**
- * "Roll" used for attendance: a bare "Roll"/"Rolls" label, "roll call",
- * "take/mark/call (the) roll", "on/off the roll", "roll sheet/register/book",
- * and the Nepali "रोलमा"/"रोल कल". A student's roll
- * number ("Roll 12", "search by roll") is a real identifier and stays, and so
- * does the verb "roll back".
+ * "Roll" in any sense a school uses it: attendance, a list of students or a student's number. The product
+ * says attendance, exam number or ID. The verbs "roll back", "roll over" and "roll out" stay, and so does
+ * an inner word ("Payroll", "पात्रोले").
  */
-const ROLL_LABEL = /^\s*rolls?\s*[:.]?\s*$/i
-const ROLL_ATTENDANCE =
-  /\broll[ -]?call\b|\b(?:take|takes|taking|took|mark|marks|marking|marked|call|calls|calling|called)\s+(?:the\s+)?roll\b|\b(?:on|off)\s+the\s+roll\b|\broll\s+(?:sheet|register|book|page|status)s?\b|रोलमा|रोल\s*कल/gi
+const ROLL = /\brollcalls?\b|\brolls?\b(?![ -]?(?:back|over|out|up)\b)(?:[ -](?:call|no|numbers?)\b)?|(?<![\u0900-\u097F])रोल(?:मा|\s*कल)?/gi
 
 export function findRollWording(raw) {
-  const text = stripPlaceholders(raw)
-  if (ROLL_LABEL.test(raw)) return [raw.trim()]
-  return [...text.matchAll(ROLL_ATTENDANCE)].map((m) => m[0])
+  return [...stripPlaceholders(raw).matchAll(ROLL)].map((m) => m[0])
 }
 
 /** First-person plural in UI copy: the product speaks to the operator, not as "we". */

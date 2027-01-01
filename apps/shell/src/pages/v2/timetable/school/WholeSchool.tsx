@@ -33,7 +33,9 @@ import { PageTitle } from '../../PageTitle'
 import { useTermName } from '../../today/useTermName'
 import { clock, plural } from '../../today/model/words'
 import { DayList } from './DayList'
-import { className, daySentence, examSentence, periodLine } from './model'
+import { className, clashCount, daySentence, examSentence, periodLine } from './model'
+import { ClashSheet } from './ClashSheet'
+import { useClasses } from './useClasses'
 import { QuickLook } from './QuickLook'
 import { useDayPlan } from './useDayPlan'
 import { useExamDays } from './useExamDay'
@@ -67,19 +69,23 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
     useMemo(() => [date], [date]),
   )
   const mine = teacher
-  const day = useDayPlan(schoolId, date, sittings, !mine)
+  const { classes, rooms: classrooms, courses } = useClasses(schoolId)
+  // A failed read leaves each classroom as its own row, under its own name.
+  const grouping = [classrooms, courses].some((l) => l.state === 'loading' || (l.hasMore && !l.moreFailed))
+  const day = useDayPlan(schoolId, date, sittings, !mine, classes)
   const own = useMyWeek(schoolId, { from: week[0], to: week[6] }, date, ranged, mine)
   const plan = mine ? own.shape : day.plan
   const refused = !mine && day.refused
   const [find, setFind] = useState('')
   const [picked, setPicked] = useState<Picked | null>(null)
   const [cls, setCls] = useState<string | null>(null)
+  const [clashes, setClashes] = useState(false)
   const online = useOnlineStatus()
   const readAt = useRef<string | null>(null)
   const term = useTermName(schoolId, today)
   const myDay = own.day
   const failed = mine ? own.failed : day.failed
-  const loading = mine ? own.loading : day.loading
+  const loading = (mine ? own.loading : day.loading) || grouping
   const retry = mine ? own.retry : day.retry
   const empty = mine ? !own.lessons.length && (ranged || !plan.periods.length) : !plan.classes.length
 
@@ -87,12 +93,8 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
   const dayName = ranged ? weekday : weekdayName(today)
   const [period, setPeriod] = useState<number | null>(null)
   const open = picked && plan.classes.find((c) => c.name === picked.cls)?.lessons[picked.period]
-  const others =
-    picked && open
-      ? plan.classes
-          .filter((c) => c.name !== picked.cls && c.lessons[picked.period]?.teachers.some((t) => open.teachers.some((o) => o.id === t.id)))
-          .map((c) => c.name)
-      : []
+  const clash = picked && open ? plan.clashes.find((c) => c.period === picked.period && open.teachers.some((t) => t.id === c.staffId) && c.places.some((p) => p.classes.includes(picked.cls))) : undefined
+  const labelOf = (p: { sectionId: string; sectionName: string }) => classes.get(p.sectionId)?.name ?? className(p.sectionName)
   const openWeek = (name: string) => {
     setPicked(null)
     setPeriod(null)
@@ -127,6 +129,24 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
     })
     return () => handle.release()
   }, [offerPrint, back.label, back.href, navigate])
+
+  // Several clashes are one count in the sentence, which opens them as a list.
+  const sentence = () => {
+    if (exam && sittings.length > 0) return examSentence(sittings, plan, `${weekday}, ${monthDay(date)}`, exam)
+    const said = daySentence(plan, weekday)
+    if (plan.clashes.length < 2) return said
+    const count = clashCount(plan.clashes.length)
+    const [before, after] = said.split(count)
+    return (
+      <>
+        {before}
+        <button type="button" className="cursor-pointer border-0 bg-transparent p-0 font-semibold text-tint-ink underline [font-size:inherit] [line-height:inherit]" onClick={() => setClashes(true)}>
+          {count}
+        </button>
+        {after}
+      </>
+    )
+  }
 
   const body = () => {
     if (refused) return <NoAccess title="The timetable is for staff" who="Families see their child's day on Today." />
@@ -166,7 +186,7 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
             <ChevronLeft aria-hidden="true" className="h-4.5 w-4.5" />
             Whole school
           </Button>
-          <Week schoolId={schoolId} days={days} shape={plan} cls={cls} />
+          <Week schoolId={schoolId} days={days} shape={plan} cls={cls} classes={classes} />
         </>
       )
     }
@@ -202,14 +222,14 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
         {mine ? (
           phone || !ranged ? (
             <>
-              <p className="mx-1 mb-3 mt-0 text-phone-footnote leading-4.5 text-text-secondary">{`${dayName}: ${plural(myDay.length, 'class', 'classes')}${first_ ? `, the first with ${className(first_.sectionName)}${first_.startTime ? ` at ${clock(first_.startTime)}` : ''}` : ''}.`}</p>
+              <p className="mx-1 mb-3 mt-0 text-phone-footnote leading-4.5 text-text-secondary">{`${dayName}: ${plural(myDay.length, 'class', 'classes')}${first_ ? `, the first with ${labelOf(first_)}${first_.startTime ? ` at ${clock(first_.startTime)}` : ''}` : ''}.`}</p>
               <DayList
                 plan={plan}
                 row={(i) => {
                   const p = myDay.find((x) => x.classPeriodId === plan.periods[i].id)
                   return p
                     ? {
-                        title: `${p.courseName ?? ''} · ${className(p.sectionName)}`,
+                        title: `${p.courseName ?? ''} · ${labelOf(p)}`,
                         line: p.room,
                       }
                     : { title: 'Free' }
@@ -217,13 +237,12 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
               />
             </>
           ) : (
-            <Week schoolId={schoolId} days={days} shape={plan} />
+            <Week schoolId={schoolId} days={days} shape={plan} classes={classes} />
           )
         ) : (
           <>
-            <p className="mx-1 mb-4 mt-0 text-phone-body leading-6 text-text-primary">
-              {exam && sittings.length > 0 ? examSentence(sittings, plan, `${weekday}, ${monthDay(date)}`, exam) : daySentence(plan, weekday)}
-            </p>
+            <p className="mx-1 mb-4 mt-0 text-phone-body leading-6 text-text-primary">{sentence()}</p>
+            <ClashSheet plan={plan} open={clashes} onClose={() => setClashes(false)} />
             {phone ? (
               <>
                 <DayList
@@ -255,7 +274,7 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
                     lesson={open}
                     period={plan.periods[picked.period]}
                     weekday={weekday}
-                    others={others}
+                    clash={clash}
                     leader={leader}
                     onClose={() => setPicked(null)}
                     onWeek={ranged ? () => openWeek(picked.cls) : undefined}

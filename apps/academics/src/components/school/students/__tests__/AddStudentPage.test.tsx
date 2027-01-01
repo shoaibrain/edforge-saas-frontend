@@ -30,7 +30,12 @@ const COURSES = [{ courseId: 'c-art', courseType: 'elective' }, { courseId: 'c-e
 let courseList: { courses: Array<Record<string, unknown>>; isLoading?: boolean; isError?: boolean } = { courses: COURSES }
 let personas: string[] = []
 
-vi.mock('@edforge/finance-services', () => ({ useFeeStructures: () => ({ data: [] }) }))
+let feeCatalog: object[] = []
+let billed: object[] = []
+vi.mock('@edforge/finance-services', () => ({
+  useFeeStructures: () => ({ data: feeCatalog }),
+  useInvoices: (_school: string, filters?: { studentId?: string }) => ({ data: { items: filters?.studentId ? billed : [] }, refetch: vi.fn() }),
+}))
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
   useSearch: () => search,
@@ -50,7 +55,8 @@ vi.mock('@edforge/abac', () => ({
 vi.mock('../../../../hooks/useCourses', () => ({ useAllSchoolCourses: () => courseList }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 vi.mock('../../../../lib/api', () => ({ api: {}, apiGet: (...a: unknown[]) => apiGet(...a), apiPost: (...a: unknown[]) => apiPost(...a), apiPatch: vi.fn(), apiDelete: vi.fn() }))
-vi.mock('@edforge/config/school-context-channel', async (importOriginal) => ({ ...(await importOriginal<object>()), getSchoolContext: () => ({ resolvedSettings: { currency: 'USD', calendarSystem: 'gregorian' } }) }))
+const navigateApp = vi.hoisted(() => vi.fn())
+vi.mock('@edforge/config/school-context-channel', async (importOriginal) => ({ ...(await importOriginal<object>()), navigateApp, getSchoolContext: () => ({ resolvedSettings: { currency: 'USD', calendarSystem: 'gregorian' } }) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../hooks/useSchool', () => ({
   useCurrentAcademicYear: () => ({ data: { yearId: 'y27', name: '2026–27', startDate: '2026-08-24', endDate: '2027-06-11' } }),
@@ -261,7 +267,7 @@ describe('Admit a student', () => {
     await open(user, 'Class and section')
     await user.selectOptions(screen.getByRole('combobox', { name: 'Grade' }), '4')
     expect(screen.getByRole('alert')).toHaveTextContent("Seats in Grade 4 couldn't be checked.")
-    expect(screen.getByText('Next: choose a section')).toBeInTheDocument()
+    expect(await screen.findByText('Next: choose a section')).toBeInTheDocument()
     expect(admit()).toBeDisabled()
   })
 
@@ -418,6 +424,21 @@ describe('Admit a student', () => {
     })
   })
 
+  it('quotes no amount before admission, then states the total of the bill the server made', async () => {
+    feeCatalog = [{ id: 'tuition', name: 'Tuition', amount: 3600, isActive: true, autoApplyOnEnrollment: true, gradeLevels: [] }]
+    billed = [{ billingPeriod: 'Enrollment', status: 'issued', grandTotal: 3942, lineItems: [{ description: 'Tuition' }] }]
+    const user = userEvent.setup()
+    show()
+    await ready(user)
+    expect(screen.getByText('Bill made on admission, with tax and discounts')).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/3,600|3,942/)
+    await user.click(admit())
+    expect(await screen.findByText(/First charges .*3,942/)).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/3,600/)
+    feeCatalog = []
+    billed = []
+  })
+
   it('says what the admission set up, prints the card, and claims a link only when the sibling joined', async () => {
     const print = vi.fn()
     vi.stubGlobal('print', print)
@@ -452,7 +473,7 @@ describe('Admit a student', () => {
     await user.click(box)
     await child(user)
     await section(user)
-    expect(screen.getByText(/May collect: Sita Sharma/)).toBeInTheDocument()
+    expect(await screen.findByText(/May collect: Sita Sharma/)).toBeInTheDocument()
     await user.click(admit())
     await waitFor(() => expect(admitStudent).toHaveBeenCalledTimes(1))
     expect(admitStudent.mock.calls[0][0].body.student.guardians).toEqual([expect.objectContaining({ firstName: 'Sita', canPickup: true })])
@@ -507,6 +528,56 @@ describe('Admit a student', () => {
     expect(classesJoined()).toEqual(['s4a', 'eng4a'])
   })
 
+  // A school may never set which section keeps the register, and number its sections by subject.
+  it('puts the child in the grade’s one class where no section keeps the register', async () => {
+    subjectClasses = [
+      { sectionId: 'eng2', courseId: 'c-eng', courseName: 'English', gradeLevel: '2', sectionNumber: '2 ENGLISH' },
+      { sectionId: 'sci2', courseId: 'c-sci', courseName: 'Science', gradeLevel: '2', sectionNumber: '2-SCI' },
+      { sectionId: 'art2', courseId: 'c-art', courseName: 'Art', gradeLevel: '2', sectionNumber: '2 ART' },
+    ]
+    const user = userEvent.setup()
+    show()
+    await newFamily(user)
+    await child(user)
+    await open(user, 'Class and section')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Grade' }), '2')
+    await waitFor(() => expect(admit()).toBeEnabled())
+    await user.click(admit())
+    await waitFor(() => expect(classesJoined()).toEqual(['eng2', 'sci2']))
+  })
+
+  it('asks which class where no section keeps the register and the grade has two', async () => {
+    subjectClasses = [
+      { sectionId: 'eng2a', courseId: 'c-eng', courseName: 'English', gradeLevel: '2', sectionNumber: 'A' },
+      { sectionId: 'eng2b', courseId: 'c-eng', courseName: 'English', gradeLevel: '2', sectionNumber: 'B' },
+      { sectionId: 'sci2b', courseId: 'c-sci', courseName: 'Science', gradeLevel: '2', sectionNumber: 'B' },
+    ]
+    const user = userEvent.setup()
+    show()
+    await newFamily(user)
+    await child(user)
+    await open(user, 'Class and section')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Grade' }), '2')
+    expect(admit()).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: /2 B/ }))
+    await waitFor(() => expect(admit()).toBeEnabled())
+    await user.click(admit())
+    await waitFor(() => expect(classesJoined()).toEqual(['eng2b', 'sci2b']))
+  })
+
+  it('does not admit past a grade whose classes wait on courses that could not be read', async () => {
+    courseList = { courses: [], isError: true }
+    subjectClasses = [{ sectionId: 'eng2a', courseId: 'c-eng', courseName: 'English', gradeLevel: '2', sectionNumber: 'A' }]
+    const user = userEvent.setup()
+    show()
+    await newFamily(user)
+    await child(user)
+    await open(user, 'Class and section')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Grade' }), '2')
+    expect(admit()).toBeDisabled()
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+  })
+
   it('leads from the finished page to the bus routes and the fee account', async () => {
     flags = { acadBusPages: true }
     personas = ['admin']
@@ -515,8 +586,8 @@ describe('Admit a student', () => {
     await ready(user)
     await user.click(admit())
     await user.click(await screen.findByRole('button', { name: 'Add to a bus route' }))
-    expect(navigate).toHaveBeenLastCalledWith({ to: '/people/transport' })
+    expect(navigateApp).toHaveBeenLastCalledWith('/people/transport')
     await user.click(screen.getByRole('button', { name: 'Open fees' }))
-    expect(navigate).toHaveBeenLastCalledWith({ to: '/finance/accounts/$studentId', params: { studentId: 'new-1' } })
+    expect(navigateApp).toHaveBeenLastCalledWith('/finance/accounts/new-1')
   })
 })

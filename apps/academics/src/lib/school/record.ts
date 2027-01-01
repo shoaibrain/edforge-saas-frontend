@@ -76,8 +76,19 @@ export interface Term {
 
 const AWAY = new Set(['absent', 'excused'])
 
-/** One mark a day, oldest first: the school's mark wins over a class period's. */
-export function term(records: readonly DayMark[]): Term {
+/**
+ * One mark a day, oldest first: the school's mark wins over a class period's. A school day marked from the
+ * registers reads "present" for a student who came late, so a day a class period has late reads late.
+ */
+export function term(records: readonly DayMark[], periods: readonly DayMark[] = []): Term {
+  // The day's earliest arrival among the periods that have it late.
+  const cameLate = new Map<string, string | undefined>()
+  for (const p of periods) {
+    if (p.status !== 'late' && p.status !== 'tardy') continue
+    const date = p.date.slice(0, 10)
+    const had = cameLate.get(date)
+    cameLate.set(date, had && (!p.checkInTime || had < p.checkInTime) ? had : p.checkInTime)
+  }
   const byDay = new Map<string, DayMark>()
   for (const r of records) {
     const date = r.date.slice(0, 10)
@@ -85,6 +96,7 @@ export function term(records: readonly DayMark[]): Term {
     if (!had || (!r.sectionId && had.sectionId)) byDay.set(date, { ...r, date })
   }
   const days = [...byDay.values()]
+    .map((r) => (r.status === 'present' && cameLate.has(r.date) ? { ...r, status: 'late', checkInTime: cameLate.get(r.date) } : r))
     .sort((a, b) => a.date.localeCompare(b.date))
     .map<TermDay>((r) => ({
       date: r.date,

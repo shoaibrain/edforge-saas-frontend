@@ -42,7 +42,7 @@ import { useActiveSchool, useSettings } from '../../../lib/shell-context'
 import { v2Role } from '../../../config/nav-v2'
 import { others, titleOf, viewerIn } from './conversation-model'
 import { NotePane } from './NotePane'
-import { asNote, newestFirst, schoolState } from './staff-inbox'
+import { asNote, inAppWords, newestFirst, schoolState } from './staff-inbox'
 import { SchoolLine } from '../../../components/layout/SchoolLine'
 import { PageTitle } from '../PageTitle'
 import { NoticesView } from './NoticesView'
@@ -111,7 +111,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
 
   const when: When = { timeZone: settings.timezone, language: i18n.language, today: schoolToday(settings.timezone), yesterdayWord: t('yesterday') }
   const talks = useConversations(schoolId, { role, canRead: segments.some((s) => s !== 'school') })
-  const schoolRows = newestFirst([...system.rows, ...sent.rows.map(asNote)])
+  const schoolRows = newestFirst([...system.rows.map((m) => ({ ...m, title: inAppWords(m.title) })), ...sent.rows.map(asNote)])
   const school = {
     rows: schoolRows,
     state: schoolState(systemState, staffState, schoolRows.length),

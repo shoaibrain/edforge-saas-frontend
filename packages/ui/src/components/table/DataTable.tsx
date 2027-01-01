@@ -128,6 +128,8 @@ const WIDE_GRID = 1100;
 
 // On a selected or open row, faint text takes the secondary colour: tertiary falls below 4.5:1 on those fills.
 const LIFT_FAINT = "[--text-tertiary:var(--text-secondary)]";
+// The open row's fill is the initials circle's own ground: the circle takes the page's ground and a hairline, or it vanishes.
+const OPEN_ROW = "bg-background-tertiary [&_[data-avatar=initials]]:bg-background-secondary [&_[data-avatar=initials]]:shadow-[inset_0_0_0_1px_rgb(var(--separator))]";
 
 /** The grid's nearest box: its wrappers may be `display: contents`, which have no width. */
 function boxOf(el: HTMLElement | null) {
@@ -917,7 +919,7 @@ export function DataTable<Row>({
                                     on
                                       ? "bg-tint-soft"
                                       : openId === id
-                                        ? "bg-background-tertiary"
+                                        ? OPEN_ROW
                                         : "bg-background-secondary hover:bg-[color-mix(in_srgb,rgb(var(--background-tertiary))_50%,rgb(var(--background-secondary)))]",
                                   )}
                                 >
@@ -1137,7 +1139,7 @@ export function DataTable<Row>({
                             on
                               ? "bg-tint-soft"
                               : current
-                                ? "bg-background-tertiary"
+                                ? OPEN_ROW
                                 : "hover:bg-[color-mix(in_srgb,rgb(var(--background-tertiary))_50%,rgb(var(--background-secondary)))]",
                           )}
                         >
