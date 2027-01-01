@@ -18,6 +18,7 @@ import { usePush } from '../../routes/phone/push'
 import { AskForLeave } from './ask/AskForLeave'
 import { LeaveFrame, type WhoseChoice } from './LeaveFrame'
 import { useLeaveWords } from './leave-words'
+import { TakeBackLeave } from './TakeBackLeave'
 
 const LOOK: Record<OwnDayState, string> = {
   taken: 'bg-[rgb(var(--text-primary))] text-[rgb(var(--background-secondary))]',
@@ -72,11 +73,13 @@ function YearDays({ own }: { own: OwnLeave }) {
   )
 }
 
-function Rows({ title, rows, sub, end, opens }: {
+function Rows({ title, footnote, rows, sub, end, action, opens }: {
   title: string
   rows: readonly LeaveRow[]
   sub?: (row: LeaveRow) => string
   end: (row: LeaveRow) => ReactNode
+  /** A quiet action under a row, outside the row's own link. */
+  action?: (row: LeaveRow) => ReactNode
   /** The rows open the person's own leave. */
   opens?: boolean
 }) {
@@ -107,6 +110,7 @@ function Rows({ title, rows, sub, end, opens }: {
           return (
             <li key={r.leave.leaveId}>
               <a href={href} onClick={click} className={cn(ROW, 'text-inherit no-underline hover:bg-[rgb(var(--background-tertiary)/0.5)]', focusRingInset)}>{body}</a>
+              {action?.(r)}
             </li>
           )
         })}
@@ -121,7 +125,7 @@ export function MyLeave({ schoolId, whose }: { schoolId: string; whose: WhoseCho
   const phone = useIsPhone()
   const device = useQueueDevice()
   const online = useOnlineStatus()
-  const { n, asked } = useLeaveWords()
+  const { n, asked, type, range } = useLeaveWords()
   const read = useOwnLeave(schoolId, today)
   const principal = usePrincipalName(schoolId) ?? t('leaveBoard.my.principal')
   const { own, account, staffId, isError, isLoading } = read
@@ -135,7 +139,15 @@ export function MyLeave({ schoolId, whose }: { schoolId: string; whose: WhoseCho
   const action = asks && !nothing
   const offDock = device === 'desktop' || isError
   const ask = () => setAsking(true)
+  const [taking, setTaking] = useState<LeaveRow | null>(null)
   useDockPlace({ shape: 'list', kind: 'Leave', self: true, asks: isError || nothing, jobs: action && !offDock ? { 'Ask for leave': { onPress: ask, icon: Plus } } : {} })
+
+  const takeBackButton = (r: LeaveRow) =>
+    r.state === 'wait' ? (
+      <button type="button" className="ef-btn plain px-4" aria-label={t('leaveBoard.my.takeItBackNamed', { what: `${type(r)} · ${range(r)}` })} disabled={!online} onClick={() => setTaking(r)}>
+        {t('leaveBoard.my.takeItBack')}
+      </button>
+    ) : null
 
   const askButton = (className: string) => (
     <button type="button" className={cn('ef-btn', className)} onClick={ask}>
@@ -199,6 +211,7 @@ export function MyLeave({ schoolId, whose }: { schoolId: string; whose: WhoseCho
               rows={own.ahead}
               opens
               sub={aheadLine}
+              action={asks ? takeBackButton : undefined}
               end={(r) =>
                 r.state === 'wait' ? (
                   <StatusWord tone="warning" label={t('leaveBoard.state.wait')} glyph={<Hourglass aria-hidden="true" />} />
@@ -224,6 +237,7 @@ export function MyLeave({ schoolId, whose }: { schoolId: string; whose: WhoseCho
       {body()}
       {asking && !online && <span data-page-offline="" hidden />}
       {asks && <AskForLeave open={asking} onClose={() => setAsking(false)} schoolId={schoolId} staffId={staffId} principal={principal} />}
+      {taking && staffId && <TakeBackLeave key={taking.leave.leaveId} row={taking} staffId={staffId} principal={principal} onClose={() => setTaking(null)} />}
     </LeaveFrame>
   )
 }

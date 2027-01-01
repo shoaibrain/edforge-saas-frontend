@@ -136,7 +136,7 @@ describe('what it says', () => {
     expect(screen.getByText('Year 2026–27')).toBeInTheDocument()
     const year = screen.getByRole('img', { name: 'This year: 7 days taken, 3 approved ahead, 1 asked and waiting' })
     expect(year.textContent).toBe('December14151617February23418March232425')
-    expect(rows('Coming up')).toEqual(['Personal · Feb 18Asked today · 1 school day · goes to Margaret WhitfieldWaiting', 'Annual · Mar 23 to 253 school days · approved Jan 26Approved'])
+    expect(rows('Coming up')).toEqual(['Personal · Feb 18Asked today · 1 school day · goes to Margaret WhitfieldWaitingTake it back', 'Annual · Mar 23 to 253 school days · approved Jan 26Approved'])
     expect(rows('Earlier this year')).toEqual(['Personal · Feb 2 to 43 days', 'Annual · Dec 14 to 174 days'])
     expect(screen.queryByText(/allowance|days left|balance/i)).toBeNull()
   })
@@ -190,8 +190,7 @@ describe('asking for leave', () => {
     open('staff')
     await lead(LEAD)
     expect(screen.getByRole('button', { name: 'Ask for leave' })).toHaveClass('filled')
-    // A request can only be taken back from the toast after sending, so the list promises nothing.
-    expect(screen.queryByText(/take back a request/)).toBeNull()
+    expect(screen.getByText(/take back a request/)).toBeInTheDocument()
     cleanup()
     setPhone()
     open('staff')
@@ -247,5 +246,91 @@ describe('states', () => {
     await userEvent.click(links[0]!)
     expect(route.navigate).toHaveBeenCalledWith({ to: '/staff/$staffId', params: { staffId: expect.any(String) }, search: { tab: 'leave' } })
     expect(within(screen.getByRole('region', { name: 'Earlier this year' })).queryByRole('link')).toBeNull()
+  })
+})
+
+describe('taking a request back', () => {
+  const cancels = () => {
+    const sent = vi.fn()
+    return { sent, handler: http.patch('/api/staff/:staffId/leave/:leaveId/cancel', async ({ request }) => {
+      sent(await request.json())
+      return HttpResponse.json(YEAR[0])
+    }) }
+  }
+  const button = () => within(screen.getByRole('region', { name: 'Coming up' })).getByRole('button', { name: 'Take it back, Personal · Feb 18' })
+
+  it('is offered on the waiting request alone, and sends only after a yes', async () => {
+    const { sent, handler } = cancels()
+    open('staff', { handlers: [handler] })
+    await lead(LEAD)
+    expect(screen.getAllByRole('button', { name: /^Take it back, / })).toHaveLength(1)
+    await userEvent.click(button())
+    const sheet = await screen.findByRole('alertdialog')
+    expect(sheet).toHaveTextContent('Take back this leave?')
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Keep it' }))
+    expect(sent).not.toHaveBeenCalled()
+    await userEvent.click(button())
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Take it back' }))
+    await waitFor(() => expect(sent).toHaveBeenCalledWith({ cancellationReason: 'Taken back by the person who asked' }))
+  })
+
+  it('says it did not save, keeps the box open and tries again', async () => {
+    let tries = 0
+    open('staff', { handlers: [http.patch('/api/staff/:staffId/leave/:leaveId/cancel', () => (++tries === 1 ? HttpResponse.json({ message: 'no' }, { status: 400 }) : HttpResponse.json(YEAR[0])))] })
+    await lead(LEAD)
+    await userEvent.click(button())
+    const box = await screen.findByRole('alertdialog')
+    await userEvent.click(within(box).getByRole('button', { name: 'Take it back' }))
+    await waitFor(() => expect(box).toHaveTextContent('Your request is still waiting on Margaret Whitfield.'))
+    await userEvent.click(within(box).getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(tries).toBe(2)
+  })
+
+  it('approved in the meantime: says who approved it, and offers only Close', async () => {
+    let approved = false
+    const leaves = () => YEAR.map((l) => (approved && l.status === 'pending' ? { ...l, status: 'approved' as const, approvedByName: 'Dana Cole' } : l))
+    open('staff', {
+      handlers: [
+        own(() => HttpResponse.json({ items: leaves(), hasMore: false })),
+        http.patch('/api/staff/:staffId/leave/:leaveId/cancel', () => {
+          approved = true
+          return HttpResponse.json({ message: 'decided' }, { status: 403 })
+        }),
+      ],
+    })
+    await lead(LEAD)
+    await userEvent.click(button())
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Take it back' }))
+    await waitFor(() => expect(screen.getByRole('alertdialog')).toHaveTextContent('Dana Cole approved Personal · Feb 18'))
+    const box = screen.getByRole('alertdialog')
+    expect(within(box).getAllByRole('button').map((b) => b.textContent)).toEqual(['Close'])
+    await userEvent.click(within(box).getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Take it back/ })).toBeNull())
+  })
+
+  it('approved before the yes: nothing is cancelled', async () => {
+    const { sent, handler } = cancels()
+    let approved = false
+    open('staff', { handlers: [handler, own(() => HttpResponse.json({ items: YEAR.map((l) => (approved && l.status === 'pending' ? { ...l, status: 'approved' as const } : l)), hasMore: false }))] })
+    await lead(LEAD)
+    await userEvent.click(button())
+    approved = true
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Take it back' }))
+    await waitFor(() => expect(screen.getByRole('alertdialog')).toHaveTextContent('This leave is already approved'))
+    expect(sent).not.toHaveBeenCalled()
+  })
+
+  it('is off with no internet, and absent where the school has not switched asking on', async () => {
+    net.online = false
+    open('staff')
+    await lead(LEAD)
+    expect(button()).toBeDisabled()
+    cleanup()
+    net.online = true
+    flags.on = []
+    open('staff')
+    await lead(LEAD)
+    expect(screen.queryByRole('button', { name: /^Take it back/ })).toBeNull()
   })
 })

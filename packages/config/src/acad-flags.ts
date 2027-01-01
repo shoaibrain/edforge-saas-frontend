@@ -125,7 +125,11 @@ export const NO_SERVER_SWITCH: readonly AcadFlag[] = [
 ]
 
 /** Flags whose part sends through another switch's feature. Every other flag's switch has the flag's own name. */
+<<<<<<< HEAD
 const SWITCH_NAMED: Partial<Record<AcadFlag, string>> = { acadStaffReminders: 'acadStaffMessages', acadBusPages: 'acadTransport', acadTodayFindCover: 'acadCoverAssign' }
+=======
+const SWITCH_NAMED: Partial<Record<AcadFlag, string>> = { acadStaffReminders: 'acadStaffMessages', acadBusPages: 'acadTransport' }
+>>>>>>> refs/pr/2508
 
 /** The server switch an 'internal' flag waits for, or null where the backend has none. A new flag waits for one. */
 export function serverSwitchFor(flag: AcadFlag): string | null {
