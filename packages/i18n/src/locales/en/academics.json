@@ -2936,7 +2936,7 @@
           "disabled": "Exam numbers are not turned on for this school yet. Nothing was saved.",
           "taken": "Someone gave out these numbers meanwhile. {{list}} We reloaded the list; change them and save again.",
           "takenBy": "{{roll}} is held by {{names}}.",
-          "changed": "Someone changed this classroom's exam numbers meanwhile. We reloaded the list; check it and save again.",
+          "changed": "Someone changed this classroom's exam numbers meanwhile. The list is up to date again; check it and save again.",
           "rosterChanged": "Students joined or left this classroom meanwhile. We reloaded the list; check it and save again.",
           "closed": "This classroom is closed, so its exam numbers can't change.",
           "outOfScope": "You can change exam numbers only in the classrooms you teach or manage.",
