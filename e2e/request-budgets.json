@@ -167,9 +167,9 @@
     "desktop": 15
   },
   "/finance/payments": {
-    "phone": 15,
-    "tablet": 16,
-    "desktop": 16
+    "phone": 13,
+    "tablet": 14,
+    "desktop": 14
   },
   "/finance/invoices": {
     "phone": 14,
