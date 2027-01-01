@@ -5,7 +5,6 @@
 export { ArchiveStaffDialog, type ArchiveStaffDialogProps } from './ArchiveStaffDialog'
 export { EmploymentStatusDialog, type EmploymentStatusDialogProps } from './EmploymentStatusDialog'
 export { GiveLoginDialog, type GiveLoginDialogProps } from './GiveLoginDialog'
-export { RebindLoginDialog } from './RebindLoginDialog'
 export { type ChangeLoginEmailDialogProps } from './ChangeLoginEmailDialog'
 export { useChangeLoginEmailAction } from './useChangeLoginEmailAction'
 export { resendFailed } from './resendFailed'

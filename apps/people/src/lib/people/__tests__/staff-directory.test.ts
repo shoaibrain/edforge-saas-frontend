@@ -38,8 +38,7 @@ describe('last seen', () => {
   it('falls back to the band, then to the login', () => {
     expect(lastSeenOf({ item: { userId: 'u', band: 'week', coarse: true }, row: row(), now: NOON, timeZone: TZ })).toEqual({ kind: 'band', band: 'week' })
     expect(seen(undefined, NOON, row({ login: 'none', staff: { userId: undefined } }))).toEqual({ kind: 'noLogin' })
-    expect(seen(undefined, NOON, row({ login: 'invited' }))).toEqual({ kind: 'invited' })
-    expect(seen(undefined, NOON, row({ login: 'invited', staff: { userId: undefined } }))).toEqual({ kind: 'noLogin' })
+    expect(seen(undefined, NOON, row({ login: 'invited' }))).toEqual({ kind: 'noLogin' })
     expect(seen(undefined, NOON, row({ login: 'disabled' }))).toEqual({ kind: 'off' })
     expect(seen(undefined, NOON, row())).toEqual({ kind: 'notYet' })
   })
