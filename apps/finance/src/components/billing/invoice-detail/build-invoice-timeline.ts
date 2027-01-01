@@ -8,7 +8,7 @@
  */
 
 import type { Invoice, InvoiceAdjustmentSource, Payment } from '@edforge/types'
-import { isVoided } from '../../../lib/finance/payments'
+import { isVoided, paymentMoment } from '../../../lib/finance/payments'
 import { amountAppliedToInvoice } from './invoice-detail-utils'
 
 export type InvoiceTimelineEventKind =
@@ -121,7 +121,8 @@ export function buildInvoiceTimeline(
     .filter((p) => PAYMENT_LIKE_STATUSES.has(p.status) || isVoided(p))
     .map((p) => ({
       kind: 'payment' as const,
-      at: p.paidAt ?? p.createdAt,
+      // Recorded time: `paidAt` is often a bare day, which would sort before that day's bill was issued.
+      at: paymentMoment(p),
       amount: amountAppliedToInvoice(p, invoice.id),
       gateway: p.gateway,
       receiptNumber: p.receiptNumber ?? undefined,

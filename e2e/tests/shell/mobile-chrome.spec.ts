@@ -11,6 +11,7 @@
 import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
 import { expectNoHorizontalOverflow } from '../../fixtures/sheet'
+import { turnMessagingOn } from '../../fixtures/network'
 
 // The dock's capsule. The sidebar's own list is also named Main, so a page that has the sidebar is checked through `dock` and `sidebar`.
 const tabBar = (page: Page) => page.getByRole('navigation', { name: 'Main', exact: true })
@@ -169,6 +170,7 @@ for (const width of [820, 1023]) {
       test.use({ role, viewport: { width, height: 1180 } })
 
       test(`the icon rail lists the ${role}'s places, Today lit, 44px targets, no dock`, async ({ page }) => {
+        await turnMessagingOn(page)
         await page.goto('/home')
         await expect(sidebar(page)).toBeVisible()
         await expect(rail(page)).toBeVisible()

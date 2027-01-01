@@ -104,6 +104,17 @@ export function asHostingFailure<T>(err: T): T {
   return err
 }
 
+/**
+ * A 401 while sign-in was out of reach to renew the token: the session still stands, so this is a read or
+ * save that did not get through, not a sign-out. 504, so a save keeps its idempotency key: an earlier try
+ * under that key may have been taken.
+ */
+export function asUnreachableSignIn<T>(err: T): T {
+  const response = (err as { response?: { status?: number; data?: unknown } }).response
+  if (response) Object.assign(response, { status: 504, data: { message: noAnswerWords('read') } })
+  return err
+}
+
 /** The hosting's browser check answered in the API's place: only a full page load can pass it. */
 export function isHostingChallenge(err: unknown): boolean {
   const headers = (err as { response?: { headers?: Record<string, unknown> } } | null)?.response?.headers

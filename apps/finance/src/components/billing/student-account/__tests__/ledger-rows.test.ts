@@ -32,7 +32,13 @@ describe('ledger rows', () => {
     expect(LINES.map(kindOf)).toEqual([
       'payment', 'void', 'payment', 'payment', 'invoice', 'writeOff', 'refund', 'previousChanged',
     ])
-    expect(kindOf(line({ entryType: 'adjustment', referenceId: 'inv-9', debit: -2000 }))).toBe('cancelled')
+    expect(kindOf(line({ entryType: 'adjustment', referenceId: 'inv-9', description: 'Invoice INV-9 cancelled', debit: -2000 }))).toBe('cancelled')
+  })
+
+  it('calls a lowered charge lowered, not a cancelled invoice', () => {
+    const lowered = line({ entryType: 'adjustment', referenceId: 'inv-9', description: 'Charge on invoice INV-9 lowered: Credit note (scholarship): merit', debit: -5 })
+    expect(kindOf(lowered)).toBe('lowered')
+    expect(ledgerRows([lowered])[0]).toMatchObject({ group: 'adjustments', link: { to: 'invoice', id: 'inv-9' } })
   })
 
   it('lists newest first, one signed amount each, and merges one payment spread over invoices', () => {

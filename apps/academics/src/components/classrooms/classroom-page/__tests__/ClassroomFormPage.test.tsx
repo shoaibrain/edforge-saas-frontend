@@ -30,6 +30,7 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('@edforge/config/school-context-channel', () => ({
   getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' } }),
+  appLinkClick: () => () => {},
 }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
 vi.mock('../../../../lib/api', () => ({
@@ -258,6 +259,8 @@ describe('ClassroomFormPage', () => {
     expect(screen.getByText(/can't add one/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Create classroom/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('form')).not.toBeInTheDocument()
+    // The browser follows this link, so it carries the module's path.
+    expect(screen.getByRole('link', { name: /classrooms/i })).toHaveAttribute('href', '/academics/classrooms')
   })
 
   it('labels a period row with its period set', () => {

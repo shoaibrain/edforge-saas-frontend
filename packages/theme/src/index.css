@@ -30,6 +30,18 @@
   }
 }
 
+/* `narrow-day:` — the day (DaySpine, `@container/day`) with no room for its time
+   column beside the cards: every phone, and a column under 26rem, as beside the
+   side column of a small tablet or a 1024 px window. */
+@custom-variant narrow-day {
+  @media (max-width: 767px), (max-height: 500px) and (max-width: 1023px) and (orientation: landscape) {
+    @slot;
+  }
+  @container day (width < 26rem) {
+    @slot;
+  }
+}
+
 /* `phone-landscape:` — a phone on its side: content only (a short screen
    tightens, e.g. Today's cards); the chrome is the phone's either way. */
 @custom-variant phone-landscape {

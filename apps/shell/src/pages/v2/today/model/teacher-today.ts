@@ -48,11 +48,23 @@ export interface TeacherTodayView {
   card: TeacherCard | null
   bell: { periods: OverviewBellPeriod[]; now: number; current?: string; next?: string; end: string; label: string } | null
   day: { summary: string; rows: TeacherDayRow[]; more: number } | null
+  /** Their classes that ended with no attendance, each with its roll still to take. */
+  unmarked: Array<{ key: string; title: string; sub: string; sectionId: string }>
+}
+
+const isUnmarked = (a: ClassAttendance | undefined, expected: boolean | undefined) => expected !== false && (a?.state === 'not_started' || a?.state === 'in_progress')
+
+/** A subject class that has ended with no attendance, so whether it takes any must be asked. A class with no course keeps the day's register. */
+export function endedOpen(periods: readonly DayClassPeriod[], attendance: ReadonlyMap<string, ClassAttendance>, now: string): boolean {
+  return periods.some((p) => !!p.courseName && t(p.endTime) <= minutesOf(now) && isUnmarked(attendance.get(p.sectionId), undefined))
 }
 
 const COVER_UNAVAILABLE = 'Cover unavailable'
 const t = (s: string | null) => (s ? minutesOf(s) : Number.NaN)
-const titleOf = (p: DayClassPeriod) => (p.courseName ? `${p.sectionName}, ${p.courseName}` : p.sectionName)
+// A class named after its subject ("Grade 7 Mathematics") doesn't name it twice.
+/** The class name already says its course, as whole words: "Art" is not in "Earth Science". */
+const says = (name: string, course: string) => ` ${name.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')} `.includes(` ${course.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()} `)
+const titleOf = (p: DayClassPeriod) => (p.courseName && !says(p.sectionName, p.courseName) ? `${p.sectionName}, ${p.courseName}` : p.sectionName)
 
 function inWords(mins: number): string {
   if (mins < 60) return `in ${plural(mins, 'minute')}`
@@ -102,6 +114,10 @@ export function teacherToday(o: {
   coverUnavailable?: boolean
   /** The school's clock is unread: every class of the day by name, no time and nothing that depends on one. */
   timeless?: boolean
+  /** False for a class that takes no attendance. */
+  expected?: ReadonlyMap<string, boolean | undefined>
+  /** Who takes attendance is still being read: no ended class is judged yet. */
+  expectedLoading?: boolean
 }): TeacherTodayView {
   const at = minutesOf(o.now)
   const mine = ordered(o.coverUnavailable ? o.periods.map((p) => ({ ...p, room: COVER_UNAVAILABLE })) : o.periods)
@@ -112,6 +128,7 @@ export function teacherToday(o: {
     return {
       card: null,
       bell: null,
+      unmarked: [],
       day: mine.length
         ? {
             summary: `${plural(mine.length, 'class', 'classes')} today. ${TIMES_UNREAD}`,
@@ -130,7 +147,17 @@ export function teacherToday(o: {
   const after = current ? upcoming.length : Math.max(upcoming.length - 1, 0)
   const last = slots[slots.length - 1]
 
-  const card: TeacherCard | null = next
+  // A class running with no attendance comes before the next one: its roll is the job now.
+  const running = current && isUnmarked(o.attendance.get(current.sectionId), o.expected?.get(current.sectionId)) ? current : undefined
+  const card: TeacherCard | null = running
+    ? {
+        eyebrow: 'Now',
+        title: titleOf(running),
+        line: [`Until ${clock(running.endTime!)}`, running.periodName, running.room, plural(o.attendance.get(running.sectionId)!.studentCount, 'student')].filter(Boolean).join(' · '),
+        sectionId: running.sectionId,
+        takeAttendance: true,
+      }
+    : next
     ? {
         eyebrow: `Next · ${inWords(t(next.startTime) - at)}`,
         title: titleOf(next),
@@ -155,10 +182,19 @@ export function teacherToday(o: {
       }
     : null
 
+  // The register is one for each class and day, so a class that met twice is named once, at its first meeting.
+  const ended = mine.filter((p) => t(p.endTime) <= at)
+  const open = o.expectedLoading ? [] : ended.filter((p, i) => isUnmarked(o.attendance.get(p.sectionId), o.expected?.get(p.sectionId)) && ended.findIndex((x) => x.sectionId === p.sectionId) === i)
+  const openIds = new Set(open.map((p) => p.sectionId))
+  // "Done" is said of a class only once its attendance is known to need nothing.
+  const settled = o.expectedLoading || ended.some((p) => !o.attendance.has(p.sectionId)) ? undefined : ended.filter((p) => !openIds.has(p.sectionId)).length
+  const total = `${plural(mine.length, 'class', 'classes')} today`
+  const missing = open.length === 0 ? '' : mine.length === 1 ? ' Attendance isn’t taken.' : ` Attendance isn’t taken for ${open.length}.`
+
   const shown = shownOf(mine, at)
   const day = mine.length
     ? {
-        summary: `${plural(mine.length, 'class', 'classes')} today, ${done} done.`,
+        summary: `${total}${settled === undefined || (open.length > 0 && settled === 0) ? '' : `, ${settled} done`}.${missing}`,
         rows: shown.map((p) => {
           const isNow = p === current
           return { key: `${p.sectionId}-${p.classPeriodId}`, time: clock(p.startTime!), per: isNow ? 'Now' : p.periodName ?? '', now: isNow || undefined, title: titleOf(p), sub: subOf(p, o.attendance.get(p.sectionId), isNow, p === next, o.lessons?.get(p.sectionId)), sectionId: p.sectionId }
@@ -167,5 +203,6 @@ export function teacherToday(o: {
       }
     : null
 
-  return { card, bell, day }
+  const unmarked = open.map((p) => ({ key: `${p.sectionId}-${p.classPeriodId}`, title: `${titleOf(p)}: attendance isn’t taken`, sub: [p.periodName, `ended at ${clock(p.endTime!)}`].filter(Boolean).join(' '), sectionId: p.sectionId }))
+  return { card, bell, day, unmarked }
 }

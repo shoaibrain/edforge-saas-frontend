@@ -139,6 +139,35 @@ export async function giveLogin(staffId: string): Promise<StaffAccountResultDto>
  * response names; the staff id stays. TenantAdmin only.
  * PATCH /staff/:staffId/account (Idempotency-Key required)
  */
+interface RebindStaffLoginOutcome {
+  staffId: string
+  userId: string
+  previousUserId?: string
+  email: string
+  accessStatus: 'active' | 'invited' | 'disabled' | 'none'
+  outcome: 'rebound' | 'already_linked'
+}
+
+/**
+ * Link an existing staff record to an existing user account in the same
+ * tenant, unlinking any previous unused/disabled login atomically.
+ * PATCH /staff/:staffId/account (action: 'rebind_user')
+ */
+export async function rebindStaffLogin(
+  staffId: string,
+  data: { targetUserId: string; reason?: string; confirmUnlinkActive?: boolean },
+): Promise<RebindStaffLoginOutcome> {
+  return apiPatch<RebindStaffLoginOutcome>(`/staff/${staffId}/account`, {
+    action: 'rebind_user',
+    ...data,
+  })
+}
+
+export async function listUnlinkedActiveUsers(search?: string): Promise<UserResponseDto[]> {
+  const page = await apiGet<UserListResponseDto>('/users', { limit: 100, ...(search?.trim() ? { search: search.trim() } : {}) })
+  return (page.items ?? []).filter((u) => !u.staffId && u.status !== 'inactive')
+}
+
 export async function changeLoginEmail(
   staffId: string,
   data: ChangeLoginEmailDto,
@@ -490,6 +519,8 @@ export const staffService = {
   updateStaff,
   archiveStaff,
   giveLogin,
+  rebindStaffLogin,
+  listUnlinkedActiveUsers,
   changeLoginEmail,
   findLoginByEmail,
   sendInvitation,

@@ -7,9 +7,10 @@
  * Phone: a pushed screen whose bar carries "‹ {back}", so the page draws no
  * second back link. Tablet and desktop: one back link above the title.
  */
-import { Link } from '@tanstack/react-router'
 import { ArrowLeft, Lock } from 'lucide-react'
 import { MobilePageFrame } from '@edforge/ui'
+import { backTo, type AppPath } from '@edforge/config/back'
+import { appLinkClick } from '@edforge/config/school-context-channel'
 
 export interface ReadOnlyFormNoticeProps {
   /** The page's own name: "Edit Science", never a create title on an edit page. */
@@ -17,7 +18,7 @@ export interface ReadOnlyFormNoticeProps {
   /** Why the form isn't shown and who can help, in plain words. */
   message: string
   /** The one way back: the screen the person came from. */
-  back: { label: string; href: string }
+  back: { label: string; href: AppPath }
 }
 
 export function ReadOnlyFormNotice({ title, message, back }: ReadOnlyFormNoticeProps) {
@@ -26,16 +27,17 @@ export function ReadOnlyFormNotice({ title, message, back }: ReadOnlyFormNoticeP
       <MobilePageFrame
         title={title}
         chrome="pushed"
-        back={{ label: back.label, href: back.href }}
+        back={backTo(back.label, back.href)}
         desktopHeader={
           <div className="mx-auto w-full max-w-3xl px-6 pt-6">
-            <Link
-              to={back.href as never}
+            <a
+              href={back.href}
+              onClick={appLinkClick(back.href)}
               className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               {back.label}
-            </Link>
+            </a>
             <h1 className="mt-1 text-3xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{title}</h1>
           </div>
         }

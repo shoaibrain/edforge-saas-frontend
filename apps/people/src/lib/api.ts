@@ -10,6 +10,7 @@ import { toast } from 'sonner'
 import { getIdToken } from '@edforge/auth'
 import { installHostingGuard } from '@edforge/api-client/hosting-guard'
 import { isApiRequest } from '@edforge/api-client/request-guard'
+import { installSessionRenewal } from '@edforge/api-client/session-renewal'
 
 // ============================================================================
 // API CLIENT SETUP
@@ -79,6 +80,7 @@ api.interceptors.request.use(
 // ============================================================================
 
 installHostingGuard(api)
+installSessionRenewal(api)
 
 api.interceptors.response.use(
     (response) => response,

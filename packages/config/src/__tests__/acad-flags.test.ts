@@ -8,7 +8,9 @@ const SWITCHES = { acadSectionClosedLock: true, acadRollNumbers: true }
 describe('acad flag allowlist', () => {
   it('is internal-only until the tenant list names a school (held flags stay off)', () => {
     const held = ['acadTestRecords', 'acadStudentMerge', 'acadRederiveLetters', 'acadCourseArchive', 'acadScoreSharing']
-    expect(Object.entries(ACAD_UI_FLAGS).filter(([k]) => !held.includes(k)).every(([, v]) => ['internal', 'sample'].includes(v))).toBe(true)
+    const released = ['acadTakeAttendancePage']
+    expect(Object.entries(ACAD_UI_FLAGS).filter(([k]) => !held.includes(k) && !released.includes(k)).every(([, v]) => ['internal', 'sample'].includes(v))).toBe(true)
+    expect(released.every((k) => ACAD_UI_FLAGS[k as AcadFlag] === 'all')).toBe(true)
     expect(held.every((k) => ACAD_UI_FLAGS[k as AcadFlag] === 'off')).toBe(true)
     expect(isAcadFlagOn('acadRollNumbers', 't-1', [])).toBe(false)
     expect(isAcadFlagOn('acadRollNumbers', 't-1', [tenantHash('t-1')], ACAD_UI_FLAGS, false, SWITCHES)).toBe(true)
@@ -77,7 +79,7 @@ describe("an 'internal' flag with a server switch", () => {
   })
 
   it('leaves the parts the server has no switch for to the school list alone', () => {
-    for (const flag of NO_SERVER_SWITCH) expect(acad(flag)).toBe(ACAD_UI_FLAGS[flag] === 'internal')
+    for (const flag of NO_SERVER_SWITCH) expect(acad(flag)).toBe(['internal', 'all'].includes(ACAD_UI_FLAGS[flag]))
     for (const flag of FINANCE_NO_SERVER_SWITCH) expect(isFinanceFlagOn(flag, 't-1', ids)).toBe(FINANCE_UI_FLAGS[flag] === 'internal')
     expect(isFinanceFlagOn('finCheques', 't-1', ids)).toBe(false)
   })

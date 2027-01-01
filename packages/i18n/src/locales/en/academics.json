@@ -179,6 +179,8 @@
     "askOffice": "Ask the office before calling",
     "contactRestricted": "Restricted",
     "contactRestrictedHint": "Contact restricted: don't share these details with other guardians.",
+    "contactElsewhere": "Check before calling",
+    "contactElsewhereHint": "This person or number is marked \"no contact\" on another record. Ask the office before using it.",
     "link": {
       "linked": "Portal linked",
       "invited": "Invited",
@@ -266,7 +268,7 @@
       "title": "Ed-Fi Demographics",
       "description": "IEMIS-aligned fields used for Flash I / II reporting. Edits are audited.",
       "editTitle": "Edit Demographics",
-      "editDescription": "Ed-Fi descriptor fields for {{student}}. Changes are audited.",
+      "editDescription": "Background details for {{student}}. Changes are recorded.",
       "thisStudent": "this student",
       "identity": "Identity",
       "sex": "Sex",
@@ -280,7 +282,7 @@
       "notSpecifiedOption": "— Not specified —",
       "noDisabilitiesPeriod": "No disabilities recorded.",
       "ethnicityDescriptorUri": "Ethnicity descriptor URI",
-      "ethnicityHelper": "Free-text URI for V1 (the ethnicity catalog ships in Sprint 6).",
+      "ethnicityHelper": "Optional. Entered as a web address.",
       "format": "Format",
       "addDisability": "Add disability",
       "disability": "Disability",
@@ -5745,6 +5747,9 @@
         }
       },
       "admit": {
+        "collectsAnswer": "May collect: {{who}}",
+        "collectsNobody": "No one is ticked, so no one may collect {{name}}. You can add it later on the record.",
+        "collects": "Who may collect {{name}}?",
         "title": "Admit a student",
         "theChild": "the child",
         "familyOf": "{{name}} family",
@@ -5848,6 +5853,8 @@
         "noFamilyDetail": "Starts from the parent's mobile.",
         "invoice": "First charges {{amount}}",
         "invoiceLater": "First invoice after Services and money",
+        "invoiceOnAdmit": "Bill made on admission, with tax and discounts",
+        "invoiceOnRecord": "The first bill is on the record",
         "checked": "Checked as you go",
         "check": {
           "familyFound": "Family found by mobile",
@@ -5879,6 +5886,9 @@
         "healthWait": "All of this can wait.",
         "healthTooLong": "One of these is over 100 characters. Put a comma between them, and leave the rest to the nurse.",
         "done": {
+          "fees": "Open fees",
+          "bus": "Add to a bus route",
+          "notJoined": "Not added to {{classes}}. Add them from the class.",
           "title": "{{name}} is in {{where}}",
           "number": "ID {{number}}.",
           "seat": "{{teacher}} will see {{name}} in tomorrow's attendance.",
@@ -6140,7 +6150,8 @@
         "rest": "Tap A or L for anyone who isn't; ⋯ has Excused and Remote."
       },
       "state": {
-        "notSaved": "Not saved yet. Saving marks the class as taken; until then it is kept on this device."
+        "notSaved": "Not saved yet. Saving marks the class as taken; until then it is kept on this device.",
+        "notSavedChange": "Not saved yet. The change is kept on this device until you save it."
       },
       "pastUnrecorded": "Not yet recorded for this date — marks below are pre-filled as Present until saved.",
       "change": "Change",
@@ -6351,12 +6362,19 @@
       "noReasonCount_other": "{{n}} have no reason recorded",
       "noWord_one": "{{n}} has no word from home",
       "noWord_other": "{{n}} have no word from home",
+      "sheetLate_one": "{{n}} came in late on a class sheet",
+      "sheetLate_other": "{{n}} came in late on class sheets",
       "waiting_one": "{{classes}} hasn’t taken attendance",
       "waiting_other": "{{classes}} haven’t taken attendance",
       "waitingMany_one": "{{n}} class hasn’t taken attendance",
       "waitingMany_other": "{{n}} classes haven’t taken attendance",
       "asOf": "As of {{time}}",
       "empty": {
+        "late": {
+          "title_one": "{{n}} came in late",
+          "title_other": "{{n}} came in late",
+          "body": "Late marks on class sheets aren’t listed here."
+        },
         "early": {
           "title": "No attendance yet today",
           "body": "Absent students show here as each class saves."
@@ -6415,6 +6433,7 @@
       "here": "{{name}} here"
     },
     "leave": {
+      "seat": "On leave",
       "asked": "{{kind}} leave asked until {{until}}: {{names}}",
       "granted": "{{kind}} leave until {{until}}: {{names}}",
       "kind": {
@@ -6461,6 +6480,7 @@
     "savedBy": "{{name}} saved this day at {{time}}.",
     "savedDay": "This day was saved at {{time}}.",
     "changingDay": "Changing the attendance saved for {{day}}. Families aren't sent a new message about a past day.",
+    "cameInNote": "{{name}} came in at {{time}}, so they show as late, not absent.",
     "hintBlank": "Nothing is saved for this day yet. Only the students you mark are saved.",
     "hintClearTouch": "Tap a face to change it. Touch and hold a face to clear its saved mark.",
     "hintClearDesktop": "Tap a face to change it. Right-click a face to clear its saved mark.",
@@ -6597,7 +6617,6 @@
       "noTeacherYet": "No homeroom teacher yet",
       "presentToday": "present today",
       "notIn": "Today's attendance isn't in.",
-      "notInAfter": "Today's attendance isn't in. First period ended at {{time}}.",
       "week": "Present this week",
       "size": "Size",
       "sizeLine": "{{students}} students in a room for {{capacity}}.",
@@ -6774,6 +6793,7 @@
     "absentIn": "Absent in {{month}}",
     "lateIn": "Late in {{month}}",
     "inAt": "In at {{time}}",
+    "lateNotLoaded": "Late marks didn't load. Open the record again to retry.",
     "key": {
       "present": "At school",
       "absent": "Absent",
@@ -6872,6 +6892,7 @@
     "notShown": "Not shown to you",
     "askOffice": "Ask the office before calling",
     "contactRestricted": "Do not contact",
+    "contactElsewhere": "Check before calling: \"no contact\" on another record",
     "alsoHere": "Also at this school",
     "home": "Home",
     "manageGuardians": "Manage guardians",
@@ -7194,6 +7215,7 @@
     "noGrade": "No grade",
     "ready": "{{value}} ready",
     "sent": "{{value}} sent",
+    "sentOf": "{{sent}} of {{total}} sent",
     "student": "Student",
     "buildingTitle": "Making the report cards",
     "buildingBody": "This page fills in when they are done.",
@@ -7450,5 +7472,91 @@
     "halfHourBreak": "Half an hour for lunch between shifts.",
     "break_one": "{{value}} minute between shifts.",
     "break_other": "{{value}} minutes between shifts."
+  },
+  "overviewV2": {
+    "head": {
+      "needOne": "{{n}} thing needs you",
+      "needMany": "{{n}} things need you",
+      "today": "{{needs}} today.",
+      "nothing": "Nothing needs you today.",
+      "unchecked": "Today in Academics",
+      "tomorrow": "tomorrow",
+      "examsStart": "Exams start {{when}}.",
+      "first": "{{needs}} first.",
+      "nothingFirst": "Nothing needs you first."
+    },
+    "track": {
+      "named": "{{name}} exams",
+      "brief": "Exams, {{from}} to {{to}}",
+      "says": "{{name}}, {{from}} to {{to}}"
+    },
+    "list": {
+      "more": "{{names}}, and {{n}} more."
+    },
+    "home": {
+      "notTaken": "attendance isn’t taken yet.",
+      "absent": "{{n}} absent today",
+      "late": "{{n}} came in late",
+      "allHere": "all here today.",
+      "students_one": "{{n}} student",
+      "students_other": "{{n}} students"
+    },
+    "todayIs": "Today is {{date}}. {{line}}.",
+    "today": "Today",
+    "loading": "Loading the overview…",
+    "reminderSent": "Reminder sent",
+    "remindedSome": "{{sent}} of {{total}} reminded. The rest have no one to remind.",
+    "remindedNone": "No one could be reminded.",
+    "remindFailed": "Couldn’t send the reminder. Try again.",
+    "now": "Now",
+    "reminded": "Reminded",
+    "remind": "Remind",
+    "remindBoth": "Remind both",
+    "remindAll": "Remind all {{n}}",
+    "seeWhich": "See which",
+    "resultsReady": "{{exam}} results are ready to publish",
+    "waitingSince": "Waiting since {{day}}",
+    "checkPublish": "Check and publish",
+    "applicationOne": "{{n}} enrollment application",
+    "applicationMany": "{{n}} enrollment applications",
+    "oldest": "Oldest is from {{date}}",
+    "attendance": "Attendance",
+    "uncheckedResults": "results waiting to publish",
+    "uncheckedApplications": "enrollment applications",
+    "noAccessTitle": "Academics isn't part of your work here",
+    "noAccessWho": "You can still open Students. Ask your school admin if you need more.",
+    "errorTitle": "Today's Academics couldn't load",
+    "errorBody": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again.",
+    "couldNotCheck": "Couldn’t check just now: {{what}}.",
+    "needsYou": "Needs you",
+    "alsoWaiting": "Also waiting",
+    "title": "Academics",
+    "yourHomeroom": "Your homeroom",
+    "openClass": "Open {{name}}",
+    "enterScores": "Enter scores",
+    "setHomework": "Set homework",
+    "yourDay": "Your day",
+    "timetableFailed": "Your timetable couldn’t load.",
+    "noMore": "No more classes today.",
+    "noClasses": "No classes today.",
+    "scoresToFinish": "Scores to finish",
+    "allEntered": "All {{n}} entered",
+    "someEntered": "{{entered}} of {{total}} entered",
+    "enterLast": "Enter the last {{n}}",
+    "done": "Done",
+    "steps": {
+      "classes": "Add your classes",
+      "classesLine": "Grades, sections and homeroom teachers. Unlocks attendance and timetables. About {{time}} minutes.",
+      "students": "Bring in students",
+      "studentsLine": "Import a spreadsheet or admit one at a time.",
+      "exam": "Plan your first exam",
+      "examLine": "After classes and courses are in.",
+      "done": "{{n}} of {{of}} done",
+      "seeAll": "See all steps",
+      "add": "Add classes",
+      "later": "Not now"
+    },
+    "missing_one": "{{n}} class hasn’t taken attendance",
+    "missing_other": "{{n}} classes haven’t taken attendance"
   }
 }

@@ -1,4 +1,5 @@
 {
+  "settingsUnread": "The school's settings didn't load. Dates and times are from this device.",
   "access": {
     "scopeUnavailable": "We couldn't check what you can see just now.",
     "scopeUnavailableHint": "This is usually brief. Try again in a moment.",
@@ -159,6 +160,8 @@
     "loading": "Loading today…"
   },
   "parentToday": {
+    "noSchool": "No school today",
+    "noSchoolNamed": "No school today, {{day}}",
     "pages": "{{name}}'s pages",
     "page": {
       "attendance": "Attendance",
@@ -235,6 +238,7 @@
     "loading": "Loading your fees"
   },
   "classroom": {
+    "message": "Message {{name}}",
     "today": "Today",
     "yesterday": "Yesterday",
     "earlier": "Earlier posts",
