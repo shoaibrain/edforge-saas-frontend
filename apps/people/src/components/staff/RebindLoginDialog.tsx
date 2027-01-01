@@ -90,6 +90,12 @@ export function RebindLoginDialog({ staff, onClose }: RebindLoginDialogProps) {
         <div className="max-h-64 overflow-y-auto rounded-lg border border-[rgb(var(--border-secondary))] divide-y divide-[rgb(var(--border-secondary))]">
           {usersQuery.isLoading ? (
             <p className="p-3 text-sm text-[rgb(var(--text-tertiary))]">Loading unlinked accounts…</p>
+          ) : usersQuery.isError ? (
+            <div className="p-3">
+              <InlineAlert variant="danger" title="Could not load accounts">
+                {readApiError(usersQuery.error).message ?? 'Failed to load unlinked accounts'}
+              </InlineAlert>
+            </div>
           ) : users.length === 0 ? (
             <p className="p-3 text-sm text-[rgb(var(--text-tertiary))]">No unlinked active user accounts found.</p>
           ) : (
