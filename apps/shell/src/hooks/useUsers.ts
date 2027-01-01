@@ -36,7 +36,6 @@ import {
   updateUser,
   changeGlobalRole,
   deleteUser,
-  purgeUser,
   type CreateUserDto,
   type ListUsersParams,
   type UpdateUserDto,
@@ -330,15 +329,6 @@ export function useRevokeUserSessions() {
 }
 
 /** Toasts are the caller's: refusals show in place. */
-export function usePurgeUser() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (userId: string) => purgeUser(userId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: userKeys.all }),
-  })
-}
-
 export function useDeleteUser() {
   const queryClient = useQueryClient()
 
