@@ -13,6 +13,7 @@ import { classAttendanceHref } from '../../lib/today-moments'
 import { cn } from '../../lib/utils'
 import { useGo, useNum, useWholeMoney } from '../home/phone/hooks'
 import type { PaymentBlock } from './useTodayContent'
+import { roomLabel } from '../../lib/room-label'
 
 export function PeriodStrip({ periods }: { periods: DayRow[] }) {
   const { t } = useTranslation('dashboard')
@@ -33,7 +34,7 @@ export function PeriodStrip({ periods }: { periods: DayRow[] }) {
             ? due
               ? t('phoneToday.day.notTaken')
               : row.room
-                ? t('phoneToday.deck.upNext.room', { room: row.room })
+                ? roomLabel(row.room, (room) => t('phoneToday.deck.upNext.room', { room }))
                 : null
             : t('phoneToday.deck.upNext.time', { start: num(shortClock(row.start)), end: num(shortClock(row.end)) })
         const title = row.kind === 'class' ? row.name : row.kind === 'free' ? t('phoneToday.day.free') : row.name

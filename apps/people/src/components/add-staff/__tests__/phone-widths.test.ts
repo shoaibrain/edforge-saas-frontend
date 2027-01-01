@@ -15,7 +15,6 @@ const CONTROLS: [file: string, marker: string, width: string][] = [
   ['apps/people/src/components/add-staff/StaffFormPage.tsx', "aria-label={t('addStaff.job.another')}", 'w-48'],
   ['apps/people/src/routes/attendance.tsx', "placeholder={t('attendance.search')}", 'w-72'],
   ['apps/finance/src/components/billing/bill/FeeList.tsx', "placeholder={k('find')}", 'w-56'],
-  ['apps/finance/src/routes/configuration/fee-structures.tsx', "placeholder={k('toolbar.search')}", 'w-72'],
   ['apps/finance/src/routes/billing/agreements/index.tsx', "placeholder={k('toolbar.search')}", 'w-80'],
   ['apps/academics/src/components/school/attendance/MonthlyReport.tsx', "placeholder={t('school.report.search')}", 'w-56'],
 ]

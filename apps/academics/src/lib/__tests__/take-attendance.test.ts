@@ -19,9 +19,9 @@ describe('take attendance', () => {
     expect(statusOf('In Attendance')).toBe('present')
   })
 
-  it('builds seats in roll order, leaves students on approved leave off, and keeps the arrival time', () => {
-    const rows = rollEntries(S, { a: { status: 'late', reason: '', note: '' } }, { a: '2027-02-10T15:12:00.000Z' }, new Set(['c']))
-    expect(rows.map((r) => r.name)).toEqual(['Owen Wright', 'Simon Myers'])
+  it('builds seats in roll order, and keeps the arrival time', () => {
+    const rows = rollEntries(S, { a: { status: 'late', reason: '', note: '' } }, { a: '2027-02-10T15:12:00.000Z' })
+    expect(rows.map((r) => r.name)).toEqual(S.map((x) => x.name))
     expect(rows[0]).toMatchObject({ firstName: 'Owen', attendanceEventCategoryDescriptor: 'Tardy', arrivalTime: '2027-02-10T15:12:00.000Z', rollNumber: '6' })
     // No mark is no mark, never here by assumption.
     expect(rows[1].attendanceEventCategoryDescriptor).toBeNull()

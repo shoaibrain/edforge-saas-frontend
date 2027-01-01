@@ -9,7 +9,7 @@
 import { useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
-import { ABACContext, isSampleCapture } from '@edforge/abac'
+import { ABACContext, isSampleCapture, usePersonas } from '@edforge/abac'
 import { useNightAttendance, useOwnAccount, usePasses, useResidences, useSaveNightAttendance } from '@edforge/api-client/hooks'
 import { readApiError } from '@edforge/api-client/errors'
 import { useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
@@ -98,6 +98,7 @@ export default function NightAttendanceRoute() {
         residenceId={residence.residenceId}
         name={residence.name}
         date={night}
+        today={today}
         timeZone={timeZone}
         onSent={() => setCleared((n) => n + 1)}
       />
@@ -128,7 +129,8 @@ function Page({ title, sub, children }: { title: string; sub?: string; children:
   )
 }
 
-function Sheet({ schoolId, residenceId, name, date, timeZone, onSent }: { schoolId: string; residenceId: string; name: string; date: string; timeZone?: string; onSent: () => void }) {
+function Sheet({ schoolId, residenceId, name, date, today, timeZone, onSent }: { schoolId: string; residenceId: string; name: string; date: string; today: string; timeZone?: string; onSent: () => void }) {
+  const principal = usePersonas().includes('principal')
   const { t, i18n } = useTranslation('people')
   const key = { date, session: 'night' as const }
   const sheet = useNightAttendance(schoolId, residenceId, key)
@@ -149,6 +151,21 @@ function Sheet({ schoolId, residenceId, name, date, timeZone, onSent }: { school
     [sheet.data, passes.data, draft.marks],
   )
   const count = countNight(rooms)
+  // Saved as Missing and now counted In: the night keeps a line saying so.
+  const backIn = useMemo(() => {
+    const missed = new Set((sheet.data?.residents ?? []).filter((r) => r.mark === 'absent' && !r.leave).map((r) => r.studentId))
+    return rooms.flatMap((r) => r.seats).filter((s) => s.mark === 'in' && missed.has(s.studentId))
+  }, [sheet.data, rooms])
+  const keptNotes = useMemo(() => (sheet.data?.residents ?? []).filter((r) => r.note && r.mark !== 'absent'), [sheet.data])
+
+  const backNote = () => {
+    const now = new Date()
+    const at = clockLabel(now.toISOString(), i18n.language, timeZone)
+    const inAt = date === today ? at : `${new Intl.DateTimeFormat(i18n.language, { weekday: 'short', ...(timeZone && { timeZone }) }).format(now)} ${at}`
+    // Only the first save's time is kept, so a later save can't say when the mark was made.
+    const takenAt = sheet.data?.version === 1 ? sheet.data.takenAt : undefined
+    return takenAt ? t('night.backNote', { missedAt: clockLabel(takenAt, i18n.language, timeZone), inAt }) : t('night.backNoteNoTime', { inAt })
+  }
 
   const roll: AttendanceRollEntry[] = useMemo(() => {
     const away = (until: string) => {
@@ -174,12 +191,14 @@ function Sheet({ schoolId, residenceId, name, date, timeZone, onSent }: { school
     setFailed(undefined)
     if (!navigator.onLine) return draft.queue()
     try {
-      await save.mutateAsync(nightSaveBody(sheet.data.version, rooms))
+      await save.mutateAsync(nightSaveBody(sheet.data.version, rooms, backIn.length ? { ids: new Set(backIn.map((s) => s.studentId)), note: backNote() } : undefined))
       draft.clear()
       // Once the kept copy is gone, an earlier night makes way for tonight.
       discardNight(`${schoolId}:${residenceId}:${date}`)
       onSent()
-      toast.success(count.missing ? t('night.savedMissing', { n: count.missing }) : t('night.savedAll'))
+      // It says only what this save knows: someone else may still be missing, here or in another residence.
+      if (backIn.length) toast.success(backIn.length === 1 ? t('night.recordedIn', { name: backIn[0].name }) : t('night.recordedInMany', { count: backIn.length }))
+      else toast.success(count.missing ? t('night.savedMissing', { n: count.missing }) : t('night.savedAll'))
     } catch (error) {
       setFailed(readApiError(error).code === 'ROLL_CALL_CHANGED' ? t('night.changed') : t('night.saveFailed'))
     }
@@ -202,26 +221,34 @@ function Sheet({ schoolId, residenceId, name, date, timeZone, onSent }: { school
   if (roll.length === 0) return <EmptyState title={t('night.empty')} />
 
   return (
-    <RollCall
-      kind="safety"
-      roll={roll}
-      label={name}
-      groupOf={(e) => roomOf.get(e.personId)}
-      compact
-      groupColumns
-      viewSwitch={false}
-      hint={[t('night.counted'), count.away ? t('night.onPass', { n: count.away }) : null].filter(Boolean).join(' · ')}
-      onMark={(change) => {
-        setFailed(undefined)
-        const mark: NightMark = change.attendanceEventCategoryDescriptor === null ? 'uncounted' : change.attendanceEventCategoryDescriptor === 'Unexcused Absence' ? 'missing' : 'in'
-        draft.set(change.personId, mark)
-      }}
-      saveLabel={t('night.save')}
-      onSave={() => void send()}
-      saving={save.isPending}
-      pending={!connected}
-      saved={done}
-      saveFail={failed ? { title: failed } : undefined}
-    />
+    <>
+      {keptNotes.map((r) => (
+        <p key={r.studentId} className="m-0 text-phone-subhead leading-5.5" data-clarity-mask="true">
+          <b>{r.studentName}</b> · {r.note}
+        </p>
+      ))}
+      <RollCall
+        kind="safety"
+        callsNow={principal}
+        roll={roll}
+        label={name}
+        groupOf={(e) => roomOf.get(e.personId)}
+        compact
+        groupColumns
+        viewSwitch={false}
+        hint={[t('night.counted'), count.away ? t('night.onPass', { n: count.away }) : null].filter(Boolean).join(' · ')}
+        onMark={(change) => {
+          setFailed(undefined)
+          const mark: NightMark = change.attendanceEventCategoryDescriptor === null ? 'uncounted' : change.attendanceEventCategoryDescriptor === 'Unexcused Absence' ? 'missing' : 'in'
+          draft.set(change.personId, mark)
+        }}
+        saveLabel={t('night.save')}
+        onSave={() => void send()}
+        saving={save.isPending}
+        pending={!connected}
+        saved={done}
+        saveFail={failed ? { title: failed } : undefined}
+      />
+    </>
   )
 }

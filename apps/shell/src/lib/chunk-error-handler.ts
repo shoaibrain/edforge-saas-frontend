@@ -2,7 +2,7 @@
  * Chunk Load Error Recovery
  *
  * Detects ChunkLoadError (stale deployment) and triggers a single page
- * reload so the browser fetches the latest remoteEntry.js and chunks.
+ * reload so the browser fetches the latest entry bundle and async chunks.
  * Uses sessionStorage to prevent infinite reload loops.
  */
 

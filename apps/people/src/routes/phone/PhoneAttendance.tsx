@@ -18,6 +18,7 @@ import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { useTenantContext } from '@edforge/forms'
 import { appLinkClick } from '@edforge/config/school-context-channel'
+import { backTo } from '@edforge/config/back'
 import { StaffAvatar } from '../../components/people-ui/StaffAvatar'
 import { Button, EmptyState, GroupedList, MobileCardRow, NoAccess, MobilePageFrame, PickerSheet, Sheet, StatusChoice, StickySaveBar, type StatusChoiceOption } from '@edforge/ui'
 import { Field, Input, Textarea } from '@edforge/ui/forms'
@@ -36,7 +37,6 @@ import {
   type AttendanceSearch,
   type RegisterLine,
 } from '../../lib/people'
-import { usePush } from './push'
 import { useSaveStaffDay } from '../../hooks/useSaveStaffDay'
 import { useRegisterLines } from '../../hooks/useRegisterLines'
 
@@ -48,7 +48,6 @@ const lockedByLeave = (l: RegisterLine) => !!l.leave && !isHalfDay(l.leave.durat
 export function PhoneAttendance() {
   const { t, i18n } = useTranslation('people')
   const navigate = useNavigate()
-  const push = usePush()
   const search = useSearch({ strict: false }) as AttendanceSearch
   const schoolId = useActiveSchoolId()
   const isLead = useIsSchoolLead(schoolId)
@@ -96,7 +95,7 @@ export function PhoneAttendance() {
   const onSave = () => (absentNoLeave.length > 0 ? setNotesOpen(true) : void save())
 
   if (!schoolId) return null
-  const back = marking ? { label: t('attendance.phone.title'), ...push({ to: '/attendance', search: dayList }) } : { label: t('peopleOverview.title'), ...push({ to: '/', search: {} }) }
+  const back = marking ? backTo(t('attendance.phone.title'), search.date ? `/people/attendance?date=${search.date}` : '/people/attendance') : backTo(t('peopleOverview.title'), '/people')
   const title = marking ? t('attendance.phone.take') : t('attendance.phone.title')
   if (!isLead || (config.isSuccess && !enabled)) {
     return (

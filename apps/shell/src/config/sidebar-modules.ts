@@ -13,6 +13,7 @@
  * The home module is dynamically selected based on the user's role in their active school.
  */
 
+import type { FeatureKey } from '@edforge/api-client/features'
 import {
   Bus,
   Camera,
@@ -87,6 +88,8 @@ export interface NavItem {
 
   // Shown only while the active school has this module switch on (`features.<name>`)
   requiresSchoolFeature?: 'staffAttendance'
+  /** Drawn only while the server says one of these is on for the school. */
+  requiresAnySwitch?: readonly FeatureKey[]
 
   // Shown only while this frontend flag is on for the school
   requiresAcadFlag?: 'acadTransportRules' | 'acadResidential' | 'acadBusPages'

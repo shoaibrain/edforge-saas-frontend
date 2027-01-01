@@ -64,7 +64,7 @@ describe('Curriculum on an upright phone (CU-1)', () => {
 
   it('lists active courses by subject with their grades, the inactive ones last, each opening the course', () => {
     render(<PhoneCurriculum />)
-    expect(screen.getByRole('link', { name: /Academics/ })).toHaveAttribute('href', '/academics/')
+    expect(screen.getByRole('link', { name: /Academics/ })).toHaveAttribute('href', '/academics')
     const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
     expect(headings.at(-1)).toBe('Inactive')
     expect(headings.indexOf('Mathematics')).toBeLessThan(headings.indexOf('Science'))

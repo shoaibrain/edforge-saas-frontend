@@ -84,7 +84,7 @@ function StageSteps({ stage, labels, phone, words }: { stage: ExamStageIndex; la
           {i > 0 && <span aria-hidden="true" className="h-[1.5px] w-5 bg-[rgb(var(--separator))]" />}
           <span
             className={cn(
-              'flex items-center gap-1.5 text-sm',
+              'flex items-center gap-1.5 text-sm leading-5.5',
               i < stage ? 'text-text-secondary' : i === stage ? 'font-semibold text-text-primary' : 'text-text-tertiary',
             )}
           >
@@ -167,7 +167,7 @@ export function YearExams() {
         {list.next && (
           <OverviewTask
             className="mb-6"
-            eyebrow={t('examsList.next.eyebrow')}
+            eyebrow={<span className="leading-5.5">{t('examsList.next.eyebrow')}</span>}
             title={
               list.next.days <= 0
                 ? t(`examsList.next.today${plural(list.next.row.name)}`, { name: list.next.row.name })
@@ -192,7 +192,7 @@ export function YearExams() {
           onChange={(v) => list.setPreset(v as typeof list.preset)}
           className="mb-3"
         />
-        <RecordGroup aria-label={t('examsList.title')}>
+        <RecordGroup variant="ruled" aria-label={t('examsList.title')}>
           {list.rows.map((row) => (
             <RecordRow
               key={row.id}

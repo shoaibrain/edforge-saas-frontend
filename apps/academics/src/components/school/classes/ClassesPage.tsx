@@ -5,7 +5,9 @@
  * its sections. A teacher gets a card per class they teach instead.
  *
  * Search, the preset (`today`), the Grade pill (`grade`), the selection and
- * the open quick look (`sel`) live in the address. A phone row opens the class.
+ * the open quick look (`sel`) live in the address. A phone row opens the class,
+ * except a leader's under To fix: there it opens the quick look in a sheet,
+ * with the ways to fix the class (`fix-look`).
  */
 import { useCallback, useMemo, useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useRouter, useSearch } from '@tanstack/react-router'
@@ -255,6 +257,8 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
   const go = useCallback((next: ListSearch) => void navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...next })) as never, replace: true }), [navigate])
   const preset = typeof raw.today === 'string' ? raw.today : undefined
   const mismatchOf = useCallback((r: ClassRow) => (preset === 'tofix' ? mismatches.find((m) => m.classId === r.id) : undefined), [preset, mismatches])
+  // Under To fix a tap on a leader's phone row opens the look in a sheet; the row stays a link, as drawn.
+  const fixesInSheet = phone && persona === 'lead' && preset === 'tofix'
   const viewingNoWork = preset === 'nowork' && persona === 'lead' && !c.noWorkFailed
   const sheet = useMemo(
     () =>
@@ -264,6 +268,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
         counselor,
         grades,
         dayKnown,
+        early: c.early,
         noWork: noWork.size,
         noWorkIn: viewingNoWork ? (r: ClassRow) => noWork.get(r.id) ?? [] : undefined,
         canRemind: remindOn,
@@ -277,7 +282,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
         onPrint: (r) => void print(r),
         onExport: exportRows,
       }),
-    [t, num, counselor, grades, dayKnown, noWork, viewingNoWork, remindOn, remindedAt, mismatchOf, digits, remind, print, exportRows, router],
+    [t, num, counselor, grades, dayKnown, c.early, noWork, viewingNoWork, remindOn, remindedAt, mismatchOf, digits, remind, print, exportRows, router],
   )
 
   const url = useTableUrlState(raw, go, sheet)
@@ -296,18 +301,48 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
   const selection = useListSelection({ pageIds: shown.map(sheet.rowId), allIds: shown.map(sheet.rowId), resetKey: JSON.stringify(listQueryKey(url.query)) })
   const [view, keepView] = useTableView('academics.classes', raw.view === 'cards' ? 'cards' : undefined)
   const openRow = url.query.sel ? rows.find((r) => r.id === url.query.sel) : undefined
-  const openMismatch = openRow && mismatchOf(openRow)
+  // The phone's sheet: its class stays while the sheet slides away.
+  const [look, setLook] = useState<{ id: string; open: boolean }>()
+  const lookRow = fixesInSheet && look ? rows.find((r) => r.id === look.id) : undefined
+  const closeLook = () => setLook((l) => l && { ...l, open: false })
   const [fix, setFix] = useState<ClassFix | null>(null)
   const [choosing, setChoosing] = useState<ClassRow | null>(null)
   const fixOn = useAcadFlag('acadClassFix')
   const editsEnrollment = usePermission('edit', 'enrollment', data.schoolId || undefined)
   const canFix = fixOn && editsEnrollment && !!data.yearId
   const moveTargets = (m: ClassFix['mismatch']) => rows.filter((r) => canonicalGrade(r.grade) === canonicalGrade(m.enrolledGrade))
-  const openClass = (r: ClassRow) => void navigate({ to: '/classrooms/$sectionId', params: { sectionId: r.id } })
+  const openClass = (r: ClassRow, replace = false) => void navigate({ to: '/classrooms/$sectionId', params: { sectionId: r.id }, ...(replace && { replace }) })
   const close = () => {
     const id = url.query.sel
     url.select(undefined)
     if (id) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus())
+  }
+
+  // What the look shows and does, the same in the card and in the phone's sheet. A question takes the sheet's place.
+  const lookProps = (row: ClassRow) => {
+    const mismatch = mismatchOf(row)
+    const ask = (then: () => void) => () => {
+      closeLook()
+      then()
+    }
+    return {
+      row,
+      schoolId: data.schoolId,
+      today: data.today,
+      weekday: data.weekday,
+      num,
+      digits,
+      asOf,
+      counselor,
+      canRemind: remindOn,
+      remindedAt: remindedAt.get(row.id),
+      mismatch,
+      onFixGrade: canFix && mismatch ? ask(() => setFix({ kind: 'grade', row, mismatch })) : undefined,
+      onMoveGrade: canFix && mismatch && moveTargets(mismatch).length > 0 ? ask(() => setFix({ kind: 'move', row, mismatch })) : undefined,
+      onChoose: c.adds ? ask(() => setChoosing(row)) : undefined,
+      onRemind: () => remind([row]),
+      onOpenClass: (replace: boolean) => openClass(row, replace),
+    }
   }
 
   const q = url.query.q
@@ -388,7 +423,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
             {n(students)} {t('classes.facts.students', { count: students })}
           </>
         )}
-        {!counselor && dayKnown && (
+        {!counselor && dayKnown && !c.early && (
           <>
             {' · '}
             {n(notMarked)} {t('classes.facts.notMarked')}
@@ -403,30 +438,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
       )}
       <TableBeside
         kind="quick"
-        side={
-          openRow && !phone ? (
-            <ClassQuickLook
-              row={openRow}
-              schoolId={data.schoolId}
-              today={data.today}
-              weekday={data.weekday}
-              timeZone={data.timeZone}
-              num={num}
-              digits={digits}
-              asOf={asOf}
-              counselor={counselor}
-              canRemind={remindOn}
-              remindedAt={remindedAt.get(openRow.id)}
-              mismatch={mismatchOf(openRow)}
-              onFixGrade={canFix && openMismatch ? () => setFix({ kind: 'grade', row: openRow, mismatch: openMismatch }) : undefined}
-              onMoveGrade={canFix && openMismatch && moveTargets(openMismatch).length > 0 ? () => setFix({ kind: 'move', row: openRow, mismatch: openMismatch }) : undefined}
-              onChoose={c.adds ? () => setChoosing(openRow) : undefined}
-              onRemind={() => remind([openRow])}
-              onOpenClass={() => openClass(openRow)}
-              onClose={close}
-            />
-          ) : undefined
-        }
+        side={openRow && !phone ? <ClassQuickLook {...lookProps(openRow)} onClose={close} /> : undefined}
       >
         <DataTable
           sheet={sheet}
@@ -440,6 +452,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
           openId={openRow?.id}
           onOpen={(r) => {
             if (!r) return close()
+            if (fixesInSheet) return setLook({ id: r.id, open: true })
             if (phone) return openClass(r)
             url.toggle(r.id)
           }}
@@ -453,6 +466,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
           sortOnDevice={false}
         />
       </TableBeside>
+      {lookRow && <ClassQuickLook {...lookProps(lookRow)} onClose={closeLook} sheet={{ open: look!.open }} />}
       {choosing && (
         <ChooseTeacherDialog
           className={choosing.name}

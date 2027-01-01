@@ -8,10 +8,9 @@ import { useCallback, useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { CalendarDateResponseDto, LeaveRequestResponseDto, MarkStaffAttendanceDto, PeopleAuditEventDto, SchoolLeaveListResponse, SchoolResponseDto, StaffAttendanceDayDto, StaffAttendanceRangeResponseDto, StaffListResponseDto, StaffResponseDto } from '@aibrains/shared-types'
 import { useSchoolToday } from '@edforge/date-utils'
-import { useTenantContext } from '@edforge/forms'
 import { SCHOOL_READ_STALE_MS, schoolConfigurationKey, schoolProfileKey } from '@edforge/api-client/school-reads'
 import { apiGet, apiPut } from '../lib/api'
-import { addDays, buildRoster, defaultSchoolDays, isSchoolClosed, normalizeSchoolDays, rosterCounts } from '../lib/people'
+import { addDays, buildRoster, DEFAULT_SCHOOL_DAYS, isSchoolClosed, normalizeSchoolDays, rosterCounts } from '../lib/people'
 import type { AccountInfo, GatePunch, SchoolConfigLite, SectionLite } from '../lib/people'
 import { useIsSchoolLead, useIsTenantAdmin, usePermission } from '@edforge/abac'
 import { staffCantSignInFromSummary } from '@edforge/types'
@@ -114,12 +113,11 @@ export function usePrincipalName(schoolId: string | null | undefined): string | 
   }).data
 }
 
-/** The days the school is open (0 = Sunday), from its configuration or the archetype's default. */
+/** The days the school is open (0 = Sunday), from its configuration, else Monday to Friday. */
 export function useSchoolDays(schoolId: string | null | undefined): number[] {
   const config = useSchoolConfig(schoolId).data
-  const archetype = useTenantContext().archetype ?? null
   const days = normalizeSchoolDays(config?.schoolDays)
-  return days.length ? days : defaultSchoolDays(archetype)
+  return days.length ? days : [...DEFAULT_SCHOOL_DAYS]
 }
 
 /**
@@ -129,7 +127,7 @@ export function useSchoolDays(schoolId: string | null | undefined): number[] {
 export function useSchoolClosed(schoolId: string | null | undefined, day: string, readCalendar = true): boolean {
   const schoolDays = useSchoolDays(schoolId)
   const calendar = useQuery<{ isHoliday?: boolean; isInstructionalDay?: boolean } | null>({
-    queryKey: ['calendar-dates', schoolId ?? '', 'range', day, day],
+    queryKey: ['calendar-dates', schoolId ?? '', 'closed-day', day],
     enabled: readCalendar && !!schoolId && !!day,
     staleTime: SCHOOL_READ_STALE_MS,
     retry: false,
@@ -180,7 +178,7 @@ export function useSchoolClosures(schoolId: string | null | undefined, from: str
 /** The days the school's calendar shuts between `from` and `to` (holidays, closures): one read of the range. */
 export function useSchoolClosedDays(schoolId: string | null | undefined, from: string, to: string, enabled = true): ReadonlySet<string> {
   const query = useQuery<ReadonlySet<string>>({
-    queryKey: ['calendar-dates', schoolId ?? '', 'range', from, to],
+    queryKey: ['calendar-dates', schoolId ?? '', 'closed-days', from, to],
     enabled: enabled && !!schoolId && !!from && !!to,
     staleTime: SCHOOL_READ_STALE_MS,
     retry: false,

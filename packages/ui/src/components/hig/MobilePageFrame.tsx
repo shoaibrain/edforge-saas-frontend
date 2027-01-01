@@ -8,7 +8,9 @@
  * the glass top bar (TopBar), which on a pushed screen carries
  * "‹ {previous screen}" from the first frame; a lean large title at 28 / 34
  * (26 / 32 under a 13 / 600 line on a pushed screen) that scrolls away under
- * the bar; a sticky accessory (the list toolbar) that joins the bar's glass
+ * the bar. While the dock holds Back and a pushed screen's bar has no button,
+ * the large title takes the bar's place at 30 / 36, its line under it (DK-16,
+ * kit `.pt-trow`). Then a sticky accessory (the list toolbar) that joins the bar's glass
  * when stuck (the shell's scroll owner marks it); the content; the bottom bar
  * (StickySaveBar) last.
  * Bars inside it must not sit under an ancestor with overflow or transform, or `sticky`
@@ -30,6 +32,8 @@ import {
   type PhoneChromePageBack,
   type PhoneChromeTask,
 } from '@edforge/config/phone-chrome'
+import { useDockOwnsBack } from '@edforge/config/dock-place'
+import type { AppPath } from '@edforge/config/back'
 import { cn } from '../../utils'
 import { useIsPhone } from '../../hooks/useBreakpoint'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
@@ -44,7 +48,7 @@ import { useHigLabels } from './labels'
 export interface MobilePageBack {
   /** The previous screen's name ("Students"), never just "Back". */
   label: string
-  href?: string
+  href?: AppPath
   onPress?: () => void
   /** Show the ‹ chevron. Off for "Cancel" on a focused screen. @default true */
   chevron?: boolean
@@ -254,6 +258,7 @@ export function MobilePageFrame({
   const large = titleDisplay === 'large' && !root
   const actionsInBar = usePageActions(pushed ? null : barActions)
   const trailing = actionsInBar && isPhone ? undefined : trailingProp
+  const dockBack = useDockOwnsBack()
   // On a task screen the shell's task bar carries the title and Cancel (FS-8): the frame draws neither.
   const shellTask = useSyncExternalStore(subscribePhoneChrome, getShellTaskBar, () => false)
   const frameTask = task ?? (shellTask ? { title, onCancel: back?.onPress } : undefined)
@@ -281,6 +286,8 @@ export function MobilePageFrame({
   const titled = useShellScroll((s) => s.titled)
   useShellScrollPart('title', titleRef, isPhone && large)
   const atTop = useAtScrollTop(topRef, isPhone && !root && !pushed)
+  // A pushed screen whose bar would have nothing to press: the large title takes the bar's place.
+  const inBarsPlace = pushed && large && dockBack && !trailing
 
   if (!isPhone) {
     return (
@@ -315,22 +322,39 @@ export function MobilePageFrame({
     </div>
   )
 
+  const pushedTitle = title || <span aria-hidden="true" data-title-placeholder="" className="inline-block h-6 w-40 rounded-md bg-[rgb(var(--background-tertiary))] align-middle" />
+
   return (
       <div className={cn('flex min-h-full flex-col bg-[rgb(var(--background-primary))]', className)}>
         <span ref={topRef} aria-hidden="true" data-frame-top="" className="block h-0" />
         {shellTask ? null : pushed ? (
-          <TopBar title={title} titled={titled || (!large && titleDisplay !== 'content')} back={back} trailing={trailing} />
+          <TopBar title={title} titled={titled || (!large && titleDisplay !== 'content')} back={back} trailing={trailing} overlay={inBarsPlace} />
         ) : (
           !root && large && <TopBar title={title} titled={titled} overlay />
         )}
 
-        {root || shellTask ? null : pushed && large ? (
-          <div className="flex items-start gap-3 px-4 pt-1">
-            {leading && <div className="flex-none">{leading}</div>}
+        {root || shellTask ? null : inBarsPlace ? (
+          <div className="flex items-start gap-3 px-4 pt-[var(--safe-top)]">
+            {leading && <div className="flex h-13 flex-none items-center">{leading}</div>}
             <div className="min-w-0 flex-1">
+              {/* 4 under, against the title's own 4 over: its 36 sit in the middle of the bar's 52. */}
+              <div className="flex min-h-13 flex-col justify-center pb-1">
+                <h1 ref={titleRef} className="ef-ltitle">
+                  {pushedTitle}
+                </h1>
+              </div>
+              {schoolLine && <PageSchoolLine className="[&>button]:mt-2.75" />}
+              {subtitle && <div className="mt-1.5 pb-1 text-phone-subhead leading-5 text-[rgb(var(--text-secondary))]">{subtitle}</div>}
+            </div>
+          </div>
+        ) : pushed && large ? (
+          // With large text the name has no room beside the face, so it goes under it.
+          <div className="flex flex-wrap items-start gap-3 px-4 pt-1">
+            {leading && <div className="flex-none">{leading}</div>}
+            <div className="min-w-[min(12rem,100%)] flex-1 break-words">
               {subtitle && <div className="text-phone-footnote font-semibold leading-4.5 text-[rgb(var(--text-secondary))]">{subtitle}</div>}
               <h1 ref={titleRef} className="ef-display m-0 mt-0.5 text-phone-title2 leading-8 text-[rgb(var(--text-primary))]">
-                {title || <span aria-hidden="true" data-title-placeholder="" className="inline-block h-6 w-40 rounded-md bg-[rgb(var(--background-tertiary))] align-middle" />}
+                {pushedTitle}
               </h1>
               {schoolLine && <PageSchoolLine className="[&>button]:mt-2.75" />}
             </div>
