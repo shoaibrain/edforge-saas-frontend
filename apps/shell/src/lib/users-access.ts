@@ -17,7 +17,7 @@ export const GLOBAL_ROLE_CHOICES: readonly GlobalRole[] = ['StandardUser', 'Tena
 
 /** An invitation's temporary password stops working this many days after it was sent. */
 const INVITE_VALID_DAYS = 7
-export const LIST_PAGE_LIMIT = 100
+const LIST_PAGE_LIMIT = 100
 export const COUNT_PAGE_CAP = 5
 /** `GET /users` refuses a longer `search` (userListQuerySchema). */
 export const USER_SEARCH_MAX_LENGTH = 100
