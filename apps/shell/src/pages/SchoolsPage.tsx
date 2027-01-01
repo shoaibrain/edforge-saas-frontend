@@ -11,6 +11,9 @@ import { Navigate } from '@tanstack/react-router'
 import { MobilePageFrame, useBreakpoint } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { useSchoolChoices } from '../hooks/useSchoolChoices'
+import { HUB_FIGURES_MAX } from '../hooks/useSchoolPulses'
+import { v2FrameOn } from '../config/nav-v2'
+import { AllSchools } from './v2/schools/AllSchools'
 import { SchoolsHub } from '../components/schools/phone/SchoolsHub'
 import { OneSchool } from '../components/schools/phone/OneSchool'
 import { BandSkeleton, WideSchoolsHub } from '../components/schools/wide/WideSchoolsHub'
@@ -39,7 +42,10 @@ function WideSchools() {
 export default function SchoolsPage() {
   const layout = useBreakpoint()
   const { isTenantAdmin } = useSchoolChoices()
+  const { schools } = useSchoolChoices()
   if (!isTenantAdmin) return <Navigate to="/home" replace />
+  // Design 2 reads each school from the browser, which holds to ten (SC-9); above that the older hub lists them.
+  if (v2FrameOn() && schools.length >= 2 && schools.length <= HUB_FIGURES_MAX) return <AllSchools />
   const isPhone = layout === 'phone'
   return isPhone ? <PhoneSchools /> : <WideSchools />
 }
