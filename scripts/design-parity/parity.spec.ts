@@ -106,6 +106,23 @@ for (const s of screens({ design: PARTS })) {
           const read = { ignore: (s.gaps ?? []).map((g) => g.design).filter(Boolean), kit: GOLDEN.test(s.id) }
           const gap = figureGap(s.persona)
           const place = gap?.place ?? 'People'
+          writeFileSync(join(OUT, `${name}--design.json`), JSON.stringify(await design.evaluate(() => {
+  const out = []
+  const hex = (c) => { const m = c.match(/[\d.]+/g); if (!m) return c; return m.slice(0, 3).map((x) => Math.round(+x)).join(',') + (m[3] && +m[3] < 1 ? '/' + (+m[3]).toFixed(2) : '') }
+  for (const el of document.querySelectorAll('body *')) {
+    if (el.closest('svg') && el.tagName !== 'svg') continue
+    const r = el.getBoundingClientRect(); const cs = getComputedStyle(el)
+    if (r.width < 2 || r.height < 1 || cs.visibility === 'hidden' || r.left > innerWidth) continue
+    const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').trim()
+    const bg = /, 0\)$|transparent/.test(cs.backgroundColor) ? '' : hex(cs.backgroundColor)
+    const b = ['Top', 'Right', 'Bottom', 'Left'].map((s) => (parseFloat(cs['border' + s + 'Width']) > 0 && cs['border' + s + 'Style'] !== 'none' ? cs['border' + s + 'Width'] : '0')).join(' ')
+    const svg = el.tagName === 'svg'
+    if (!own && !bg && b === '0 0 0 0' && !svg && cs.boxShadow === 'none') continue
+    out.push({ t: el.tagName.toLowerCase(), c: String(el.getAttribute('class') || '').slice(0, 260), x: own.slice(0, 90), al: el.getAttribute('aria-label') || '', f: own || svg ? `${parseFloat(cs.fontSize)}/${cs.fontWeight} lh${cs.lineHeight} ${hex(cs.color)} ${cs.fontFamily.split(',')[0].replace(/"/g, '')}` : '', bg, b, r: cs.borderRadius, sh: cs.boxShadow === 'none' ? '' : 'sh', box: [r.left, r.top, r.width, r.height].map(Math.round).join(' ') })
+  }
+  return out
+}
+)))
           const designFigure = await design.evaluate(placeFigure, { place })
           const designMarks = { ...(await design.evaluate(landmarks, read)), figure: designFigure }
           // Read once more without the figure, for a page that turns out to draw none.
@@ -135,6 +152,23 @@ for (const s of screens({ design: PARTS })) {
           const flags = await captureFlags(page, s)
           const reactMasks = await gapMasks(page, s.gaps, 'react')
           const reactMarks = await page.evaluate(landmarks, { ignore: (s.gaps ?? []).map((g) => g.react).filter(Boolean), kit: GOLDEN.test(s.id) })
+          writeFileSync(join(OUT, `${name}--react.json`), JSON.stringify(await page.evaluate(() => {
+  const out = []
+  const hex = (c) => { const m = c.match(/[\d.]+/g); if (!m) return c; return m.slice(0, 3).map((x) => Math.round(+x)).join(',') + (m[3] && +m[3] < 1 ? '/' + (+m[3]).toFixed(2) : '') }
+  for (const el of document.querySelectorAll('body *')) {
+    if (el.closest('svg') && el.tagName !== 'svg') continue
+    const r = el.getBoundingClientRect(); const cs = getComputedStyle(el)
+    if (r.width < 2 || r.height < 1 || cs.visibility === 'hidden' || r.left > innerWidth) continue
+    const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').trim()
+    const bg = /, 0\)$|transparent/.test(cs.backgroundColor) ? '' : hex(cs.backgroundColor)
+    const b = ['Top', 'Right', 'Bottom', 'Left'].map((s) => (parseFloat(cs['border' + s + 'Width']) > 0 && cs['border' + s + 'Style'] !== 'none' ? cs['border' + s + 'Width'] : '0')).join(' ')
+    const svg = el.tagName === 'svg'
+    if (!own && !bg && b === '0 0 0 0' && !svg && cs.boxShadow === 'none') continue
+    out.push({ t: el.tagName.toLowerCase(), c: String(el.getAttribute('class') || '').slice(0, 260), x: own.slice(0, 90), al: el.getAttribute('aria-label') || '', f: own || svg ? `${parseFloat(cs.fontSize)}/${cs.fontWeight} lh${cs.lineHeight} ${hex(cs.color)} ${cs.fontFamily.split(',')[0].replace(/"/g, '')}` : '', bg, b, r: cs.borderRadius, sh: cs.boxShadow === 'none' ? '' : 'sh', box: [r.left, r.top, r.width, r.height].map(Math.round).join(' ') })
+  }
+  return out
+}
+)))
           const appFigure = await page.evaluate(placeFigure, { place })
           const excused = bareMarks && excusedFigure(s.persona, designFigure, appFigure)
           const structure = compareStructure(excused ? bareMarks : designMarks, { ...reactMarks, figure: appFigure }, CALIBRATION.structure)
