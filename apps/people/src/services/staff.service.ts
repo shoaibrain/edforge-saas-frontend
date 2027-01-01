@@ -139,7 +139,7 @@ export async function giveLogin(staffId: string): Promise<StaffAccountResultDto>
  * response names; the staff id stays. TenantAdmin only.
  * PATCH /staff/:staffId/account (Idempotency-Key required)
  */
-export interface RebindStaffLoginResultDto {
+interface RebindStaffLoginOutcome {
   staffId: string
   userId: string
   previousUserId?: string
@@ -156,8 +156,8 @@ export interface RebindStaffLoginResultDto {
 export async function rebindStaffLogin(
   staffId: string,
   data: { targetUserId: string; reason?: string; confirmUnlinkActive?: boolean },
-): Promise<RebindStaffLoginResultDto> {
-  return apiPatch<RebindStaffLoginResultDto>(`/staff/${staffId}/account`, {
+): Promise<RebindStaffLoginOutcome> {
+  return apiPatch<RebindStaffLoginOutcome>(`/staff/${staffId}/account`, {
     action: 'rebind_user',
     ...data,
   })
