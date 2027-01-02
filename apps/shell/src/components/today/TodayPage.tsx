@@ -235,7 +235,8 @@ const PERSONA_JOB: Record<NonNullable<ReturnType<typeof phonePersona>>, TodayJob
   admin: 'lead',
   principal: 'lead',
   vp: 'lead',
-  staff: 'lead',
+  // Office staff see their own day, never the school's figures.
+  staff: 'staff',
   teacher: 'teach',
   accountant: 'money',
 }
