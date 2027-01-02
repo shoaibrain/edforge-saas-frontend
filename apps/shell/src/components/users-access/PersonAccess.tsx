@@ -12,7 +12,7 @@ import { Plus } from 'lucide-react'
 import type { RoleAssignmentResponseDto } from '@aibrains/shared-types'
 import { isCode } from '@edforge/api-client/errors'
 import { formatSchoolDate } from '@edforge/date-utils'
-import { Button, QuickLookBlock } from '@edforge/ui'
+import { Button, QuickLookBlock, Skeleton, SkeletonStatus } from '@edforge/ui'
 import { useUserRoles } from '@/hooks/useUsers'
 import type { SchoolNameOf, Translate } from '@/lib/users-access'
 import type { UserResponseDto } from '@/services/users.service'
@@ -64,7 +64,11 @@ export function PersonAccess({
 
   let schoolRoles
   if (roles.isPending) {
-    schoolRoles = <div className="h-10 animate-pulse rounded-lg bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
+    schoolRoles = (
+      <SkeletonStatus>
+        <Skeleton className="h-10 rounded-lg" />
+      </SkeletonStatus>
+    )
   } else if (roles.isError) {
     schoolRoles = isCode(roles.error, 'ROLE_READ_FORBIDDEN') ? (
       <p className={QUIET}>{t('usersAccess.drawer.refusal.roleReadForbidden')}</p>
