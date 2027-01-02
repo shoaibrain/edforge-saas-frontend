@@ -42,7 +42,7 @@ import { ClassroomActionsMenu } from '../../components/classrooms/ClassroomActio
 import { ClosedClassroomBanner } from '../../components/classrooms/ClosedClassroomBanner'
 import { CloseClassroomPage } from '../../components/classrooms/people/CloseClassroomPage'
 import { useClassEntry } from '../../lib/class-entry'
-import { classroomSubtitle, classroomTitle, publishClassroomCrumb } from '../../lib/classroom-title'
+import { classroomSubtitle, classroomTitle, publishClassroomCrumb, publishTrail } from '../../lib/classroom-title'
 import { sortGradeCodes } from '../../schemas/course.form'
 import { gradeName } from '../../components/school/curriculum/labels'
 import type { CourseResponseDto } from '@aibrains/shared-types'
@@ -237,6 +237,9 @@ function ClassroomDetail() {
   // subtitle's grade comes only from a course already in hand (that read or the course list).
   const title = section ? classroomTitle(section) : ''
   useEffect(() => publishClassroomCrumb(sectionId, title), [sectionId, title])
+  // A refused page draws no trail; the shell hides one of a single step.
+  const noTrail = streamOn && readApiError(roster.error).status === 403
+  useEffect(() => (noTrail ? publishTrail(`/classrooms/${sectionId}`, [{ label: title }]) : undefined), [noTrail, sectionId, title])
   const listedCourse = useMemo(
     () => (section?.courseId ? findCached<CourseResponseDto>(queryClient.getQueriesData({ queryKey: courseKeys.lists() }), (c) => c.courseId === section.courseId) : undefined),
     [queryClient, section?.courseId],

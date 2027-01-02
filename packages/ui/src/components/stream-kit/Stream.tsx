@@ -52,8 +52,8 @@ export interface ComingUpItem {
 }
 
 const COMING = {
-  exam: { Icon: ListChecks, tile: 'bg-[color-mix(in_srgb,rgb(var(--area-academics))_30%,rgb(var(--background-secondary)))] text-[rgb(var(--area-academics-ink))]', mark: 'text-[rgb(var(--area-academics))]' },
-  meeting: { Icon: Users, tile: 'bg-[color-mix(in_srgb,rgb(var(--area-people))_9%,rgb(var(--background-secondary)))] dark:bg-[color-mix(in_srgb,rgb(var(--area-people))_22%,rgb(var(--background-secondary)))] text-[rgb(var(--area-people-ink))]', mark: 'text-[rgb(var(--area-people))]' },
+  exam: { Icon: ListChecks, tile: 'bg-[var(--layer-exams-fill)] text-[rgb(var(--area-academics-ink))]', mark: 'text-[rgb(var(--area-academics))]' },
+  meeting: { Icon: Users, tile: 'bg-[var(--layer-staff-fill)] text-[rgb(var(--area-people-ink))]', mark: 'text-[rgb(var(--area-people))]' },
   homework: { Icon: Pencil, tile: 'bg-[rgb(var(--background-tertiary))]', mark: 'text-[rgb(var(--text-secondary))]' },
   // A closure is hatched, as on the calendar (CL-8).
   noSchool: { Icon: CalendarOff, tile: 'bg-[rgb(var(--background-secondary))] bg-[image:repeating-linear-gradient(135deg,rgb(var(--text-secondary)/0.24)_0_1.5px,transparent_1.5px_6px)]', mark: 'text-[rgb(var(--text-secondary))]' },
@@ -375,12 +375,12 @@ export function StreamAttachment({ title, detail, href, onOpen }: StreamAttachme
     <>
       <span
         aria-hidden="true"
-        className="flex h-11.5 w-9 shrink-0 flex-col gap-1 rounded-[3px] bg-[var(--paper-sheet)] px-1.5 py-1.75 shadow-[0_0_0_0.5px_rgb(var(--text-primary)/0.2)]"
+        className="flex h-11.5 w-9 shrink-0 flex-col gap-1 rounded-[3px] bg-[var(--paper-sheet)] px-1.5 py-1.75 shadow-[0_0_0_0.5px_var(--paper-sheet-edge)]"
       >
-        <i className="h-0.5 rounded-[1px] bg-[rgb(var(--text-primary)/0.35)]" />
-        <i className="h-0.5 w-[70%] rounded-[1px] bg-[rgb(var(--text-primary)/0.35)]" />
-        <i className="h-0.5 rounded-[1px] bg-[rgb(var(--text-primary)/0.35)]" />
-        <b className="mx-auto mt-0.5 size-3.5 rounded-full ring-[1.5px] ring-[rgb(var(--text-primary)/0.45)] ring-inset" />
+        <i className="h-0.5 rounded-[1px] bg-[var(--paper-sheet-line)]" />
+        <i className="h-0.5 w-[70%] rounded-[1px] bg-[var(--paper-sheet-line)]" />
+        <i className="h-0.5 rounded-[1px] bg-[var(--paper-sheet-line)]" />
+        <b className="mx-auto mt-0.5 size-3.5 rounded-full ring-[1.5px] ring-[var(--paper-sheet-ring)] ring-inset" />
       </span>
       <span className="flex min-w-0 flex-col text-start">
         <span className="text-phone-footnote leading-4.5 font-semibold">{title}</span>

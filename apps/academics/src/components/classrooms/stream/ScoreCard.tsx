@@ -78,7 +78,8 @@ export function ScoreCard({ card, time, author, course, sectionName, teacherName
         timeLabel={time}
         footer={
           <StreamFooter>
-            <span className="min-w-0 flex-1">{who()}</span>
+            <span>{who()}</span>
+            <span className="flex-1" />
             <a
               href="?tab=progress"
               onClick={(e) => {

@@ -29,7 +29,7 @@ export function classroomPosts(persona?: string): StreamPostDto[] {
     },
     {
       kind: 'notice', postId: postId(2), postedAt: at('2027-02-10', '08:05'), ...by('Margaret Whitfield'), title: 'No school on Wednesday, Feb 24, Conference day',
-      text: 'Families of Kindergarten to Grade 7 meet the teachers that day. The history exam is on Monday, Feb 22, and scores still close on Friday, Feb 26.',
+      text: 'Families of Kindergarten to Grade 7 meet the teachers that day. The history exam is on Monday, Feb 22.',
       notice: { requiresAck: true }, commentsOpen: false, canComment: false, commentCount: 0,
     },
   ]

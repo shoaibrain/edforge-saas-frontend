@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ClassStream } from '../ClassStream'
@@ -28,11 +28,30 @@ describe('comments under a post, for staff', () => {
   const line = () => screen.getByRole('button', { name: /Can we use pencils/ })
   const box = () => screen.queryByRole('textbox', { name: 'classroom.answer' })
 
-  it('shows no box at rest, and only a student’s comment is a button', () => {
+  it('shows no box at rest, and everyone else’s comment is a button', () => {
     thread()
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
-    expect(screen.getAllByRole('button')).toHaveLength(1)
+    expect(screen.getAllByRole('button')).toHaveLength(3)
     expect(line()).toHaveAccessibleDescription('classroom.answerOpens')
+  })
+
+  it('answers a thread that has only a parent’s comment', async () => {
+    const user = userEvent.setup()
+    thread()
+    said.splice(0, said.length, guardian)
+    rows.splice(0, rows.length, post({ commentsOpen: true, commentCount: 1, canComment: true }))
+    cleanup()
+    page()
+    await user.click(screen.getByRole('button', { name: /Noted/ }))
+    expect(box()).toHaveFocus()
+  })
+
+  it('never offers the reader their own comment', () => {
+    thread()
+    said.splice(0, said.length, { ...staff, mine: true })
+    cleanup()
+    page()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
   it('is plain text for someone who may not comment', () => {

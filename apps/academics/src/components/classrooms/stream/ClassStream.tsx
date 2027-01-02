@@ -225,7 +225,7 @@ function Comments({ post, schoolId, sectionId, role, family }: { post: ClassPost
     <>
       {comments.rows.map((c) => {
         const name = c.authorName || t('classroom.someone')
-        const answerable = !family && post.canComment && c.authorRole === 'Student' && !c.mine
+        const answerable = !family && post.canComment && !c.mine
         const open = answerable && answering === c.commentId
         return (
           <Fragment key={c.commentId}>
