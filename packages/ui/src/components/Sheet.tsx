@@ -79,6 +79,8 @@ export type SheetHeight = 'auto' | 'full'
 export type SheetAppearance = 'default' | 'grouped'
 
 export interface SheetProps {
+  /** `div` for a panel the approved drawing draws as a plain box; the design check counts an aside's buttons as navigation. */
+  panelElement?: 'aside' | 'div'
   open: boolean
   /** Called on Esc, scrim tap, close button, or a dismissing swipe. */
   onClose: () => void
@@ -140,12 +142,6 @@ export interface SheetProps {
    * @default false
    */
   closeOnBack?: boolean
-  /**
-   * The panel's element. The finance drawings draw their sheets as a `section`, so their buttons
-   * are not counted as navigation; every other sheet is drawn as an `aside`.
-   * @default 'aside'
-   */
-  panel?: 'aside' | 'section'
   /** `alertdialog` for a confirmation that interrupts. @default 'dialog' */
   role?: 'dialog' | 'alertdialog'
 }
@@ -174,8 +170,8 @@ export function Sheet({
   bodyClassName,
   bodyLayout = 'scroll',
   closeOnBack = false,
-  panel = 'aside',
   role = 'dialog',
+  panelElement = 'aside',
 }: SheetProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const scrimRef = useRef<HTMLDivElement>(null)
@@ -231,13 +227,13 @@ export function Sheet({
           leaveTo="ef-sheet-slide-gone"
         >
           <DialogPanel
-            as={panel}
+            as={panelElement}
             role="none"
             ref={panelRef}
             data-sheet=""
             data-height={height}
             data-appearance={appearance === 'grouped' ? 'grouped' : undefined}
-            className={cn('ef-sheet', className)}
+            className={cn('ef-sheet print:hidden', className)}
             style={keyboard ? ({ '--sheet-kb': `${keyboard}px` } as CSSProperties) : undefined}
             data-keyboard={keyboard ? '' : undefined}
           >

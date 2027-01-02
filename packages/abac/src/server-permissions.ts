@@ -41,6 +41,8 @@ export const SERVER_RULES: Partial<Record<Resource, ServerRule>> = {
   enrollment: { actions: pairs('enrollment', ['view', 'create', 'edit']) },
   gradelevels: { actions: pairs('gradelevels', ['edit']) },
   branding: { actions: pairs('branding', ['configure']) },
+  // Adding and removing the school's papers (academics school-documents).
+  'education-organizations': { actions: pairs('education-organizations', ['edit']) },
   billing: { actions: pairs('billing', ['view', 'create', 'edit', 'delete', 'manage']), roles: FINANCE_STAFF_ROLES },
   exams: { actions: { view: 'exams:view', create: 'exams:create', edit: 'exams:update', manage: 'exams:transition', delete: 'exams:delete' } },
   'exam-scores': { actions: { edit: 'exam-scores:enter' } },

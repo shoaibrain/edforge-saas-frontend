@@ -51,18 +51,6 @@ const sheetPanel = () => document.querySelector('[data-sheet]') as HTMLElement |
 describe('Sheet', () => {
   beforeEach(() => installMatchMedia(PHONE))
 
-  it.each([
-    ['aside', undefined],
-    ['section', 'section' as const],
-  ])('draws its panel as %s', (tag, panel) => {
-    render(
-      <Sheet open onClose={() => {}} title="Account" panel={panel}>
-        <p>rows</p>
-      </Sheet>,
-    )
-    expect(sheetPanel()?.tagName.toLowerCase()).toBe(tag)
-  })
-
   it('stops taking taps as soon as it starts closing, so the page under it works while it slides away', () => {
     const { rerender } = render(
       <Sheet open onClose={() => {}} title="Account">
@@ -433,5 +421,35 @@ describe('Drawer presentation', () => {
         .parentElement!.classList.contains('ef-sheet-footer'),
     ).toBe(true)
     await act(async () => {})
+  })
+})
+
+describe('panel element', () => {
+  it('is an aside unless the screen asks for a plain box', () => {
+    const { unmount } = render(
+      <Sheet open onClose={() => {}} title="Panel">
+        Body
+      </Sheet>
+    )
+    expect(document.querySelector('[data-sheet]')?.tagName).toBe('ASIDE')
+    unmount()
+    render(
+      <Sheet open onClose={() => {}} title="Panel" panelElement="div">
+        Body
+      </Sheet>
+    )
+    expect(document.querySelector('[data-sheet]')?.tagName).toBe('DIV')
+  })
+})
+
+// The page behind is what prints: an open panel stays off the paper.
+describe('printing with a panel open', () => {
+  it.each([
+    ['sheet', <Sheet key="s" open onClose={() => {}} title="Panel">Body</Sheet>],
+    ['drawer', <Drawer key="d" open onClose={() => {}} title="Panel">Body</Drawer>],
+  ])('leaves the %s off the page', (_name, panel) => {
+    installMatchMedia(1280)
+    render(panel)
+    expect(screen.getByText('Body').closest('.ef-sheet, .ef-panel')).toHaveClass('print:hidden')
   })
 })

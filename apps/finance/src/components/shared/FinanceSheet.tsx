@@ -1,12 +1,12 @@
 /**
  * The money pages' own sheet (the finance drawings' `.f-sheet`): a titled
- * question with a close button and two equal answers. A bottom sheet on a
+ * question with a close button and one full-width answer or two equal ones. A bottom sheet on a
  * phone, a centred 480 px panel on iPad and computer. Nothing closes it while
  * the answer is being saved.
  */
 import type { ReactNode } from 'react'
 import { Dialog, DialogPanel, DialogTitle } from '@headlessui/react'
-import { CircleAlert, X } from 'lucide-react'
+import { CircleAlert, Loader2, X } from 'lucide-react'
 import { Button, Sheet, cn, focusRing, useBreakpoint } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 
@@ -15,10 +15,12 @@ export interface FinanceSheetProps {
   children: ReactNode
   /** Why the last try didn't save; the sheet stays open with everything in it. */
   failed?: { what: string; rest: string }
-  cancelLabel: string
+  /** Without it the sheet has one full-width answer; the close button is the way out. */
+  cancelLabel?: string
   confirmLabel: string
-  /** `danger` is a removal said in red words; `filled` the way forward, such as trying again. */
-  tone?: 'danger' | 'filled'
+  /** `danger` is a removal said in red words; `filled` the way forward, such as trying again; `plain` asks. */
+  tone?: 'danger' | 'filled' | 'plain'
+  confirmTestId?: string
   confirmDisabled?: boolean
   busy?: boolean
   onConfirm: () => void
@@ -27,7 +29,7 @@ export interface FinanceSheetProps {
 
 const ANSWER = 'h-11 flex-1 text-base leading-[1.4]'
 
-export function FinanceSheet({ title, children, failed, cancelLabel, confirmLabel, tone = 'filled', confirmDisabled, busy, onConfirm, onClose }: FinanceSheetProps) {
+export function FinanceSheet({ title, children, failed, cancelLabel, confirmLabel, tone = 'filled', confirmTestId, confirmDisabled, busy, onConfirm, onClose }: FinanceSheetProps) {
   const { t } = useTranslation('payments')
   const phone = useBreakpoint() === 'phone'
   const close = () => {
@@ -54,10 +56,13 @@ export function FinanceSheet({ title, children, failed, cancelLabel, confirmLabe
           </p>
         )}
         <div className="flex gap-2">
-          <Button variant="gray" className={ANSWER} onClick={close} disabled={busy}>
-            {cancelLabel}
-          </Button>
-          <Button variant={tone === 'danger' ? 'gray' : 'filled'} className={cn(ANSWER, tone === 'danger' && 'text-state-danger-fg')} onClick={onConfirm} disabled={confirmDisabled || busy}>
+          {cancelLabel && (
+            <Button variant="gray" className={ANSWER} onClick={close} disabled={busy}>
+              {cancelLabel}
+            </Button>
+          )}
+          <Button data-testid={confirmTestId} variant={tone === 'filled' ? 'filled' : 'gray'} className={cn(ANSWER, tone === 'danger' && 'text-state-danger-fg')} onClick={onConfirm} disabled={confirmDisabled || busy}>
+            {busy && cancelLabel === undefined && <Loader2 aria-hidden="true" size={18} className="mr-1.5 animate-spin" />}
             {confirmLabel}
           </Button>
         </div>
@@ -69,7 +74,7 @@ export function FinanceSheet({ title, children, failed, cancelLabel, confirmLabe
   if (phone) {
     return (
       // The drawn sheet stands clear of the screen's edges, rounded all round.
-      <Sheet open onClose={close} ariaLabel={title} closeDisabled={busy} padded={false} panel="section" className="left-2! right-2! bottom-2! rounded-(--radius-sheet)!">
+      <Sheet open onClose={close} ariaLabel={title} closeDisabled={busy} padded={false} panelElement="div" className="left-2! right-2! bottom-2! rounded-(--radius-sheet)!">
         {content(<h2 className={headingClass}>{title}</h2>)}
       </Sheet>
     )
@@ -79,7 +84,7 @@ export function FinanceSheet({ title, children, failed, cancelLabel, confirmLabe
     <Dialog open onClose={close} className="fixed inset-0 z-50">
       <div className="ef-sheet-scrim" aria-hidden="true" />
       <div className="fixed inset-0 flex items-center justify-center overflow-y-auto p-4">
-        <DialogPanel className={/* allow-arbitrary-spacing: the drawn finance sheet is 480px wide */ 'w-full max-w-[480px] rounded-2xl bg-background-secondary shadow-modal'}>
+        <DialogPanel className={/* allow-arbitrary-spacing: the drawn finance sheet is 480px wide */ 'max-h-[calc(100dvh-60px)] w-full max-w-[480px] overflow-y-auto rounded-2xl bg-background-secondary shadow-modal'}>
           {content(
             <DialogTitle as="h2" className={headingClass}>
               {title}

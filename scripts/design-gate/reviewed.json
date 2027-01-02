@@ -166,5 +166,25 @@
       "finance-counter-take-payment",
       "pending-documents-documents"
     ]
+  },
+  {
+    "pr": 2508,
+    "head": "4618db578fbd45c004ffb151c2d3f05673fdafaa",
+    "verdict": "PR-2508-4618db578.md",
+    "pages": [
+      "final-documents-staff-papers",
+      "pending-student-leave-queue",
+      "people-leave-decide-leave",
+      "people-leave-leave",
+      "people-staff-give-login"
+    ]
+  },
+  {
+    "pr": 2603,
+    "head": "2ad90610c699da48b0d97934850a605b29bfed07",
+    "verdict": "PR-2603-2ad90610c.md",
+    "pages": [
+      "people-staff-give-login"
+    ]
   }
 ]
