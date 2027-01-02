@@ -1986,28 +1986,7 @@
       "draftsMany_one": "{{count}} student already has a {{label}} draft, so no new bill is made for them.",
       "draftsMany_other": "{{count}} students already have a {{label}} draft, so no new bill is made for them."
     },
-    "period": {
-      "title": "For",
-      "sub": "pick a month, a term or the year",
-      "calendar": "Billing calendar",
-      "year": "Year {{year}}",
-      "label": "Invoice label",
-      "state": {
-        "billed": "billed",
-        "now": "now",
-        "later": "to come",
-        "open": "open"
-      },
-      "note": {
-        "term": "Term fees are billed once per term. Monthly fees inside the term can join this invoice.",
-        "month": "Monthly fees for the month.",
-        "year": "Annual fees for the year. Shorter cycles can join this invoice.",
-        "months": "One invoice per month: {{count}} invoices for each student."
-      },
-      "yearNote": "annual fees · months to go: {{count}}",
-      "readFailed": "The school year could not be read.",
-      "retry": "Try again"
-    },
+    "period": {"title": "For", "label": "Invoice label", "readFailed": "The school year could not be read.", "retry": "Try again", "field": "Period", "sheet": "What are the invoices for?", "tab": {"months": "Months", "term": "Term", "year": "School year"}, "billed": "Billed", "thisMonth": "This month", "monthCount_one": "{{count}} month", "monthCount_other": "{{count}} months", "use": "Use {{name}}", "year": "School year {{year}}", "hint": {"today": "Filled from today: this month.", "month": "One invoice for each student, for {{month}}.", "several_one": "One invoice for each student.", "several_other": "One invoice for each month, {{count}} for each student. All are due on the same day.", "term": "One invoice for each student, for the whole term.", "year": "One invoice for each student, for the whole school year."}},
     "fees": {
       "title": "Fees",
       "ticked_one": "{{count}} ticked",

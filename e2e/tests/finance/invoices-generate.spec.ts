@@ -98,7 +98,7 @@ test.describe('Bill students is closed to the vice principal', () => {
 test.describe('Bill students on a 375 px phone', () => {
   test.use({ role: 'Accountant', viewport: { width: 375, height: 812 } })
 
-  test('months in two rows, no app dock over the bill bar, its hint whole @phone', async ({ page }, testInfo) => {
+  test('months in rows, no app dock over the bill bar, its hint whole @phone', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'phone-portrait', 'pins its own 375 × 812 viewport, so it runs once')
     test.setTimeout(60_000)
     await mockFinanceApi(page)
@@ -107,8 +107,12 @@ test.describe('Bill students on a 375 px phone', () => {
     const foot = page.locator('[data-task-foot="phone"]')
     await expect(foot).toBeVisible()
 
-    const month = await page.getByRole('button', { name: /^Baishakh/ }).first().boundingBox()
+    await page.getByRole('button', { description: 'Period' }).click()
+    const sheet = page.getByRole('dialog', { name: 'What are the invoices for?' })
+    const month = await sheet.getByRole('button', { name: /^Baishakh/ }).boundingBox()
     expect(month?.width ?? 0, 'a month is a whole tap target, not a sliver of twelve').toBeGreaterThanOrEqual(44)
+    await page.keyboard.press('Escape')
+    await expect(sheet).toHaveCount(0)
     await expect(page.getByRole('group', { name: 'Finance', exact: true })).toHaveCount(0)
 
     const footBox = await foot.boundingBox()
@@ -118,7 +122,7 @@ test.describe('Bill students on a 375 px phone', () => {
     await expect(note).toBeVisible()
     const cut = await note.evaluate((el) => el.scrollWidth > el.clientWidth || getComputedStyle(el).textOverflow === 'ellipsis')
     expect(cut, 'the hint is shown whole').toBe(false)
-    await expect(page.getByRole('radiogroup', { name: 'Due' })).toBeAttached()
+    await expect(page.getByRole('button', { description: 'Due' })).toBeAttached()
     await expectNoHorizontalOverflow(page)
   })
 })
