@@ -55,10 +55,12 @@ export function DayPicker({ schoolId, day, today, last, note, onChoose }: DayPic
   const first = bsDays?.[0] ?? days.first
   const end = bsDays?.[bsDays.length - 1] ?? days.last
   const calendar = useSchoolCalendarRange(schoolId, first, end < last ? end : last, open)
-  const { weekend } = useWeekend(schoolId, open && bs)
+  const { weekend } = useWeekend(schoolId, open)
   const barred = (d: string) => {
     if (d > last) return t(last === today ? 'takeAttendance.day.ahead' : 'takeAttendance.day.closed')
-    if (calendar.data?.get(d)?.isInstructionalDay === false) return t('takeAttendance.day.noSchool')
+    // The calendar's own word for a day wins; a day it does not list follows the school's week.
+    const listed = calendar.data?.get(d)?.isInstructionalDay
+    if (listed === false || (listed === undefined && weekend.includes(at(d).getUTCDay()))) return t('takeAttendance.day.noSchool')
     return calendar.isLoading ? t('takeAttendance.loading') : undefined
   }
   const choose = (d: string) => {
@@ -95,9 +97,9 @@ export function DayPicker({ schoolId, day, today, last, note, onChoose }: DayPic
   }
 
   const grid = (
-    <div onKeyDown={onKeyDown}>
+    <div onKeyDown={onKeyDown} className="text-sm leading-[1.55]">
       <div className="mb-2 flex items-center gap-1">
-        <b className="min-w-0 flex-1 text-sm text-[rgb(var(--text-primary))]">{bsTitle ?? format(`${month}-01`, { month: 'long', year: 'numeric' })}</b>
+        <b className="min-w-0 flex-1 text-[rgb(var(--text-primary))]">{bsTitle ?? format(`${month}-01`, { month: 'long', year: 'numeric' })}</b>
         <button type="button" className={ARROW} aria-label={bsName(-1) ?? format(`${shiftMonth(month, -1)}-01`, { month: 'long' })} onClick={() => (bs ? stepBs(-1) : setMonth(shiftMonth(month, -1)))}>
           <ChevronLeft aria-hidden="true" className="h-4.5 w-4.5" />
         </button>
@@ -139,7 +141,7 @@ export function DayPicker({ schoolId, day, today, last, note, onChoose }: DayPic
               aria-label={[format(d, { weekday: 'long', month: 'long', day: 'numeric' }), why].filter(Boolean).join(', ')}
               onClick={() => choose(d)}
               className={cn(
-                'h-11 w-11 rounded-full text-sm tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-[rgb(var(--tint))] disabled:cursor-default disabled:opacity-40',
+                'h-11 w-11 rounded-full text-sm leading-[1.55] tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-[rgb(var(--tint))] disabled:cursor-default disabled:opacity-40',
                 d === day ? 'bg-[rgb(var(--tint))] font-semibold text-[rgb(var(--on-tint))]' : d === today ? 'font-semibold text-[rgb(var(--tint-ink))]' : 'text-[rgb(var(--text-primary))]',
               )}
             >
@@ -174,7 +176,7 @@ export function DayPicker({ schoolId, day, today, last, note, onChoose }: DayPic
         <ChevronDown aria-hidden="true" className="h-4 w-4" />
       </button>
       {phone ? (
-        <Sheet open={open} onClose={close} ariaLabel={t('takeAttendance.day.choose')}>
+        <Sheet open={open} onClose={close} ariaLabel={t('takeAttendance.day.choose')} panelElement="div" className="!bg-[rgb(var(--background-elevated))]">
           {grid}
         </Sheet>
       ) : (
@@ -189,4 +191,4 @@ export function DayPicker({ schoolId, day, today, last, note, onChoose }: DayPic
 }
 
 const ARROW =
-  'grid h-9 w-9 place-items-center rounded-full text-[rgb(var(--tint-ink))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[rgb(var(--tint))] disabled:opacity-40'
+  'grid h-9 w-9 place-items-center rounded-full text-[rgb(var(--tint))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[rgb(var(--tint))] disabled:opacity-40'
