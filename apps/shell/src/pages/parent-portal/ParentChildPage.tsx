@@ -39,7 +39,7 @@ const OPEN = new Set(['issued', 'partially_paid', 'overdue'])
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000)
 const fullName = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`
 
-/** Shown in place of the staff record: anyone but a parent, and everyone while the page is off, is refused as before. */
+/** Reached only through StudentRecordAddress; on its own it still refuses anyone but a parent with the page on. */
 export default function ParentChildPage() {
   const { studentId = '' } = useParams({ strict: false }) as { studentId?: string }
   const on = useAcadFlag('acadChildPage')
@@ -308,7 +308,7 @@ function RecordView({ child, view, data, failed, retry }: ReadState & { child: C
   const { t, i18n } = useTranslation('portal')
   const language = i18n.language
   const masked = (text: string) => <span data-clarity-mask="true">{text}</span>
-  const back = { label: child.firstName, href: `/academics/students/${child.studentId}` }
+  const back = { label: child.firstName, href: `/academics/students/${child.studentId}` as const }
   useDockPlace({ shape: 'record', kind: 'Student', back })
   const address = data?.contactInfo?.address
   const home = address ? [address.street1, address.city].filter(Boolean).join(', ') : ''

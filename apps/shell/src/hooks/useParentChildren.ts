@@ -22,13 +22,20 @@ export interface ChildProfile {
   [key: string]: unknown
 }
 
-export function useParentChildren() {
+/** Whether the signed-in person holds the Parent role at the active school. Reads nothing. */
+export function useIsParent() {
   const user = useAuthStore((s) => s.user)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
   // A teacher who is also a parent has Parent among their school roles, not as the primary role.
-  const isParent =
+  return (
     !!activeSchoolId &&
     (user?.assignments?.[activeSchoolId] === 'Parent' || !!user?.schoolRoles?.[activeSchoolId]?.includes('Parent'))
+  )
+}
+
+export function useParentChildren() {
+  const activeSchoolId = useAppStore((s) => s.activeSchoolId)
+  const isParent = useIsParent()
 
   const { data, isLoading, isPaused, error, refetch } = useQuery({
     queryKey: ['parent-children', activeSchoolId],

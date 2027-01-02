@@ -77,7 +77,7 @@ function Note({ studentId, note }: { studentId: string; note: ChildNote }) {
 export function NotesView({ child, teacher, write }: { child: ChildProfile; teacher?: string; write?: () => void }) {
   const { t } = useTranslation('portal')
   const notes = useChildNotes(child.studentId)
-  const page = `/academics/students/${child.studentId}`
+  const page = `/academics/students/${child.studentId}` as const
   useDockPlace({ shape: 'record', kind: 'Student', back: { label: child.firstName, href: page } })
   if (notes.off) return <Navigate to={page as never} replace />
 
