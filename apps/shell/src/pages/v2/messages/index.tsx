@@ -103,14 +103,15 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const unasked = (state: ReadState) => (!own.includes('school') && (state === 'refused' || state === 'off') ? null : state)
   const staffState = staff && sent.state !== 'refused' && sent.state !== 'off' ? sent.state : null
   const systemState = unasked(system.state)
+  const talks = useConversations(schoolId, { role, canRead: own.some((s) => s !== 'school') })
   // Roles drawn without "From the school" get it once something was sent to them, or couldn't be read.
-  const added = !own.includes('school') && (system.rows.length > 0 || sent.rows.length > 0 || staffState === 'failed' || systemState === 'failed')
+  // When their own messages couldn't be read either, the page says so once, as drawn.
+  const added = !own.includes('school') && (system.rows.length > 0 || sent.rows.length > 0 || (talks.state !== 'failed' && (staffState === 'failed' || systemState === 'failed')))
   const segments: readonly Segment[] = added ? [...own, 'school'] : own
   const asked = typeof search.view === 'string' ? search.view : null
   const segment = asked === 'school' && added ? 'school' : openingSegment(persona, asked)
 
   const when: When = { timeZone: settings.timezone, language: i18n.language, today: schoolToday(settings.timezone), yesterdayWord: t('yesterday') }
-  const talks = useConversations(schoolId, { role, canRead: segments.some((s) => s !== 'school') })
   const schoolRows = newestFirst([...system.rows.map((m) => ({ ...m, title: inAppWords(m.title) })), ...sent.rows.map(asNote)])
   const school = {
     rows: schoolRows,
@@ -178,9 +179,12 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const recipients = useRecipients(schoolId, { role, canRead: newable })
   const people = recipients.rows.filter((r) => r.party.kind !== 'office' && (shown === 'colleagues' ? r.party.kind === 'staff' : r.party.kind !== 'staff'))
   const startNew = newable && recipients.state === 'ready' && people.length > 0 ? () => setStarting(true) : undefined
-  // Leaders and teachers reach Messages from Today, so on a phone it is a pushed page; it is in the office staff's dock.
-  const pushed = staff && persona !== 'staff' && device !== 'desktop'
-  useDockPlace(pushed ? { shape: 'list', kind: 'Conversation', places: false, back: { label: t('today'), href: '/home' }, jobs: phone && startNew && !openId && online && read.state === 'ready' && list.length > 0 ? { [t('newConversation')]: { onPress: startNew, icon: SquarePen, phoneGlyph: true } } : undefined } : null)
+  // Leaders, teachers and others reach Messages from Today, so on a phone it is a pushed page; it is in the office staff's and the counselor's dock.
+  const pushed = staff && persona !== 'staff' && persona !== 'counselor' && device !== 'desktop'
+  // Where Messages is one of their own places, a new conversation is the dock's round button. An
+  // empty Families list has no other way to start one.
+  const newJob = phone && startNew && !openId && online && read.state === 'ready' && (list.length > 0 || shown === 'families') ? { [t('newConversation')]: { onPress: startNew, icon: SquarePen, phoneGlyph: true } } : undefined
+  useDockPlace(pushed ? { shape: 'list', kind: 'Conversation', places: false, back: { label: t('today'), href: '/home' }, jobs: newJob } : newJob ? { shape: 'list', kind: 'Conversation', jobs: newJob } : null)
   const leads = SUPERVISORS.includes(persona)
   const writeOffice = persona === 'parent' && talks.state === 'ready' ? () => go({ view: 'office', about: '' }) : undefined
 
@@ -343,7 +347,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
         })
 
   const listTitle = t(`segment.${shown}`)
-  const newAction = startNew ? { label: t('newConversation'), shortLabel: t('new'), onPress: startNew } : undefined
+  const newAction = startNew ? { label: t('newConversation'), shortLabel: t('new'), onPress: startNew, disabled: !online } : undefined
   const listPane = loading ? (
     <ConversationListSkeleton title={listTitle} />
   ) : empty ? (
@@ -369,7 +373,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   )
 
   const thread = loading ? (
-    <ConversationThreadSkeleton />
+    <ConversationThreadSkeleton bare />
   ) : empty ? (
     emptyPane
   ) : note ? (
@@ -390,12 +394,6 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
     // A page that says it is offline itself, or draws what the design draws, gets no banner from the frame.
     <div data-page-offline={online ? undefined : ''}>
       {!(phone && threadOpen) && head}
-      {phone && !pushed && !threadOpen && startNew && (
-        <Button variant="plain" className="mb-2" onClick={startNew}>
-          <SquarePen aria-hidden="true" />
-          {t('newConversation')}
-        </Button>
-      )}
       {phone && !threadOpen && offlineLine}
       {starting && (
         <NewConversation
