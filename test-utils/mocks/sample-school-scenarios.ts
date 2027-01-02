@@ -25,7 +25,7 @@ import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAske
 import { LESSONS, MONEY_BIG } from '../fixtures/sample-school/drawn'
 import { DRAWN_INVOICE, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, askedVoid, expectedNotes } from '../fixtures/sample-school/money'
 import { coverHandlers, drawnOffer } from './sample-school-cover'
-import { sampleAbsences } from '../fixtures/sample-school/absence-notes'
+import { HOLDS, sampleAbsences, sampleTextQueue } from '../fixtures/sample-school/absence-notes'
 import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
 
 const T = '/api/academics/transport'
@@ -159,6 +159,16 @@ const NO_CLASSES = [
     return HttpResponse.json({ schoolId: params.schoolId, from, to, items })
   }),
 ]
+/**
+ * The school's day as the server lists it: only lessons that meet. The shared day fills a free
+ * period with a class that has no lesson and no teacher, which reads as a class without one.
+ */
+const LESSONS_ONLY = http.get(`${A}/sections`, ({ request }) => {
+  const q = new URL(request.url).searchParams
+  if (q.get('view') !== 'timetable' || q.get('from') || q.get('teacher')) return undefined
+  const periods = periodsOn(TODAY).filter((p) => p.order < 4 || p.courseName || p.staff.length)
+  return HttpResponse.json({ date: TODAY, schoolId: SAMPLE.school.id, isSchoolDay: true, bell: { bellScheduleId: null, name: null, dayType: null, source: 'class_periods' }, periods })
+})
 const PRINCIPAL_TEACHES = [{ order: 3, section: 'Grade 12 A', course: 'Government' }, { order: 7, section: 'Grade 11 A', course: 'Civics' }]
 /** A principal who also teaches two periods, as drawn: Government in Period 3 and Civics after lunch. */
 const TEACHES = [
@@ -166,7 +176,8 @@ const TEACHES = [
     const q = new URL(request.url).searchParams
     if (q.get('view') !== 'timetable' || q.get('from') || q.get('teacher')) return undefined
     const { staffId, firstName, lastName } = sessionPersona('principal').persona
-    const periods = periodsOn(TODAY).map((p) => {
+    // The same lessons as the ordinary day: a free period filled with a teacherless class is not one.
+    const periods = periodsOn(TODAY).filter((p) => p.order < 4 || p.courseName || p.staff.length).map((p) => {
       const taught = PRINCIPAL_TEACHES.find((t) => t.order === p.order && t.section === p.sectionName)
       return taught && staffId ? { ...p, sectionId: `taught-${p.sectionId}`, courseName: taught.course, staff: [staffRef(staffNamed(`${firstName} ${lastName}`))] } : p
     })
@@ -739,6 +750,25 @@ const absentMorning: HttpHandler[] = [
     return HttpResponse.json(mine ? { ...all, items: all.items.filter((s) => TAUGHT.includes(s.sectionName ?? '')) } : all)
   }),
 ]
+/** The dry run, naming who it holds back and why. */
+const absenceDryRun = (holds: Readonly<Record<string, string>>) =>
+  http.post('/api/messages/guardians/absence', async ({ request }) => {
+    const body = (await request.json()) as { date: string; studentIds: string[] }
+    const names = new Map(sampleAbsences().map((r) => [r.studentId, r.studentName]))
+    return HttpResponse.json({ date: body.date, recipients: body.studentIds.map((studentId) => ({ studentId, reason: holds[names.get(studentId) ?? ''] })) })
+  })
+/** The morning with these homerooms' attendance not yet saved. */
+const unfinished = (rooms: string[]) => {
+  const ids = new Set(rooms.map(homeroomId))
+  return http.get(`${A}/attendance/overview`, () => {
+    const day = attendanceOverview()
+    return HttpResponse.json({ ...day, sectionCompletion: { ...day.sectionCompletion, sections: day.sectionCompletion.sections.map((s) => ({ ...s, isComplete: !ids.has(s.sectionId) })) } })
+  })
+}
+const switchedOff = (key: string) =>
+  http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { ...switchesOn(), [key]: false } }))
+/** The queue of `size` families after the first three have been opened. */
+const textQueue = (size: number) => http.get('/api/messages/whatsapp/queue', () => HttpResponse.json({ items: sampleTextQueue(size).items.slice(3) }))
 const RULES = 'people-transport-transport-rules'
 const rulesPath = '/api/academics/transport/rules'
 const rules = (over: Record<string, unknown> = {}) => ({ schoolId: configuration().schoolId, rules: { ...TRANSPORT_RULES, ...over } })
@@ -868,12 +898,27 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   'final-notices-board:empty': [http.get(`${A}/notices`, () => HttpResponse.json({ items: [] }))],
   'final-notices-board:error': [http.get(`${A}/notices`, failed('Notices'))],
   [`${ABSENCE}:default`]: absentMorning,
-  [`${TEXT_QUEUE}:default`]: absentMorning,
+  // A person who opened three this morning and comes back: the server lists only what is left.
+  ...Object.fromEntries(['default', 'offline'].map((st) => [`${TEXT_QUEUE}:${st}`, [textQueue(14)]])),
+  [`${TEXT_QUEUE}:opened`]: absentMorning,
   // Nobody absent, or a read that failed.
   [`${ABSENCE}:empty`]: [http.get(`${A}/attendance`, ({ request }) => (new URL(request.url).searchParams.get('status')?.includes('absent') ? HttpResponse.json({ items: [], hasMore: false }) : undefined)), ...absentMorning],
   [`${ABSENCE}:error`]: [http.get(`${A}/attendance`, ({ request }) => (new URL(request.url).searchParams.get('status')?.includes('absent') ? failed('Attendance')() : undefined)), ...absentMorning],
+  [`${ABSENCE}:loading`]: [http.get(`${A}/attendance`, held), ...absentMorning],
+  [`${ABSENCE}:changed`]: [absenceDryRun({ ...HOLDS, 'Naomi Wood': 'not_absent' }), ...absentMorning],
+  [`${ABSENCE}:not-final`]: [unfinished(['Grade 7 A', 'Grade 9 B']), ...absentMorning],
+  [`${ABSENCE}:queued`]: absentMorning,
+  [`${ABSENCE}:no-template`]: [http.get('/api/messages/guardians/absence/template', () => HttpResponse.json({ code: 'ABSENCE_TEMPLATE_NOT_FOUND', message: 'The school has no absence text yet' }, { status: 404 })), ...absentMorning],
+  [`${ABSENCE}:denied`]: [http.get('/api/messages/guardians/absence/template', () => HttpResponse.json({ code: 'ABSENCE_NOTE_NOT_ALLOWED', message: 'You cannot read the school\'s absence notes' }, { status: 403 })), ...absentMorning],
+  [`${ABSENCE}:off`]: [switchedOff('acadAbsenceTexts')],
   [`${TEXT_QUEUE}:empty`]: [http.get('/api/messages/whatsapp/queue', () => HttpResponse.json({ items: [], pending: 0 }))],
   [`${TEXT_QUEUE}:error`]: [http.get('/api/messages/whatsapp/queue', failed('The text queue'))],
+  [`${TEXT_QUEUE}:loading`]: [http.get('/api/messages/whatsapp/queue', held)],
+  [`${TEXT_QUEUE}:arriving`]: [http.get('/api/messages/whatsapp/queue', () => HttpResponse.json({ items: [], pending: 14 }))],
+  [`${TEXT_QUEUE}:big`]: [textQueue(28)],
+  [`${TEXT_QUEUE}:denied`]: [http.get('/api/messages/whatsapp/queue', () => HttpResponse.json({ code: 'FORBIDDEN', message: 'Only the school office texts families' }, { status: 403 }))],
+  [`${TEXT_QUEUE}:done`]: absentMorning,
+  [`${TEXT_QUEUE}:off`]: [switchedOff('acadWhatsappQueue')],
   ...Object.fromEntries(['default', 'start', 'family', 'invalid', 'no-access', 'health', 'health-filled', 'health-error'].map((st) => [`${ADMIT}:${st}`, []])),
   [`${ADMIT}:error`]: [http.get(`${A}/sections`, failed('The sections'))],
   [`${ADMIT}:loading`]: [http.get(`${A}/schools/:schoolId/families`, held)],
@@ -1037,6 +1082,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
         ],
       })
     }),
+    LESSONS_ONLY,
   ],
   [`${TODAY_PAGE}:not-taken`]: [
     http.get(`${A}/schools/:schoolId/residential-roll-call-alerts`, ({ request }) => {
