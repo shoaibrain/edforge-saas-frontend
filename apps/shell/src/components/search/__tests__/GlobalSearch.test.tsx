@@ -30,7 +30,7 @@ vi.mock('@edforge/abac', async (importOriginal) => ({ ...(await importOriginal<o
 vi.mock('@edforge/ui', async (importOriginal) => ({ ...(await importOriginal<object>()), useBreakpoint: () => state.layout, useIsPhone: () => state.layout === 'phone' }))
 vi.mock('../useNeedsYou', () => ({ useNeedsYou: () => ({ needs: [], jobs: [] }) }))
 vi.mock('../useSchoolRecords', () => ({
-  useSchoolRecords: (): SchoolRecords => ({ searched: [], matched: [], loose: [], more: new Set(), loading: false, failed: false, retry: () => {} }),
+  useSchoolRecords: (): SchoolRecords => ({ searched: [], matched: [], loose: [], more: new Set(), loading: false, failed: false, off: false, retry: () => {} }),
 }))
 
 import { isSearchAvailable } from '@edforge/config/search-channel'

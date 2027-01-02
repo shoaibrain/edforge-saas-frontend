@@ -252,6 +252,50 @@ describe('useShellScroll', () => {
     delete (document as unknown as Record<string, unknown>).elementsFromPoint
   })
 
+  it('measures again when the rows arrive and the page grows, and watches the next screen too', async () => {
+    const dark = document.createElement('div')
+    dark.style.backgroundColor = 'rgb(10, 10, 10)'
+    let under: Element[] = []
+    Object.defineProperty(document, 'elementsFromPoint', { value: () => under, configurable: true })
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 700, 300, 54))
+    let grown: () => void = () => undefined
+    const watched = new Set<Element>()
+    const before = window.ResizeObserver
+    window.ResizeObserver = class {
+      constructor(cb: () => void) {
+        grown = cb
+      }
+      observe = (el: Element) => void watched.add(el)
+      unobserve = (el: Element) => void watched.delete(el)
+      disconnect = () => watched.clear()
+    }
+    vi.useFakeTimers()
+    try {
+      render(
+        <main id="main-content">
+          <Dock />
+        </main>,
+      )
+      act(() => shellScroll.flush())
+      expect(shellScroll.get().dockLook).toBe('')
+      under = [dark]
+      act(() => {
+        grown()
+        vi.advanceTimersByTime(PROBE_MS)
+        shellScroll.flush()
+      })
+      expect(shellScroll.get().dockLook).toBe('dark')
+      const next = document.createElement('section')
+      document.getElementById('main-content')!.appendChild(next)
+      await act(async () => undefined)
+      expect(watched).toContain(next)
+      next.remove()
+    } finally {
+      window.ResizeObserver = before
+      Reflect.deleteProperty(document, 'elementsFromPoint')
+    }
+  })
+
   it('removes the listener with its last reader', () => {
     const { unmount } = render(
       <main id="main-content">
