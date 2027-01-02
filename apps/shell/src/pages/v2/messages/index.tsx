@@ -372,7 +372,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   )
 
   const thread = loading ? (
-    <ConversationThreadSkeleton />
+    <ConversationThreadSkeleton bare />
   ) : empty ? (
     emptyPane
   ) : note ? (
