@@ -18,6 +18,7 @@ const LATE: Record<string, string> = { '2027-01-12': '09:42' }
 const HEALTH = {
   allergies: ['peanut', 'tree nuts', 'shellfish', 'sesame', 'penicillin', 'latex'],
   conditions: ['Asthma, mild'],
+  notes: "Inhaler in the nurse's room. Let him rest during PE if he asks.",
 }
 
 /** `health` false leaves the health record out and says so, as the server does for a reader without it. */

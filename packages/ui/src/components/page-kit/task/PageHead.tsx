@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { ChevronLeft } from "lucide-react";
 import type { AppPath } from "@edforge/config/back";
 import { cn, focusRing } from "../../../utils";
+import { PageSchoolLine } from "../../hig/PageSchoolLine";
 
 export interface PageHeadBack {
   /** The previous place's name, never just "Back". */
@@ -23,6 +24,8 @@ export interface PageHeadProps {
   title: ReactNode;
   sub?: ReactNode;
   actions?: ReactNode;
+  /** With several schools, the school's name between the title and the line (kit `schoolLine`). */
+  schoolLine?: boolean;
   className?: string;
 }
 
@@ -31,6 +34,7 @@ export function PageHead({
   title,
   sub,
   actions,
+  schoolLine,
   className,
 }: PageHeadProps) {
   const backClass = cn(
@@ -74,6 +78,7 @@ export function PageHead({
           <h1 className="large-title m-0 text-[rgb(var(--text-primary))] md:touch:text-2xl md:touch:leading-7.5">
             {title}
           </h1>
+          {schoolLine ? <PageSchoolLine className="[&>button]:mt-2.75" /> : null}
           {sub ? (
             <p className="mt-1 mb-0 text-sm leading-5 text-[rgb(var(--text-secondary))] phone:mt-3.5 phone:text-phone-subhead phone:leading-5.5">
               {sub}
