@@ -103,6 +103,7 @@ const STUDENT_TODAY = 'shell-today-student'
 const A = '/api/academics'
 const SCORES = 'academics-classes-marks'
 const COVER = 'academics-timetable-cover'
+const examPapers = (answer: Parameters<typeof http.get>[1]) => http.get(`${A}/exams/:examId/courses`, answer)
 const coverFails = (status = 500) => HttpResponse.json({ message: 'The cover could not be saved' }, { status })
 const STUDENTS = 'academics-students-list'
 const students = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/students', answer)
@@ -1373,6 +1374,13 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   }))],
   [`${COLLECT}:error`]: [onlyEthan, collectors(failed('The list'))],
   [`${COLLECT}:loading`]: [onlyEthan, collectors(held)],
+
+  // The winter exam's own page: its papers read, none, refused by the server or still on the way.
+  'academics-exams-exam:default': [],
+  'academics-exams-exam:offline': [],
+  'academics-exams-exam:empty': [examPapers(() => HttpResponse.json({ items: [], hasMore: false }))],
+  'academics-exams-exam:error': [examPapers(() => HttpResponse.json({ message: 'Papers could not be read' }, { status: 500 }))],
+  'academics-exams-exam:loading': [examPapers(held)],
 
   [`${EXAMS}:default`]: [],
   // Offline reads the school as it is; the harness cuts the signal once the page has read it.
