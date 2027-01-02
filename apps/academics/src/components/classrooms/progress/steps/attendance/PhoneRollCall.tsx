@@ -33,8 +33,7 @@ import {
   focusRingInset,
   useHigToast,
   useSheetNavigation,
-  type StatusChoiceOption,
-} from '@edforge/ui'
+  type StatusChoiceOption, useTaskDone } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
 import { formatSchoolDate, formatSchoolTime, addIsoDays } from '@edforge/date-utils'
 import type { SectionResponseDto } from '@aibrains/shared-types'
@@ -210,7 +209,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
   const meta = (s: RollCallStudent, e: RollEntry) => {
     const lock = locked.get(s.studentId)
     const parts: string[] = []
-    if (s.roll) parts.push(t('attendance.phone.roll', { roll: s.roll }))
+    if (s.number) parts.push(s.number)
     if (lock) parts.push(t('attendance.phone.lockedMeta', { where: lock.where || t('classrooms.progress.roll.anotherClassroom'), status: t(`attendance.status.${lock.status}.label`).toLowerCase() }))
     if (e.status && e.status !== 'present') {
       parts.push(t(`attendance.status.${e.status}.label`))
@@ -219,8 +218,9 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
     if (correcting && roll.server.size > 0 && changedIds.includes(s.studentId)) parts.push(t('classrooms.progress.roll.changed'))
     const leave = leaveOf?.(s.studentId)
     if (leave) parts.push(leave)
-    if (parts.length === 0) return undefined
-    return <span className={cn(e.status ? META_TONE[e.status] : undefined)}>{parts.join(' · ')}</span>
+    if (saved) return parts.length === 0 ? undefined : <span className={cn(e.status ? META_TONE[e.status] : undefined)}>{parts.join(' · ')}</span>
+    // While marking, always one line, even an empty one: a row that grows puts the next tap on another child.
+    return <span className={cn('block truncate', e.status ? META_TONE[e.status] : undefined)}>{parts.join(' · ') || '\u00a0'}</span>
   }
 
   const banners = (
@@ -240,6 +240,8 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
   return (
     <>
       <OfflineBanner />
+      {/* Saved: the task is over, so the way out reads as back, not Cancel. */}
+      {saved && <TaskOver title={t('classrooms.progress.roll.titleOf', { name: classroomTitle(section) })} label={classroomTitle(section)} onBack={leave} />}
       <MobilePageFrame
         title={t('classrooms.progress.roll.titleOf', { name: classroomTitle(section) })}
         chrome="pushed"
@@ -357,17 +359,17 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
                       <button
                         type="button"
                         onClick={() => setStudentId(s.studentId)}
-                        className={cn('border-0 bg-transparent p-0 text-left font-semibold text-inherit after:absolute after:inset-y-0 after:start-0 after:end-48 after:content-[""]', focusRingInset)}
+                        className={cn('block max-w-full whitespace-normal break-words border-0 bg-transparent p-0 text-left font-semibold text-inherit after:absolute after:inset-y-0 after:start-0 after:end-48 after:content-[""]', focusRingInset)}
                       >
                         {s.name}
                       </button>
                     }
                     meta={meta(s, e)}
-                    control={
-                      saved ? (
-                        <RollPill status={e.status} t={t} />
-                      ) : (
-                        <span className="relative flex items-center gap-1">
+                    control={saved ? <RollPill status={e.status} t={t} /> : undefined}
+                    // As the row's trailing part the marks drop under the name on a narrow phone instead of squeezing it.
+                    trailing={
+                      saved ? undefined : (
+                        <span className="relative flex items-center justify-end gap-1">
                           <StatusChoice
                             value={value}
                             onChange={(c) => roll.choose(s.studentId, c)}
@@ -458,6 +460,11 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
 }
 
 /** Inside a sheet: hands its content the close that leaves the history entry to a navigation. */
+function TaskOver({ title, label, onBack }: { title: string; label: string; onBack: () => void }) {
+  useTaskDone(title, { label, onPress: onBack })
+  return null
+}
+
 function SheetLeave({ children }: { children: (leaveSheet: () => void) => ReactNode }) {
   return <>{children(useSheetNavigation().closeForNavigation)}</>
 }

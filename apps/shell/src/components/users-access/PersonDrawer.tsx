@@ -8,8 +8,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { readApiError } from '@edforge/api-client/errors'
 import { formatSchoolDate } from '@edforge/date-utils'
-import { Avatar, Button, InlineAlert, PresenceDot, QuickLookPanel, isPresenceOnline } from '@edforge/ui'
+import { Button, InlineAlert, PresenceDot, QuickLookPanel, Skeleton, SkeletonStatus, isPresenceOnline } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
+import { PhotoAvatar } from '@/components/people/PhotoAvatar'
 import { useUser, useUsers } from '@/hooks/useUsers'
 import { accountStatusOf } from '@/lib/person-access'
 import {
@@ -79,7 +80,9 @@ export function PersonDrawer({ userId, row, isSelf, schools, schoolName, t, lang
               </span>
             </InlineAlert>
           ) : (
-            <div className="h-40 animate-pulse rounded-xl bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
+            <SkeletonStatus>
+              <Skeleton className="h-40 rounded-xl" />
+            </SkeletonStatus>
           )}
         </QuickLookPanel>
       </div>
@@ -101,7 +104,7 @@ export function PersonDrawer({ userId, row, isSelf, schools, schoolName, t, lang
         top={
           <>
             <span className="flex items-center gap-3">
-              <Avatar name={name} src={personPicture('user', person.userId, person.avatarUrl)} size="md" aria-hidden />
+              <PhotoAvatar name={name} photoUrl={person.photoUrl} src={personPicture('user', person.userId, person.avatarUrl)} size="md" aria-hidden />
               <span className="flex min-w-0 flex-col gap-0.5">
                 <h2 className="truncate text-lg font-semibold text-[rgb(var(--text-primary))]">{name}</h2>
                 <span className="truncate text-sm text-[rgb(var(--text-secondary))]">{person.email}</span>

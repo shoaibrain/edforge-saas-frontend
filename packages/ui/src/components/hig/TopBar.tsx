@@ -15,13 +15,14 @@
 import { useRef, type MouseEvent, type ReactNode } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import { useDockOwnsBack } from '@edforge/config/dock-place'
+import type { AppPath } from '@edforge/config/back'
 import { cn, focusRing } from '../../utils'
 import { useShellScroll, useShellScrollPart } from '../../hooks/useShellScroll'
 
 export interface TopBarBack {
   /** The previous screen's name ("Classes"), never just "Back". */
   label: string
-  href?: string
+  href?: AppPath
   onPress?: () => void
   /** Show the ‹ chevron. Off for "Cancel" on a focused screen. @default true */
   chevron?: boolean

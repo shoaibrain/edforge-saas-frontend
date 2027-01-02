@@ -48,6 +48,7 @@ import { DuplicateQuickLook, StudentQuickLook } from './StudentQuickLook'
 import { studentsSheet } from './students-sheet'
 import { noWord } from '../../../lib/school/absent-today'
 import { useAbsentToday } from './useAbsentToday'
+import { useAttendanceDue } from '../../../hooks/useAttendanceDue'
 import { useStudentsList, type StudentPair, type StudentRow } from './useStudentsList'
 
 const presetRow = (r: StudentRow): PresetRow => ({ status: r.student.status, review: r.review, leftThisYear: r.leftThisYear, attendance: r.attendance, joined: r.joined, duplicate: !!r.pair })
@@ -262,10 +263,10 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   const empty = !data.loading && err == null && total === 0
   const myClasses = teacherSections.length
   const count = Math.max(total, data.total ?? 0)
-  // The school's figure is its enrolled students (the approved screen, L-15): a student who left is not counted, so it waits for every page.
+  // The school's figure is its enrolled students (the approved screen, L-15), the same count as Academics and Today.
   // All counts everyone listed, so when the two differ the line says which one this is.
   const complete = data.total === null || total >= data.total
-  const enrolled = complete ? data.rows.filter((r) => statusGroup(r.student.status) === 'active').length : null
+  const enrolled = !complete ? null : data.enrolled === undefined ? data.rows.filter((r) => statusGroup(r.student.status) === 'active').length : data.enrolled
   const allEnrolled = enrolled === data.rows.length
   // A list that couldn't load has no count: "0 students" would claim the school has none.
   const failed = err != null && total === 0
@@ -275,6 +276,8 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
       ? undefined
       : teacher
         ? t('studentsList.teacherSub', { count: myClasses, students: t('studentsList.studentCount', { count, n: formatNumber(count) }), classes: formatNumber(myClasses) })
+        : enrolled === null && complete
+          ? data.termName ?? undefined
         : enrolled === null
           ? // Pages still on their way: say how far it is, so a search that misses is not read as "not here".
             t('studentsList.subLoading', { count: data.total ?? total, n: formatNumber(total), total: formatNumber(data.total ?? total) })
@@ -309,7 +312,10 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   useDockPlace(docked ? { shape: 'list', kind: 'Student', searchLabel: find && t('studentsList.search'), find, jobs: admit ? { [t('studentsList.admit')]: { onPress: toAdmit, icon: UserPlus } } : undefined } : null)
   // Figure parity (S3-21): the school's enrolled students, read the same on every width.
   const subLine = sub && !teacher && enrolled !== null && !empty ? <Figure name="students" value={enrolled}>{sub}</Figure> : sub
-  const waiting = out.taken?.waiting ?? []
+  const unmarked = out.taken?.waiting ?? []
+  const registers = useAttendanceDue(schoolId, unmarked.length > 0)
+  // Before the first period ends, a class still to mark isn't late: it isn't listed.
+  const waiting = registers.due ? unmarked : []
   const quiet = preset === 'today' ? rows.filter((r) => noWord(out.byStudent!.get(r.id)!)).length : 0
   const waitingNames = waiting.flatMap((id) => { const s = data.sections.get(id); return s ? [nameOfSection(s)] : [] })
   const absentLine =
@@ -328,7 +334,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
           .join(' · ')}
       </p>
     ) : null
-  const morning = !out.taken || out.taken.due === 0 ? 'unread' : waiting.length === out.taken.due && !out.taken.started ? 'early' : waiting.length === 0 ? 'allIn' : 'soFar'
+  const morning = !out.taken || out.taken.due === 0 ? 'unread' : unmarked.length === out.taken.due && !out.taken.started ? 'early' : unmarked.length === 0 ? 'allIn' : 'soFar'
   const emptyKind = out.lateOnSheets > 0 ? 'late' : morning
   const emptyCount = emptyKind === 'late' ? out.lateOnSheets : out.taken?.due ?? 0
   const nobodyView = nobody ? (

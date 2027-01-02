@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { PencilLine } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, Modal, ModalFooter, PageHead, TaskCommit, TaskPage, TaskStep, useIsPhone, useMediaQuery, useTaskFrame } from '@edforge/ui'
+import { Button, Modal, ModalFooter, PageHead, Skeleton, TaskCommit, TaskPage, TaskStep, useIsPhone, useMediaQuery, useTaskFrame } from '@edforge/ui'
 import { useDashboardSummary, useStudentFamily } from '@edforge/finance-services'
 import { schoolDayOf } from '@edforge/date-utils'
 import { useSchoolTimeZone } from '../../../hooks/useSchoolToday'
@@ -175,7 +175,7 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
             {many && p.who.resolved.count > 0 && (
               <p className="flex justify-between gap-3 text-sm text-[rgb(var(--text-secondary))]">
                 <span>{[k('who.students', { count: p.who.resolved.count }), ...[...p.who.resolved.byGrade].map(([g, n]) => `${gradeLabel(g)} ${n}`)].join(' · ')}</span>
-                <Link to="/accounts" className="font-semibold text-[rgb(var(--text-primary))] underline">{k('who.seeAll')}</Link>
+                <Link to="/accounts" className="shrink-0 whitespace-nowrap font-semibold text-[rgb(var(--text-primary))] underline">{k('who.seeAll')}</Link>
               </p>
             )}
             {many && !!p.manySide.draftStudents && <p role="note" className="rounded-2xl bg-[rgb(var(--area-finance-soft))] px-4 py-3 text-sm text-[rgb(var(--area-finance-ink))]">{k('notice.draftsMany', { count: p.manySide.draftStudents, label: firstLabel })}</p>}
@@ -264,6 +264,8 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
             />
           ) : p.manySide.failed ? (
             <ReadFailed reads={[{ data: undefined, isError: true, error: undefined, refetch: p.manySide.retry }]} title={k('preview.failed')} />
+          ) : p.awaitingCheck ? (
+            <div aria-busy="true"><Skeleton className="h-[32.5rem] rounded-lg" /></div>
           ) : (
             <>
             <ManyPreview samples={p.manySide.samples} nameOf={(id) => names.get(id)} gradeLabel={gradeLabel} label={firstLabel} due={dueText} checking={p.manySide.checking} money={money} />

@@ -1,0 +1,218 @@
+{
+ "[\"activationRequirements\",\"*\"]": [
+  "apps/shell/src/components/schools/phone/OneSchool.tsx",
+  "apps/shell/src/pages/settings/phone/PhoneSchoolOverview.tsx",
+  "apps/shell/src/pages/settings/school/overview.tsx"
+ ],
+ "[\"agreements\",\"student-summary\",\"*\",\"*\"]": [
+  "apps/finance/src/components/billing/agreement-new/useNewAgreement.ts",
+  "packages/finance-services/src/hooks/useAgreements.ts"
+ ],
+ "[\"attendance\",\"policy\",\"*\"]": [
+  "apps/academics/src/hooks/useAttendance.ts",
+  "apps/shell/src/hooks/useAttendancePolicy.ts"
+ ],
+ "[\"attendance\",\"studentTrends\",\"*\",\"*\",\"*\",\"*\"]": [
+  "apps/academics/src/components/classrooms/classroom-page/useClassroomGlance.ts",
+  "apps/academics/src/components/classrooms/people/usePeopleData.ts",
+  "apps/academics/src/components/school/gradebook/useStudentRates.ts"
+ ],
+ "[\"calendar-dates\",\"*\",\"*\",\"*\"]": [
+  "apps/shell/src/pages/v2/leave/LeaveCalendar.tsx",
+  "apps/shell/src/pages/v2/today/NoSchool.tsx",
+  "apps/shell/src/pages/v2/today/useParentToday.ts",
+  "apps/shell/src/pages/v2/today/useStaffAway.ts",
+  "apps/shell/src/pages/v2/today/useStaffToday.ts"
+ ],
+ "[\"calendar-dates\",\"*\",\"range\",\"*\",\"*\"]": [
+  "apps/academics/src/components/classrooms/progress/useProgressData.ts",
+  "apps/academics/src/components/school/attendance/MonthlyReport.tsx",
+  "apps/academics/src/components/school/classrooms/useClassroomsData.ts"
+ ],
+ "[\"class-periods\",\"list\",\"*\"]": [
+  "apps/people/src/hooks/useWeekClosures.ts",
+  "apps/shell/src/hooks/useClassPeriods.ts",
+  "apps/shell/src/hooks/useHomeData.ts"
+ ],
+ "[\"classwork\",\"*\"]": [
+  "apps/academics/src/components/students/record/useComingUp.ts",
+  "apps/academics/src/hooks/useClasswork.ts"
+ ],
+ "[\"conversations\",\"file\",\"*\",\"*\",\"*\",\"*\",\"*\"]": [
+  "packages/api-client/src/hooks/kinds/message.ts"
+ ],
+ "[\"currentAcademicYear\",\"*\"]": [
+  "apps/academics/src/hooks/useSchool.ts",
+  "apps/people/src/hooks/useAcademicYear.ts",
+  "apps/shell/src/hooks/useHomeData.ts",
+  "apps/shell/src/hooks/useSchoolPulses.ts",
+  "apps/shell/src/lib/calendar/v1.ts",
+  "apps/shell/src/lib/shell-context.tsx",
+  "apps/shell/src/pages/academics-setup/classes/useClassesData.ts",
+  "apps/shell/src/pages/academics-setup/day/useDayData.ts",
+  "apps/shell/src/pages/academics-setup/hub/useSetupHub.ts",
+  "apps/shell/src/pages/academics-setup/rooms/useRoomsData.ts",
+  "packages/finance-services/src/hooks/useAcademicYears.ts"
+ ],
+ "[\"enrollments\",\"movements\",\"*\",\"*\",\"*\"]": [
+  "apps/academics/src/hooks/useEnrollments.ts",
+  "packages/api-client/src/hooks/kinds/enrollment.ts"
+ ],
+ "[\"exams\",\"record\",\"*\",\"*\",\"*\",\"*\"]": [
+  "packages/api-client/src/hooks/kinds/exam.ts"
+ ],
+ "[\"families\",\"record\",\"*\",\"*\",\"*\"]": [
+  "packages/api-client/src/hooks/kinds/contact.ts"
+ ],
+ "[\"forms\",\"*\",\"responses\",\"*\",\"*\"]": [
+  "packages/api-client/src/hooks/kinds/notice.ts"
+ ],
+ "[\"grades\",\"section-grades\",\"*\",\"*\"]": [
+  "apps/academics/src/hooks/useGrades.ts"
+ ],
+ "[\"grading-periods\",\"*\",\"*\"]": [
+  "apps/shell/src/pages/academics-setup/year/usePlannerData.ts",
+  "apps/shell/src/pages/v2/today/useTermName.ts"
+ ],
+ "[\"home\",\"attendance-overview\",\"*\",\"*\",\"*\"]": [
+  "apps/shell/src/hooks/useHomeData.ts",
+  "apps/shell/src/hooks/useSchoolPulses.ts",
+  "packages/api-client/src/hooks/useCounts.ts"
+ ],
+ "[\"home\",\"classrooms\",\"*\",\"*\"]": [
+  "apps/shell/src/hooks/useHomeData.ts",
+  "apps/shell/src/hooks/useSchoolPulses.ts"
+ ],
+ "[\"home\",\"closed-exams\",\"*\",\"*\"]": [
+  "apps/shell/src/hooks/useHomeData.ts"
+ ],
+ "[\"home\",\"enrollment-fallback\",\"*\",\"*\"]": [
+  "apps/shell/src/hooks/useHomeData.ts",
+  "packages/api-client/src/hooks/useCounts.ts"
+ ],
+ "[\"home\",\"overview\",\"*\",\"*\",\"*\"]": [
+  "apps/shell/src/hooks/useHomeData.ts",
+  "apps/shell/src/pages/academics-setup/hub/useSetupHub.ts"
+ ],
+ "[\"home\",\"trend\",\"*\"]": [
+  "apps/shell/src/hooks/useHomeData.ts",
+  "apps/shell/src/hooks/useSchoolPulses.ts"
+ ],
+ "[\"identity\",\"user-display-name\",\"*\"]": [
+  "apps/people/src/hooks/useUserName.ts",
+  "packages/finance-services/src/hooks/useFinanceAudit.ts",
+  "packages/finance-services/src/hooks/useUserDisplayNames.ts"
+ ],
+ "[\"notices\",\"*\",\"readers\",\"*\"]": [
+  "packages/api-client/src/hooks/kinds/notice.ts",
+  "packages/api-client/src/hooks/kinds/proposed.ts"
+ ],
+ "[\"own-staff-id\",\"*\"]": [
+  "apps/academics/src/hooks/useEnterScores.ts",
+  "apps/academics/src/hooks/useExamDetail.ts",
+  "apps/academics/src/hooks/useExamStage.ts"
+ ],
+ "[\"parent-children\",\"*\"]": [
+  "apps/shell/src/components/calendar/data/own-grades.ts",
+  "apps/shell/src/hooks/useParentChildren.ts"
+ ],
+ "[\"payments\",\"history\",\"*\",\"*\"]": [
+  "apps/shell/src/pages/v2/family-fees/useFamilyFees.ts",
+  "packages/finance-services/src/hooks/usePayments.ts"
+ ],
+ "[\"payments\",\"invoices\",\"*\",\"*\"]": [
+  "packages/finance-services/src/hooks/useInvoiceNumbers.ts",
+  "packages/finance-services/src/hooks/usePayments.ts"
+ ],
+ "[\"payments\",\"invoices\",\"*\",\"studentPayables\",\"*\"]": [
+  "packages/finance-services/src/hooks/useStudentPayables.ts"
+ ],
+ "[\"payments\",\"payment\",\"*\",\"*\"]": [
+  "apps/finance/src/components/billing/payments-list/usePaymentsData.ts",
+  "packages/finance-services/src/hooks/usePayments.ts"
+ ],
+ "[\"school\",\"profile\",\"*\"]": [
+  "apps/academics/src/hooks/useSchool.ts",
+  "apps/people/src/hooks/usePeopleData.ts",
+  "apps/people/src/routes/transport/drive.tsx",
+  "apps/shell/src/pages/family/ChildBusPage.tsx",
+  "packages/api-client/src/school-reads/grade-options.ts"
+ ],
+ "[\"school-principal\",\"*\"]": [
+  "apps/finance/src/components/billing/invoice-page/useVoidRequest.ts",
+  "apps/finance/src/hooks/usePrincipalName.ts"
+ ],
+ "[\"schoolConfiguration\",\"*\"]": [
+  "apps/academics/src/hooks/useSchoolDays.ts",
+  "apps/people/src/hooks/usePeopleData.ts",
+  "apps/shell/src/components/settings/StaffAttendanceSetting.tsx",
+  "apps/shell/src/components/settings/school/profile/SchoolProfileGroups.tsx",
+  "apps/shell/src/hooks/useOwnPhotoUpload.ts",
+  "apps/shell/src/hooks/useSecureNavItems.ts",
+  "apps/shell/src/lib/shell-context.tsx",
+  "apps/shell/src/pages/academics-setup/day/DrawnDay.tsx",
+  "apps/shell/src/pages/academics-setup/day/SchoolHours.tsx",
+  "apps/shell/src/pages/academics-setup/year/usePlannerData.ts",
+  "apps/shell/src/pages/v2/today/useNewSchool.ts",
+  "packages/api-client/src/hooks/kinds/attendance.ts"
+ ],
+ "[\"schools\",\"*\"]": [
+  "apps/shell/src/hooks/useSchoolChoices.ts",
+  "apps/shell/src/lib/shell-context.tsx"
+ ],
+ "[\"section-attendance\",\"records\",\"*\",\"*\",\"*\"]": [
+  "apps/academics/src/components/classrooms/progress/useProgressData.ts",
+  "apps/academics/src/components/school/classes/ClassQuickLook.tsx",
+  "apps/academics/src/components/school/classrooms/useClassroomsData.ts",
+  "apps/academics/src/hooks/useSectionAttendance.ts"
+ ],
+ "[\"sections\",\"detail\",\"*\"]": [
+  "apps/academics/src/components/students/record/useAbsenceReason.ts",
+  "apps/academics/src/hooks/useSections.ts"
+ ],
+ "[\"sections\",\"record\",\"*\",\"*\",\"*\",\"*\"]": [
+  "packages/api-client/src/hooks/kinds/section.ts"
+ ],
+ "[\"staff\",\"leave\",\"*\"]": [
+  "apps/people/src/hooks/useRecordLeave.ts",
+  "apps/people/src/hooks/useStaff.ts"
+ ],
+ "[\"staff\",\"record\",\"*\",\"*\"]": [
+  "packages/api-client/src/hooks/kinds/staff.ts"
+ ],
+ "[\"staff\",\"summary\",\"*\"]": [
+  "apps/people/src/hooks/usePeopleData.ts",
+  "apps/shell/src/hooks/useHomeData.ts",
+  "packages/api-client/src/hooks/kinds/leave.ts",
+  "packages/api-client/src/hooks/useCounts.ts"
+ ],
+ "[\"student-identity\",\"*\"]": [
+  "apps/shell/src/components/calendar/data/own-grades.ts",
+  "apps/shell/src/hooks/useStudentIdentity.ts"
+ ],
+ "[\"student-leave\",\"queue\",\"*\",\"*\",\"*\",\"*\"]": [
+  "apps/academics/src/components/attendance/take-attendance/TakeAttendancePage.tsx",
+  "packages/api-client/src/hooks/kinds/leave.ts"
+ ],
+ "[\"students\",\"duplicates\",\"*\"]": [
+  "apps/academics/src/hooks/useStudents.ts",
+  "packages/api-client/src/hooks/kinds/student.ts"
+ ],
+ "[\"students\",\"record\",\"*\",\"*\",\"*\",\"*\"]": [
+  "packages/api-client/src/hooks/kinds/student.ts"
+ ],
+ "[\"transport-live\",\"*\",\"checks\",\"*\"]": [
+  "apps/people/src/routes/transport/gate.tsx",
+  "apps/people/src/routes/transport/trips.tsx",
+  "apps/shell/src/pages/v2/today/useBusCheck.ts"
+ ],
+ "[\"user\",\"*\",\"security\"]": [
+  "apps/people/src/routes/phone/PhoneSignIn.tsx",
+  "apps/people/src/routes/staff/detail.tsx"
+ ],
+ "[\"user\",\"*\"]": [
+  "apps/people/src/lib/care-transport/useDrive.ts",
+  "apps/shell/src/hooks/useCurrentUserAvatar.ts",
+  "apps/shell/src/pages/calendar/useDayEvents.ts"
+ ]
+}

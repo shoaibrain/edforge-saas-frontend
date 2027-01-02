@@ -4,7 +4,7 @@ import { NativeSelect, type NativeSelectProps } from '@edforge/ui/forms'
 import { getNestedError } from '../utils'
 import type { SelectFieldProps } from './SelectField'
 
-export type NativeSelectFieldProps = Pick<SelectFieldProps, 'name' | 'label' | 'placeholder' | 'options' | 'helperText' | 'required' | 'clearable' | 'emptyMessage'> & {
+export type NativeSelectFieldProps = Pick<SelectFieldProps, 'name' | 'label' | 'placeholder' | 'options' | 'helperText' | 'required' | 'disabled' | 'clearable' | 'emptyMessage'> & {
   emptyAction?: NativeSelectProps['emptyAction']
 }
 

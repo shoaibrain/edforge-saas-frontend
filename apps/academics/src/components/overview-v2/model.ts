@@ -62,11 +62,6 @@ export function track(exam: ExamWindow, today: string, w: Words = english): Trac
   }
 }
 
-/** The classes due to take attendance today that haven't. */
-export function missingClasses(sections: readonly { sectionId: string; courseName: string; sectionNumber: string; isComplete: boolean; expected?: boolean }[]): MissingClass[] {
-  return sections.filter((s) => s.expected !== false && !s.isComplete).map((s) => ({ key: s.sectionId, name: `${s.courseName} ${s.sectionNumber}`.trim() }))
-}
-
 /** "7 A, Bella Rivera, and 9 B, Richard Brennan." */
 export function classList(classes: readonly MissingClass[], w: Words = english): string {
   const names = classes.map((c) => c.name.replace(/^Grade (?=\d)/, ''))
@@ -79,13 +74,6 @@ export function classList(classes: readonly MissingClass[], w: Words = english):
   if (!w.isEnglish) return `${w.list(shown)}${end}`
   const join = shown.some((n) => n.includes(',')) ? ', and ' : ' and '
   return `${shown.slice(0, -1).join(', ')}${join}${shown.at(-1)}.`
-}
-
-/** "First period ended at 10:15 AM.", once it has. */
-export function firstPeriodEnded(periods: readonly { endTime: string; sortOrder?: number; isAcademic?: boolean }[], now: string, w: Words = english): string | null {
-  const first = periods.filter((p) => p.isAcademic !== false).sort((a, b) => a.endTime.localeCompare(b.endTime))[0]
-  if (!first || first.endTime.slice(0, 5) > now) return null
-  return w.t('periodEnded', 'First period ended at {{time}}.', { time: w.clock(first.endTime) })
 }
 
 /** Applications still to be decided: every stage but the two an inquiry ends in. */

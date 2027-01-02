@@ -175,7 +175,7 @@ describe('People reads per route, desktop (S4-02)', () => {
     const save = await screen.findByRole('button', { name: 'Add staff' })
     const bar = save.closest('[data-save-bar]') as HTMLElement
     expect(bar).not.toBeNull()
-    expect(bar.className).toContain('ef-glass')
+    expect(bar).toHaveClass('ef-savebar')
     expect(within(bar).getByRole('switch', { name: 'Add another after this' })).toBeInTheDocument()
   })
 

@@ -3,6 +3,7 @@
  * over the reads the page already makes, so the band's picture strip and its
  * columns count the same classrooms Today counts.
  */
+import { registerTaken } from '@edforge/api-client/register-taken'
 import { classroomsExpectedToday } from '@edforge/types'
 import type { ScaleRoom } from '@edforge/ui'
 import type { AttendanceOverviewResponse } from '../../services/academics.service'
@@ -50,7 +51,7 @@ export function classroomsToday(
       const words = name.split(/\s+/)
       // The grade is the name without its section ("Grade 7 A" → "Grade 7"), for the rows of a large school.
       const grade = words.length > 1 ? words.slice(0, -1).join(' ') : name
-      const taken = s.isComplete === true
+      const taken = registerTaken(s)
       return {
         id: s.sectionId,
         name,

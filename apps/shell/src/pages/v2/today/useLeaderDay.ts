@@ -88,7 +88,7 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
         const due = expected ? list.filter((c) => expected.get(c.sectionId) !== false) : list
         // Their own classes first on each hour, and one of theirs that ended unmarked isn't chased twice.
         const own = teaches ? ownClassItems(periods, list, teaches, now, expected) : undefined
-        items.push(...(own?.items ?? []), ...notMarkedItems(periods, own ? due.filter((c) => !own.unmarked.has(c.sectionId)) : due, now, timeless))
+        items.push(...(own?.items ?? []), ...notMarkedItems(periods, own ? due.filter((c) => !own.unmarked.has(c.sectionId)) : due, now, timeless, due.every((c) => c.attendance.state === 'not_started')))
         known.marked = true
         const state = new Map(list.map((c) => [c.sectionId, c.attendance.state]))
         // A class that keeps no register is never spoken for.

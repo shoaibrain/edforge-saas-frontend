@@ -20,7 +20,7 @@ export interface ExamNumberFieldProps {
 export const ExamNumberField = forwardRef<HTMLInputElement, ExamNumberFieldProps>(
   function ExamNumberField({ placeholder, label, onInput }, ref) {
     return (
-      <label className="mb-3.5 flex h-12 items-center gap-2.5 rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] px-3.5">
+      <label className="mb-3.5 flex h-12 items-center gap-2.5 rounded-[14px] bg-[rgb(var(--background-secondary))] px-3.5">
         <Search aria-hidden="true" strokeWidth={1.75} className="h-4.5 w-4.5 flex-none text-[rgb(var(--text-secondary))]" />
         <PlainInput
           ref={ref}
@@ -61,7 +61,7 @@ export function AnswerBook({
     <div
       data-answer-book=""
       data-clarity-mask="true"
-      className="rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-4.5"
+      className="rounded-[18px] bg-[rgb(var(--background-secondary))] p-4.5"
     >
       <div className="flex items-center gap-3">
         <Avatar name={name} decorative size="xl" />

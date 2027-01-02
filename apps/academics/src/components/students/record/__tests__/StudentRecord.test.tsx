@@ -14,8 +14,13 @@ vi.mock('@edforge/abac', async () => ({ ABACContext: (await import('react')).cre
 vi.mock('../../../../lib/i18n', () => ({
   useAcademicsI18n: () => ({ t: (key: string) => key, i18n: { t: (key: string) => key, language: 'en' }, formatDate: (d: string) => d, formatNumber: (n: number) => String(n), locale: 'en' }),
 }))
-const absence = vi.hoisted(() => ({ homeroom: false, saving: false, save: vi.fn() }))
-vi.mock('../useAbsenceReason', () => ({ useAbsenceReason: () => absence }))
+const absence = vi.hoisted(() => ({ homeroom: false, saving: false, save: vi.fn(), asked: [] as readonly string[] }))
+vi.mock('../useAbsenceReason', () => ({ useAbsenceReason: ({ classroomIds }: { classroomIds: readonly string[] }) => ((absence.asked = classroomIds), absence) }))
+const dock = vi.hoisted(() => ({ back: undefined as unknown }))
+vi.mock('@edforge/config/dock-place', async (actual) => {
+  const ui = await actual<typeof DockPlace>()
+  return { ...ui, useDockPlace: (place: Parameters<typeof ui.useDockPlace>[0]) => { dock.back = place?.back; ui.useDockPlace(place) } }
+})
 const sendReminder = vi.fn()
 vi.mock('@edforge/finance-services', () => ({
   useFinanceSwitches: (schoolId: string) => ({ data: schoolId ? { finRemindSend: true } : undefined }),
@@ -28,7 +33,13 @@ vi.mock('../../../../hooks/useContactReach', async () => {
   return { useContactReach: () => ({ known: reads.in, failed: reads.failed, mayReach: (c: object) => mayReachContact(c, reads.guardians) }) }
 })
 
+const navigateApp = vi.hoisted(() => vi.fn())
+vi.mock('@edforge/config/school-context-channel', async (orig) => ({ ...(await orig<Record<string, unknown>>()), navigateApp }))
+const counter = vi.hoisted(() => ({ takes: false }))
+vi.mock('../../../../lib/school/counter', () => ({ useTakesPaymentFromRecord: () => counter.takes }))
+
 import { StudentRecord } from '../StudentRecord'
+import type * as DockPlace from '@edforge/config/dock-place'
 
 const student = {
   studentId: 's-1',
@@ -51,8 +62,10 @@ const data = (persona: StudentRecordData['persona']): StudentRecordData => ({
   today: '2027-02-10',
   term: null,
   marksFailed: false,
+  lateFailed: false,
   cards: [],
   cardsFailed: false,
+  cardsPending: false,
   periodStart: undefined,
   examName: () => undefined,
   upcoming: [],
@@ -107,6 +120,33 @@ describe('student record', () => {
     owes('accountant')
     fireEvent.click(screen.getByText('studentRecord.remind'))
     expect(sendReminder).toHaveBeenCalledWith(['s-1'], expect.anything())
+  })
+
+  // Money pages belong to other parts of the app: this router would look for them under /academics.
+  it('opens the counter and the family fees page outside Academics', () => {
+    const owes = (persona: StudentRecordData['persona']) =>
+      render(<StudentRecord student={student} data={{ ...data(persona), money: { owing: 4500, bills: [] } as never }} page={null} actions={[]} canEdit={false} />)
+    counter.takes = true
+    owes('accountant')
+    fireEvent.click(screen.getByText('studentRecord.take'))
+    expect(navigateApp).toHaveBeenLastCalledWith('/finance/counter?studentId=s-1')
+    cleanup()
+    counter.takes = false
+    owes('parent')
+    fireEvent.click(screen.getByText('studentRecord.pay'))
+    expect(navigateApp).toHaveBeenLastCalledWith('/parent-portal/fees')
+  })
+
+  it('says grades are loading, never that none are published, until they are read', () => {
+    render(<StudentRecord student={student} data={{ ...data('teacher'), cardsPending: true }} page={null} actions={[]} canEdit={false} />)
+    expect(screen.getByText('studentRecord.loading')).toBeInTheDocument()
+    expect(screen.queryByText('studentRecord.gradesNone')).not.toBeInTheDocument()
+  })
+
+  // The shell follows this link, so it carries the module's path.
+  it('goes back to the Students list from a record', () => {
+    show('teacher', null)
+    expect(dock.back).toMatchObject({ href: '/academics/students' })
   })
 
   it('opens a record that has no grade, and says it is not known', () => {
@@ -230,6 +270,20 @@ describe('student record', () => {
     fireEvent.click(screen.getByRole('button', { name: 'studentRecord.saveReason' }))
     expect(absence.save).toHaveBeenCalledWith(expect.objectContaining({ date: '2027-01-20', status: 'absent' }), 'appointment', expect.any(Function))
     absence.homeroom = false
+  })
+
+  it('asks the classes that marked the day when every class has a subject', () => {
+    // As the server sends it: the school's absent day names no class, the class register does.
+    const missed = term([{ date: '2027-01-20', status: 'absent' }], [{ date: '2027-01-20', status: 'absent', sectionId: 'reg-1' }])
+    const classrooms = [
+      { classroomId: 'm', name: 'Math 8', subject: 'Math' },
+      { classroomId: 'e', name: 'English 8', subject: 'English' },
+    ]
+    show('teacher', null, { ...(student as object), classrooms } as never)
+    expect(absence.asked).toEqual([])
+    cleanup()
+    render(<StudentRecord student={{ ...(student as object), classrooms } as never} data={{ ...data('teacher'), term: missed }} page={null} actions={[]} canEdit={false} />)
+    expect(absence.asked).toEqual(['reg-1'])
   })
 
   it('asks on the absence row of the attendance page, and offers leaving at the foot of Details', () => {

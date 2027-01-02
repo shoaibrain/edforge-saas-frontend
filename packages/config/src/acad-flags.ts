@@ -22,7 +22,6 @@ export const ACAD_UI_FLAGS = {
   acadPrePrimaryUnjudged: 'internal',
   acadCourseArchive: 'off',
   acadSectionClosedLock: 'internal',
-  acadSectionStaffWrite: 'internal',
   acadRederiveLetters: 'off',
   acadRollNumbers: 'internal',
   acadTestRecords: 'off',
@@ -81,9 +80,8 @@ export const ACAD_UI_FLAGS = {
   acadTodayAssignWriters: 'sample',
   acadTodayEnterScores: 'sample',
   acadTodayAddPaper: 'sample',
-  // The v2 Take attendance page: drawn only for the captures until design 2.0.4 is pinned and its
-  // waiting states pass; the classroom's attendance step stays for everyone until then.
-  acadTakeAttendancePage: 'sample',
+  // The v2 Take attendance page, for every school. 'internal' brings back the classroom's attendance step.
+  acadTakeAttendancePage: 'all',
   // The v2 bus pages (Drive mode, My child's bus): the internal test school only, until the school-wide release.
   acadBusPages: 'internal',
 } as const satisfies Record<string, AcadFlagState>
@@ -128,6 +126,7 @@ export const NO_SERVER_SWITCH: readonly AcadFlag[] = [
   'acadPhoneReads',
   'acadSectionsSetup',
   'acadCalendarBlockPatch',
+  'acadTakeAttendancePage',
 ]
 
 /** Flags whose part sends through another switch's feature. Every other flag's switch has the flag's own name. */
