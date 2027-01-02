@@ -210,7 +210,8 @@ export const ROLE_PERMISSIONS: PermissionMap = {
     'special-programs': ['view', 'manage'],
     'special-programs:ieps': ['view', 'create', 'edit', 'delete', 'manage'],
     'special-programs:504': ['view', 'create', 'edit', 'delete', 'manage'],
-    'education-organizations': ['view', 'create', 'edit', 'delete', 'manage'],
+    // No 'edit': the server's role default holds view only.
+    'education-organizations': ['view', 'create', 'delete', 'manage'],
     'employment-history': ['view'],
   },
   VicePrincipal: {
