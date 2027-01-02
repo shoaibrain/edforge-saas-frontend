@@ -32,9 +32,10 @@ export function Title({ title, sub }: { title: string; sub: string }) {
   }, [phone, title])
   return (
     <div className={phone ? 'mb-4 pt-[calc(var(--safe-top)+8px)]' : 'mb-4'}>
-      <h1 className="large-title m-0 text-text-primary">{title}</h1>
+      {/* On a tablet the design's title is the smaller page title. */}
+      <h1 className={phone ? 'large-title m-0 text-text-primary' : 'ef-display m-0 text-2xl leading-7.5 font-[650] tracking-[-0.1px] text-text-primary'}>{title}</h1>
       <PageSchoolLine className="[&>button]:mt-2.75" />
-      {sub ? <p className="mb-0 mt-2 text-phone-subhead text-text-secondary">{sub}</p> : null}
+      {sub ? <p className={`mb-0 mt-2 text-text-secondary ${phone ? 'text-phone-subhead leading-5.5' : 'text-[14px] leading-5'}`}>{sub}</p> : null}
     </div>
   )
 }
@@ -50,7 +51,7 @@ export function Stages({ at, note, words, onScoring, onSchedule }: { at: 'schedu
         onChange={(to) => { if (to === 'scoring') onScoring?.(); if (to === 'schedule') onSchedule?.() }}
         tabs={(['schedule', 'scoring', 'results'] as const).map((id) => ({ id, label: words(id), disabled: id !== at && !(id === 'scoring' && onScoring) && !(id === 'schedule' && onSchedule) }))}
       />
-      {note ? <span className="text-phone-footnote text-text-secondary">{note}</span> : null}
+      {note ? <span className="text-phone-footnote leading-4.5 text-text-secondary">{note}</span> : null}
     </div>
   )
 }

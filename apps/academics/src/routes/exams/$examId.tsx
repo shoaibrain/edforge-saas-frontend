@@ -8,6 +8,7 @@
  * which has its own phone branch (E2) for the default tab.
  */
 import { useParams, useSearch } from '@tanstack/react-router'
+import { readApiError } from '@edforge/api-client/errors'
 import { useExamStage } from '../../hooks/useExamStage'
 import { TeacherScoring } from '../../components/exams/stage/TeacherScoring'
 import { CheckScores } from '../../components/exams/stage/CheckScores'
@@ -28,6 +29,8 @@ export function ExamDetailModule() {
   if (!read.scorer && read.on && stage !== 'schedule' && read.ctx.perms.transition && read.exam?.status === 'in_progress') return <CheckScores read={read} examId={examId} paper={paper} section={section} />
   if (read.on && read.ctx.perms.viewCards && (read.exam?.status === 'closed' || read.exam?.status === 'published')) return <ResultsStage read={read} examId={examId} />
   const unsat = read.exam?.status === 'draft' || read.exam?.status === 'scheduled'
+  // Until the exam itself is read, or when it can't be, this page says so under the stage it opens at; a missing exam keeps "not found".
+  if (read.on && !read.exam && (read.loading || (read.error && readApiError(read.error).status !== 404))) return <ScheduleStage read={read} examId={examId} />
   if (read.on && (unsat || (stage === 'schedule' && read.exam?.status === 'in_progress'))) return <ScheduleStage read={read} examId={examId} />
   return <ExamDetailPage />
 }

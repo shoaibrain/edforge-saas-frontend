@@ -29,6 +29,9 @@ export function useExamSchedule(examId: string, read: ExamStageRead) {
     days,
     classes,
     courseGrades,
+    courses: list,
+    /** When the papers were last read. */
+    readAt: papers.dataUpdatedAt,
     loading: papers.isLoading || courses.isLoading,
     failed: papers.isError || courses.isError,
     reload: () => {

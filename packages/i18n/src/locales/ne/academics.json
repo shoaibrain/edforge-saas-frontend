@@ -7129,6 +7129,18 @@
     "errorTitle": "The exam couldn't open",
     "offline": "No internet. Showing the schedule as last loaded.",
     "denyTitle": "This exam is for teaching staff",
+    "errorBody": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again.",
+    "offlineAt": "No internet. Showing what was here at {{time}}. You can't make changes until you're back online.",
+    "papersAt": "{{papers}} at {{time}}",
+    "nextStep": "Next step",
+    "noteEmpty": "Scoring opens once the last paper is sat.",
+    "addBodyClasses_one": "Each class already has its courses, so one tap adds a paper for every subject in the class. You can change dates and points after.",
+    "addBodyClasses_other": "Each class already has its courses, so one tap adds a paper for every subject in the {{count}} classes. You can change dates and points after.",
+    "addAll_one": "Add {{count}} paper from courses",
+    "addAll_other": "Add {{count}} papers from courses",
+    "addOne": "Add one paper",
+    "addFailed_one": "{{count}} paper couldn't be added.",
+    "addFailed_other": "{{count}} papers couldn't be added.",
     "denyWho": "Families see the schedule on Today."
   },
   "examCheck": {
