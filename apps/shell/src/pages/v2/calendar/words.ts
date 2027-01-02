@@ -26,7 +26,7 @@ export const WORDS = {
   notReminded: 'Couldn’t send the reminder.',
   takeAttendance: 'Take attendance',
   tryAgain: 'Try again',
-  offline: (time: string) => `No internet. Showing what was here at ${time}. Changes wait on this device and send by themselves.`,
+  offline: (time: string) => `No internet. Showing what was here at ${time}. Some things won’t load or save until you’re back online.`,
   holidays: (year: string) => `Check the ${year} holidays`,
   publicList: 'the federal list',
   restOfYear: (from: string, to: string) => `And the rest of the year, from ${from} to ${to}`,
