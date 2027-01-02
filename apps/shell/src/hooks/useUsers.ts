@@ -8,6 +8,7 @@
 import { useEffect } from 'react'
 import {
   keepPreviousData,
+  queryOptions,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -140,13 +141,12 @@ export function usePresenceSummary(enabled = true) {
   })
 }
 
+/** The one read of a person's account, shared by every hook that caches it under `userKeys.detail`. */
+export const userDetailQuery = (userId: string) => queryOptions({ queryKey: userKeys.detail(userId), queryFn: () => getUser(userId) })
+
 /** One person (`GET /users/:id`); their account status comes from the server. */
 export function useUser(userId: string) {
-  return useQuery({
-    queryKey: userKeys.detail(userId),
-    queryFn: () => getUser(userId),
-    staleTime: 30 * 1000,
-  })
+  return useQuery({ ...userDetailQuery(userId), staleTime: 30 * 1000 })
 }
 
 export function useUserRoles(userId: string) {
