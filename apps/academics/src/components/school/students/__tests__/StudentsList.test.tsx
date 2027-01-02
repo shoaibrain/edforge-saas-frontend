@@ -387,7 +387,7 @@ describe('Students, Absent today', { timeout: 20_000 }, () => {
     expect(rows[1]).toHaveTextContent('No word from home')
     expect(rows[2]).toHaveTextContent('Fever')
     expect(screen.getByRole('link', { name: 'Call Ruth Brooks' })).toHaveAttribute('href', 'tel:9705550122')
-    expect(screen.getByText(/1 has no word from home · 1 class hasn’t taken attendance · As of/)).toBeInTheDocument()
+    expect(screen.getByText((_, el) => el?.tagName === 'P' && /1 has no word from home · 1 class hasn’t taken attendance · As of/.test(el.textContent ?? ''))).toBeInTheDocument()
   })
 
   it('lists who came in late after the absent, with the time and nobody to call', async () => {

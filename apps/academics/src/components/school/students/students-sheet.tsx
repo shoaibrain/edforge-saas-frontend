@@ -22,6 +22,8 @@ export interface StudentsSheetContext {
   classNameOf: (row: StudentRow) => string
   /** The Parent column fits beside the others only on a desktop. */
   wide: boolean
+  /** The list is rows, not a table. */
+  phone: boolean
   /** The reader may see attendance (`attendance:view`). */
   attendanceOn: boolean
   /** Anything to fix: the To fix preset shows only above 0 (R-5). */
@@ -217,7 +219,6 @@ export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContex
       )
     },
   }
-  const word: SheetColumn<StudentRow> = { id: 'today', label: t('studentsList.col.today'), cell: (r) => wordText(out?.get(r.id), t, ctx.formatDay) }
   const call = (r: StudentRow) => {
     // A student who came in is here: nobody to call.
     if (out?.get(r.id)?.late) return null
@@ -228,6 +229,19 @@ export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContex
         {t('studentsList.out.call')}
       </JobChip>
     )
+  }
+  // A table ends the Today cell with the call, as drawn; only the phone row has a column of its own for it.
+  const word: SheetColumn<StudentRow> = {
+    id: 'today',
+    label: t('studentsList.col.today'),
+    cell: (r) =>
+      ctx.phone ? wordText(out?.get(r.id), t, ctx.formatDay) : (
+        <span className="flex items-center justify-between gap-3">
+          <span>{wordText(out?.get(r.id), t, ctx.formatDay)}</span>
+          {/* A finger's 44px chip keeps the row at its drawn height. */}
+          <span className="flex-none touch:-my-1">{call(r)}</span>
+        </span>
+      ),
   }
   const columns: SheetColumns<StudentRow> = (out ? [cls, guardian, word] : [cls, ...(ctx.wide ? [parent] : []), ...(ctx.attendanceOn ? [attendance] : [])]) as unknown as SheetColumns<StudentRow>
   const bulk: SheetBulkAction<StudentRow>[] = sees.bulk ? [...(ctx.canMove ? [moveAction] : []), exportAction] : []
@@ -270,7 +284,7 @@ export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContex
     presets,
     filters: teacher ? [] : [gradeFilter],
     bulk,
-    ...(out && { action: { id: 'call', label: t('studentsList.out.call'), cell: call, onPhone: true } }),
+    ...(out && ctx.phone && { action: { id: 'call', label: t('studentsList.out.call'), cell: call, onPhone: true } }),
     rowTap: 'quick',
   }
 }
