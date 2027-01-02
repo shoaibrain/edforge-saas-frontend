@@ -1823,42 +1823,6 @@
       "leave": "On leave"
     }
   },
-  "switchLogin": {
-    "title": "Switch login for {{name}}",
-    "description": "Link this staff record to another account. School and class assignments stay on the record.",
-    "account": "Account",
-    "search": "Search by name or email",
-    "none": "No account matches.",
-    "loadFailed": "Accounts didn't load.",
-    "retry": "Try again",
-    "incomplete": "There are more accounts than this list holds.",
-    "admin": "Organization admin",
-    "invited": "Invited",
-    "current": "Current login",
-    "effectAgain": "{{email}} is already the login on this record. Switching to it again gives it {{name}}'s school roles.",
-    "unanswered": "No answer came back, so the login may have been switched. Check which account is marked Current login before trying again.",
-    "recordFailed": "The staff record didn't load. Try again before switching.",
-    "what": "What changes",
-    "effectOld": "{{email}} stops being the login on this record. It loses the school roles from this record and is signed out.",
-    "effectEmail": "{{name}}'s staff email changes to {{email}}.",
-    "effectRoles": "{{email}} gets {{name}}'s school roles and classes.",
-    "used": "The current login has already been used.",
-    "cancel": "Cancel",
-    "submit": "Switch login",
-    "submitUnlink": "Unlink and switch",
-    "done": "{{name}} now signs in with {{email}}",
-    "refusal": {
-      "OLD_LOGIN_ACTIVE": "The current login has already been used. Check what changes, then choose Unlink and switch.",
-      "CANNOT_UNLINK_SELF": "You can't unlink your own login. Ask another organization admin to do it.",
-      "USER_DISABLED": "That account is disabled. Enable it in People & Access first.",
-      "STAFF_USER_LINK_CONFLICT": "That account or this record changed. Close this and try again.",
-      "EMAIL_IN_USE": "That account's email is on another staff record.",
-      "EMAIL_IS_STUDENT_LOGIN": "That account is a student's login. Choose another account.",
-      "STAFF_NOT_ACTIVE": "This staff member is not active. Rehire or reinstate them first.",
-      "ROLE_SYNC_FAILED": "The login was switched, but school access didn't update. Choose Switch login again to finish.",
-      "other": "The login wasn't switched. Try again."
-    }
-  },
   "changeEmail": {
     "action": "Change login email",
     "rowHint": "Fix the address the invite went to",

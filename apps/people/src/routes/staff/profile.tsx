@@ -34,7 +34,6 @@ import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useStaffProfile } from '../../hooks/useStaffProfile'
 import { GiveLoginDialog } from '../../components/staff/GiveLoginDialog'
-import { RebindLoginDialog } from '../../components/staff/RebindLoginDialog'
 import { AskForLeave } from '../../components/leave/ask/AskForLeave'
 import { usePrincipalName } from '../../hooks/usePeopleData'
 import { StaffCard } from '../../components/staff/StaffCard'
@@ -78,7 +77,6 @@ export default function StaffProfilePage() {
   const date = useSchoolDate()
   const archetype = useTenantContext().archetype ?? null
   const [givingLogin, setGivingLogin] = useState(false)
-  const [switchingLogin, setSwitchingLogin] = useState(false)
   const online = useOnlineStatus()
   useFramePage()
 
@@ -392,8 +390,6 @@ export default function StaffProfilePage() {
   }
   if (viewer.login && !isDirectory(staff)) {
     const able = canGiveLogin(staff)
-    // The Sign-in row gives a login, or moves the record to another account once it has one.
-    const press = left ? undefined : able ? () => setGivingLogin(true) : staff.userId && !staff.archivedAt ? () => setSwitchingLogin(true) : undefined
     const signIn =
       staff.accessStatus === 'disabled' || (left && !staff.userId)
         ? endedOn
@@ -402,7 +398,7 @@ export default function StaffProfilePage() {
         : staff.userId
           ? t('staffProfile.record.hasLogin', { email: staff.email })
           : t('staffProfile.record.noLogin')
-    record.push(<RecordRow key="signin" title={t('staffProfile.record.signIn')} sub={signIn} {...(press ? { onPress: press } : {})} />)
+    record.push(<RecordRow key="signin" title={t('staffProfile.record.signIn')} sub={signIn} {...(able && !left ? { onPress: () => setGivingLogin(true) } : {})} />)
   }
 
   const checkIn = p.checkIn?.checkIn
@@ -488,7 +484,6 @@ export default function StaffProfilePage() {
       {!online && <OfflineLine offline asOf={formatSchoolTime(new Date(p.detail.dataUpdatedAt), { language: i18n.language })} />}
       {body}
       {givingLogin && !isDirectory(staff) && <GiveLoginDialog staff={staff} onClose={() => setGivingLogin(false)} />}
-      {switchingLogin && !isDirectory(staff) && <RebindLoginDialog staff={staff} onClose={() => setSwitchingLogin(false)} />}
       {ask && schoolId && <AskForLeave open={asking} onClose={() => setAsking(false)} schoolId={schoolId} staffId={staffId} principal={principal} />}
     </>
   )

@@ -171,9 +171,6 @@ describe('Claire Greene, as each persona opens her page', () => {
     expect(route.navigate).toHaveBeenCalledWith({ to: '/leave', search: { rec: true, who: CLAIRE.id } })
     expect(screen.getByRole('link', { name: /Claire asked for Thursday, Feb 18 off/ })).toHaveAttribute('href', expect.stringContaining('/people/leave?sel='))
     expect(screen.queryByRole('button', { name: 'Ask for leave' })).not.toBeInTheDocument()
-    // With a login already, the Sign-in row switches it.
-    await userEvent.click(screen.getByRole('button', { name: /^Sign-in/ }))
-    expect(await screen.findByRole('dialog', { name: 'Switch login for Claire' })).toBeInTheDocument()
   })
 
   it('principal: the same, without Sign-in', async () => {
