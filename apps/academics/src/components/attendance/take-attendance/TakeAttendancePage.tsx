@@ -28,13 +28,14 @@ import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { Lock, PenLine, RefreshCw, UserCheck, Users, WifiOff, X } from 'lucide-react'
 import { readApiError } from '@edforge/api-client/errors'
 import { schoolDayOf, periodClockLabel, useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
-import { Button, EmptyState, LoadingState, Modal, NoAccess, ErrorState, PageHero, cn, useIsPhone, useMediaQuery, useShellTaskBarShown, useTaskFrame, PageSchoolLine, type AttendanceMarkChange, InlineAlert } from '@edforge/ui'
+import { Button, EmptyState, LoadingState, NoAccess, ErrorState, PageHero, cn, useIsPhone, useMediaQuery, useShellTaskBarShown, useTaskFrame, PageSchoolLine, type AttendanceMarkChange, InlineAlert } from '@edforge/ui'
 import { RollCall } from '@edforge/ui/components/attendance/RollCall'
 import { useSection } from '../../../hooks/useSections'
 import { useStaffNames } from '../../../hooks/useStaff'
 import { DayPicker } from './DayPicker'
 import { HealthAlertLine, useHealthAlerts } from './health-alerts'
 import { useDayWords } from './day-words'
+import { DrawnBox } from './DrawnBox'
 import { ABSENT_REASONS, LATE_REASONS, ReasonSheet, type ReasonAnswer } from './ReasonSheet'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
@@ -654,16 +655,12 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
         onSave={saveReason}
         onClose={() => setWhy(null)}
       />
-      <Modal
+      <DrawnBox
         open={!!clearAsk}
         onClose={() => setClearAsk(null)}
         title={t('takeAttendance.clearTitle', { name: clearName })}
         description={t(past ? 'takeAttendance.clearBodyPast' : 'takeAttendance.clearBody', { day: dates.long(day) })}
-        presentation={desktop ? 'dialog' : 'sheet'}
-        size="md"
-        showCloseButton={false}
-        question
-        className="[&_.border-b]:border-b-0 [&_h2]:ef-display"
+        sheet={!desktop}
       >
         <div className="mt-1 flex justify-end gap-2">
           <Button
@@ -679,18 +676,13 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
             {t('takeAttendance.clearKeep')}
           </Button>
         </div>
-      </Modal>
-      <Modal
+      </DrawnBox>
+      <DrawnBox
         open={asking}
         onClose={() => setAsking(false)}
         title={t('takeAttendance.cancelTitle')}
         description={t(blank ? 'takeAttendance.cancelBodyPast' : 'takeAttendance.cancelBody', { marks: lostLine })}
-        presentation={desktop ? 'dialog' : 'sheet'}
-        size="md"
-        showCloseButton={false}
-        question
-        // The frame draws no rule under the title.
-        className="[&_.border-b]:border-b-0 [&_h2]:ef-display"
+        sheet={!desktop}
       >
         <div className="mt-1 flex justify-end gap-2">
           <Button
@@ -706,7 +698,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
             {t('takeAttendance.cancelKeep')}
           </Button>
         </div>
-      </Modal>
+      </DrawnBox>
     </>
   )
 

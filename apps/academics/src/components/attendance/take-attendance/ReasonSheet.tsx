@@ -1,7 +1,8 @@
 import { useEffect, useId, useState } from 'react'
 import { Check } from 'lucide-react'
-import { Button, ChoiceChips, Field, Input, Modal, Segmented, Sheet } from '@edforge/ui'
+import { Button, ChoiceChips, Field, Input, Segmented } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
+import { DrawnBox } from './DrawnBox'
 
 /** The reasons a mark can carry, stored as the record's excuseReason. */
 export const ABSENT_REASONS = ['sick', 'appointment', 'family', 'other'] as const
@@ -56,13 +57,14 @@ export function ReasonSheet({
       </>
     ),
   }))
-  const title = t(late ? 'takeAttendance.reason.whyLate' : 'takeAttendance.reason.whyAbsent', { name })
-  const description = t('takeAttendance.reason.parentsSee', { mark })
-  const body = (
-    <>
-    <div className="flex flex-col gap-3">
-      <p aria-hidden="true" className="ef-display m-0 text-lg font-semibold leading-6.5 text-[rgb(var(--text-primary))]">{title}</p>
-      <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{description}</p>
+  return (
+    <DrawnBox
+      open={open}
+      onClose={onClose}
+      sheet={sheet}
+      title={t(late ? 'takeAttendance.reason.whyLate' : 'takeAttendance.reason.whyAbsent', { name })}
+      description={t('takeAttendance.reason.parentsSee', { mark })}
+    >
       <ChoiceChips aria-label={t('takeAttendance.reason.label')} options={options} className="gap-1.5" value={answer.reason} onChange={(reason) => setAnswer((a) => ({ ...a, reason }))} />
       {!late && (
         <Segmented
@@ -80,33 +82,14 @@ export function ReasonSheet({
       <Field label={t('takeAttendance.reason.note')} controlId={noteId} optionalText="">
         <Input id={noteId} className="bg-[rgb(var(--background-secondary))]" value={answer.note} onChange={(e) => setAnswer((a) => ({ ...a, note: e.target.value }))} />
       </Field>
-    </div>
-    <div className="mt-1 flex justify-end gap-2">
-      <Button variant="gray" onClick={onClose}>
-        {t('takeAttendance.cancel')}
-      </Button>
-      <Button variant="filled" disabled={!answer.reason} onClick={() => onSave(answer)}>
-        {t('takeAttendance.reason.save')}
-      </Button>
-    </div>
-    </>
-  )
-  // The frame draws the sheet as a plain box, so its buttons are not read as navigation.
-  return sheet ? (
-    <Sheet open={open} onClose={onClose} ariaLabel={title} showCloseButton={false} panelElement="div" className="!bg-[rgb(var(--background-elevated))]">
-      {body}
-    </Sheet>
-  ) : (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={<span className="sr-only">{title}</span>}
-      size="md"
-      showCloseButton={false}
-      // The box as the frame draws it: its own title line, no rule, no edge.
-      className="rounded-[20px] border-0 bg-[rgb(var(--background-elevated))] [&_.border-b]:border-b-0 [&_.border-b]:pb-0"
-    >
-      {body}
-    </Modal>
+      <div className="mt-1 flex justify-end gap-2">
+        <Button variant="gray" onClick={onClose}>
+          {t('takeAttendance.cancel')}
+        </Button>
+        <Button variant="filled" disabled={!answer.reason} onClick={() => onSave(answer)}>
+          {t('takeAttendance.reason.save')}
+        </Button>
+      </div>
+    </DrawnBox>
   )
 }

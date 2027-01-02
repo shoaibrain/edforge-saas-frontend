@@ -350,7 +350,7 @@ describe('Take attendance', () => {
     show()
     await userEvent.click(screen.getAllByRole('button', { name: /^Simon Myers/ })[0])
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(screen.getByText('Leave without saving?')).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Leave without saving?' })).toBeInTheDocument()
     expect(screen.getByText("You marked Simon Myers absent. Nothing is saved yet, and parents aren't told.")).toBeInTheDocument()
     expect(screen.queryByText(/for this day yet/)).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Keep marking' }))
