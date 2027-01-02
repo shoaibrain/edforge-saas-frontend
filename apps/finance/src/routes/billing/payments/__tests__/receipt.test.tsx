@@ -290,3 +290,11 @@ describe('receipt dates on a Bikram Sambat school', () => {
     expect(screen.getByText(/asOf 1 Baishakh 2083/)).toBeTruthy()
   })
 })
+
+describe('receipt paper', () => {
+  it('prints no balance from the one bill, which is not the family account', () => {
+    h.invoice = { id: 'i1', invoiceNumber: 'INV-2026-0398', amountDue: 1250, adjustments: [] }
+    render(<FinanceReceiptPage />)
+    expect(screen.getByLabelText(/theReceipt$/).textContent).not.toMatch(/owedNow|receiptPage\.balance|1250/)
+  })
+})

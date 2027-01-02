@@ -253,7 +253,6 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
   const issuedAt = payment.paidAt && payment.gatewaySessionId ? payment.paidAt : payment.createdAt
   const credited = Math.round((invoice?.adjustments ?? []).filter((a) => a.createdAt <= issuedAt).reduce((sum, a) => sum + a.amount, 0) * 100) / 100
   const pan = receipt.taxBreakdown?.panNumber
-  const balance = invoice?.amountDue === undefined ? undefined : k(invoice.amountDue > 0 ? 'owedNow' : 'balance', { amount: money(invoice.amountDue) })
   const lastRefund = payment.refunds?.filter((r) => r.status === 'completed').at(-1)
 
   // Same day: the person who takes money may void it. After the day closes the principal does, and the office asks.
@@ -296,7 +295,6 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
       total={money(receipt.amount).replace(/^\$\s/, '$')}
       words={[words, reference ? k('methodNo', { method, number: reference }) : method, tax > 0 ? k('includesTax', { amount: money(tax) }) : null].filter(Boolean).join(' · ')}
       receivedBy={receivedBy ? k('receivedBy', { name: receivedBy }) : undefined}
-      balance={balance}
     />
   )
 
