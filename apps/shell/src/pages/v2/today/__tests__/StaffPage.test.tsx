@@ -15,7 +15,7 @@ vi.mock('@edforge/date-utils', async (orig) => ({ ...(await orig<object>()), sch
 
 import { StaffPage } from '../StaffPage'
 
-const hrefs: Record<string, string> = { calendar: '/calendar' }
+const hrefs: Record<string, string> = { calendar: '/calendar', leave: '/people/leave' }
 
 function show() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 0 } } })
@@ -51,8 +51,18 @@ describe('office staff’s Today', () => {
     expect(leave.getByText('Taken')).toBeInTheDocument()
     const week = await section('Your week')
     expect(await week.findByText('Presidents’ Day', undefined, wait)).toBeInTheDocument()
-    expect(week.getByRole('link', { name: 'See the calendar' })).toHaveAttribute('href', '/calendar')
+    expect(week.getByRole('link', { name: /See the calendar/ })).toHaveAttribute('href', '/calendar')
     expect(screen.queryByText(/signed in|students|invoices/i)).not.toBeInTheDocument()
+  })
+
+  it('says there is no leave in a row that opens My leave, and shows at most three days', async () => {
+    server.use(http.get('/api/staff/:staffId/leave', () => HttpResponse.json({ items: [], hasMore: false })))
+    show()
+    const leave = await section('Your leave')
+    expect(await leave.findByRole('link', { name: /No leave asked or taken this year/ }, wait)).toHaveAttribute('href', '/people/leave')
+    const week = await section('Your week')
+    await week.findByText('Presidents’ Day', undefined, wait)
+    expect(week.getAllByRole('link').length).toBeLessThanOrEqual(4)
   })
 
   it('says their leave couldn’t be read, and keeps the week', async () => {

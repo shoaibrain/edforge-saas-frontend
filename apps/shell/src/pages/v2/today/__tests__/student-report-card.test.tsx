@@ -13,6 +13,7 @@ vi.mock('@edforge/date-utils', () => ({
   schoolToday: () => '2027-02-10',
 }))
 vi.mock('@edforge/ui', () => ({
+  useOnlineStatus: () => true,
   ErrorState: ({ title }: { title: string }) => <p>{title}</p>,
   OfflineBanner: () => null,
   OverviewBell: () => null,

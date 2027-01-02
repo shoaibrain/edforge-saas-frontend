@@ -523,6 +523,12 @@
     "sending": "Sending…"
   },
   "staffToday": {
+    "jobs": "Your usual jobs",
+    "ask": "Ask for leave",
+    "write": "Write to a colleague",
+    "leaveFoot": "My leave this year",
+    "weekLine": "What changes your days this week.",
+    "weekFoot": "Your days this month",
     "leave": "Your leave",
     "leaveTitle": "{{day}}, {{date}} · {{type}}, {{days}}",
     "days_one": "{{n}} day",
@@ -531,7 +537,9 @@
     "approved": "Approved",
     "approvedBy": "Approved by {{name}}",
     "taken": "Taken",
-    "noLeave": "No leave asked or taken this year.",
+    "noLeave": "No leave asked or taken this year",
+    "approvedByOn": "Approved by {{name}} on {{day}}",
+    "day": "Your day",
     "leaveFailed": "Couldn't load your leave. The rest of Today is up to date.",
     "openLeave": "Open My leave",
     "week": "Your week",
@@ -558,6 +566,14 @@
     }
   },
   "studentToday": {
+    "scoreOf": "{{score}} of {{max}}",
+    "sharedThisWeek": "Shared by your teachers this week.",
+    "newestFirst": "The newest first.",
+    "noShared": "No scores yet this term. A test shows here once the teacher shares it.",
+    "examsBegin": "Exams begin {{day}}.",
+    "events_one": "{{n}} event in the next 7 days",
+    "events_other": "{{n}} events in the next 7 days",
+    "seeCalendar": "See the calendar",
     "allDay": "All day",
     "loading": "Loading today…",
     "yourDay": "Your day",
