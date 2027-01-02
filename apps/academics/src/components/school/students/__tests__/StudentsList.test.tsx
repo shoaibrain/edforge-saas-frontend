@@ -20,6 +20,9 @@ const actions = vi.hoisted(() => ({ value: null as unknown }))
 const data = vi.hoisted(() => ({ value: null as unknown }))
 const touch = vi.hoisted(() => ({ value: false }))
 const absent = vi.hoisted(() => ({ byStudent: null as unknown, taken: null as unknown, asked: [] as boolean[], lateOnSheets: 0 }))
+const registers = vi.hoisted(() => ({ due: true }))
+vi.mock('../../../../hooks/useAttendanceDue', () => ({ useAttendanceDue: () => ({ due: registers.due, isLoading: false, isError: false }) }))
+
 vi.mock('../useAbsentToday', () => ({
   useAbsentToday: (_s: string, _y: string, { canRead }: { canRead: boolean }) => {
     absent.asked.push(canRead)
@@ -404,6 +407,20 @@ describe('Students, Absent today', { timeout: 20_000 }, () => {
     await show()
     expect(screen.getByRole('link', { name: 'Call Omar Carter' })).toHaveAttribute('href', 'tel:9705550199')
     expect(screen.queryByText(/Ruth/)).not.toBeInTheDocument()
+  })
+
+  it('lists no class as late with its attendance before the first period has ended', async () => {
+    registers.due = false
+    try {
+      search.value = { show: 'today' }
+      absent.byStudent = new Map()
+      absent.taken = { due: 2, waiting: ['s-8A', 's-8B'] }
+      await show()
+      expect(screen.queryByText(/taken attendance/)).not.toBeInTheDocument()
+      expect(screen.getByText('No attendance yet today')).toBeInTheDocument()
+    } finally {
+      registers.due = true
+    }
   })
 
   it('says when no attendance has been taken yet, never that everyone is in', async () => {

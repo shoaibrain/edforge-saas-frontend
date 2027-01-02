@@ -51,7 +51,7 @@ function ChildCard({ child, schoolId, today, academicYearId, day }: { child: Chi
   const { t, i18n } = useTranslation('portal')
   const language = i18n.language
   const settings = useSettings()
-  const { formatWhole: format } = useCurrency(settings)
+  const { formatWhole: format } = useCurrency(settings, { bareWhenUnknown: true })
   const navigate = useNavigate()
   const childPage = useAcadFlag('acadChildPage')
   const n = (v: number) => localDigits(String(v), language)

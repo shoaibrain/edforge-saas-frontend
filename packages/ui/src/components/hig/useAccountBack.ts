@@ -9,6 +9,7 @@
  */
 import { useSyncExternalStore } from 'react'
 import { accountTripFor, returnToAccount, subscribeAccountSheet } from '@edforge/config/account-sheet'
+import type { AppPath } from '@edforge/config/back'
 import type { MobilePageBack } from './MobilePageFrame'
 import { useHigLabels } from './labels'
 
@@ -20,7 +21,8 @@ export function useAccountBack(fallback: MobilePageBack): MobilePageBack {
   if (!trip) return fallback
   return {
     label: labels.account,
-    href: trip.from,
+    // The page the sheet was opened over, so a real one.
+    href: trip.from as AppPath,
     onPress: () => {
       if (!returnToAccount(pathname())) fallback.onPress?.()
     },

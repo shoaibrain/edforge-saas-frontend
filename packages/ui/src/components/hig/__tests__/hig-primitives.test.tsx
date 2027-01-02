@@ -671,16 +671,32 @@ describe('FormSection + StickySaveBar', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
   })
 
-  it('is frosted glass with the summary beside the button; inline keeps the summary from wrapping above it (FS-8)', () => {
-    const { container, rerender } = render(<StickySaveBar summary="3 changes" primary={{ label: 'Save' }} />)
-    const bar = () => container.querySelector('[data-save-bar]') as HTMLElement
-    expect(bar().className).toContain('ef-glass')
-    expect(bar().className).toContain('flex-wrap')
-    const [summary, actions] = Array.from(bar().children) as HTMLElement[]
-    expect(summary.className).toContain('flex-1')
-    expect(actions.className).toContain('flex-none')
-    rerender(<StickySaveBar layout="inline" summary="3 changes" primary={{ label: 'Save' }} />)
-    expect((bar().firstElementChild as HTMLElement).className).toContain('md:basis-0')
+  it("is the kit's flat save bar: the outcome and its status, then a plain and a filled button (BB-2)", () => {
+    const { container } = render(
+      <StickySaveBar summary="3 changes" status="Not saved" statusTone="warning" secondary={{ label: 'Discard', onPress: vi.fn() }} primary={{ label: 'Save' }} />,
+    )
+    const bar = container.querySelector('[data-save-bar]') as HTMLElement
+    expect(bar).toHaveClass('ef-savebar')
+    expect(bar.className).not.toMatch(/ef-glass|rounded|shadow/)
+    const [sum, discard, save] = Array.from(bar.children) as HTMLElement[]
+    expect(sum).toHaveClass('sum')
+    expect(sum.querySelector('b')).toHaveTextContent('3 changes')
+    expect(sum.querySelector('small')).toHaveTextContent('Not saved')
+    expect(discard).toHaveClass('ef-btn', 'plain')
+    expect(save).toHaveClass('ef-btn', 'filled')
+  })
+
+  it('cannot be pressed twice while it saves, and says so', () => {
+    const onPress = vi.fn()
+    render(<StickySaveBar primary={{ label: 'Save', busy: true, busyLabel: 'Saving…', onPress }} />)
+    const save = screen.getByRole('button', { name: 'Saving…' })
+    // Not `disabled`: that would drop the keyboard's place while it saves.
+    save.focus()
+    expect(save).toHaveFocus()
+    expect(save).toHaveAttribute('aria-disabled', 'true')
+    expect(save).toHaveAttribute('aria-busy', 'true')
+    fireEvent.click(save)
+    expect(onPress).not.toHaveBeenCalled()
   })
 })
 

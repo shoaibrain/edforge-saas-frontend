@@ -23,10 +23,12 @@ export interface AbsenceReasonsSheetProps {
   /** Someone else saved this day while the sheet was open: said here, where Save is. */
   conflict?: ReactNode
   onSave: () => void
+  /** Opened from one row mid-roll: the button only closes, so a reason never saves the whole class. */
+  doneLabel?: string
   t: Translate
 }
 
-export function AbsenceReasonsSheet({ ids: asked, onClose, roll, summary, saveLabel, conflict, onSave, t }: AbsenceReasonsSheetProps) {
+export function AbsenceReasonsSheet({ ids: asked, onClose, roll, summary, saveLabel, conflict, onSave, doneLabel, t }: AbsenceReasonsSheetProps) {
   const open = asked !== null
   // Kept while the sheet closes, so its rows don't vanish under it.
   const [ids, setIds] = useState<string[]>([])
@@ -45,8 +47,8 @@ export function AbsenceReasonsSheet({ ids: asked, onClose, roll, summary, saveLa
       footer={
         <div className="flex flex-col gap-2">
           <p className="m-0 text-sm font-semibold text-[rgb(var(--text-primary))]">{summary}</p>
-          <Button size="lg" className="w-full" disabled={missing > 0 || !!conflict} onClick={onSave}>
-            {missing > 0 ? t('attendance.phone.reasons.remaining', { count: missing }) : unexplained && !conflict ? t('attendance.phone.reasons.saveWithout') : saveLabel}
+          <Button size="lg" className="w-full" disabled={!doneLabel && (missing > 0 || !!conflict)} onClick={doneLabel ? onClose : onSave}>
+            {doneLabel ?? (missing > 0 ? t('attendance.phone.reasons.remaining', { count: missing }) : unexplained && !conflict ? t('attendance.phone.reasons.saveWithout') : saveLabel)}
           </Button>
         </div>
       }

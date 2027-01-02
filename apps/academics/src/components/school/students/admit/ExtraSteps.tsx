@@ -8,7 +8,7 @@ import type { StudentDocumentType } from '../../../../types/wave1'
 import type { AdmitForm } from './useAdmitDraft'
 import { Field } from './fields'
 
-export function ServicesStep({ form, lines, money }: { form: AdmitForm; lines: ReadonlyArray<{ id: string; name: string; amount: number }>; money: (n: number) => string }) {
+export function ServicesStep({ form, lines }: { form: AdmitForm; lines: ReadonlyArray<{ id: string; name: string }> }) {
   const { t } = useAcademicsI18n()
   const { draft, set } = form
   return (
@@ -17,14 +17,11 @@ export function ServicesStep({ form, lines, money }: { form: AdmitForm; lines: R
         <Segmented aria-label={t('school.students.admit.stay')} className="self-start" value={draft.stay} onChange={(v) => set({ stay: v })} options={[{ value: 'day', label: t('school.students.admit.day') }, { value: 'boarder', label: t('school.students.admit.boarder') }]} />
       </Field>
       {lines.length > 0 && (
-        <dl className="m-0">
+        <ul className="m-0 list-none p-0">
           {lines.map((l) => (
-            <div key={l.id} className="flex justify-between gap-3 border-t border-[rgb(var(--separator))] py-2 text-sm">
-              <dt>{l.name}</dt>
-              <dd className="m-0 tabular-nums">{money(l.amount)}</dd>
-            </div>
+            <li key={l.id} className="border-t border-[rgb(var(--separator))] py-2 text-sm">{l.name}</li>
           ))}
-        </dl>
+        </ul>
       )}
     </>
   )

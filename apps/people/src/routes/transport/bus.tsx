@@ -179,7 +179,7 @@ export default function BusCard({ schoolId, bus, route, trip, liveKnown, manage,
                 {' · '}
                 <a
                   href={`/people/transport/routes/${route.routeId}`}
-                  className="text-tint no-underline"
+                  className="text-tint-ink no-underline"
                   onClick={(e) => {
                     e.preventDefault()
                     openRoute?.()

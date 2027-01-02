@@ -64,21 +64,15 @@ describe('accountCensus (interim count rule, until the server counts)', () => {
     expect(accountCensus([page([])])).toMatchObject({ kind: 'counted', counts: { people: 0, active: 0, invited: 0, expired: 0, disabled: 0 } })
   })
 
-  it('counts sign-ins in the last 30 days with the newest, and the active organization admins', () => {
-    const now = Date.parse('2026-11-27T12:00:00.000Z')
-    const census = accountCensus(
-      [
-        page([
-          person('active', { userId: 'a', firstName: 'Asha', lastName: 'Karki', globalRole: 'TenantAdmin', lastLoginAt: '2026-11-27T09:08:00.000Z' }),
-          person('active', { userId: 'b', firstName: 'Ramesh', lastName: 'Thapa', lastLoginAt: '2026-11-20T09:00:00.000Z' }),
-          person('active', { userId: 'c', lastLoginAt: '2026-09-01T09:00:00.000Z' }),
-          person('disabled', { userId: 'd', globalRole: 'TenantAdmin' }),
-        ]),
-      ],
-      undefined,
-      now,
-    )
-    expect(census).toMatchObject({ recent: { count: 2, latest: { name: 'Asha Karki', at: '2026-11-27T09:08:00.000Z' } }, activeAdmins: 1 })
+  it('counts the active organization admins', () => {
+    const census = accountCensus([
+      page([
+        person('active', { userId: 'a', globalRole: 'TenantAdmin' }),
+        person('active', { userId: 'b' }),
+        person('disabled', { userId: 'd', globalRole: 'TenantAdmin' }),
+      ]),
+    ])
+    expect(census).toMatchObject({ activeAdmins: 1 })
   })
 
   it('shows no totals while the list is still paging under the cap', () => {

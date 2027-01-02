@@ -11,7 +11,7 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 import { Controller, FormProvider, TextField, useForm, zodResolver } from '@edforge/forms'
 import { formatSchoolDate } from '@edforge/date-utils'
-import { Button, InlineAlert, Modal, ModalFooter, RadioGroupField, Select } from '@edforge/ui'
+import { Button, InlineAlert, Modal, ModalFooter, NativeSelect, RadioGroupField } from '@edforge/ui'
 import type { IdempotencyKeys } from '@edforge/api-client/idempotency'
 import type { AbacSchoolRole } from '@aibrains/shared-types'
 import { useInvitePerson } from '@/hooks/useUsers'
@@ -85,8 +85,8 @@ export function InvitePersonDialog({ schools, keys, t, language, onClose, onInvi
         onError: (err) => {
           const refusal = accessRefusal(err, t)
           const failure = inviteFailure(err)
-          if (refusal?.code === 'EMAIL_IN_USE') {
-            setTaken(person.email)
+          if (refusal?.code === 'EMAIL_IN_USE' || refusal?.code === 'EMAIL_IS_STAFF_RECORD') {
+            if (refusal.code === 'EMAIL_IN_USE') setTaken(person.email)
             setError('email', { type: 'server', message: refusal.text }, { shouldFocus: true })
           } else if (failure?.kind === 'invalid' && failure.fields.length > 0) {
             for (const field of failure.fields) setError(field, { type: 'server', message: t(field === 'email' ? `${K}emailInvalid` : `${K}nameLength`) })
@@ -143,7 +143,7 @@ export function InvitePersonDialog({ schools, keys, t, language, onClose, onInvi
                 name="schoolId"
                 control={control}
                 render={({ field }) => (
-                  <Select
+                  <NativeSelect
                     label={t(`${K}school`)}
                     optionalText={t(`${K}optional`)}
                     helperText={t(`${K}schoolHelp`)}
@@ -163,7 +163,7 @@ export function InvitePersonDialog({ schools, keys, t, language, onClose, onInvi
                 name="role"
                 control={control}
                 render={({ field, fieldState }) => (
-                  <Select
+                  <NativeSelect
                     label={t(`${K}role`)}
                     required={!!schoolId}
                     optionalText={null}

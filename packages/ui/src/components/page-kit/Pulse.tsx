@@ -98,7 +98,7 @@ export function PulseSection({
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-2 px-3.5 py-3 md:px-4 lg:gap-1.5 lg:px-5 lg:pb-2.25 lg:pt-2.5">
-      <span className="flex items-start gap-2 text-2xs font-semibold uppercase leading-4 tracking-[0.05em] text-[rgb(var(--text-tertiary))]">
+      <span className="flex items-start gap-2 text-2xs font-semibold leading-4 text-[rgb(var(--text-tertiary))]">
         <i className={cn('mt-1 block h-2 w-2 shrink-0 rounded-full', DOT[tone])} aria-hidden="true" />
         <span className="min-w-0">{label}</span>
       </span>
@@ -170,7 +170,8 @@ export function StackBar({ parts, label }: { parts: readonly StackPart[]; label:
  */
 export function Flag({ tone, count, label, pressed, onClick, href }: { tone: PulseTone; /** Already in the reader's digits when a string. */ count: number | string; label: string; pressed?: boolean; onClick?: () => void; href?: string }) {
   const cls = cn(
-    'inline-flex h-8.5 touch:h-11 items-center gap-1.5 whitespace-nowrap rounded-[9px] px-2.75 text-phone-footnote font-semibold',
+    // One line at 34px (44px on touch); a sentence wider than its card wraps and grows, never cut.
+    'inline-flex min-h-8.5 touch:min-h-11 max-w-full items-center gap-1.5 rounded-[9px] px-2.75 py-1 text-start text-phone-footnote font-semibold',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]',
     FLAG[tone],
     pressed && 'shadow-[inset_0_0_0_1.5px_currentColor]',
