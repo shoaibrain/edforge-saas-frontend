@@ -3,7 +3,7 @@
  * leave to show, and which days ahead change their week. Pure.
  */
 
-import { addIsoDays } from '@edforge/date-utils'
+import { addIsoDays, schoolDayOf } from '@edforge/date-utils'
 
 export interface LeaveFacts {
   leaveId: string
@@ -58,8 +58,8 @@ const CHANGES = new Set(['holiday', 'break', 'student_holiday', 'non_instruction
 const NO_SCHOOL = new Set(['holiday', 'break', 'weather_day'])
 
 /** An approval from the last six days is said with its weekday: "on Monday". */
-export function approvedThisWeek(approvedAt: string | undefined, today: string): boolean {
-  const day = approvedAt?.slice(0, 10)
+export function approvedThisWeek(approvedAt: string | undefined, today: string, timeZone?: string): boolean {
+  const day = schoolDayOf(approvedAt, timeZone)
   return !!day && day <= today && day >= addIsoDays(today, -6)
 }
 

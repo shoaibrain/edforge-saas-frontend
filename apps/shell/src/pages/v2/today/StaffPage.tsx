@@ -8,9 +8,10 @@
 import { useRef } from 'react'
 import { CalendarDays, CalendarPlus, MessageSquare } from 'lucide-react'
 import { useAcadFlag } from '@edforge/abac'
+import { useFeatureSwitches } from '@edforge/api-client/features'
 import { ErrorState, JobChip, OfflineBanner, OverviewPair, OverviewSection, Skeleton, SkeletonRow, useOnlineStatus } from '@edforge/ui'
 import { useFramePage } from '@edforge/config/dock-place'
-import { formatSchoolDate, localDigits, schoolToday, weekdayName } from '@edforge/date-utils'
+import { formatSchoolDate, localDigits, schoolDayOf, schoolToday, weekdayName } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { useSchoolZone } from '../../../hooks/useSchoolZone'
 import { useAuthStore } from '../../../stores/auth.store'
@@ -29,7 +30,7 @@ const JOBS_ROW = 'mb-4.5 flex gap-2 phone:-mx-4 phone:-mt-1 phone:mb-3.5 phone:o
 const weekdayOf = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay()
 
 const CARD = 'overflow-hidden rounded-2xl border-[0.5px] border-separator bg-background-secondary'
-const rows = (lead: 'tile' | 'face') => [0, 1, 2].map((i) => <SkeletonRow key={i} index={i} kind="today" lead={lead} />)
+const rows = (lead: 'tile' | 'avatar') => [0, 1, 2].map((i) => <SkeletonRow key={i} index={i} kind="today" lead={lead} />)
 
 function Loading({ label }: { label: string }) {
   return (
@@ -56,7 +57,7 @@ function Waiting({ label, title }: { label: string; title: string }) {
         </section>
         <div className="mb-5.5 flex flex-col gap-2">
           <div className="h-6.5" />
-          <div className={CARD}>{rows('face')}</div>
+          <div className={CARD}>{rows('avatar')}</div>
         </div>
       </OverviewPair>
     </div>
@@ -84,7 +85,8 @@ export function StaffPage({ schoolId, href }: { schoolId: string; href: Href }) 
   const day = (iso: string) => weekdayName(weekdayOf(iso.slice(0, 10)), language)
   const myLeave = href('leave')
   const calendar = href('calendar')
-  const canWrite = useAcadFlag('acadConversations')
+  const { isOn } = useFeatureSwitches()
+  const canWrite = isOn('acadConversations')
   const messages = canWrite ? href('messages') : null
   const ask = canAsk ? myLeave : null
 
@@ -103,7 +105,7 @@ export function StaffPage({ schoolId, href }: { schoolId: string; href: Href }) 
       : l.state === 'taken'
         ? t('staffToday.taken')
         : !l.approvedByName ? t('staffToday.approved')
-          : approvedThisWeek(l.approvedAt, today) ? t('staffToday.approvedByOn', { name: l.approvedByName, day: day(l.approvedAt!) })
+          : approvedThisWeek(l.approvedAt, today, zone) ? t('staffToday.approvedByOn', { name: l.approvedByName, day: day(schoolDayOf(l.approvedAt, zone)!) })
             : t('staffToday.approvedBy', { name: l.approvedByName }),
   }))
 
