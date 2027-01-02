@@ -7236,7 +7236,7 @@
     "partial": "Only the first {{value}} report cards are shown, so publishing is off here.",
     "loading": "Loading the results",
     "errorTitle": "Results couldn't load",
-    "offline": "No internet. Showing the results as last loaded.",
+    "offline": "इन्टरनेट छैन। {{time}} मा सुरक्षित भएको नतिजा देखाइएको छ। परिवारहरूसँग यो पहिले नै छ।",
     "denyTitle": "Results open here once they're published",
     "denyWho": "Families see published report cards on Today.",
     "withFamilies_one": "{{value}} report card with the family",
@@ -7282,7 +7282,16 @@
     "restBody_one": "{{names}}. Their family sees it in the app and can download it.",
     "restBody_other": "{{names}}. Their families see them in the app and can download them.",
     "withFamiliesOf_one": "{{sent}} of {{total}} with families",
-    "withFamiliesOf_other": "{{sent}} of {{total}} with families"
+    "withFamiliesOf_other": "{{sent}} of {{total}} with families",
+    "denyBack": "आजमा फर्कनुहोस्",
+    "errorBody": "विद्यालयको सर्भरले जवाफ दिएन। तपाईंले भरेको केही हराएको छैन। जडान जाँचेर फेरि प्रयास गर्नुहोस्।",
+    "students_one": "{{value}} विद्यार्थी",
+    "students_other": "{{value}} विद्यार्थी",
+    "allScores_one": "सबै {{value}} अंक आए",
+    "allScores_other": "सबै {{value}} अंक आए",
+    "someScores": "{{total}} मध्ये {{in}} अंक आए",
+    "lowest": "सबैभन्दा कम {{course}}, {{grade}}",
+    "openFirst": "{{cls}} का रिपोर्ट कार्ड खोल्नुहोस्, पहिले {{name}}"
   },
   "bringScores": {
     "crumb": "स्प्रेडसिट",

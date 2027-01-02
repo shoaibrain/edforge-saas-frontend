@@ -7236,7 +7236,7 @@
     "partial": "Only the first {{value}} report cards are shown, so publishing is off here.",
     "loading": "Loading the results",
     "errorTitle": "Results couldn't load",
-    "offline": "No internet. Showing the results as last loaded.",
+    "offline": "No internet. Showing the results as saved at {{time}}. Families already have them.",
     "denyTitle": "Results open here once they're published",
     "denyWho": "Families see published report cards on Today.",
     "withFamilies_one": "{{value}} report card with the family",
@@ -7282,7 +7282,16 @@
     "restBody_one": "{{names}}. Their family sees it in the app and can download it.",
     "restBody_other": "{{names}}. Their families see them in the app and can download them.",
     "withFamiliesOf_one": "{{sent}} of {{total}} with the family",
-    "withFamiliesOf_other": "{{sent}} of {{total}} with families"
+    "withFamiliesOf_other": "{{sent}} of {{total}} with families",
+    "denyBack": "Back to Today",
+    "errorBody": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again.",
+    "students_one": "{{value}} student",
+    "students_other": "{{value}} students",
+    "allScores_one": "all {{value}} scores in",
+    "allScores_other": "all {{value}} scores in",
+    "someScores": "{{in}} of {{total}} scores in",
+    "lowest": "Lowest in {{course}}, {{grade}}",
+    "openFirst": "Open the report cards of {{cls}}, {{name}} first"
   },
   "bringScores": {
     "crumb": "Spreadsheet",

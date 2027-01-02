@@ -127,6 +127,7 @@ const students = (answer: Parameters<typeof http.get>[1]) => http.get('/api/acad
  * The admin's list as it was saved before the connection went: the first read answers with every
  * student and says there is more, and the read of the rest finds no network.
  */
+const resultCards = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/result-cards', answer)
 const savedThenOffline = students(({ request }) => {
   const url = new URL(request.url)
   if (url.searchParams.get('cursor')) return HttpResponse.error()
@@ -1153,6 +1154,9 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   'academics-exams-scoring-teacher:default': [],
   'academics-exams-check-marks:default': [],
   'academics-exams-results:offline': [],
+  'academics-exams-results:error': [resultCards(() => HttpResponse.json({ message: 'Report cards could not be read' }, { status: 500 }))],
+  'academics-exams-results:loading': [resultCards(held)],
+  'academics-exams-results:no-access': [http.get('/api/academics/exams/:examId/score-sheets', () => HttpResponse.json({ message: 'Forbidden' }, { status: 403 }))],
   'academics-exams-results:not-published': resultsShort('not-published'),
   'academics-exams-results:publish-without': resultsShort('not-published'),
   'academics-exams-results:left-out': resultsShort('left-out'),

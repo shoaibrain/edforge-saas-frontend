@@ -24,6 +24,7 @@ const read = (perms: Record<string, boolean>) =>
     ctx: { schoolId: 's', perms: { view: true, viewCards: true, ...perms }, gradeOrder: ['8'], gradeLabel: (g: string) => `Grade ${g}`, calendar: 'gregorian', lang: 'en', terms: [{ id: 't1', name: 'Fall term', startDate: '2026-08-01', endDate: '2026-12-20' }], today: '2027-02-10' },
     exam: { examId: 'x', schoolId: 's', examName: 'Fall term exams', examType: 'terminal', termId: 't1', status: 'closed', resultGenerationStatus: 'generated', gradeLevels: ['8'] },
     on: true,
+    readAt: 0,
     loading: false,
     error: null,
     denied: false,

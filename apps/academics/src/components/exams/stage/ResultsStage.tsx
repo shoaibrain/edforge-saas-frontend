@@ -9,13 +9,13 @@
  * Not built, each waiting on the server: holding one card back, publishing at
  * a set time and taking it back.
  */
-import { useRef, useState } from 'react'
+import { useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { CircleAlert, Printer } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
 import type { ResultCardResponseDto } from '@aibrains/shared-types'
 import { useFramePage } from '@edforge/config/dock-place'
-import { formatSchoolDate } from '@edforge/date-utils'
-import { Button, EmptyState, ErrorState, InlineAlert, JobChip, ListRow, GroupedList, NoAccess, OfflineBanner, PageHead, Preview, Sets, SkeletonRows, Spread, Tile, useIsPhone, useMediaQuery, useOnlineStatus } from '@edforge/ui'
+import { formatSchoolDate, formatSchoolTime, useSchoolSettings } from '@edforge/date-utils'
+import { Avatar, Button, EmptyState, ErrorState, InlineAlert, JobChip, NoAccess, OfflineBanner, PageHead, Preview, Sets, SkeletonRows, Spread, Tile, useIsPhone, useMediaQuery, useOnlineStatus } from '@edforge/ui'
 import type { ExamStageRead } from '../../../hooks/useExamStage'
 import { useCardClasses } from '../../../hooks/useCardClasses'
 import { useAllResultCards } from '../../../hooks/useResultCards'
@@ -28,7 +28,7 @@ import { useAcademicsI18n } from '../../../lib/i18n'
 import { ResultCardQuickLook } from '../detail/ResultCardsTab'
 import { openReportCardPrint, reportCardPrintOptions } from '../ReportCardPrint'
 import { useReportCardLetterhead } from '../../../hooks/useReportCardLetterhead'
-import { ExamDock, Stages, Title, useExamTrail } from './ExamHead'
+import { ExamDock, SECTION_HEADING, Stages, Title, useExamTrail } from './ExamHead'
 import { PublishResults, type PublishAsk } from './PublishResults'
 
 const TOUCH = '(hover: none) and (pointer: coarse)'
@@ -46,13 +46,15 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
   const docked = [useIsPhone(), useMediaQuery(TOUCH)].some(Boolean)
   const desktop = wide && !docked
   const online = useOnlineStatus()
+  const timeZone = useSchoolSettings()?.timezone
   useFramePage()
 
   const { exam, ctx } = read
   const ready = !!exam && exam.resultGenerationStatus === 'generated'
   const cards = useAllResultCards(examId, ctx.schoolId, ready && ctx.perms.viewCards)
   const classes = useCardClasses(ctx.schoolId, exam?.academicYearId, ready && ctx.perms.viewCards)
-  const school = useSchoolProfile(ctx.schoolId, ready && ctx.perms.viewCards).data?.name ?? ''
+  const profile = useSchoolProfile(ctx.schoolId, ready && ctx.perms.viewCards)
+  const school = profile.data?.name ?? ''
   const letterhead = useReportCardLetterhead(ctx.schoolId, ready && ctx.perms.viewCards)
   const [chosen, setChosen] = useState<string | null>(null)
   const [shown, setShown] = useState<string | null>(null)
@@ -98,6 +100,8 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
   const rows = stack?.cards ?? []
   const subjects = [...new Set(rows.flatMap((c) => c.courseScores.map((s) => s.courseName ?? s.courseId)))]
   const top = rows.find((c) => c.cardId === shown) ?? rows[0]
+  /** The class's whole name, "Grade 10 A", where the stacks say "10 A" under their grade. */
+  const classTitle = (rows[0] && classes.byStudent.get(rows[0].studentId)?.name) || stack?.name
   const open = all.find((c) => c.cardId === openId)
 
   // "Fall term results" for a term's own exams; any other exam keeps its name.
@@ -133,10 +137,18 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
     if (sent === set.length) return k('sent', { value: formatNumber(sent) })
     return sent || published ? sentOf(set) : k('ready', { value: formatNumber(set.length) })
   }
+  /** "17 students · all 85 scores in", counted from what the server graded. */
+  const scoresLine = (set: ResultCardResponseDto[]) => {
+    const total = set.length * subjects.length
+    const in_ = set.reduce((n, c) => n + c.courseScores.length, 0)
+    const students = k('students', { count: set.length, value: formatNumber(set.length) })
+    return `${students} · ${in_ >= total ? k('allScores', { count: total, value: formatNumber(total) }) : k('someScores', { in: formatNumber(in_), total: formatNumber(total) })}`
+  }
   const counted = k('cards', { count: all.length, value: formatNumber(all.length) })
   const withFamilies = rest ? k('withFamiliesOf', { count: all.length, sent: formatNumber(sentIn(all)), total: formatNumber(all.length) }) : sentOf(all)
-  const sub = !exam || !whole ? '' : published
-    ? [exam.publishedAt ? k('publishedOn', { date: formatSchoolDate(exam.publishedAt, 'monthDay', { calendar: ctx.calendar, language: ctx.lang }) }) : '', sentAll ? k('withFamilies', { count: all.length, value: formatNumber(all.length) }) : withFamilies].filter(Boolean).join(' · ')
+  const publishedOn = exam?.publishedAt ? k('publishedOn', { date: formatSchoolDate(exam.publishedAt, 'monthDay', { calendar: ctx.calendar, language: ctx.lang }) }) : ''
+  const sub = !exam ? '' : !whole ? publishedOn : published
+    ? [publishedOn, sentAll ? k('withFamilies', { count: all.length, value: formatNumber(all.length) }) : withFamilies].filter(Boolean).join(' · ')
     : counted
   useExamTrail(examId, exam?.examName, k('results'))
   const toList = () => void navigate({ to: '/exams' })
@@ -176,27 +188,38 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
     />
   )
 
-  if (read.denied || !ctx.perms.viewCards) return <NoAccess title={k('denyTitle')} who={k('denyWho')} back={{ label: k('back'), href: '/home' }} />
-  const failed = read.error || cards.isError || classes.failed
+  if (read.denied || !ctx.perms.viewCards)
+    return (
+      <>
+        {head}
+        <NoAccess title={k('denyTitle')} who={k('denyWho')} back={{ label: k('denyBack'), href: '/home' }} />
+      </>
+    )
+  const failed = read.error || cards.isError || classes.failed || (profile.isError && !profile.data)
   if (failed || read.loading || !exam || (ready && (cards.isLoading || classes.loading)))
     return (
       <>
         {head}
         {failed ? (
-          <ErrorState title={k('errorTitle')} size="card" onRetry={() => { read.reload(); void cards.refetch(); classes.reload() }} />
+          <ErrorState title={k('errorTitle')} description={k('errorBody')} size="card" onRetry={() => { read.reload(); void cards.refetch(); classes.reload(); void profile.refetch() }} />
         ) : (
           <div role="status" aria-label={k('loading')}><SkeletonRows rows={8} className="rounded-xl bg-background-secondary" /></div>
         )}
       </>
     )
 
-  const grading = (c: ResultCardResponseDto) => cardLines(c).map((l) => `${l.name} ${l.grade}`).join(' · ')
   const face = (c: ResultCardResponseDto) => ({ is: 'ready' as const, pages: [{ small: cardPage(c, { school, heading: `${k('reportCard')} · ${exam!.examName}`, signs: [t('examModule.resultCards.print.classTeacher'), t('examModule.resultCards.print.principal')] }) }] })
   return (
     <>
       {head}
-      {online ? null : <OfflineBanner offline message={k('offline')} className="mb-3.5" />}
-      <Stages at="results" words={k} />
+      {online ? null : (
+        // The page's own offline line, so the shell draws none.
+        <div data-page-offline="" className="contents">
+          <OfflineBanner offline message={k('offline', { time: formatSchoolTime(new Date(read.readAt).toISOString(), { timeZone }) })} className="mb-4 [&>svg]:size-[18px]" />
+        </div>
+      )}
+      {/* The stages behind are the exam's own subjects and scores. */}
+      <Stages at="results" words={k} onSchedule={() => void navigate({ to: '/exams/$examId', params: { examId }, search: { tab: 'subjects' } })} onScoring={() => void navigate({ to: '/exams/$examId', params: { examId }, search: { tab: 'marks' } })} />
       {docked && publish ? <div className="mb-5">{publish}</div> : null}
       {exam.examType === 'final' && !published ? <p className="mx-1 mb-4 text-phone-footnote text-text-secondary">{t('examModule.hero.finalWaits')}</p> : null}
       {named ? (
@@ -206,22 +229,14 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
               {k('held', { count: failures.length, failed: formatNumber(failures.length), total: formatNumber(attempted) })}
             </InlineAlert>
           ) : null}
-          <h2 className="mx-1 mb-2 mt-0 font-[family-name:var(--font-display)] text-lg leading-6.5 font-semibold">{stopped ? k('couldNot') : k('notWithFamilies')}</h2>
-          <GroupedList aria-label={stopped ? k('couldNot') : k('notWithFamilies')}>
-            {(stopped ? failures : leftOut).map((c) => {
-              const job = stopped && !!failureOf(c)?.courseName
-              return (
-                <ListRow
-                  key={c.cardId}
-                  initials={c.studentIdentity?.legalName}
-                  title={c.studentIdentity?.legalName}
-                  subtitle={`${shortClass(c)} · ${why(c)}`}
-                  control={job ? <JobChip icon={null} onSelect={() => setOpenId(c.cardId)}>{k('checkScore')}</JobChip> : undefined}
-                  onPress={() => setOpenId(c.cardId)}
-                />
-              )
-            })}
-          </GroupedList>
+          <h2 className={`mx-1 mb-2 mt-0 ${SECTION_HEADING}`}>{stopped ? k('couldNot') : k('notWithFamilies')}</h2>
+          <div role="region" aria-label={stopped ? k('couldNot') : k('notWithFamilies')} className="overflow-hidden rounded-xl bg-background-secondary">
+            {(stopped ? failures : leftOut).map((c) => (
+              <PersonRow key={c.cardId} name={c.studentIdentity?.legalName ?? ''} line={`${shortClass(c)} · ${why(c)}`} onOpen={() => setOpenId(c.cardId)}>
+                {stopped && failureOf(c)?.courseName ? <JobChip icon={null} onSelect={() => setOpenId(c.cardId)}>{k('checkScore')}</JobChip> : null}
+              </PersonRow>
+            ))}
+          </div>
           {stopped && publish && without.count > 0 ? (
             <Button variant="gray" className="mt-3" disabled={publishing.running} onClick={() => setAsk('without')}>{k('publishWithout')}</Button>
           ) : null}
@@ -235,7 +250,7 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
         <>
           {whole ? null : <p role="alert" className="mx-1 mb-4 text-phone-footnote text-state-warning-fg">{k('partial', { count: all.length, value: formatNumber(all.length) })}</p>}
           <div className="mb-1 flex items-center justify-between gap-3">
-            <h2 className="m-0 text-phone-body leading-6 font-semibold">{k('reportCards')}</h2>
+            <h2 className="m-0 text-phone-body leading-6 font-semibold tracking-normal">{k('reportCards')}</h2>
             <Button variant="plain" onClick={(e) => { from.current = e.currentTarget; setLaid('all') }}>{k('openAll', { value: formatNumber(all.length) })}</Button>
           </div>
           {published ? <p className="mb-3 mt-0 text-phone-footnote text-text-secondary">{k('corrected')}</p> : null}
@@ -263,53 +278,21 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
             />
           </div>
           {stack ? (
-            <section aria-label={stack.name} className={desktop ? 'grid grid-cols-[minmax(0,1fr)_22rem] items-start gap-8' : undefined}>
+            <section aria-label={stack.name} className={desktop ? 'grid grid-cols-[minmax(0,1fr)_356px] items-start gap-8' : undefined}>
               <div className="min-w-0">
                 <div className="mx-1 mb-2 flex items-center justify-between gap-3">
                   <div>
-                    <h3 className="m-0 text-phone-body leading-6 font-semibold">{stack.name}</h3>
-                    <p className="m-0 text-phone-footnote text-text-secondary">{k('cards', { count: rows.length, value: formatNumber(rows.length) })}</p>
+                    <h2 className="m-0 text-phone-body leading-6 font-semibold tracking-normal">{classTitle}</h2>
+                    <p className="m-0 text-phone-footnote leading-4.5 text-text-secondary">{scoresLine(rows)}</p>
                   </div>
                   <Button variant="plain" onClick={(e) => { from.current = e.currentTarget; setLaid(stack.id) }}>{k('openAll', { value: formatNumber(rows.length) })}</Button>
                 </div>
-                {phone ? (
-                  <GroupedList aria-label={stack.name}>
-                    {rows.map((c) => (
-                      <ListRow key={c.cardId} title={c.studentIdentity?.legalName} subtitle={failures.includes(c as Marked) || leftOut.includes(c as Marked) ? why(c as Marked) : grading(c)} onPress={() => setOpenId(c.cardId)} />
-                    ))}
-                  </GroupedList>
-                ) : (
-                  <div className="overflow-x-auto rounded-xl bg-background-secondary">
-                    <table aria-label={stack.name} className="w-full border-collapse text-left text-phone-footnote leading-4.5">
-                      <thead>
-                        <tr>
-                          <th scope="col" className="px-3 py-2.5 font-semibold text-text-secondary">{k('student')}</th>
-                          {subjects.map((s) => (
-                            <th key={s} scope="col" className="px-3 py-2.5 font-semibold text-text-secondary">{s}</th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {rows.map((c) => (
-                          <tr key={c.cardId} aria-current={desktop && c === top ? 'true' : undefined} className="border-t border-border-secondary aria-[current=true]:bg-[rgb(var(--tint)/0.08)]">
-                            <th scope="row" className="h-12 px-3 font-semibold">
-                              <button type="button" className="min-h-11 text-left font-semibold" onClick={() => (desktop ? setShown(c.cardId) : setOpenId(c.cardId))}>{c.studentIdentity?.legalName}</button>
-                            </th>
-                            {subjects.map((s) => {
-                              const line = cardLines(c).find((l) => l.name === s)
-                              return <td key={s} className={line?.ng ? 'px-3 font-semibold text-state-danger-fg' : 'px-3'}>{line?.grade}</td>
-                            })}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
+                <Ledger rows={rows} subjects={subjects} label={stack.name} words={k} phone={phone} current={desktop ? top : undefined} note={(c) => (failures.includes(c as Marked) || leftOut.includes(c as Marked) ? why(c as Marked) : undefined)} onOpen={(c) => (desktop ? setShown(c.cardId) : setOpenId(c.cardId))} />
               </div>
               {desktop && top ? (
-                <div className="sticky top-20">
-                  <h3 className="mb-3 mt-0 text-phone-body leading-6 font-semibold">{k('preview')}</h3>
-                  <button type="button" aria-label={k('openCard', { name: top.studentIdentity?.legalName })} onClick={() => setOpenId(top.cardId)}>
+                <div className="sticky top-18">
+                  <h2 className="m-0 text-phone-body leading-6 font-semibold tracking-normal">{k('preview')}</h2>
+                  <button type="button" className="mt-7" aria-label={k('openFirst', { cls: classTitle, name: top.studentIdentity?.legalName })} onClick={(e) => { from.current = e.currentTarget; setLaid(stack.id) }}>
                     <Preview kind="issued" face={face(top)} size={{ w: 340 }} count={rows.length} />
                   </button>
                 </div>
@@ -345,5 +328,74 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
       ) : null}
       {open ? <ResultCardQuickLook key={open.cardId} ctx={ctx} exam={exam} card={open} canEdit={ctx.perms.editCards && !published && open.status !== 'published'} onClose={() => setOpenId(null)} /> : null}
     </>
+  )
+}
+
+type Words = (key: string, o?: Record<string, unknown>) => string
+
+const LEDGER = 'grid grid-cols-[minmax(0,2.2fr)_repeat(var(--subjects),minmax(0,1fr))] items-center gap-3 px-4'
+
+/**
+ * A class's grades, a student a row, as drawn: the whole row opens the card.
+ * The subjects are read with each row, since the columns are not a table's.
+ */
+function Ledger({ rows, subjects, label, words, phone, current, note, onOpen }: {
+  rows: ResultCardResponseDto[]
+  subjects: string[]
+  label: string
+  words: Words
+  phone: boolean
+  current: ResultCardResponseDto | undefined
+  note: (card: ResultCardResponseDto) => string | undefined
+  onOpen: (card: ResultCardResponseDto) => void
+}) {
+  const id = useId()
+  const read = (c: ResultCardResponseDto) => cardLines(c).map((l) => `${l.name} ${l.grade}`).join(', ')
+  if (phone)
+    return (
+      <div role="group" aria-label={label} className="overflow-hidden rounded-xl bg-background-secondary">
+        {rows.map((c) => {
+          const lines = cardLines(c)
+          const low = lines.reduce<(typeof lines)[number] | undefined>((a, l) => (!a || l.marks / (l.max || 1) < a.marks / (a.max || 1) ? l : a), undefined)
+          const line = note(c) ?? (low ? words('lowest', { course: low.name, grade: low.grade }) : '')
+          return <PersonRow key={c.cardId} name={c.studentIdentity?.legalName ?? ''} line={line} onOpen={() => onOpen(c)} />
+        })}
+      </div>
+    )
+  return (
+    <div role="group" aria-label={label} className="overflow-hidden rounded-2xl bg-background-secondary shadow-[var(--shadow-raised)]" style={{ '--subjects': subjects.length } as CSSProperties}>
+      <div aria-hidden="true" className={`${LEDGER} min-h-10 border-b-[0.5px] border-[rgb(var(--separator))] text-phone-footnote leading-4.5 font-semibold text-text-secondary`}>
+        <span>{words('student')}</span>
+        {subjects.map((s) => <span key={s}>{s}</span>)}
+      </div>
+      {rows.map((c, i) => (
+        <div key={c.cardId} className="border-t-[0.5px] border-[rgb(var(--separator))] first-of-type:border-t-0">
+          <button type="button" aria-current={c === current ? 'true' : undefined} aria-describedby={`${id}-${i}`} className={`${LEDGER} min-h-13 w-full text-left aria-[current=true]:bg-background-tertiary`} onClick={() => onOpen(c)}>
+            <span className="text-phone-subhead leading-5 font-semibold">{c.studentIdentity?.legalName}</span>
+            {subjects.map((s) => {
+              const line = cardLines(c).find((l) => l.name === s)
+              return <span key={s} className={line?.ng ? 'text-phone-footnote leading-4.5 font-semibold text-state-danger-fg' : 'text-phone-footnote leading-4.5'}>{line?.grade}</span>
+            })}
+          </button>
+          <span id={`${id}-${i}`} hidden>{read(c)}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** A student and one line about them, the whole of it a button, as drawn; a job sits beside it. */
+function PersonRow({ name, line, onOpen, children }: { name: string; line: string; onOpen: () => void; children?: ReactNode }) {
+  return (
+    <div className="flex items-center gap-3 border-t-[0.5px] border-[rgb(var(--separator))] pr-4 first:border-t-0">
+      <button type="button" aria-label={`${name} ${line}`} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 pl-4 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[rgb(var(--tint))]" onClick={onOpen}>
+        <Avatar name={name} decorative size="sm" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-phone-subhead leading-5 font-semibold">{name}</span>
+          <span className="block text-phone-footnote leading-4.5 text-text-secondary">{line}</span>
+        </span>
+      </button>
+      {children}
+    </div>
   )
 }
