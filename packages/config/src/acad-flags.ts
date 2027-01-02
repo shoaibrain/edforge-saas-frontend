@@ -79,6 +79,8 @@ export const ACAD_UI_FLAGS = {
   acadTodayAddPaper: 'sample',
   // The v2 Take attendance page, for every school. 'internal' brings back the classroom's attendance step.
   acadTakeAttendancePage: 'all',
+  // People › Add staff as drawn: the internal test school and the review school until it passes the design check.
+  peopleAddStaffDrawn: 'internal',
   // The v2 bus pages (Drive mode, My child's bus): the internal test school only, until the school-wide release.
   acadBusPages: 'internal',
 } as const satisfies Record<string, AcadFlagState>
@@ -124,6 +126,7 @@ export const NO_SERVER_SWITCH: readonly AcadFlag[] = [
   'acadSectionsSetup',
   'acadCalendarBlockPatch',
   'acadTakeAttendancePage',
+  'peopleAddStaffDrawn',
 ]
 
 /** Flags whose part sends through another switch's feature. Every other flag's switch has the flag's own name. */

@@ -1172,7 +1172,96 @@
       "note": "In the school's own colors and crest, as set in Settings."
     },
     "saveAsA": "Add {{name}} as a {{job}}",
-    "saveAsAn": "Add {{name}} as an {{job}}"
+    "saveAsAn": "Add {{name}} as an {{job}}",
+    "drawn": {
+      "add": "Add staff member",
+      "invited": "{{name}} added. Their invite is on its way.",
+      "next": "What happens next",
+      "adding": "Adding…",
+      "them": "them",
+      "subject": "Subject",
+      "who": {
+        "full": "Full name",
+        "fullPh": "As on their ID",
+        "joins": "Joins on",
+        "joinsHelp": "Today. Change it if they start later.",
+        "folded": "{{name}} · joins {{date}}",
+        "change": "Change",
+        "changeLabel": "Change Who is joining"
+      },
+      "chips": {
+        "teacher": "Teacher",
+        "office": "Office",
+        "care": "Care",
+        "residenceHead": "Residence head",
+        "driver": "Driver",
+        "busAide": "Bus aide",
+        "leadership": "Leadership"
+      },
+      "chipAs": {
+        "teacher": "a teacher",
+        "office": "office staff",
+        "care": "care staff",
+        "residenceHead": "a residence head",
+        "driver": "a driver",
+        "busAide": "a bus aide",
+        "leadership": "a vice principal"
+      },
+      "classes": {
+        "label": "Classes",
+        "canWait": "optional, can wait",
+        "add": "Add a class",
+        "pick": "Pick a class",
+        "chosen": "Chosen",
+        "teachesNow": "{{teacher}} teaches it now",
+        "keeps": "{{teacher}} keeps {{classes}}.",
+        "moves": "{{class}} moves to {{name}} from their first day.",
+        "and": " and ",
+        "timetable": "Their timetable fills in from these classes"
+      },
+      "contact": {
+        "later": "Comes after the job.",
+        "workEmail": "Work email",
+        "mobileHelp": "For leave and emergencies. Only leaders and {{name}} see it.",
+        "mobileHelpNoName": "For leave and emergencies. Only leaders and the person see it."
+      },
+      "signIn": {
+        "later": "Comes last.",
+        "give": "Give {{name}} a login",
+        "giveNoName": "Give a login",
+        "asTeacher": "They sign in as a teacher with {{email}} and see their classes, their students and their own leave. An invite goes to their email.",
+        "as": "They sign in as {{role}} with {{email}}. An invite goes to their email.",
+        "theirEmail": "their work email",
+        "group": "Give a login",
+        "yes": "Yes",
+        "no": "Later",
+        "ownPassword": "They set their own password",
+        "inviteTo": "Invite to {{email}}"
+      },
+      "signInAs": {
+        "Staff": "staff",
+        "VicePrincipal": "a vice principal"
+      },
+      "card": {
+        "colors": "In {{school}}’s own colors and crest, as set in Settings.",
+        "back": "The back carries their emergency contact.",
+        "printed": "Printed from their profile once they have a photo."
+      },
+      "foot": {
+        "needName": "Add a name to continue",
+        "needFullName": "Add a first and last name to continue",
+        "joins": "joins {{date}}",
+        "joinsTeaches": "joins {{date}}, teaches {{classes}}",
+        "offline": "You can add them when you’re back online.",
+        "offlineNote": "you can’t make changes until you’re back online"
+      },
+      "partial": {
+        "saved": "{{name}} is saved.",
+        "login": "Their login wasn’t made.",
+        "classes": "These classes didn’t move: {{classes}}.",
+        "open": "Open profile"
+      }
+    }
   },
   "statusChange": {
     "from": "From",
@@ -3079,8 +3168,14 @@
     "chairs_one": "{{count}} chair",
     "chairs_other": "{{count}} chairs",
     "and": " and ",
-    "free": {"bed": "Bed {{n}} · free", "chair": "Chair {{n}} · free"},
-    "place": {"bed": "Bed {{n}}", "chair": "Chair {{n}}"},
+    "free": {
+      "bed": "Bed {{n}} · free",
+      "chair": "Chair {{n}} · free"
+    },
+    "place": {
+      "bed": "Bed {{n}}",
+      "chair": "Chair {{n}}"
+    },
     "noPlace": "No bed or chair",
     "whereLabel": "Where",
     "setUpRoom": "Set up beds and chairs",

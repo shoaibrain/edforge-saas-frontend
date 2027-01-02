@@ -359,6 +359,8 @@ export function usePeopleRoster(schoolId: string | null | undefined, reads: Rost
     yearStart: year?.startDate?.slice(0, 10),
     yearName: year?.name,
     leaves: leave.data?.items ?? ([] as LeaveRequestResponseDto[]),
+    sections: sections.data ?? NO_SECTIONS,
+    refetchSections: async () => (await sections.refetch()).data,
     ready: roster.isSuccess && (!readsLeave || leave.isSuccess || leave.isError),
     /** A leader's school-wide leave read failed (an older server): leave shows as unknown. Never true for anyone else. */
     leaveMissing: readsLeave && leave.isError,
@@ -373,6 +375,8 @@ export function usePeopleRoster(schoolId: string | null | undefined, reads: Rost
     },
   }
 }
+
+const NO_SECTIONS: SectionLite[] = []
 
 function rosterAsOf(staffAt: number, leaveAt: number | undefined): number | null {
   const times = [staffAt, leaveAt].filter((ms): ms is number => !!ms)

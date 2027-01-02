@@ -685,7 +685,37 @@ const RULES_SCENARIOS: Record<string, readonly HttpHandler[]> = {
   [`${RULES}:loading`]: [http.get(rulesPath, held)],
 }
 
+/** Add staff's drawing gives the joiner 11 B's science and a 12 A science nobody teaches yet; the school's own data has no 12 A science. */
+const TWELVE_A_SCIENCE = (() => {
+  const { primaryTeacherId: _id, primaryTeacherName: _name, ...open } = lessonSectionDto({ classKey: '12A', subject: 'Science', area: 'science', teacher: 'Rebecca Sanders', meets: [] })
+  return { ...open, sectionId: relatedId(classByKey('12A').id, 'ac000000'), staff: [] }
+})()
+const ADD_STAFF = [
+  http.get(`${A}/sections`, ({ request }) => {
+    if (new URL(request.url).searchParams.get('view')) return undefined
+    const items = [...SECTIONS.map((x) => x.dto), TWELVE_A_SCIENCE]
+    return HttpResponse.json({ items, hasMore: false, total: items.length })
+  }),
+]
+const addedStaff = () => {
+  const email = 'joanna.bailey@alderridge.example'
+  const userId = relatedId(SAMPLE.school.id, 'ad000000')
+  const staff = { ...staffDto(staffNamed('Claire Greene')), staffId: relatedId(SAMPLE.school.id, 'ad000001'), staffUniqueId: 'JOABAI-2027', firstName: 'Joanna', lastSurname: 'Bailey', email, userId }
+  return HttpResponse.json({ staff, userId, userCreated: true }, { status: 201 })
+}
+
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  ...Object.fromEntries(['default', 'empty', 'offline'].map((st) => [`people-staff-add-staff:${st}`, ADD_STAFF])),
+  'people-staff-add-staff:done': [
+    ...ADD_STAFF,
+    http.post('/api/staff/with-user', addedStaff),
+    http.patch(`${A}/sections/:sectionId`, () => HttpResponse.json({ ...TWELVE_A_SCIENCE, version: 2 })),
+  ],
+  // The drawing words a refusal of the mobile number, which the server does not check; this is one it does send.
+  'people-staff-add-staff:error': [
+    ...ADD_STAFF,
+    http.post('/api/staff/with-user', () => HttpResponse.json({ code: 'EMAIL_IN_USE', message: 'This email address is already in use' }, { status: 409 })),
+  ],
   'academics-classes-add-section:default': ADD_SECTION,
   ...Object.fromEntries(['default', 'offline'].map((st) => [`finance-reports-collections:${st}`, [collectionsDashboard(false)]])),
   'finance-reports-collections:big': [collectionsDashboard(true)],

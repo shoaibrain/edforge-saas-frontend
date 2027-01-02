@@ -22,6 +22,7 @@ export interface SectionLite {
   enrolledCount?: number
   currentEnrollment?: number
   maxEnrollment?: number
+  version?: number
 }
 
 /** GET /schools/:schoolId/configuration, the parts People reads. */
