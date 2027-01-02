@@ -24,7 +24,8 @@ import { Avatar, shellScroll, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { ActionsMenu, type ActionsMenuItem } from '../../shared'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { calendarKind, dayLabel } from '../../../lib/finance'
-import { useShareInvoice } from '../../../lib/share-receipt'
+import { savePdfCopy, useShareInvoice } from '../../../lib/share-receipt'
+import { useKeptInvoicePdf } from '../../../lib/useKeptInvoicePdf'
 import { overdueDaysOf, isPayable } from '../invoice-detail/invoice-detail-utils'
 import { useInvoiceEvents } from '../invoice-detail/useInvoiceEvents'
 import { Row, Section, Timeline } from '../receipt/sections'
@@ -111,7 +112,12 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
   const approving = useRef(false)
   const download = useDownloadInvoicePdf()
   const share = useShareInvoice()
-  const sharePdf = () => share.mutate({ schoolId, invoiceId: invoice.id, invoiceNumber: invoice.invoiceNumber, title: invoice.invoiceNumber })
+  const paperRead = useKeptInvoicePdf(schoolId, invoice.id, `${invoice.status}:${invoice.amountDue}`, online)
+  // Only with no connection: someone else may have changed the bill, and the server prints it as it stands.
+  const kept = online || paperRead.isError ? undefined : paperRead.data
+  // The paper is a PDF the server makes: it needs a connection, or the copy kept from when the page had one.
+  const paperReady = online || !!kept
+  const sharePdf = () => share.mutate({ schoolId, invoiceId: invoice.id, invoiceNumber: invoice.invoiceNumber, title: invoice.invoiceNumber, kept, onFresh: paperRead.keep })
   // Who to call comes from the account read: the server leaves out a guardian who may not be contacted.
   const account = useStudentAccountsInfinite(schoolId, { studentId: invoice.studentId, include: 'payerContact' }).items[0]
   const guardian = account?.payerContact
@@ -119,7 +125,10 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
   // A "no contact" mark on a brother's or sister's record counts too.
   const reachOf = useChildReach(schoolId, invoice.studentId)
   const reach = guardian ? reachOf(guardian) : 'unknown'
-  const print = () => download.mutate({ schoolId, invoiceId: invoice.id, invoiceNumber: invoice.invoiceNumber })
+  const print = () =>
+    kept
+      ? savePdfCopy(kept, `${invoice.invoiceNumber || 'invoice'}.pdf`)
+      : download.mutate({ schoolId, invoiceId: invoice.id, invoiceNumber: invoice.invoiceNumber }, { onSuccess: paperRead.keep })
 
   const voided = invoice.status === 'cancelled'
   const paid = invoice.status === 'paid'
@@ -166,8 +175,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
   const gradeLevel = (invoice as { gradeLevel?: string }).gradeLevel
   /* The account's own balance, over every bill: this invoice alone can't say a family is paid up. Unread says nothing. */
   const standing = account ? (account.balance > 0 ? k('owes', { amount: money(account.balance) }) : k('paidUp')) : ''
-  // The paper is a PDF the server makes, so printing and sharing need a connection too.
-  const printJob: DockJobAction = { onPress: print, icon: PrintGlyph, style: 'quiet', enabled: online }
+  const printJob: DockJobAction = { onPress: print, icon: PrintGlyph, style: 'quiet', enabled: paperReady }
   /* Where reminding is the only money job, the drawing names who gets it. */
   const remindName = !onTake && guardianName ? k('remindName', { name: guardianName.split(' ')[0] }) : null
   const remindJob = onRemind ? { [remindName ?? k('remind')]: { onPress: onRemind, icon: SendGlyph, style: 'quiet' as const, enabled: online } } : null
@@ -184,10 +192,10 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
         ? { ...remindJob, [takeLabel]: { onPress: onTake, style: 'filled', enabled: online } }
         : left > 0
           ? (remindJob ?? { [k('print')]: printJob })
-          : { [k('share')]: { onPress: sharePdf, icon: ShareGlyph, style: 'quiet', enabled: online }, [k('print')]: printJob },
+          : { [k('share')]: { onPress: sharePdf, icon: ShareGlyph, style: 'quiet', enabled: paperReady }, [k('print')]: printJob },
     more: [
       // Where the dock already prints and there is nothing else to do, there is no menu.
-      ...(online && jobs.length > 0 ? [{ label: k('print'), icon: Printer, onPress: print }] : []),
+      ...(paperReady && jobs.length > 0 ? [{ label: k('print'), icon: Printer, onPress: print }] : []),
       // The dock's menu has no greyed row: a job that needs a connection is left out until there is one.
       ...jobs.filter((job) => !job.disabled).map((job) => ({ label: job.label, onPress: job.onClick })),
     ],
@@ -248,7 +256,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
         <div className="rcp-note mt-3" role="status" data-page-offline="">
           <WifiOff aria-hidden="true" size={20} strokeWidth={1.75} />
           <span>
-            <b>{k('offline')}</b> {k('offlineDetail')}
+            <b>{k('offline')}</b> {kept ? k('offlineKept') : k('offlineDetail')}
             {readAt && settings.timezone ? ` ${k('offlineAsOf', { time: readClock(readAt) })}` : ''}
           </span>
         </div>
@@ -361,7 +369,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
                 {remindName ?? k('remindHead')}
               </button>
             )}
-            <button type="button" className="rcp-headbtn" disabled={!online} onClick={print}>
+            <button type="button" className="rcp-headbtn" disabled={!paperReady} onClick={print}>
               <Printer aria-hidden="true" size={18} strokeWidth={1.75} />
               {k('print')}
             </button>
@@ -382,7 +390,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
           {main}
           <div className="rcp-ghrow">
             <h2 className="rcp-gh">{k('theInvoice')}</h2>
-            <button type="button" className="rcp-headbtn" aria-label={k('shareInvoice')} disabled={!online} onClick={sharePdf}>
+            <button type="button" className="rcp-headbtn" aria-label={k('shareInvoice')} disabled={!paperReady} onClick={sharePdf}>
               <Share aria-hidden="true" size={18} strokeWidth={1.75} />
             </button>
           </div>

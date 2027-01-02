@@ -31,6 +31,7 @@ vi.mock('../../../../components/billing/invoice-page/useVoidRequest', () => ({
   useVoidRequest: () => h.voidRequest,
 }))
 vi.mock('../../../../lib/share-receipt', () => ({ useShareInvoice: () => ({ mutate: vi.fn() }) }))
+vi.mock('../../../../lib/useKeptInvoicePdf', () => ({ useKeptInvoicePdf: () => ({ data: undefined, isError: false, keep: vi.fn() }) }))
 vi.mock('@edforge/finance-services', () => ({
   useInvoice: () =>
     h.offline
