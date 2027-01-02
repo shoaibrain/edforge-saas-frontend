@@ -350,7 +350,7 @@ describe('Take attendance', () => {
     show()
     await userEvent.click(screen.getAllByRole('button', { name: /^Simon Myers/ })[0])
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(screen.getByText('Leave without saving?')).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Leave without saving?' })).toBeInTheDocument()
     expect(screen.getByText("You marked Simon Myers absent. Nothing is saved yet, and parents aren't told.")).toBeInTheDocument()
     expect(screen.queryByText(/for this day yet/)).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Keep marking' }))
@@ -400,7 +400,7 @@ describe('Take attendance', () => {
     search.value = { saved: 1 }
     show()
     await userEvent.click(await screen.findByRole('button', { name: 'Add reason', description: /Simon Myers/ }))
-    expect(screen.getByText('Why is Simon Myers absent?')).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Why is Simon Myers absent?' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('radio', { name: 'Sick' }))
     await userEvent.click(screen.getByRole('button', { name: 'Excused' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save reason' }))

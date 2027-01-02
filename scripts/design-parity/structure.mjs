@@ -108,7 +108,8 @@ export const landmarks = (arg) => {
   })
 
   const h1 = page('h1')[0]
-  const search = page('input[type=search], input:not([type]), input[type=text]')
+  // A search box says it is one, or sits in the design kit's search field; any other text box is a form's own field.
+  const search = page('input[type=search], [role=search] input, .ef-search input, .pl-q input')
     .map((el) => el.closest('label, [role=search]') ?? el)
     .find((el) => el.getBoundingClientRect().height >= 28)
   // A segmented control is one thing in both forms: the design's `.ef-seg` of pressed buttons and the
@@ -121,7 +122,7 @@ export const landmarks = (arg) => {
   const tb = table ? box(table) : null
   const rowEls = table
     ? [...table.querySelectorAll('tbody tr, [role=row]')].filter(visible).filter((r) => !r.querySelector('th, [role=columnheader]'))
-    : page('li, [data-row-id], [role=listitem], .ef-group > *').filter((el) => el.getBoundingClientRect().height >= 40)
+    : page('li, [data-row-id], [role=listitem], .ef-group > *, .lgrp > .li').filter((el) => el.getBoundingClientRect().height >= 40)
   const ys = rowEls.map((r) => r.getBoundingClientRect().top).sort((a, b) => a - b)
   const gaps = ys.slice(1).map((y, i) => y - ys[i]).filter((g) => g >= 20)
   const pitch = gaps.length ? gaps.sort((a, b) => a - b)[Math.floor(gaps.length / 2)] : null

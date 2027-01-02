@@ -1,7 +1,8 @@
 import { useEffect, useId, useState } from 'react'
 import { Check } from 'lucide-react'
-import { Button, ChoiceChips, Field, Modal, Segmented, Textarea } from '@edforge/ui'
+import { Button, ChoiceChips, Field, Input, Segmented } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
+import { DrawnBox } from './DrawnBox'
 
 /** The reasons a mark can carry, stored as the record's excuseReason. */
 export const ABSENT_REASONS = ['sick', 'appointment', 'family', 'other'] as const
@@ -57,36 +58,30 @@ export function ReasonSheet({
     ),
   }))
   return (
-    <Modal
+    <DrawnBox
       open={open}
       onClose={onClose}
+      sheet={sheet}
       title={t(late ? 'takeAttendance.reason.whyLate' : 'takeAttendance.reason.whyAbsent', { name })}
       description={t('takeAttendance.reason.parentsSee', { mark })}
-      presentation={sheet ? 'sheet' : 'dialog'}
-      size="md"
-      showCloseButton={false}
-      // The frame draws no rule under the title.
-      className="[&_.border-b]:border-b-0 [&_h2]:ef-display"
     >
-      <div className="flex flex-col gap-3">
-        <ChoiceChips aria-label={t('takeAttendance.reason.label')} options={options} className="gap-1.5" value={answer.reason} onChange={(reason) => setAnswer((a) => ({ ...a, reason }))} />
-        {!late && (
-          <Segmented
-            pressed
-            className="flex w-full *:flex-1"
-            aria-label={t('takeAttendance.reason.countsAs')}
-            options={[
-              { value: 'yes', label: t('takeAttendance.reason.excused') },
-              { value: 'no', label: t('takeAttendance.reason.notExcused') },
-            ]}
-            value={answer.excused ? 'yes' : 'no'}
-            onChange={(v) => setAnswer((a) => ({ ...a, excused: v === 'yes' }))}
-          />
-        )}
-        <Field label={t('takeAttendance.reason.note')} controlId={noteId} optionalText="">
-          <Textarea id={noteId} rows={2} className="h-11 min-h-0 resize-none py-0.5 leading-5" value={answer.note} onChange={(e) => setAnswer((a) => ({ ...a, note: e.target.value }))} />
-        </Field>
-      </div>
+      <ChoiceChips aria-label={t('takeAttendance.reason.label')} options={options} className="gap-1.5" value={answer.reason} onChange={(reason) => setAnswer((a) => ({ ...a, reason }))} />
+      {!late && (
+        <Segmented
+          pressed
+          className="self-start"
+          aria-label={t('takeAttendance.reason.countsAs')}
+          options={[
+            { value: 'yes', label: t('takeAttendance.reason.excused') },
+            { value: 'no', label: t('takeAttendance.reason.notExcused') },
+          ]}
+          value={answer.excused ? 'yes' : 'no'}
+          onChange={(v) => setAnswer((a) => ({ ...a, excused: v === 'yes' }))}
+        />
+      )}
+      <Field label={t('takeAttendance.reason.note')} controlId={noteId} optionalText="">
+        <Input id={noteId} className="bg-[rgb(var(--background-secondary))]" value={answer.note} onChange={(e) => setAnswer((a) => ({ ...a, note: e.target.value }))} />
+      </Field>
       <div className="mt-1 flex justify-end gap-2">
         <Button variant="gray" onClick={onClose}>
           {t('takeAttendance.cancel')}
@@ -95,6 +90,6 @@ export function ReasonSheet({
           {t('takeAttendance.reason.save')}
         </Button>
       </div>
-    </Modal>
+    </DrawnBox>
   )
 }

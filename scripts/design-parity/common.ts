@@ -244,7 +244,7 @@ export function designUrl(s: Screen, d: Device, theme: string, lang: string): st
  * would draw the kit's older list of places instead (E-24). Kits, and people with no places of their own,
  * keep the screen's own chrome, as the walk page does. Self-contained (it is serialized).
  */
-export const hostNavigation = async ({ key, persona, device, theme, size }: { key: string; persona: string; device: string; theme: string; size: string }): Promise<string> => {
+export const hostNavigation = async ({ key, persona, state, device, theme, size }: { key: string; persona: string; state: string; device: string; theme: string; size: string }): Promise<string> => {
   const libUrl = '/lib.js'
   const hostUrl = '/host.js'
   const fetchFn = window.fetch
@@ -257,7 +257,8 @@ export const hostNavigation = async ({ key, persona, device, theme, size }: { ke
     if (!v) return 'own'
     const asked = Object.entries((v.personaParam ?? {}) as Record<string, string>).find(([, p]) => p === persona)?.[0] ?? persona
     // fitCase clamps a view that lists no sizes to one school; the sidebar keeps the size the screen was asked at.
-    const c = { ...lib.fitCase(v, { persona: asked, size, state: 'default', device }), view: v, device, size }
+    // It clamps the person to the ones who may use the page too, so a refused person is named again.
+    const c = { ...lib.fitCase(v, { persona: asked, size, state, device }), persona: asked, view: v, device, size }
     if (v.place.kit || !lib.D.nav.personas[c.persona]?.dock.length) return 'own'
     const at = location.href
     history.replaceState(null, '', location.pathname + location.search.replace(/([?&])chrome=off(&|$)/, '$1').replace(/[?&]$/, ''))
@@ -291,7 +292,7 @@ export async function openDesign(page: Page, url: string, s?: Pick<Screen, 'plac
   if (s?.place) {
     const host = async () => {
       await page.goto(url + '&chrome=off', { waitUntil: 'load', timeout: 20_000 })
-      return page.evaluate(hostNavigation, { key: s.place!, persona: s.persona, device: q.get('device') ?? 'desktop', theme: q.get('theme') ?? 'light', size: q.get('size') ?? 'few' })
+      return page.evaluate(hostNavigation, { key: s.place!, persona: s.persona, state: q.get('state') ?? 'default', device: q.get('device') ?? 'desktop', theme: q.get('theme') ?? 'light', size: q.get('size') ?? 'few' })
     }
     // One more try when the host's modules fail to load (a busy machine); a second failure stands.
     const how = await host().catch(() => host())
