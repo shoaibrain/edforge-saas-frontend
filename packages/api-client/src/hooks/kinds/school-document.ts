@@ -6,7 +6,7 @@ import type { AddRecordDocumentDto, AddRecordDocumentResponseDto, ExpiringDocume
 import { apiDelete, apiGet, apiPost } from '../../index'
 import { asStaff, seg, SLOW_MS, useKindRead, useKindWrite, withSchool, type Access, type Id, type KindRead } from './read'
 import { useOwnAccount } from './staff'
-import { store } from './store'
+import { store, type StoreOptions } from './store'
 
 export { DocumentUploadError } from './store'
 
@@ -33,7 +33,7 @@ function base({ staffId, vehicleId }: PaperOwner) {
 export function useSchoolDocuments(schoolId: Id, { canRead, ...owner }: Access & PaperOwner = {}) {
   return useKindRead({
     queryKey: schoolDocumentKeys.list(schoolId, owner),
-    fetch: () => apiGet<RecordDocumentListDto>(base(owner), { schoolId }, asStaff),
+    fetch: () => readSchoolDocuments(schoolId!, owner),
     ready: !!schoolId && known(owner), canRead, awaitsRelease: !!owner.vehicleId,
     // Bus papers sit behind their own switch on the server.
     feature: 'vehicleId' in owner ? 'acadVehicleDocuments' : 'acadRecordDocuments',
@@ -61,27 +61,33 @@ export function useExpiringDocuments(schoolId: Id, withinDays = 60, { canRead }:
   })
 }
 
-type DocumentDetails = Omit<AddRecordDocumentDto, 'fileName' | 'fileType' | 'fileSize'>
+export type DocumentDetails = Omit<AddRecordDocumentDto, 'fileName' | 'fileType' | 'fileSize'>
+
+const at = (schoolId: Id, path: string) => withSchool(path, schoolId ?? '')
 
 /**
- * Adds a document: announces it, stores the file, then confirms it. When the
- * file does not get through, the announced record is taken back.
+ * Sends a document: announces it, stores the file, then confirms it. When the
+ * file does not get through or is stopped, the announced record is taken back.
  */
+export async function sendSchoolDocument(schoolId: Id, owner: PaperOwner, { file, details }: { file: File; details: DocumentDetails }, options?: StoreOptions): Promise<RecordDocumentResponseDto> {
+  const { document, uploadUrl } = await apiPost<AddRecordDocumentResponseDto>(at(schoolId, base(owner)), { ...details, fileName: file.name, fileType: file.type, fileSize: file.size }, asStaff)
+  const path = `${base(owner)}/${seg(document.documentId)}`
+  try {
+    await store(uploadUrl, file, options)
+    return await apiPost<RecordDocumentResponseDto>(at(schoolId, `${path}/complete`), undefined, asStaff)
+  } catch (error) {
+    await apiDelete<void>(at(schoolId, path), asStaff).catch(() => undefined)
+    throw error
+  }
+}
+
+export const removeSchoolDocument = (schoolId: Id, owner: PaperOwner, documentId: string) => apiDelete<void>(at(schoolId, `${base(owner)}/${seg(documentId)}`), asStaff)
+export const readSchoolDocuments = (schoolId: string, owner: PaperOwner) => apiGet<RecordDocumentListDto>(base(owner), { schoolId }, asStaff)
+
 export function useAddSchoolDocument(schoolId: Id, owner: PaperOwner = {}) {
-  const at = (path: string) => withSchool(path, schoolId ?? '')
-  return useKindWrite(async ({ file, details }: { file: File; details: DocumentDetails }) => {
-    const { document, uploadUrl } = await apiPost<AddRecordDocumentResponseDto>(at(base(owner)), { ...details, fileName: file.name, fileType: file.type, fileSize: file.size }, asStaff)
-    const path = `${base(owner)}/${seg(document.documentId)}`
-    try {
-      await store(uploadUrl, file)
-      return await apiPost<RecordDocumentResponseDto>(at(`${path}/complete`), undefined, asStaff)
-    } catch (error) {
-      await apiDelete<void>(at(path), asStaff).catch(() => undefined)
-      throw error
-    }
-  }, touched(schoolId))
+  return useKindWrite((input: { file: File; details: DocumentDetails }) => sendSchoolDocument(schoolId, owner, input), touched(schoolId))
 }
 
 export function useRemoveSchoolDocument(schoolId: Id, owner: PaperOwner = {}) {
-  return useKindWrite((documentId: string) => apiDelete<void>(withSchool(`${base(owner)}/${seg(documentId)}`, schoolId ?? ''), asStaff), touched(schoolId))
+  return useKindWrite((documentId: string) => removeSchoolDocument(schoolId, owner, documentId), touched(schoolId))
 }

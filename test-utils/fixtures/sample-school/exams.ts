@@ -34,22 +34,19 @@ const THIS_YEAR: readonly DrawnExam[] = [
   { name: 'Unit test 2', type: 'unit_test', status: 'in_progress', term: 1, from: '2027-01-28', grades: grades('8', '10'), papers: 54, marked: 47 },
   { name: 'Unit test 2', type: 'unit_test', status: 'closed', term: 1, from: '2027-01-28', grades: grades('3', '7'), papers: 22, marked: 22 },
   { name: 'Fall term exams', type: 'terminal', status: 'published', term: 0, from: '2026-11-16', to: '2026-11-20', grades: grades('6', '12'), published: '2026-12-04', cards: 293 },
-  { name: 'Unit test 1', type: 'unit_test', status: 'published', term: 0, from: '2026-10-01', published: '2026-10-09' },
-  { name: 'Finals', type: 'final', status: 'draft', term: 2, from: '2027-06-01', to: '2027-06-08' },
+  { name: 'Unit test 1', type: 'unit_test', status: 'published', term: 0, from: '2026-10-01', grades: grades('3', '10'), published: '2026-10-09' },
+  { name: 'Finals', type: 'final', status: 'draft', term: 2, from: '2027-06-01', to: '2027-06-08', grades: grades('6', '12') },
 ]
 
 const BANDS = [[grades('1', '3'), 14], [grades('4', '5'), 12], [grades('6', '8'), 18], [grades('9', '10'), 16]] as const
-/**
- * The `big` state's eleven more. The screen gives them two dates in turn, December 9 and January 27,
- * whatever their status, so a draft or a scheduled exam here can start in the past: that is the drawing.
- */
+/** The `big` state's eleven more, with the dates the screen gives them. */
 const MANY_MORE: readonly DrawnExam[] = [
-  ...BANDS.map(([g, papers], i): DrawnExam => ({ name: 'Unit test 3', type: 'unit_test', term: 1, from: '', grades: g, papers, marked: papers, ...(i < 2 ? { status: 'published', published: '2027-01-29' } : { status: 'closed' }) })),
-  ...BANDS.map(([g, papers]): DrawnExam => ({ name: 'Unit test 4', type: 'unit_test', status: 'draft', term: 1, from: '', grades: g, papers })),
-  { name: 'Practice state test', type: 'pre_board', status: 'in_progress', term: 1, from: '', grades: grades('11', '12'), papers: 16, marked: 11 },
-  { name: 'Practical exams', type: 'terminal', status: 'scheduled', term: 1, from: '', grades: grades('8', '12'), papers: 25, marked: 0 },
-  { name: 'Spelling bee round 1', type: 'unit_test', status: 'published', term: 1, from: '', grades: grades('3', '7'), published: '2027-01-13' },
-].map((e, i) => ({ ...e, from: i % 2 === 0 ? '2026-12-09' : '2027-01-27' }) as DrawnExam)
+  ...BANDS.map(([g, papers], i): DrawnExam => ({ name: 'Unit test 3', type: 'unit_test', term: 1, from: '2026-12-09', grades: g, papers, marked: papers, ...(i < 2 ? { status: 'published', published: '2027-01-29' } : { status: 'closed' }) })),
+  ...BANDS.map(([g, papers]): DrawnExam => ({ name: 'Unit test 4', type: 'unit_test', status: 'draft', term: 1, from: '2027-04-05', grades: g, papers })),
+  { name: 'Practice state test', type: 'pre_board', status: 'in_progress', term: 1, from: '2027-02-01', grades: grades('11', '12'), papers: 16, marked: 11 },
+  { name: 'Practical exams', type: 'terminal', status: 'scheduled', term: 1, from: '2027-02-24', grades: grades('8', '12'), papers: 25, marked: 0 },
+  { name: 'Spelling bee round 1', type: 'unit_test', status: 'published', term: 1, from: '2027-01-13', grades: grades('3', '7'), published: '2027-01-13' },
+]
 
 const toDto = (e: DrawnExam, i: number): ExamResponseDto => ({
   examId: relatedId(SAMPLE.school.id, `e8${String(i + 1).padStart(6, '0')}`), schoolId: SAMPLE.school.id, tenantId: SAMPLE.tenant.id,

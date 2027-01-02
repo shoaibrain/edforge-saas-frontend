@@ -39,7 +39,7 @@ const sampleGet = vi.hoisted(() => async (url: string, params?: Record<string, u
     const res = await answer(world.handlers as HttpHandler[], new Request(`http://localhost/api${url}${q.size ? `?${q}` : ''}`), { baseUrl: 'http://localhost' })
     if (!res) throw new Error(`The sample school does not answer ${url}`)
     const body = await res.json()
-    if (!res.ok) throw Object.assign(new Error(body?.message ?? 'failed'), { status: res.status })
+    if (!res.ok) throw Object.assign(new Error(body?.message ?? 'failed'), { status: res.status, response: { status: res.status, data: body } })
     return body
 })
 vi.mock('@edforge/api-client', async (orig) => ({ ...(await orig<object>()), apiGet: sampleGet }))
@@ -94,6 +94,12 @@ async function settled() {
 }
 const group = (name: string) => screen.getByRole('region', { name })
 const rowTexts = (name: string) => within(group(name)).getAllByText(/./, { selector: 'span.block' }).map((e) => e.textContent)
+/** The Record rows, in order: its list, the papers' own row and Sign-in share one surface. */
+const recordTexts = () => {
+  const parts: Element[] = []
+  for (let at: Element | null = group('Record'); at; at = at.nextElementSibling) parts.push(at)
+  return parts.flatMap((part) => [...part.querySelectorAll('span.block, .ed-cap > b, .ed-cap > small')].map((e) => e.textContent))
+}
 const contactTiles = () => screen.queryAllByRole('group', { name: /^Contact / })[0] ?? null
 
 beforeAll(async () => {
@@ -163,7 +169,7 @@ describe('Claire Greene, as each persona opens her page', () => {
     expect(rowTexts('Needs attention')).toEqual(['Claire asked for Thursday, Feb 18 off', 'Personal · 1 school day · asked today', 'Her teaching license runs out Mar 23', 'Six weeks from today'])
     expect(rowTexts('Work')).toEqual(['Teaches', '5 classes · homeroom teacher of 8 B', 'Leave', '7 days taken · Mar 23 to 25 next'])
     expect(rowTexts('Contact')).toEqual(['Phone and home', '(970) •••-0118 · 18 Meadow Lane, Ridgeton'])
-    expect(rowTexts('Record')).toEqual(['Details', 'Here since 2019–20 · staff no. AR-0030', 'Papers', 'Teaching license and 3 more', 'Sign-in', 'Has a login · claire.greene@alderridge.example'])
+    expect(recordTexts()).toEqual(['Details', 'Here since 2019–20 · staff no. AR-0030', 'Papers', 'Teaching license and 3 more', 'Sign-in', 'Has a login · claire.greene@alderridge.example'])
     await userEvent.click(screen.getByRole('button', { name: 'More' }))
     // Claire has a login, so Give a login is not offered (the server refuses a second one).
     expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Edit details', 'Record leave', 'Print ID card'])
@@ -177,7 +183,7 @@ describe('Claire Greene, as each persona opens her page', () => {
     openAs('principal')
     await settled()
     expect(rowTexts('Needs attention')[0]).toBe('Claire asked for Thursday, Feb 18 off')
-    expect(rowTexts('Record')).toEqual(['Details', 'Here since 2019–20 · staff no. AR-0030', 'Papers', 'Teaching license and 3 more'])
+    expect(recordTexts()).toEqual(['Details', 'Here since 2019–20 · staff no. AR-0030', 'Papers', 'Teaching license and 3 more'])
     await userEvent.click(screen.getByRole('button', { name: 'More' }))
     expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Edit details', 'Record leave', 'Print ID card'])
     await userEvent.click(screen.getByRole('menuitem', { name: 'Edit details' }))
@@ -190,7 +196,7 @@ describe('Claire Greene, as each persona opens her page', () => {
     expect(rowTexts('Needs attention')).toEqual(['Her teaching license runs out Mar 23', 'Six weeks from today'])
     expect(within(contactTiles()!).getByRole('link', { name: 'Call' })).toHaveAttribute('href', 'tel:9705550118')
     expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument()
-    expect(rowTexts('Record')).not.toContain('Sign-in')
+    expect(recordTexts()).not.toContain('Sign-in')
   })
 
   it('teacher (Claire herself): Ask for leave, her own waiting leave and license, no contact row, no More', async () => {
@@ -201,7 +207,7 @@ describe('Claire Greene, as each persona opens her page', () => {
     expect(rowTexts('Needs attention')).toEqual(['Your Feb 18 leave is waiting', 'Personal · Margaret Whitfield decides it', 'Your teaching license runs out Mar 23', 'Six weeks from today'])
     expect(screen.getByRole('link', { name: /Your Feb 18 leave is waiting/ })).toHaveAttribute('href', `/people/staff/${CLAIRE.id}?state=leave`)
     expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument()
-    expect(rowTexts('Record')).toEqual(['Details', 'Here since 2019–20 · staff no. AR-0030', 'Papers', 'Teaching license and 3 more'])
+    expect(recordTexts()).toEqual(['Details', 'Here since 2019–20 · staff no. AR-0030', 'Papers', 'Teaching license and 3 more'])
     expect(getDockPlace()).toMatchObject({ shape: 'record', kind: 'Staff', self: true, more: [] })
     expect(Object.keys(getDockPlace()!.jobs ?? {})).toEqual(['Ask for leave'])
   })
@@ -245,14 +251,14 @@ describe('Claire Greene, as each persona opens her page', () => {
 })
 
 describe('the other three people, and their own pages', () => {
-  it('office (Nathan Lawson, as admin): his job and leave, no Teaches', async () => {
+  it('office (Nathan Lawson, as admin): his job and leave, no Teaches, and a way to his first paper', async () => {
     openAs('admin', { who: 'Nathan Lawson' })
     await settled()
     expect(screen.getByText('Office assistant · Office')).toBeInTheDocument()
     expect(screen.getByText('In today, 8:38 AM')).toBeInTheDocument()
     expect(rowTexts('Work')).toEqual(['Leave', '1 day taken · nothing coming up'])
     expect(rowTexts('Contact')).toEqual(['Phone and home', '(970) •••-0144 · 4 Elm Court, Ridgeton'])
-    expect(rowTexts('Record')).toEqual(['Details', 'Here since 2024–25 · staff no. AR-0008', 'Sign-in', 'Has a login · nathan.lawson@alderridge.example'])
+    expect(recordTexts()).toEqual(['Details', 'Here since 2024–25 · staff no. AR-0008', 'Papers', 'No papers on file for Nathan yet', 'Sign-in', 'Has a login · nathan.lawson@alderridge.example'])
   })
 
   it('nurse (Grace Holloway, as admin)', async () => {
@@ -270,7 +276,7 @@ describe('the other three people, and their own pages', () => {
     expect(screen.getByText('Driver · Bus 2')).toBeInTheDocument()
     expect(rowTexts('Needs attention')).toEqual(['His driver’s license runs out Feb 23', 'In 13 days · bring the renewed one to the office'])
     expect(rowTexts('Work')).toEqual(['Bus 2', 'Leave', '1 day taken · nothing coming up'])
-    expect(rowTexts('Record')).toContain('Driver’s license and 4 more')
+    expect(recordTexts()).toContain('Driver’s license and 4 more')
   })
 
   it.each([
@@ -351,7 +357,7 @@ describe('the page states', () => {
     expect(contactTiles()).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Needs attention' })).not.toBeInTheDocument()
-    expect(rowTexts('Record')).toEqual(['Details', '2019–20 to 2026–27 · staff no. AR-0030', 'Papers', 'Teaching license and 3 more', 'Sign-in', 'Closed on Jan 1'])
+    expect(recordTexts()).toEqual(['Details', '2019–20 to 2026–27 · staff no. AR-0030', 'Papers', 'Teaching license and 3 more', 'Sign-in', 'Closed on Jan 1'])
     expect(within(group('Record')).queryAllByRole('link')).toHaveLength(0)
     expect(within(group('Record')).queryAllByRole('button')).toHaveLength(0)
   })
@@ -381,7 +387,7 @@ describe('the page states', () => {
     await settled()
     Object.defineProperty(window.navigator, 'onLine', { configurable: true, value: false })
     act(() => void window.dispatchEvent(new Event('offline')))
-    expect(await screen.findByText(/As of .* · offline · changes save on this phone/)).toBeInTheDocument()
+    expect(await screen.findByText(/^No internet · as of .* · you can’t make changes until you’re back online$/)).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'Claire Greene' })).toBeInTheDocument()
   })
 
@@ -391,5 +397,58 @@ describe('the page states', () => {
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.queryByText(/couldn.t save/i)).not.toBeInTheDocument()
+  })
+})
+
+describe('papers (documents/staff-papers)', () => {
+  const papers = (persona: string, who: string, state = 'default') => openAs(persona, { who, state: 'papers', scenario: `final-documents-staff-papers:${state}` })
+  const shelf = async () => within(await screen.findByRole('group', { name: 'Papers' })).getAllByRole('button').map((b) => b.querySelector('b')?.textContent)
+  const addJob = () => (getDockPlace() as { jobs?: Record<string, unknown> } | null)?.jobs?.['Add a paper']
+
+  it('leads a leader with the license that runs out and says why it matters', async () => {
+    papers('admin', 'Robert Turner')
+    expect(await screen.findByText('Robert’s driver’s license runs out on Feb 23, in 13 days. He drives Bus 2 every school day.')).toBeInTheDocument()
+    expect(await shelf()).toEqual(['Driver’s license', 'Social Security card', 'Appointment letter', 'High school diploma', 'Photo'])
+    expect(addJob()).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Delete this paper' })).toBeInTheDocument()
+  })
+
+  it('lets a teacher read their own papers and sends them to the office to change one', async () => {
+    papers('teacher', 'Claire Greene')
+    expect(await screen.findByText('To add or change a paper, ask the office.')).toBeInTheDocument()
+    expect(screen.getByText(/^Your teaching license runs out on Mar 23, in 41 days\. Renew it with the state/)).toBeInTheDocument()
+    expect(addJob()).toBeFalsy()
+    expect(screen.queryByRole('button', { name: /Delete|Add/ })).toBeNull()
+    // Opened by itself, so the way back is Today, not a profile they never saw.
+    expect(getDockPlace()).toMatchObject({ back: { label: 'Today', href: '/home' } })
+  })
+
+  it('never shows a vice principal the appointment letter', async () => {
+    papers('vp', 'Robert Turner')
+    expect(await shelf()).not.toContain('Appointment letter')
+    expect(addJob()).toBeTruthy()
+  })
+
+  it('shows a colleague no more than a photo', async () => {
+    papers('nurse', 'Robert Turner')
+    await settled()
+    expect(screen.queryByText(/license/i)).toBeNull()
+    expect(screen.queryByText(/Social Security/)).toBeNull()
+  })
+
+  it('says the school keeps papers at the office when they are off', async () => {
+    papers('admin', 'Robert Turner', 'off')
+    expect(await screen.findByText('This school keeps staff papers at the office')).toBeInTheDocument()
+    expect(addJob()).toBeFalsy()
+  })
+
+  it('a renewed license needs an end date later than the one on file', async () => {
+    const { container } = papers('admin', 'Robert Turner')
+    await shelf()
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    await user.upload(container.querySelector<HTMLInputElement>('input[type=file]')!, new File(['x'], 'renewed.pdf', { type: 'application/pdf' }))
+    expect(await screen.findByRole('heading', { name: 'Add a paper for Robert' })).toBeInTheDocument()
+    expect(screen.getByLabelText(/License number/)).toHaveValue('06-045-1234')
+    expect(screen.getByRole('button', { name: 'Add renewed license' })).toBeDisabled()
   })
 })
