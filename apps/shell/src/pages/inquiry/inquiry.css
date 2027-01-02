@@ -1,0 +1,89 @@
+/* The school's public inquiry page, transcribed from the drawing (.pf-*, .fld, .inp):
+   the school's own page, so sizes the app's scale has no token for. */
+.pf { min-height: 100dvh; background: rgb(var(--background-primary)); color: rgb(var(--text-primary)); font-size: 14px; line-height: 22px; }
+.pf-bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; min-height: 60px; padding: 8px 28px; background: rgb(var(--background-primary)); }
+.pf-bt { display: flex; align-items: center; gap: 10px; font-size: 16px; line-height: 22px; font-weight: 600; }
+.pf-page { max-width: 1040px; margin: 0 auto; padding: 24px 32px 64px; box-sizing: border-box; }
+.pf-narrow { max-width: 600px; }
+.pf-grid { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 300px); gap: 56px; align-items: start; justify-content: center; }
+.pf-h1 { font-family: var(--font-display); font-variation-settings: 'wdth' 88; font-weight: 650; font-size: 32px; line-height: 38px; margin: 8px 0; }
+.pf-lede { margin: 0 0 22px; font-size: 17px; line-height: 26px; color: rgb(var(--text-secondary)); max-width: 520px; }
+.pf-h2 { font-family: var(--font-display); font-variation-settings: 'wdth' 88; font-weight: 600; font-size: 18px; line-height: 26px; margin: 8px 0 12px; }
+.pf-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.pf-f { display: flex; flex-direction: column; gap: 6px; margin: 0 0 16px; min-width: 0; }
+.pf-lb { font-size: 13px; line-height: 18px; font-weight: 600; color: rgb(var(--text-secondary)); }
+.pf-lb .opt { font-weight: 400; color: rgb(var(--text-tertiary)); }
+.pf-inp { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; box-sizing: border-box; padding: 10px 12px; border: 1px solid rgb(var(--border-primary)); border-radius: var(--radius-sm); background: rgb(var(--background-secondary)); font-size: 16px; line-height: 22px; }
+.pf-inp.pf-bad { border-color: rgb(var(--state-danger-fg)); box-shadow: inset 0 0 0 1px rgb(var(--state-danger-fg)); }
+.pf-inp:focus-within { outline: 2px solid rgb(var(--tint)); border-color: transparent; }
+.pf-inp :is(input, textarea) { flex: 1; width: 100%; padding: 0; font: inherit; color: inherit; }
+.pf-inp input { height: 22px; }
+.pf-inp :is(input, textarea)::placeholder { color: rgb(var(--text-tertiary)); }
+.pf-ta { min-height: 76px; align-items: flex-start; }
+.pf-ta textarea { resize: none; field-sizing: content; }
+.pf-ad { margin-left: auto; color: rgb(var(--text-tertiary)); font-size: 14px; white-space: nowrap; }
+.pf-err { display: flex; gap: 6px; align-items: flex-start; font-size: 13px; line-height: 18px; color: rgb(var(--state-danger-fg)); }
+.pf-err svg { flex: none; width: 15px; height: 15px; margin-top: 2px; }
+.pf-hint { font-size: 13px; line-height: 18px; color: rgb(var(--text-secondary)); }
+.pf-grades { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.pf-rel { display: flex; flex-wrap: wrap; gap: 8px; }
+.pf .pf-f :is(.pf-grades, .pf-rel) .ef-chip { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0 12px; border-radius: 12px; border: 1px solid rgb(var(--border-primary)); background: rgb(var(--background-secondary)); color: rgb(var(--text-primary)); box-shadow: none; font-size: 15px; line-height: normal; font-weight: 400; text-align: center; }
+.pf .pf-f :is(.pf-grades, .pf-rel) .ef-chip[aria-checked='true'] { background: rgb(var(--tint-soft)); color: rgb(var(--tint-ink)); box-shadow: inset 0 0 0 1.5px rgb(var(--tint-ink)); font-weight: 600; }
+.pf-send { margin-top: 8px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.pf .pf-send .pf-btn { height: auto; min-height: 48px; padding: 0 22px; font-size: 16px; gap: 8px; }
+.pf .pf-send .pf-btn[aria-disabled='true']:hover { background: rgb(var(--tint)); }
+.pf .pf-send .pf-btn svg { width: 20px; height: 20px; }
+.pf-line { display: flex; gap: 8px; align-items: flex-start; margin: 0; font-size: 14px; line-height: 20px; color: rgb(var(--text-secondary)); max-width: 540px; }
+.pf-line svg { flex: none; width: 17px; height: 17px; margin-top: 2px; }
+.pf-line.bad { color: rgb(var(--state-danger-fg)); }
+.pf-line.warn { color: rgb(var(--text-primary)); padding: 10px 12px; border-radius: var(--radius-md); background: rgb(var(--state-warning-bg)); }
+.pf-line.warn svg { color: rgb(var(--state-warning-fg)); }
+.pf-fine { margin: 0; font-size: 13px; line-height: 18px; color: rgb(var(--text-secondary)); }
+.pf-opening { margin: 8px 0 14px; }
+/* The field people never see: off the page, still there for a bot. */
+.pf-trap { position: absolute; left: -10000px; }
+
+.pf-school { position: sticky; top: 84px; display: flex; flex-direction: column; align-items: flex-start; margin-top: 56px; padding: 22px; border-radius: var(--radius-lg); background: rgb(var(--background-secondary)); box-shadow: var(--shadow-raised); }
+:is(.dark, [data-theme^='dark']) .pf-school { box-shadow: 0 0 0 0.5px rgb(var(--separator)); }
+.pf-sn2 { color: rgb(var(--text-primary)); margin: 14px 0 2px; font-family: var(--font-display); font-variation-settings: 'wdth' 88; font-weight: 650; font-size: 22px; line-height: 26px; }
+
+.pf-sent { display: flex; flex-direction: column; align-items: flex-start; }
+.pf-tick { width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; background: rgb(var(--state-success-bg)); color: rgb(var(--state-success-fg)); margin-top: 16px; }
+.pf-tick svg { width: 24px; height: 24px; stroke-width: 2.5; }
+.pf .pf-slip { margin: 8px 0 0; width: min(100%, 380px); animation: pf-fold var(--duration-slow, 320ms) var(--ease-sheet, ease-out); transform-origin: top center; }
+/* The kit's paper at night (.sp-card). */
+:is(.dark, [data-theme^='dark']) .pf .pf-slip { filter: var(--paper-night); }
+@keyframes pf-fold { from { transform: scaleY(1.35) translateY(-12px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pf .pf-slip { animation: none; } }
+.pf .pf-slip .sp-body { padding: 12px 14px 10px; }
+.pf .pf-slip .sp-fs { margin: 0; gap: 4px 14px; }
+.pf .pf-slip .sp-f > :is(dt, dd) { font-size: 13px; line-height: 18px; }
+.pf-again { margin: 20px 0 0; font-size: 15px; line-height: 22px; color: rgb(var(--text-secondary)); }
+.pf-again a { display: inline-block; font-size: 14px; font-weight: 500; color: rgb(var(--tint)); text-decoration: none; }
+.pf-gone { padding-top: 40px; }
+.pf-circle { width: 72px; height: 72px; border-radius: 999px; background: rgb(var(--background-tertiary)); color: rgb(var(--text-secondary)); display: grid; place-items: center; margin: 0 0 16px; }
+.pf-circle svg { width: 36px; height: 36px; }
+
+@media (pointer: fine) and (min-width: 768px) {
+  .pf-inp { min-height: 40px; font-size: 14px; }
+}
+@media (pointer: coarse) {
+  .pf-again a { padding: 10px 0; margin: -10px 0; }
+}
+@media (pointer: coarse) and (min-width: 768px) {
+  .pf-page { padding: 20px 28px 64px; }
+  .pf-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 280px); gap: 36px; }
+}
+@media (max-width: 767px), (max-height: 500px) and (max-width: 1023px) and (orientation: landscape) {
+  .pf-bar { min-height: 52px; padding: 6px 16px; }
+  /* The crest's plate sizes itself inline; the drawing's phone bar is 4px smaller. */
+  .pf .pf-bar .sp-plate { width: 36px !important; height: 36px !important; }
+  .pf .pf-bar .sp-crest { width: 28px; height: 28px; }
+  .pf-page { padding: 8px 32px 48px; }
+  .pf-grid { display: block; }
+  .pf-school { display: none; }
+  .pf-h1 { font-size: 28px; line-height: 34px; }
+  .pf-lede { font-size: 16px; line-height: 24px; }
+  .pf-send { align-items: stretch; }
+  .pf-send .pf-fine { text-align: left; }
+}

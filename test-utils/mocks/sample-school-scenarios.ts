@@ -192,6 +192,8 @@ const exams = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academi
 
 const failed = (what: string) => () => HttpResponse.json({ message: `${what} could not be read` }, { status: 500 })
 const forbidden = () => HttpResponse.json({ code: 'FORBIDDEN', message: 'Permission denied' }, { status: 403 })
+const inquiryForm = () => http.get('/api/public-inquiries/:token', () => HttpResponse.json({ schoolName: SAMPLE.school.name, grades: ['1', '2', '3', '4', '5', '6', '7', '8'] }))
+const inquirySend = (answer: Parameters<typeof http.post>[1]) => http.post('/api/public-inquiries/:token', answer)
 const paperCheck = (answer: Parameters<typeof http.get>[1]) => http.get('/api/tenants/verify/:token', answer)
 const checkedPaper = (status: 'valid' | 'revoked' | 'expired') => ({ status, schoolName: SAMPLE.school.name, documentType: 'leaving_letter', paperNumber: 'TC-2026-0042', holderName: 'Aidan S.' })
 
@@ -820,9 +822,14 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   'final-verify-paper:not-verified': [paperCheck(() => new HttpResponse(null, { status: 404 }))],
   'final-verify-paper:try-again': [paperCheck(() => new HttpResponse(null, { status: 503 }))],
   'final-verify-paper:loading': [paperCheck(held)],
-  'final-inquiries-public-form:default': [
-    http.get('/api/public-inquiries/:token', () => HttpResponse.json({ schoolName: SAMPLE.school.name, grades: ['1', '2', '3', '4', '5', '6', '7', '8'] })),
-  ],
+  'final-inquiries-public-form:default': [inquiryForm()],
+  'final-inquiries-public-form:invalid': [inquiryForm()],
+  'final-inquiries-public-form:offline': [inquiryForm()],
+  'final-inquiries-public-form:sent': [inquiryForm(), inquirySend(() => HttpResponse.json({ received: true }, { status: 202 }))],
+  'final-inquiries-public-form:limited': [inquiryForm(), inquirySend(() => new HttpResponse(null, { status: 429, headers: { 'Retry-After': '3600' } }))],
+  'final-inquiries-public-form:error': [inquiryForm(), inquirySend(() => new HttpResponse(null, { status: 503 }))],
+  'final-inquiries-public-form:gone': [http.get('/api/public-inquiries/:token', () => new HttpResponse(null, { status: 404 }))],
+  'final-inquiries-public-form:loading': [http.get('/api/public-inquiries/:token', held)],
   ...PHOTO_SCENARIOS,
   ...RULES_SCENARIOS,
   // A state the person reaches by pressing a preset or typing reads the school as it is.
