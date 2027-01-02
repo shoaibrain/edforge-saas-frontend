@@ -16,7 +16,7 @@ import { useFeature } from '@edforge/api-client/features'
 import { useFramePage } from '@edforge/config/dock-place'
 import { ABACContext } from '@edforge/abac'
 import { formatSchoolDate, formatSchoolTime, schoolDayOf, schoolToday, useSchoolSettings } from '@edforge/date-utils'
-import { Avatar, Button, EmptyState, ErrorState, Modal, NoAccess, OfflineBanner, PageHead, SkeletonRows, useIsPhone, useMediaQuery, useOnlineStatus } from '@edforge/ui'
+import { Avatar, Button, DecideTile, EmptyState, ErrorState, Modal, NoAccess, OfflineBanner, PageHead, SkeletonRows, useIsPhone, useMediaQuery, useOnlineStatus } from '@edforge/ui'
 import { Textarea } from '@edforge/ui/forms'
 import type { ExamStageRead } from '../../../hooks/useExamStage'
 import type { ClassPaper } from '../../../lib/exams/stage'
@@ -245,10 +245,9 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
                 ))}
                 {[...idle.values()].map((x) => (
                   <div key={`${x.name}|${x.course}`} className={`flex flex-wrap items-center gap-3 ${ROW}`}>
-                    {/* guardrail-allow style/row-icon-tile: drawn so; it sets the teacher to remind apart from the change request, which has a face */}
-                    <span aria-hidden="true" className="grid size-8 flex-none place-items-center rounded-lg bg-background-tertiary text-text-secondary">
-                      <Bell className="size-[18px]" strokeWidth={1.75} />
-                    </span>
+                    <DecideTile>
+                      <Bell aria-hidden="true" strokeWidth={1.75} />
+                    </DecideTile>
                     <span className={phone ? 'min-w-0 basis-[calc(100%-44px)] text-phone-subhead leading-5' : 'min-w-0 flex-1 text-phone-subhead leading-5'}>{k('idle', { name: x.name, course: x.course, classes: list.format(x.classes) })}</span>
                     {remindOn && exam ? <Remind off={!online} schoolId={ctx.schoolId} examId={examId} academicYearId={exam.academicYearId} sectionIds={x.sectionIds} name={x.name} words={k} /> : null}
                   </div>
