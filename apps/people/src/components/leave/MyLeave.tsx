@@ -101,7 +101,7 @@ function Rows({ title, footnote, rows, sub, end, action, opens }: {
       <h2 className="ef-display m-0 mx-1 mb-2 text-lg leading-6.5 font-semibold">{title}</h2>
       {opens ? (
         // Not a list: the action sits beside its row, as drawn, and a list may only hold rows.
-        <div className={GROUP}>
+        <div className={cn('ef-group', GROUP)}>
           {rows.map((r) => {
             const { href, onPress } = push({ to: '/staff/$staffId', params: { staffId: r.leave.staffId }, search: { tab: 'leave' } })
             const click = (e: MouseEvent) => {
@@ -111,7 +111,7 @@ function Rows({ title, footnote, rows, sub, end, action, opens }: {
             }
             return (
               <Fragment key={r.leave.leaveId}>
-                <a data-row-id={r.leave.leaveId} href={href} onClick={click} className={cn(ROW, 'text-inherit no-underline hover:bg-[rgb(var(--background-tertiary)/0.5)]', focusRingInset)}>{body(r)}</a>
+                <a href={href} onClick={click} className={cn(ROW, 'text-inherit no-underline hover:bg-[rgb(var(--background-tertiary)/0.5)]', focusRingInset)}>{body(r)}</a>
                 {action?.(r)}
               </Fragment>
             )
