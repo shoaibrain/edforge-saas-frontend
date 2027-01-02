@@ -95,7 +95,7 @@ export function PhoneAttendance() {
   const onSave = () => (absentNoLeave.length > 0 ? setNotesOpen(true) : void save())
 
   if (!schoolId) return null
-  const back = marking ? backTo(t('attendance.phone.title'), search.date ? `/people/attendance?date=${search.date}` : '/people/attendance') : backTo(t('peopleOverview.title'), '/people')
+  const back = marking ? backTo(t('attendance.phone.title'), search.date ? `/people/attendance?date=${search.date}` : '/people/attendance') : backTo(t('staffList.title'), '/people/staff')
   const title = marking ? t('attendance.phone.take') : t('attendance.phone.title')
   if (!isLead || (config.isSuccess && !enabled)) {
     return (

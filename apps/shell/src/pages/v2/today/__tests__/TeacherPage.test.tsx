@@ -127,4 +127,12 @@ describe('Give homework', () => {
     today.value = null
     may.post = false
   })
+
+  it('is offered to the class\u2019s own teacher, who can add work in the classroom too', () => {
+    today.value = { ...HOMEROOM, context: { sectionIds: new Set(['9b']) }, view: { ...HOMEROOM.view, unmarked: [], card } }
+    render(<TeacherPage schoolId="school" href={(to) => `/${to}`} />)
+    expect(screen.getByRole('link', { name: 'Give homework' })).toBeInTheDocument()
+    today.value = null
+  })
+
 })

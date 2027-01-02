@@ -1233,14 +1233,6 @@
     "classesMore_other": "{{list}} and {{count}} more"
   },
   "peopleOverview": {
-    "phone": {
-      "add": "Add staff"
-    },
-    "title": "People",
-    "first": {
-      "title": "Add the people who work here",
-      "body": "Start with the teachers: they need a login and their classrooms before they can take attendance. Office and support staff can follow."
-    },
     "latest": {
       "someone": "someone",
       "system": "EdForge",
@@ -1260,58 +1252,7 @@
         "OTHER": "{{actor}} changed {{who}}'s access",
         "LOGIN_REISSUED": "{{actor}} changed {{who}}'s login email"
       }
-    },
-    "room": {
-      "unknown": "Not known",
-      "band": "The staff room today",
-      "title": "Staff room",
-      "onStaff_one": "{{n}} on staff",
-      "onStaff_other": "{{n}} on staff",
-      "faces": "Staff on staff today",
-      "awayMark": "away",
-      "cantMark": "can't sign in",
-      "moreFaces": "+{{n}}",
-      "keyWorking": "Working",
-      "keyAway": "Away",
-      "keyCant": "Can't sign in",
-      "awayName": "{{name}} ({{type}})",
-      "more": "{{n}} more",
-      "inToday": "In today",
-      "of": "of {{n}}",
-      "attendance": "Attendance",
-      "inBar": "{{in}} of {{of}} in today",
-      "notTaken": "Not marked",
-      "takeAttendance": "Take attendance",
-      "working": "Working today",
-      "workingBar": "{{working}} of {{of}} working today",
-      "closedToday": "School closed today",
-      "cant": "Can't sign in",
-      "staffUnit_one": "person",
-      "staffUnit_other": "people",
-      "invited": "{{n}} invited",
-      "noLogin": "{{n}} no login",
-      "loginOff": "{{n}} turned off",
-      "inviteThem": "See them",
-      "decide": "Leave to decide",
-      "requestUnit_one": "request",
-      "requestUnit_other": "requests",
-      "decideGo": "Decide",
-      "logins": "Logins",
-      "signInOf": "of {{n}} sign in",
-      "loginLine": "{{active}} sign in · {{invited}} invited · {{none}} no login",
-      "week": "Leave this week",
-      "leave": "Leave",
-      "back": "back",
-      "noLeave": "No one is on leave this week.",
-      "today": "Today",
-      "teams": "Teams",
-      "joinedLeft": "{{joined}} joined · {{left}} left this year",
-      "setUp": "Set up",
-      "settings": "Users, access and roles are set up in Settings",
-      "signIns": "{{active}} of {{of}} sign in",
-      "whoIn": "Who's in today"
-    },
-    "error": "Couldn't load People"
+    }
   },
   "leaveBoard": {
     "offline": "leave can’t be changed until you’re back",
@@ -1962,6 +1903,7 @@
       "unmarked": "Not marked"
     },
     "seen": {
+      "invited": "Invited",
       "now": "On now",
       "minutes_one": "{{n}} min ago",
       "minutes_other": "{{n}} min ago",
@@ -3230,8 +3172,14 @@
     "chairs_one": "{{count}} chair",
     "chairs_other": "{{count}} chairs",
     "and": " and ",
-    "free": {"bed": "Bed {{n}} · free", "chair": "Chair {{n}} · free"},
-    "place": {"bed": "Bed {{n}}", "chair": "Chair {{n}}"},
+    "free": {
+      "bed": "Bed {{n}} · free",
+      "chair": "Chair {{n}} · free"
+    },
+    "place": {
+      "bed": "Bed {{n}}",
+      "chair": "Chair {{n}}"
+    },
     "noPlace": "No bed or chair",
     "whereLabel": "Where",
     "setUpRoom": "Set up beds and chairs",

@@ -26,7 +26,6 @@ export const BACK_PAGES = [
   '/finance/payments',
   '/home',
   '/messages',
-  '/people',
   '/people/attendance',
   '/people/residence/rooms',
   '/people/staff',

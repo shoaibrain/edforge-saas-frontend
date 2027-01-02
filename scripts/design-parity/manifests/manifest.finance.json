@@ -229,7 +229,9 @@
       "loading",
       "error",
       "offline",
-      "void-asked"
+      "void-asked",
+      "void-sheet",
+      "void-failed"
     ],
     "sizes": [
       "one",

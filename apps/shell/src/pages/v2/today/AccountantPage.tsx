@@ -7,7 +7,7 @@ import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react
 import { Banknote, CircleCheck, FileText, Lock, Receipt, Search, Undo2 } from 'lucide-react'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useFinanceFlag, usePermissionCheck } from '@edforge/abac'
-import { Avatar, ConfirmSheet, ErrorState, OfflineBanner, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, OverviewTask, Skeleton, SkeletonRow, buttonVariants, cn, type NeedRow, useOnlineStatus } from '@edforge/ui'
+import { Avatar, ConfirmSheet, ErrorState, OfflineBanner, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, OverviewTask, Skeleton, buttonVariants, cn, type NeedRow, useOnlineStatus } from '@edforge/ui'
 import { PlainInput } from '@edforge/ui/forms'
 import { useFramePage } from '@edforge/config/dock-place'
 import { formatSchoolTime, localDigits, schoolToday, weekdayName } from '@edforge/date-utils'
@@ -24,6 +24,7 @@ import { useAccountantToday } from './useAccountantToday'
 import { dayIn } from './useReceiptsToday'
 import { useSchoolClock } from './useSchoolClock'
 import { useTermName } from './useTermName'
+import { TodayLoading } from './TodayLoading'
 
 type Href = (target: string, params?: Readonly<Record<string, string>>) => string | null
 
@@ -68,16 +69,7 @@ function Counter({ counter, accounts }: { counter: string; accounts: string | nu
 
 function Loading() {
   const { t } = useTranslation('portal')
-  return (
-    <div aria-busy="true">
-      <p className="sr-only" role="status">{t('accountantToday.loading')}</p>
-      <Skeleton className="mb-4.5 h-40 rounded-2xl" />
-      <Skeleton className="mb-5.5 h-5 w-96 max-w-full rounded-full" />
-      <div className="overflow-hidden rounded-2xl border-[0.5px] border-separator bg-background-secondary">
-        {[0, 1, 2].map((i) => <SkeletonRow key={i} index={i} kind="today" lead="tile" />)}
-      </div>
-    </div>
-  )
+  return <TodayLoading label={t('accountantToday.loading')} lists={[{ title: 'Needs you', lead: 'tile', rows: 2 }, { title: 'Coming up', lead: 'tile', rows: 3 }]} />
 }
 
 export function AccountantPage({ schoolId, href }: { schoolId: string; href: Href }) {

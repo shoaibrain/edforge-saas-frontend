@@ -4,6 +4,8 @@ import { cn } from '@edforge/ui'
 export const card = 'rounded-2xl bg-background-secondary shadow-raised dark:border-[0.5px] dark:border-separator dark:shadow-none'
 export const heading = 'm-0 text-phone-body font-semibold leading-6 tracking-normal'
 export const quiet = 'text-sm leading-5 text-text-secondary'
+/** A page's main button where the design draws it tall, and across a phone. */
+export const mainButton = 'h-auto min-h-12 px-5.5 text-base leading-[1.4] phone:w-full [&_svg]:h-5 [&_svg]:w-5'
 
 /** The school's words as a family receives them (the design's speech bubble). */
 export function Bubble({ title, body, foot, className }: { title: string; body: string; foot?: ReactNode; className?: string }) {
@@ -20,7 +22,7 @@ export function Bubble({ title, body, foot, className }: { title: string; body: 
 export function Calm({ title, detail }: { title: string; detail: string }) {
   return (
     <div className="max-w-140 py-5">
-      <p className="m-0 mb-1.5 text-base leading-6">{title}</p>
+      <p className="m-0 mb-1.5 text-base leading-6 text-text-primary">{title}</p>
       <p className={cn('m-0', quiet)}>{detail}</p>
     </div>
   )

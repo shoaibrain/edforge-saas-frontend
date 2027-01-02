@@ -66,13 +66,13 @@ const section = {
   currentEnrollment: 4,
 } as SectionResponseDto
 
-function renderPanel(over: Partial<{ row: PeopleRow; onClose: () => void; onRemoved: () => void; readOnly: boolean }> = {}) {
+function renderPanel(over: Partial<{ row: PeopleRow; onClose: () => void; onRemoved: () => void; readOnly: boolean; showAttendance: boolean }> = {}) {
   const onClose = over.onClose ?? vi.fn()
   const onRemoved = over.readOnly ? undefined : over.onRemoved ?? vi.fn()
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
-      <StudentPanel row={over.row ?? row} section={section} schoolId={SCHOOL} thresholds={{ atRiskPct: 90, passMark: 40, minDays: 5 }} onClose={onClose} onRemoved={onRemoved} />
+      <StudentPanel row={over.row ?? row} section={section} schoolId={SCHOOL} thresholds={{ atRiskPct: 90, passMark: 40, minDays: 5 }} showAttendance={over.showAttendance ?? true} onClose={onClose} onRemoved={onRemoved} />
     </QueryClientProvider>,
   )
   return { onClose, onRemoved }

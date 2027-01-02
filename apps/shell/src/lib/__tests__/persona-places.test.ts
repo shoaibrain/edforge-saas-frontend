@@ -177,8 +177,8 @@ describe("moduleNavGroups: a module's sidebar pages are the dock's places (FS-9)
   it("Finance: the dock's four, then the kit's more pages that have a route", () => {
     expect(labels('finance')).toEqual(['overview', 'payments', 'invoices', 'accounts', 'paymentPlans', 'feeSetup'])
   })
-  it('People: the dock\'s four', () => {
-    expect(labels('people')).toEqual(['overview', 'staff', 'leave', 'attendance'])
+  it('People: the dock\'s places', () => {
+    expect(labels('people')).toEqual(['staff', 'leave', 'attendance'])
   })
   it('People: Leave for the school\'s leaders and office staff, and for no one without a role', () => {
     const leave = moduleNavGroups('people')[0].items.find((i) => i.id === 'people-leave')!

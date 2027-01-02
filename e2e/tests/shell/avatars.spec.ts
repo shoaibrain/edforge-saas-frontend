@@ -126,11 +126,7 @@ test.describe('Avatars: people, shell and academics (TenantAdmin)', () => {
     )
   })
 
-  test('People overview, staff directory and staff detail show staff initials @smoke', async ({ page }) => {
-    await page.goto('/people')
-    await expectInitialsOf(page, 'Anita Gurung')
-    await expectNoDrawnFace(page)
-
+  test('Leave, staff directory and staff detail show staff initials @smoke', async ({ page }) => {
     await page.goto('/people/leave')
     await expectInitialsOf(page, 'Anita Gurung')
     await expectNoDrawnFace(page)

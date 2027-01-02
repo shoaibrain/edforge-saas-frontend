@@ -75,11 +75,6 @@
           13,
           13
         ],
-        "/people": [
-          15,
-          15,
-          15
-        ],
         "/people/staff": [
           15,
           16,
@@ -167,9 +162,9 @@
     "desktop": 15
   },
   "/finance/payments": {
-    "phone": 15,
-    "tablet": 16,
-    "desktop": 16
+    "phone": 14,
+    "tablet": 15,
+    "desktop": 15
   },
   "/finance/invoices": {
     "phone": 14,
@@ -195,11 +190,6 @@
     "phone": 11,
     "tablet": 14,
     "desktop": 14
-  },
-  "/people": {
-    "phone": 15,
-    "tablet": 16,
-    "desktop": 16
   },
   "/people/staff": {
     "phone": 16,

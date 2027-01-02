@@ -463,6 +463,7 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
             section={section}
             schoolId={schoolId}
             thresholds={people.thresholds}
+            showAttendance={people.showAttendance}
             onClose={() => closeStudent(`[data-student-open="${panelRow.studentId}"]`)}
             onRemoved={closed ? undefined : () => closeStudent('#progress-students')}
           />

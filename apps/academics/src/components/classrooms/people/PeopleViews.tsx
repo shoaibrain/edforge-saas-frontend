@@ -48,15 +48,19 @@ function markLabel(row: PeopleRow, t: Translate): string {
 }
 
 /** Everything a screen reader needs, in one name: who, which one, today, attendance, marks. */
-function studentAria(row: PeopleRow, t: Translate): string {
+function studentAria(row: PeopleRow, t: Translate, showAttendance: boolean): string {
   return [
     row.name,
     row.number,
     gradeLabel(row.grade, t),
-    t(`classrooms.people.today.${row.today}`),
-    row.attendance
-      ? t(row.lowAttendance ? 'classrooms.people.aria.attendanceLow' : 'classrooms.people.aria.attendance', { rate: row.attendance.rate })
-      : t('classrooms.people.aria.noAttendance'),
+    ...(showAttendance
+      ? [
+          t(`classrooms.people.today.${row.today}`),
+          row.attendance
+            ? t(row.lowAttendance ? 'classrooms.people.aria.attendanceLow' : 'classrooms.people.aria.attendance', { rate: row.attendance.rate })
+            : t('classrooms.people.aria.noAttendance'),
+        ]
+      : []),
     markLabel(row, t),
   ].join(', ')
 }
@@ -139,6 +143,7 @@ export function Face({ row, size }: { row: PeopleRow; size: 'lg' | 'xl' }) {
 export function StudentTile({
   row,
   t,
+  showAttendance,
   selectMode,
   selected,
   open = false,
@@ -146,6 +151,7 @@ export function StudentTile({
 }: {
   row: PeopleRow
   t: Translate
+  showAttendance: boolean
   selectMode: boolean
   selected: boolean
   /** This student is showing in the panel. */
@@ -157,7 +163,7 @@ export function StudentTile({
       type="button"
       onClick={onActivate}
       data-student-open={row.studentId}
-      aria-label={studentAria(row, t)}
+      aria-label={studentAria(row, t, showAttendance)}
       aria-pressed={selectMode ? selected : undefined}
       aria-expanded={selectMode ? undefined : open}
       aria-controls={!selectMode && open ? 'student-panel' : undefined}
@@ -190,7 +196,7 @@ export function StudentTile({
       </span>
       <span className="flex flex-wrap items-center gap-2">
         <GradeChip grade={row.grade} t={t} />
-        <Attendance row={row} width={40} t={t} />
+        {showAttendance && <Attendance row={row} width={40} t={t} />}
         <span className="flex-1" />
         <Mark row={row} t={t} />
       </span>
@@ -198,11 +204,16 @@ export function StudentTile({
   )
 }
 
-export const LIST_COLUMNS = 'grid grid-cols-[28px_minmax(200px,2fr)_96px_minmax(150px,1fr)_100px_130px_36px] items-center gap-3'
+export const listColumns = (showAttendance: boolean) =>
+  cn(
+    'grid items-center gap-3',
+    showAttendance ? 'grid-cols-[28px_minmax(200px,2fr)_96px_minmax(150px,1fr)_100px_130px_36px]' : 'grid-cols-[28px_minmax(200px,2fr)_96px_130px_36px]',
+  )
 
 export function StudentRow({
   row,
   t,
+  showAttendance,
   selected,
   open = false,
   onToggle,
@@ -210,6 +221,7 @@ export function StudentRow({
 }: {
   row: PeopleRow
   t: Translate
+  showAttendance: boolean
   selected: boolean
   open?: boolean
   onToggle: () => void
@@ -219,7 +231,7 @@ export function StudentRow({
     <div
       role="row"
       className={cn(
-        LIST_COLUMNS,
+        listColumns(showAttendance),
         'border-t border-[rgb(var(--border-secondary))] px-4 py-2.5 hover:bg-[rgb(var(--background-primary))]',
         open && 'bg-[rgb(var(--tint-soft)/0.5)]',
       )}
@@ -240,12 +252,16 @@ export function StudentRow({
         </span>
       </span>
       <span role="gridcell"><GradeChip grade={row.grade} t={t} /></span>
-      <span role="gridcell"><Attendance row={row} width={64} t={t} /></span>
-      <span role="gridcell">
-        <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', TODAY_BADGE[row.today])}>
-          {t(`classrooms.people.today.${row.today}`)}
-        </span>
-      </span>
+      {showAttendance && (
+        <>
+          <span role="gridcell"><Attendance row={row} width={64} t={t} /></span>
+          <span role="gridcell">
+            <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', TODAY_BADGE[row.today])}>
+              {t(`classrooms.people.today.${row.today}`)}
+            </span>
+          </span>
+        </>
+      )}
       <span role="gridcell"><Mark row={row} t={t} /></span>
       <span role="gridcell">
         <button

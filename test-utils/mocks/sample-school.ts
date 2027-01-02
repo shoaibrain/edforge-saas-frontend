@@ -78,7 +78,7 @@ import { classroomComments, classroomGradebook, classroomPosts, classroomNoticeR
 import { staffPapers } from '../fixtures/sample-school/papers'
 import { LESSONS, LEFT_ON, MONEY_IN_FEBRUARY, MONEY_TODAY, RECEIPT_NOT_SENT, STUDENT_DAY } from '../fixtures/sample-school/drawn'
 import { coverHandlers } from './sample-school-cover'
-import { accountOf, daysLate, DRAWN_INVOICE, drawnAccount, EXPECTED_ACCOUNTS, expectedNotes, FAMILY_BILLS_PAID, FEES, invoiceDelivery, LATE_ACCOUNTS, LATE_INVOICES, OPEN_INVOICES, LATEST_PAPER, PAYMENTS_AUDIT, PAYMENTS_REVERSED, PAYMENTS_TODAY, REFUNDS_DONE, statementOf } from '../fixtures/sample-school/money'
+import { accountOf, daysLate, DRAWN_INVOICE, drawnAccount, EXPECTED_ACCOUNTS, expectedNotes, FAMILY_BILLS_PAID, FEES, invoiceDelivery, LATE_ACCOUNTS, LATE_INVOICES, OPEN_INVOICES, LATEST_PAPER, PAYMENTS_AUDIT, PAYMENTS_EARLIER, PAYMENTS_REVERSED, PAYMENTS_TODAY, REFUNDS_DONE, statementOf } from '../fixtures/sample-school/money'
 import { boardList, boardReceipts } from '../fixtures/sample-school/notice-board'
 import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/sample-school/receipts'
 import { invoicePaper, receiptPaper } from './sample-papers'
@@ -92,7 +92,7 @@ import { FALL_CARDS } from '../fixtures/sample-school/result-cards'
 import { GRADING_POLICY, PROMOTION_RULES } from '../fixtures/sample-school/scores'
 import { staffTaps, studentTaps } from '../fixtures/sample-school/gate'
 import { approvalsInbox, schoolSearch } from '../fixtures/sample-school/waiting'
-import { SURVEY_FORM, surveyForm, surveyResponses, tripForm, tripResponses } from '../fixtures/sample-school/form-answers'
+import { SURVEY_FORM, answersBack, noneBack, surveyForm, surveyResponses, tripForm, tripResponses } from '../fixtures/sample-school/form-answers'
 import { formsList } from '../fixtures/sample-school/forms-list'
 
 const A = '/api/academics'
@@ -275,6 +275,12 @@ const reversed = (status: Payment['status']): Reversed => {
 function paymentsSummary(from: string, to: string) {
   if (from === to) return paymentsSummaryOf(from, to, from === TODAY ? MONEY_TODAY.morning : { total: 0, payments: 0 })
   if (from === `${TODAY.slice(0, 8)}01`) return paymentsSummaryOf(from, to, MONEY_IN_FEBRUARY, reversed('cancelled'), reversed('refunded'))
+  if (to < `${TODAY.slice(0, 8)}01`) {
+    const rows = paymentsHeld().filter((p) => p.createdAt.slice(0, 10) >= from && p.createdAt.slice(0, 10) <= to)
+    const gone = rows.filter((p) => p.status === 'cancelled')
+    const kept = rows.filter((p) => p.status !== 'cancelled')
+    return paymentsSummaryOf(from, to, { total: kept.reduce((n, p) => n + p.amount, 0), payments: kept.length }, { count: gone.length, amount: gone.reduce((n, p) => n + p.amount, 0) })
+  }
   return paymentsSummaryOf(from, to, MONEY_TODAY.week)
 }
 export const cashTodayOf = (total: number, paymentCount: number, byMethod: Record<string, number>) => ({ date: TODAY, total, paymentCount, byMethod, lastPaymentAt: paymentCount ? PAYMENTS_TODAY[0].paidAt : null })
@@ -285,7 +291,7 @@ const thisMorning = () => {
 }
 export const moneyDashboard = (cashToday: ReturnType<typeof cashTodayOf> = thisMorning()): Pick<DashboardSummary, 'invoicesByStatus' | 'overdue' | 'truncated' | 'cashToday'> => ({ invoicesByStatus: { overdue: MONEY_TODAY.late.count }, overdue: MONEY_TODAY.late.amount, truncated: false, cashToday })
 /** Every payment held here, the latest first: this morning's 14, February's three taken back, and the two receipts drawn. */
-export const paymentsHeld = (): Payment[] => [...PAYMENTS_TODAY, ...PAYMENTS_REVERSED, ...DRAWN_RECEIPTS.map((r) => r.payment)].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+export const paymentsHeld = (): Payment[] => [...PAYMENTS_TODAY, ...PAYMENTS_REVERSED, ...PAYMENTS_EARLIER, ...DRAWN_RECEIPTS.map((r) => r.payment)].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 /** Every receipt here has reached its parent, but the two Payments draws as not sent. */
 function receiptDelivery(paymentId: string): object[] {
   const p = paymentsHeld().find((x) => x.id === paymentId)
@@ -327,6 +333,7 @@ function childMarks() {
 }
 
 export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.iso, studentLeave = true }: SampleSchoolOptions = {}): HttpHandler[] {
+  answersBack.none = false
   const students = SAMPLE.students
   const view = studentsViewOf(persona)
   const me = persona && persona !== 'visitor' ? sessionPersona(persona).persona : undefined
@@ -399,8 +406,13 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
   return [
     // The family forms a school has sent and who answered them.
     http.get(`${A}/forms`, () => HttpResponse.json({ items: formsList() })),
-    http.get(`${A}/forms/:formId`, ({ params }) => HttpResponse.json(params.formId === SURVEY_FORM ? surveyForm() : tripForm())),
-    http.get(`${A}/forms/:formId/responses`, ({ request }) => HttpResponse.json((request.url.includes(SURVEY_FORM) ? surveyResponses : tripResponses)(new URL(request.url).searchParams.get('state') ?? 'answered'))),
+    // A teacher's own send is the drawn survey; leaders and the office read the trip.
+    http.get(`${A}/forms/:formId`, ({ params }) => HttpResponse.json(params.formId === SURVEY_FORM || persona === 'teacher' ? surveyForm() : tripForm())),
+    http.get(`${A}/forms/:formId/responses`, ({ request }) => {
+      const read = request.url.includes(SURVEY_FORM) || persona === 'teacher' ? surveyResponses : tripResponses
+      const state = new URL(request.url).searchParams.get('state') ?? 'answered'
+      return HttpResponse.json(answersBack.none ? noneBack(read, state) : read(state))
+    }),
     ...coverHandlers({ persona }),
     http.get('/api/messages/conversations/supervised', () => (supervised ? HttpResponse.json({ items: supervised.map((t) => t.conversation) }) : notSupervisor())),
     http.get('/api/messages/conversations/supervised/:id/messages', ({ params, request }) => {
@@ -510,7 +522,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       // A parent's read of their own child carries the home address and the health record, as the server sends them.
       if (s && persona === 'parent' && ownChildren?.has(s.id)) {
         const { contactInfo, medicalInfo } = studentProfileDto(s)
-        return HttpResponse.json({ ...studentDto(s), ...(contactInfo && { contactInfo }), ...(medicalInfo && { medicalInfo }), ...(s.id === ethan?.id && { residency: 'day_scholar', homeLanguage: 'English' }) })
+        // Their own child's read lists no allergy, as the record drawing does; the staff record keeps the long list for its alert states.
+        return HttpResponse.json({ ...studentDto(s), ...(contactInfo && { contactInfo }), ...(medicalInfo && { medicalInfo: { ...medicalInfo, allergies: [] } }), ...(s.id === ethan?.id && { residency: 'day_scholar', homeLanguage: 'English' }) })
       }
       if (s) return HttpResponse.json(studentDto(s))
       if (view === 'leader' && params.studentId === LEAVING_PUPIL.studentId) return HttpResponse.json(LEAVING_PUPIL)
@@ -1038,6 +1051,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const receipt = [...DRAWN_RECEIPTS.map((r) => r.receipt), LATEST_PAPER].find((r) => r.paymentId === params.paymentId)
       return !readsMoney(persona) ? refused('FORBIDDEN') : receipt && HttpResponse.json(receipt)
     }),
+    // The page keeps a copy of the paper, to share and print with no connection.
+    http.get('/api/finance/payments/:paymentId/receipt/pdf', () => (readsMoney(persona) ? new HttpResponse('%PDF-1.4', { headers: { 'content-type': 'application/pdf' } }) : refused('FORBIDDEN'))),
     // Asked about one paper, no message is held and none bounced, except the drawn invoice. Asked about
     // receipts, the ones the Payments list draws as unsent are not sent.
     http.get('/api/finance/schools/:schoolId/billing-messages', ({ request }) => {

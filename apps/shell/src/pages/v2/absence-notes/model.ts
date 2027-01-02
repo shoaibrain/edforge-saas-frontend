@@ -47,6 +47,10 @@ const HOLDS: Partial<Record<string, Hold>> = {
   contact_restricted: 'restricted',
 }
 
+/** Children the dry run says aren't final yet: nothing goes to their families. */
+export const notFinalOf = (dry: Pick<AbsenceTextSendDto, 'recipients'> | undefined): Set<string> =>
+  new Set((dry?.recipients ?? []).filter((r) => r.reason === 'register_not_final').map((r) => r.studentId))
+
 export const holdsOf = (dry: Pick<AbsenceTextSendDto, 'recipients'> | undefined): Map<string, Hold> =>
   new Map((dry?.recipients ?? []).flatMap((r) => (r.reason && HOLDS[r.reason] ? [[r.studentId, HOLDS[r.reason]!] as const] : [])))
 
@@ -121,10 +125,12 @@ export const DATE_SLOT = '[date]'
 export const toEditable = (body: string) => renderNote(body, NAME_SLOT, DATE_SLOT)
 export const fromEditable = (text: string) => text.split(NAME_SLOT).join('{studentFirstName}').split(DATE_SLOT).join('{date}')
 
-/** The last four digits of the number the chat opens to; the rest is never shown. */
+/** The number the chat opens to with only its last four digits, after the area code of a US or Canadian number. */
 export function maskedNumber(link: string | undefined): string | null {
   const digits = /^https:\/\/wa\.me\/(\d{4,})/.exec(link ?? '')?.[1]
-  return digits ? `•••-${digits.slice(-4)}` : null
+  if (!digits) return null
+  const area = /^1(\d{3})\d{7}$/.exec(digits)?.[1]
+  return `${area ? `(${area}) ` : ''}•••-${digits.slice(-4)}`
 }
 
 export const BLOCKED: Record<NonNullable<WhatsappQueueItemDto['blockedReason']>, string> = {
@@ -175,6 +181,14 @@ export function queueView(items: readonly WhatsappQueueItemDto[], done: readonly
 export const noteDay = (day: string): string => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 /** The day as the drawn note words it, without the year. */
 export const previewDay = (day: string): string => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' })
+
+const list = (words: readonly string[]) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`)
+
+/** The classes still to finish, as the note names them: "7 A and 9 B". */
+export const classList = (names: readonly string[]) => list(names.map((n) => n.replace(/^Grade /, '')))
+
+/** The families to ring instead of texting, by child: "Zoe Lee’s and Theo Hunt’s families". */
+export const theirFamilies = (names: readonly string[]) => `${list(names.map((n) => `${n}’s`))} ${names.length === 1 ? 'family' : 'families'}`
 
 export const firstName = (name: string | undefined) => name?.trim().split(/\s+/)[0] ?? ''
 export const families = (n: number) => `${n} ${n === 1 ? 'family' : 'families'}`

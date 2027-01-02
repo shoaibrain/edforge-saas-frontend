@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { http, HttpResponse } from 'msw'
 import { server } from '../server'
 import manifest from '../../fixtures/manifest.academics.json'
 import { academicsScenario, pending, scenarioNames, useAcademicsScenario } from '../academics-scenarios'
@@ -52,5 +53,15 @@ describe('academics scenarios', () => {
     const second = exams.items.find((e: { examName: string }) => e.examName === 'Second terminal exam')
     const papers = await (await get(`/api/academics/exams/${second.examId}/courses?schoolId=${SID}`)).json()
     expect(papers.items).toHaveLength(31)
+  })
+})
+
+describe('a refused parent', () => {
+  it.each(['academics-students-list', 'academics-exams-list'] as const)('still reads their own children on %s', async (screen) => {
+    server.use(http.get('/api/academics/students', () => HttpResponse.json({ items: [] })))
+    useAcademicsScenario(server, `${screen}:no-access`)
+    const asParent = await fetch(new URL(`/api/academics/students?schoolId=${SID}`, window.location.href), { headers: { 'X-Role-Context': 'Parent' } })
+    expect(asParent.status).toBe(200)
+    expect((await get(`/api/academics/students?schoolId=${SID}`)).status).toBe(403)
   })
 })

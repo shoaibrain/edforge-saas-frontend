@@ -64,7 +64,6 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
   })
 
   it.each([
-    ['admin', '/people', 'people:overview'],
     ['principal', '/people/staff', 'people:staff'],
     ['admin', '/people/staff/st-1', 'people:staff'],
     ['admin', '/people/leave', 'people:leave'],
@@ -74,7 +73,7 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
     const model = dock(path, persona) as Level<'module'>
     expect(model.level).toBe('module')
     expect(model.module).toBe('people')
-    expect(ids(model)).toEqual(['people:overview', 'people:staff', 'people:leave', 'people:attendance'])
+    expect(ids(model)).toEqual(['people:staff', 'people:leave', 'people:attendance'])
     expect(model.activeId).toBe(active)
   })
 
@@ -167,7 +166,6 @@ describe('deriveDock rules', () => {
       ['/academics/subjects', 'academics:overview'],
       ['/finance/fee-structures', 'finance:overview'],
       ['/finance/reports', 'finance:overview'],
-      ['/people/departments', 'people:overview'],
     ] as const) {
       expect((dock(path, 'admin') as Level<'module'>).activeId).toBe(overview)
     }
@@ -233,7 +231,7 @@ describe('deriveDock badges', () => {
   it('the active place never carries its badge', () => {
     expect(badges(dock('/academics', 'admin', {}, counts))['academics:classes']).toBe(4)
     expect(badges(dock('/academics/classrooms', 'admin', {}, counts))['academics:classes']).toBe(0)
-    expect(badges(dock('/people', 'admin', {}, counts))['people:staff']).toBe(6)
+    expect(badges(dock('/people/leave', 'admin', {}, counts))['people:staff']).toBe(6)
     expect(badges(dock('/people/staff', 'admin', {}, counts))['people:staff']).toBe(0)
   })
 
@@ -316,9 +314,9 @@ describe('deriveDock and the sidebar ABAC filter', () => {
     expect(ids(dock('/academics', 'admin', {}, {}, { allowed }))).toEqual(['academics:overview', 'academics:students', 'academics:classes'])
   })
 
-  it('staff attendance needs the school feature: without it, People has three places', () => {
+  it('staff attendance needs the school feature: without it, People has two places', () => {
     const allowed = allowedExcept('admin', ['people:attendance'])
-    expect(ids(dock('/people/leave', 'admin', {}, {}, { allowed }))).toEqual(['people:overview', 'people:staff', 'people:leave'])
+    expect(ids(dock('/people/leave', 'admin', {}, {}, { allowed }))).toEqual(['people:staff', 'people:leave'])
   })
 
   it('a module with no place the role may open falls back to Level 1', () => {
@@ -350,7 +348,6 @@ describe('dockNavGroups', () => {
       'finance:payments',
       'finance:invoices',
       'finance:accounts',
-      'people:overview',
       'people:staff',
       'people:leave',
       'people:attendance',
@@ -508,7 +505,6 @@ describe('deriveDockV2: the design app\'s docks (app/host.js on 2.0.1)', () => {
 describe('dockDrawsStaffCount: the staff read only where a badge can show it', () => {
   it('draws it on Today and in People away from the staff list', () => {
     expect(dockDrawsStaffCount('/home', {}, 'admin')).toBe(true)
-    expect(dockDrawsStaffCount('/people', {}, 'admin')).toBe(true)
     expect(dockDrawsStaffCount('/people/leave', {}, 'principal')).toBe(true)
   })
 

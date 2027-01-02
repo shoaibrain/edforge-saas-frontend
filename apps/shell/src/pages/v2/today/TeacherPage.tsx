@@ -3,12 +3,12 @@
  * the bell under it, the usual jobs, and "Your day". What isn't read yet
  * stays off; a button shows only where its page exists on uat (TD-1).
  */
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, useCallback } from 'react'
 import { BookOpen, ClipboardCheck, FileText, MessageSquare, Pencil, Presentation } from 'lucide-react'
 import { useAcadFlag, usePermissionCheck } from '@edforge/abac'
 import { useFeature } from '@edforge/api-client/features'
 import { useSchoolDocuments } from '@edforge/api-client/hooks'
-import { Avatar, buttonVariants, ErrorState, JobChip, OfflineBanner, OverviewBell, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, OverviewTask, Skeleton, SkeletonRow, SkeletonRows, SkeletonStatus, useOnlineStatus, cn } from '@edforge/ui'
+import { Avatar, buttonVariants, ErrorState, JobChip, OfflineBanner, OverviewBell, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, OverviewTask, SkeletonRows, SkeletonStatus, useOnlineStatus, cn } from '@edforge/ui'
 import { schoolToday } from '@edforge/date-utils'
 import { useFramePage } from '@edforge/config/dock-place'
 import { useSchoolClock } from './useSchoolClock'
@@ -29,6 +29,7 @@ import { useComingUp } from './useComingUp'
 import { clock, plural } from './model/words'
 import { dayHref } from './day-href'
 import { useSaid } from './said'
+import { TodayLoading } from './TodayLoading'
 
 const DAY_TITLE = 'Your day'
 
@@ -55,9 +56,12 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
   const messageParents = useAcadFlag('acadTodayMessageParents') ? '#' : null
   const addPaper = useAcadFlag('acadTodayAddPaper') ? '#' : null
   const check = usePermissionCheck()
-  // A class's work is added only by those who may schedule; no one else is offered it.
-  const canPost = check({ action: 'create', resource: 'scheduling', schoolId })
+  const scheduler = check({ action: 'create', resource: 'scheduling', schoolId })
+  const staffWrite = useFeature('acadSectionStaffWrite')
   const read = useTeacherToday(schoolId, today, now, zone, unread)
+  // As the Classwork tab rules it: a class's work is added by those who may schedule, and by the class's own staff.
+  const ownSections = read.state === 'loading' ? undefined : read.context?.sectionIds
+  const canPost = useCallback((sectionId: string) => scheduler || (staffWrite && !!ownSections?.has(sectionId)), [scheduler, staffWrite, ownSections])
   // The time the page's figures are from: the last moment the day was read while online.
   const online = useOnlineStatus()
   const readAt = useRef<string | null>(null)
@@ -81,15 +85,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
 
   const body = useMemo(() => {
     if (read.state === 'loading') {
-      return (
-        <div aria-busy="true">
-          <p className="sr-only" role="status">Loading today…</p>
-          <Skeleton className="mb-4.5 h-36 rounded-2xl" />
-          <div className="overflow-hidden rounded-2xl border-[0.5px] border-separator bg-background-secondary">
-            {[0, 1, 2].map((i) => <SkeletonRow key={i} index={i} kind="today" lead="tile" />)}
-          </div>
-        </div>
-      )
+      return <TodayLoading label="Loading today…" lists={[{ title: 'Needs you', lead: 'tile', rows: 2 }, { title: 'Coming up', lead: 'tile', rows: 3 }]} />
     }
     if ((read.state === 'ready' || read.state === 'no-school') && read.noClasses) {
       return (
@@ -102,7 +98,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
     }
     if (read.state === 'no-school') {
       const stream = read.homeroom && href('classroom/stream', { sectionId: read.homeroom.sectionId })
-      const post = canPost && stream && homeworkAt(stream)
+      const post = stream && canPost(read.homeroom!.sectionId) && homeworkAt(stream)
       return (
         <>
           <NoSchool schoolId={schoolId} today={today} />
@@ -156,7 +152,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
     const { card, bell, day, unmarked } = read.view
     const roll = card?.takeAttendance ? href('take-attendance/roll#period', { sectionId: card.sectionId }) : null
     const room = card && href('classroom/stream', { sectionId: card.sectionId })
-    const homework = canPost && room && homeworkAt(room)
+    const homework = room && canPost(card.sectionId) && homeworkAt(room)
     const seeDay = href('calendar/day')
     return (
       <>
