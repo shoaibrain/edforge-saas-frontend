@@ -191,7 +191,8 @@ const TEACHES = [
     const q = new URL(request.url).searchParams
     if (q.get('view') !== 'timetable' || q.get('from') || q.get('teacher')) return undefined
     const { staffId, firstName, lastName } = sessionPersona('principal').persona
-    const periods = periodsOn(TODAY).map((p) => {
+    // The same lessons as the ordinary day: a free period filled with a teacherless class is not one.
+    const periods = periodsOn(TODAY).filter((p) => p.order < 4 || p.courseName || p.staff.length).map((p) => {
       const taught = PRINCIPAL_TEACHES.find((t) => t.order === p.order && t.section === p.sectionName)
       return taught && staffId ? { ...p, sectionId: `taught-${p.sectionId}`, courseName: taught.course, staff: [staffRef(staffNamed(`${firstName} ${lastName}`))] } : p
     })
@@ -1013,6 +1014,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
         ],
       })
     }),
+    ...ADMIN_DAY,
   ],
   [`${TODAY_PAGE}:not-taken`]: [
     ...ADMIN_DAY,
