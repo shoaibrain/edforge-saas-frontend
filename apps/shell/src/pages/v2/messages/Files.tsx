@@ -284,7 +284,7 @@ export function ThreadFile({ attachment: a, schoolId, conversationId, role, send
           open()
         }}
         aria-label={t('files.photo', { name: a.fileName, size })} data-clarity-mask="true" className={`block w-full max-w-90 overflow-hidden rounded-[12px] bg-[rgb(var(--background-tertiary))] no-underline shadow-[0_0_0_.5px_rgb(var(--separator))] ${focusRing}`}>
-        <span className="flex h-57 md:h-62 justify-center bg-[rgb(var(--background-tertiary))] px-3 py-3.5">{url && <img data-file-art="photo" src={url} alt="" className="block h-full max-w-full rounded-[6px] bg-white object-contain" />}</span>
+        <span className="flex h-57 md:h-62 justify-center bg-[rgb(var(--background-tertiary))] px-3 py-3.5">{url && <img data-file-art="photo" data-surface="paper" src={url} alt="" className="block h-full max-w-full rounded-[6px] object-contain" />}</span>
         <span className="block px-3 pt-1.75 pb-2 text-xs leading-4 text-[rgb(var(--text-secondary))]">
           {a.fileName} · {size}
         </span>

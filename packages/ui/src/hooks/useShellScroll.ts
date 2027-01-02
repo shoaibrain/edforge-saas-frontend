@@ -72,11 +72,13 @@ interface Surface {
   marked: boolean
 }
 
-/** The relative luminance of the paper under `el`, or the mark it carries (`data-surface="dark" | "light"`). */
+/** The relative luminance of the paper under `el`, or the mark it carries (`data-surface="dark" | "light"`).
+ *  `data-surface="paper"` is a picture measured as white paper, since it has no colour to read. */
 function surfaceOf(start: Element | null): Surface {
   for (let el = start; el && el !== document.documentElement; el = el.parentElement) {
     const mark = el.getAttribute('data-surface')
     if (mark === 'dark' || mark === 'light') return { L: mark === 'dark' ? 0 : 1, marked: true }
+    if (mark === 'paper') return { L: 1, marked: false }
     const bg = getComputedStyle(el).backgroundColor
     const m = bg.match(/[\d.]+(e-?\d+)?/g)
     if (!m || (m.length > 3 && +m[3] < 0.5)) continue
