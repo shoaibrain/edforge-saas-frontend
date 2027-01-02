@@ -419,14 +419,15 @@ export default function StaffProfilePage() {
         : papers.length === 0
           ? t(viewer.self ? 'staffPapers.empty.mine' : 'staffPapers.empty.title', { first })
           : t('staffProfile.record.papersSub', { count: papers.length - 1, n: n(papers.length - 1), first: papers[0].name })
-      if (p.papersKept && !left) {
+      // With nothing on file it is an ordinary row of the record, still the way to the first paper.
+      if (papers.length > 0 && p.papersKept && !left) {
         papersRow = (
           <div className="relative border-t border-separator pl-4 pr-10 [&_.ed-cap_b]:font-normal!">
             <Row kind="form" face={{ is: 'ready', pages: [] }} name={title} line={sub} onOpen={() => void navigate(to('papers'))} />
             <ChevronRight aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 size-5 -translate-y-1/2 text-text-tertiary" />
           </div>
         )
-      } else record.push(<RecordRow key="papers" title={title} sub={sub} />)
+      } else record.push(<RecordRow key="papers" title={title} sub={sub} {...toPapers} />)
     }
   }
   if (viewer.login && !isDirectory(staff)) {

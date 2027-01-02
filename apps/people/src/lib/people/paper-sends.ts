@@ -6,6 +6,7 @@
 import { useSyncExternalStore } from 'react'
 import type { QueryClient } from '@tanstack/react-query'
 import { readSchoolDocuments, removeSchoolDocument, schoolDocumentKeys, sendSchoolDocument, type DocumentDetails } from '@edforge/api-client/hooks'
+import { PAPER_RENEWALS_KEY } from '@edforge/config/user-storage'
 import type { SendStep } from '@edforge/ui'
 
 export interface PaperSend {
@@ -35,14 +36,13 @@ const TAKE_OFF_TRIES = 3
 
 /**
  * Which papers each new one takes the place of, by document id. Kept on this
- * device, so a check that ends after EdForge was closed still clears the old
- * paper the next time these papers are opened.
+ * device until sign-out, so a check that ends after EdForge was closed still
+ * clears the old paper the next time the same person opens these papers.
  */
-const RENEWALS = 'edforge:paper-renewals'
 type Renewals = Record<string, string[]>
 function renewals(): Renewals {
   try {
-    return (JSON.parse(localStorage.getItem(RENEWALS) ?? '{}') ?? {}) as Renewals
+    return (JSON.parse(localStorage.getItem(PAPER_RENEWALS_KEY) ?? '{}') ?? {}) as Renewals
   } catch {
     return {}
   }
@@ -50,7 +50,7 @@ function renewals(): Renewals {
 function remember(documentId: string, replaces: string[] | undefined) {
   const { [documentId]: _, ...rest } = renewals()
   try {
-    localStorage.setItem(RENEWALS, JSON.stringify(replaces?.length ? { ...rest, [documentId]: replaces } : rest))
+    localStorage.setItem(PAPER_RENEWALS_KEY, JSON.stringify(replaces?.length ? { ...rest, [documentId]: replaces } : rest))
   } catch {
     // Without storage the open page still finishes the job itself.
   }
@@ -103,6 +103,9 @@ async function takeOff(schoolId: string, staffId: string, documentId: string, ol
   return left.length === 0
 }
 
+/** New papers whose old one is being taken off right now: a reread meanwhile doesn't ask twice. */
+const finishing = new Set<string>()
+
 /**
  * Finishes renewals whose check ended while nobody here was watching: the new
  * paper is on file and the old one still beside it. False when an old one
@@ -110,13 +113,14 @@ async function takeOff(schoolId: string, staffId: string, documentId: string, ol
  */
 export async function finishRenewals(schoolId: string, staffId: string, papers: readonly { documentId: string; status: string }[], client: QueryClient): Promise<boolean> {
   const onFile = new Set(papers.map((p) => p.documentId))
-  const done = papers.filter((p) => p.status !== 'scanning' && p.status !== 'pending' && !sends.some((s) => s.documentId === p.documentId) && replacedBy(p.documentId).length > 0)
+  const done = papers.filter((p) => p.status !== 'scanning' && p.status !== 'pending' && !finishing.has(p.documentId) && !sends.some((s) => s.documentId === p.documentId) && replacedBy(p.documentId).length > 0)
   let all = true
   for (const p of done) {
     const old = replacedBy(p.documentId).filter((id) => onFile.has(id))
     if (p.status !== 'ready' || old.length === 0) remember(p.documentId, undefined)
     else {
-      const gone = await takeOff(schoolId, staffId, p.documentId, old, 1)
+      finishing.add(p.documentId)
+      const gone = await takeOff(schoolId, staffId, p.documentId, old, 1).finally(() => finishing.delete(p.documentId))
       // Read again only when something went, or a paper that won't go would be asked for without end.
       if (gone) await client.invalidateQueries({ queryKey: ['record-documents', schoolId] })
       all = gone && all
