@@ -68,4 +68,23 @@ describe('the composer in the stream', () => {
     write('Read.')
     expect(post()).toBeDisabled()
   })
+
+  const tick = () => new Promise((ok) => setTimeout(ok, 5))
+
+  it('closes on a tap outside while nothing is written, and not on one inside', async () => {
+    open()
+    await tick()
+    fireEvent.click(screen.getByRole('textbox'))
+    expect(onClose).not.toHaveBeenCalled()
+    fireEvent.click(document.body)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('stays on a tap outside once something is written', async () => {
+    open()
+    write('Read.')
+    await tick()
+    fireEvent.click(document.body)
+    expect(onClose).not.toHaveBeenCalled()
+  })
 })

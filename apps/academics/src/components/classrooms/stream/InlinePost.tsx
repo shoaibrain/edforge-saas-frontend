@@ -4,7 +4,7 @@
  * The school admin picks which of the class's subjects the homework belongs to.
  */
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Calendar, Send } from 'lucide-react'
 import { useIsTenantAdmin } from '@edforge/abac'
@@ -71,6 +71,22 @@ export function InlinePost({ section, schoolId, group, kinds, asked, online, onC
   const dueWords = due > today && due < addDays(today, 7) ? weekday(due, i18n.language) : dayWords(due, i18n.language)
   const message = text.trim()
 
+  // A tap outside closes it while nothing is written. "Inside" follows React's
+  // tree, so a press in a list or calendar this box opens is not outside.
+  const inside = useRef<Event | null>(null)
+  useEffect(() => {
+    if (message) return
+    const tapped = (e: Event) => {
+      if (e !== inside.current) onClose()
+    }
+    // Not at once: the press that opened the box is still on its way up.
+    const wait = setTimeout(() => document.addEventListener('click', tapped))
+    return () => {
+      clearTimeout(wait)
+      document.removeEventListener('click', tapped)
+    }
+  }, [message, onClose])
+
   const post = async () => {
     if (!message || !online || busy) return
     setBusy(true)
@@ -94,6 +110,9 @@ export function InlinePost({ section, schoolId, group, kinds, asked, online, onC
   return (
     <div
       className="mt-3.5 flex flex-col gap-2.5"
+      onClickCapture={(e) => {
+        inside.current = e.nativeEvent
+      }}
       onKeyDown={(e) => {
         if (e.key !== 'Escape' || e.defaultPrevented) return
         e.stopPropagation()
