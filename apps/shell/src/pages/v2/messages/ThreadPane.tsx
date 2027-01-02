@@ -1,5 +1,5 @@
 /** The open conversation: the transcript, who has read up to where, and the message box. */
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { Info } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ConversationComposer, ConversationThread, ConversationThreadSkeleton, ErrorState, useOnlineStatus, type ConversationDay, type ConversationMessage } from '@edforge/ui'
@@ -71,6 +71,7 @@ export function ThreadPane({ school, composerTo, notice, about: aboutLine, schoo
   const filesOn = useFeature('acadMessageAttachments')
   const [filesOff, setFilesOff] = useState(false)
   const setFiles = (change: (all: DraftFile[]) => DraftFile[]) => setUnsent((now) => ({ ...now, files: change(now.files) }))
+  const firstNew = useRef<number | null>(null)
   const attaching = useDraftFiles({ files, change: setFiles, schoolId, conversationId: id, role, online, onOff: () => setFilesOff(true) })
 
   useEffect(() => {
@@ -90,6 +91,12 @@ export function ThreadPane({ school, composerTo, notice, about: aboutLine, schoo
   const someone = t('someone')
   const people = others(conversation, self, someone)
   const title = titleOf(conversation, self, someone)
+
+  // Where the reader had got to when the thread opened. Reading it marks it read, so the line is kept.
+  if (firstNew.current === null && latest.data && self !== '') {
+    const theirs = items.filter((m) => partyKey(m.sender) !== me && m.sentBy?.id !== myStaffId)
+    firstNew.current = conversation.unread > 0 ? (theirs.at(-conversation.unread)?.seq ?? 0) : 0
+  }
 
   if (latest.state === 'loading') return <ConversationThreadSkeleton />
   if (latest.state !== 'ready') {
@@ -125,6 +132,7 @@ export function ThreadPane({ school, composerTo, notice, about: aboutLine, schoo
         formatSchoolTime(m.sentAt, { timeZone: when.timeZone, language: when.language })
       ),
       text: m.text,
+      isNew: firstNew.current && m.seq >= firstNew.current && !mine ? t('new') : undefined,
       // A file already sent stays readable when the school stops taking new ones.
       files: m.attachments?.length
         ? m.attachments.map((a) => <ThreadFile key={a.attachmentId} attachment={a} schoolId={schoolId} conversationId={id} role={role} sender={mine ? undefined : sender.name.split(' ')[0]} />)
@@ -189,6 +197,7 @@ export function ThreadPane({ school, composerTo, notice, about: aboutLine, schoo
 
   return (
     <ConversationThread
+      newFrom={firstNew.current ? { id: String(firstNew.current), label: t('newSince') } : undefined}
       title={title}
       notice={
         role === 'Parent' && segment === 'office' ? (

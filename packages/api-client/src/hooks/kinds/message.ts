@@ -282,6 +282,18 @@ export function useMessageFile(schoolId: Id, conversationId: string | null, atta
   })
 }
 
+/**
+ * A link to open a file now. The server's link lasts two minutes, so the one a
+ * card read when it appeared is no good to press later.
+ */
+export function useMessageFileLink(schoolId: Id, conversationId: string, role?: RoleContext) {
+  return useKindWrite(
+    (attachmentId: string) => apiGet<ConversationAttachmentDownloadDto & MessageAttachmentDto>(`${filesOf(conversationId)}/${seg(attachmentId)}`, { schoolId }, metaFor(role)),
+    [],
+    { neverHeld: true },
+  )
+}
+
 /** An image's small copy. Ask only for a file whose `thumbnail` is true. */
 export function useMessageThumbnail(schoolId: Id, conversationId: Id, attachmentId: Id, { canRead, role }: Access = {}) {
   return useKindRead({

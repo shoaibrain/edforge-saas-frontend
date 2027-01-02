@@ -69,6 +69,8 @@ export interface DraftFile {
   status: 'waiting' | 'uploading' | 'checking' | 'ready' | 'rejected' | 'failed' | 'wrongType' | 'tooBig'
   /** Gone once uploaded. */
   file?: File
+  /** The chosen file, kept for its small picture above the message box. */
+  preview?: Blob
   attachmentId?: string
 }
 

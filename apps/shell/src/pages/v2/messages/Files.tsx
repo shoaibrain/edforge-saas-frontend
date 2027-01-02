@@ -7,9 +7,9 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check, CircleAlert, Clock, FileText, FileX, Image as ImageIcon, LoaderCircle, X } from 'lucide-react'
 import { MESSAGE_ATTACHMENT_MAX_BYTES, MESSAGE_ATTACHMENT_TYPES, MESSAGE_MAX_ATTACHMENTS } from '@aibrains/shared-types'
-import { focusRing, PdfPaper } from '@edforge/ui'
+import { focusRing, PdfPaper, useOnlineStatus } from '@edforge/ui'
 import { stripImageMetadata } from '@edforge/ui/photo'
-import { useMessageFile, useUploadMessageFile } from '@edforge/api-client/hooks'
+import { useMessageFile, useMessageFileLink, useUploadMessageFile } from '@edforge/api-client/hooks'
 import type { RoleContext } from '@edforge/api-client'
 import type { DraftFile } from './unsent'
 
@@ -76,7 +76,7 @@ export function useDraftFiles({ files, change, schoolId, conversationId, role, o
       ...chosen.slice(0, Math.max(0, MOST_FILES - all.length)).map((file): DraftFile => {
         const wrong = !(MESSAGE_ATTACHMENT_TYPES as readonly string[]).includes(file.type)
         const big = file.size > MESSAGE_ATTACHMENT_MAX_BYTES
-        return { key: crypto.randomUUID(), name: file.name, type: file.type, size: file.size, status: wrong ? 'wrongType' : big ? 'tooBig' : 'waiting', file: wrong || big ? undefined : file }
+        return { key: crypto.randomUUID(), name: file.name, type: file.type, size: file.size, status: wrong ? 'wrongType' : big ? 'tooBig' : 'waiting', file: wrong || big ? undefined : file, preview: wrong || big ? undefined : file }
       }),
     ])
 
@@ -109,6 +109,30 @@ function Checking({ file, schoolId, conversationId, role, checked }: { file: Dra
 
 const BAD: ReadonlyArray<DraftFile['status']> = ['rejected', 'failed', 'wrongType', 'tooBig']
 
+/** The chosen file, small: the photo itself, or a PDF's own first page. */
+function DraftPicture({ file, image, name }: { file?: Blob; image: boolean; name: string }) {
+  const [url, setUrl] = useState<string>()
+  useEffect(() => {
+    if (!file) return
+    const made = URL.createObjectURL(file)
+    setUrl(made)
+    return () => URL.revokeObjectURL(made)
+  }, [file])
+  return (
+    <span data-file-art="thumb" aria-hidden="true" className="grid h-10 w-10 flex-none place-items-center overflow-hidden">
+      {file && url && image ? (
+        <img src={url} alt="" className="h-10 w-10 rounded-[var(--radius-sm)] object-cover" />
+      ) : file && !image ? (
+        <span className="block w-7.5">
+          <PdfPaper file={file} label={name} silent className="rounded-none! bg-transparent! shadow-none! [&_[role=status]]:invisible" />
+        </span>
+      ) : (
+        <FileText className="h-6 w-6 text-[rgb(var(--text-secondary))]" />
+      )}
+    </span>
+  )
+}
+
 /** The files above the message box, each with where it has got to. */
 export function FileTray({ files, actions, schoolId, conversationId, role, online }: { files: DraftFile[]; actions: Actions; schoolId: string; conversationId: string; role: RoleContext; online: boolean }) {
   const { t, i18n } = useTranslation('messages')
@@ -117,19 +141,19 @@ export function FileTray({ files, actions, schoolId, conversationId, role, onlin
     if (f.status === 'waiting') return [<Clock key="i" aria-hidden="true" className="h-3.5 w-3.5" />, t(online ? 'files.uploading' : 'files.waiting')]
     if (f.status === 'uploading') return [<LoaderCircle key="i" aria-hidden="true" className="h-3.5 w-3.5 motion-safe:animate-spin" />, t('files.uploading')]
     if (f.status === 'checking') return [<LoaderCircle key="i" aria-hidden="true" className="h-3.5 w-3.5 motion-safe:animate-spin" />, t('files.checking')]
-    if (f.status === 'ready') return [<Check key="i" aria-hidden="true" className="h-3.5 w-3.5" />, t('files.ready', { size: sizeOf(f.size, i18n.language) })]
+    if (f.status === 'ready') return [<Check key="i" aria-hidden="true" strokeWidth={3} className="h-3.25 w-3.25 text-[rgb(var(--state-success-fg))]" />, t('files.ready', { size: sizeOf(f.size, i18n.language) })]
     return [<CircleAlert key="i" aria-hidden="true" className="h-3.5 w-3.5" />, t(`files.${f.status}`)]
   }
   return (
     <ul aria-label={t('files.tray')} className="m-0 flex list-none flex-col gap-1.5 p-0">
       {files.map((f) => {
         const bad = BAD.includes(f.status)
-        const Icon = f.type.startsWith('image/') ? ImageIcon : FileText
+        const rejected = f.status === 'rejected'
         return (
-          <li key={f.key} data-clarity-mask="true" data-status={f.status} className="flex items-center gap-2.5 rounded-[var(--radius-md)] bg-[rgb(var(--background-tertiary))] py-1.5 pr-1.5 pl-3">
-            <Icon aria-hidden="true" className="h-5 w-5 flex-none text-[rgb(var(--text-secondary))]" />
+          <li key={f.key} data-clarity-mask="true" data-status={f.status} className={`flex items-center gap-2.5 rounded-[12px] py-2 pr-2 pl-2.5 ${rejected ? 'bg-[rgb(var(--state-danger-bg))]' : 'bg-[rgb(var(--background-tertiary))]'}`}>
+            <DraftPicture file={f.preview} image={f.type.startsWith('image/')} name={f.name} />
             <span className="min-w-0 flex-1">
-              <b className="block truncate text-sm font-semibold">{f.name}</b>
+              <b className={`block truncate text-sm font-semibold ${rejected ? 'text-[rgb(var(--state-danger-fg))]' : ''}`}>{f.name}</b>
               <small role={bad ? 'alert' : 'status'} className={`flex items-center gap-1.5 text-phone-footnote ${bad ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--text-secondary))]'}`}>
                 {line(f)}
               </small>
@@ -139,8 +163,8 @@ export function FileTray({ files, actions, schoolId, conversationId, role, onlin
                 {t('files.tryAgain')}
               </button>
             )}
-            <button type="button" aria-label={t('files.remove', { name: f.name })} onClick={() => actions.remove(f.key)} className={`grid h-9 w-9 flex-none cursor-pointer place-items-center rounded-full border-0 bg-transparent text-[rgb(var(--text-secondary))] ${focusRing}`}>
-              <X aria-hidden="true" className="h-4 w-4" />
+            <button type="button" aria-label={t('files.remove', { name: f.name })} onClick={() => actions.remove(f.key)} className={`grid h-9 flex-none cursor-pointer place-items-center rounded-full border-0 bg-transparent ${rejected ? 'px-2.5 text-sm font-semibold text-[rgb(var(--state-danger-fg))]' : 'w-9 text-[rgb(var(--text-secondary))]'} ${focusRing}`}>
+              {rejected ? t('files.removeWord') : <X aria-hidden="true" className="h-4 w-4" />}
             </button>
             {f.status === 'checking' && <Checking file={f} schoolId={schoolId} conversationId={conversationId} role={role} checked={actions.checked} />}
           </li>
@@ -199,6 +223,9 @@ export function ThreadFile({ attachment: a, schoolId, conversationId, role, send
   const photo = a.fileType.startsWith('image/')
   const size = sizeOf(a.fileSize, i18n.language)
   const url = read.data?.downloadUrl
+  const online = useOnlineStatus()
+  const link = useMessageFileLink(schoolId, conversationId, role)
+  const [notOpened, setNotOpened] = useState(false)
 
   if (read.state === 'missing') {
     return (
@@ -215,24 +242,59 @@ export function ThreadFile({ attachment: a, schoolId, conversationId, role, send
       </div>
     )
   }
-  // The link lasts a few minutes, so it is asked for again once it has been used.
-  const again = () => void read.refetch()
+  // The link on the card may have run out, so each press asks for a new one. The
+  // window is opened first: a browser blocks one opened after waiting.
+  const open = () => {
+    if (!online) return setNotOpened(true)
+    const into = window.open('', '_blank')
+    if (!into) return setNotOpened(true)
+    into.opener = null
+    into.document.head?.insertAdjacentHTML('beforeend', '<meta name="referrer" content="no-referrer">')
+    setNotOpened(false)
+    link.mutateAsync(a.attachmentId).then(
+      (file) => {
+        if (file.downloadUrl) into.location.replace(file.downloadUrl)
+        else {
+          into.close()
+          void read.refetch()
+        }
+      },
+      () => {
+        into.close()
+        setNotOpened(true)
+        // A file that has gone is then said to be gone.
+        void read.refetch()
+      },
+    )
+  }
+  // A link that couldn't be read is said, not left looking like any other file.
+  const why = notOpened || read.state === 'failed' ? t(online ? 'files.notOpened' : 'files.offline') : undefined
+  const trouble = why && (
+    <p role="alert" className="m-0 flex items-start gap-1.5 px-3 pb-2.5 text-phone-footnote leading-4.5 text-[rgb(var(--state-danger-fg))]">
+      <CircleAlert aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 flex-none" />
+      <span>{why}</span>
+    </p>
+  )
   // The picture's place is held while its link is asked for, so the thread doesn't move once it has opened at the newest message.
   if (photo && (url || read.state === 'loading')) {
     return (
-      <a href={url} target="_blank" rel="noopener noreferrer" onClick={again} aria-label={t('files.photo', { name: a.fileName, size })} data-clarity-mask="true" className={`block w-full max-w-90 overflow-hidden rounded-[12px] bg-[rgb(var(--background-tertiary))] no-underline shadow-[0_0_0_.5px_rgb(var(--separator))] ${focusRing}`}>
+      <a
+        href={url ?? '#'}
+        rel="noopener noreferrer"
+        onClick={(e) => {
+          e.preventDefault()
+          open()
+        }}
+        aria-label={t('files.photo', { name: a.fileName, size })} data-clarity-mask="true" className={`block w-full max-w-90 overflow-hidden rounded-[12px] bg-[rgb(var(--background-tertiary))] no-underline shadow-[0_0_0_.5px_rgb(var(--separator))] ${focusRing}`}>
         <span className="flex h-57 justify-center bg-[rgb(var(--background-tertiary))] px-3 py-3.5">{url && <img data-file-art="photo" src={url} alt="" className="block h-full max-w-full rounded-[6px] object-contain" />}</span>
         <span className="block px-3 pt-1.75 pb-2 text-xs leading-4 text-[rgb(var(--text-secondary))]">
           {a.fileName} · {size}
         </span>
+        {trouble}
       </a>
     )
   }
   const kind = photo ? t('files.photoWord') : 'PDF'
-  const open = () => {
-    if (url) window.open(url, '_blank', 'noopener,noreferrer')
-    again()
-  }
   return (
     <div data-clarity-mask="true" className="w-full max-w-90 rounded-[12px] bg-[rgb(var(--background-tertiary))] px-3 py-0.5">
       <button type="button" onClick={open} className={`flex min-h-16 w-full cursor-pointer items-center gap-3.5 border-0 bg-transparent px-0 py-2 text-start text-[rgb(var(--text-primary))] ${focusRing}`}>
@@ -242,6 +304,7 @@ export function ThreadFile({ attachment: a, schoolId, conversationId, role, send
           <small className="block text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{read.data?.scan === 'pending' ? t('files.checking') : `${kind} · ${size}`}</small>
         </span>
       </button>
+      <div className="-mx-3">{trouble}</div>
     </div>
   )
 }

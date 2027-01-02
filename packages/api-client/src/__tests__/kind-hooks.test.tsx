@@ -419,7 +419,7 @@ describe('every hook asks for exactly one thing', () => {
   it('covers every hook the kinds export', () => {
     const tested = new Set([...ROWS, ...NEXT_RELEASE].map((row) => row.hook))
     // Their several steps have their own tests below.
-    tested.add('useAddSchoolDocument').add('useUploadMessageFile')
+    tested.add('useAddSchoolDocument').add('useUploadMessageFile').add('useMessageFileLink')
     // Reads several notices at once: its own test below.
     tested.add('useNoticesNotRead').add('useBusAideGaps')
     tested.add('useOwnProctorDuties').add('useScoreSheets').add('useTextConsents').add('useStaffLeaveWaiting')
@@ -922,6 +922,16 @@ describe('sending a file with a message', () => {
     await act(async () => expect(await result.current.mutateAsync(file)).toBe('a1'))
     expect(index.apiPost).toHaveBeenLastCalledWith(url, announced, expect.anything())
     expect(put).toHaveBeenCalledWith('https://files.test/a1', expect.objectContaining({ method: 'PUT', body: file }))
+  })
+
+  it('asks for a file’s link each time, so a pressed file never opens an old one', async () => {
+    const index = await import('../index')
+    const get = vi.spyOn(index, 'apiGet').mockResolvedValue({ downloadUrl: 'https://files.test/a1' })
+    const { result } = mount(() => kinds.useMessageFileLink(S, 'v1'))
+    await act(async () => void (await result.current.mutateAsync('a1')))
+    await act(async () => void (await result.current.mutateAsync('a1')))
+    expect(get).toHaveBeenCalledTimes(2)
+    expect(get).toHaveBeenLastCalledWith(`${M}/v1/attachments/a1`, { schoolId: S }, expect.anything())
   })
 
   it('gives no id when the file does not get through', async () => {

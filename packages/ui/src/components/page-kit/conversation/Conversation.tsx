@@ -17,6 +17,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
+  Fragment,
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
@@ -287,6 +288,8 @@ export interface ConversationMessage {
   from: ConversationFace
   /** Your own message: named "You". */
   mine?: boolean
+  /** "New": arrived since the reader last looked. */
+  isNew?: ReactNode
   /** "9:40 AM". */
   at: ReactNode
   text: ReactNode
@@ -326,6 +329,8 @@ export interface ConversationThreadProps {
   /** Big threads: the gray button above the oldest day shown. */
   earlier?: ConversationAction
   days: readonly ConversationDay[]
+  /** The first message the reader hasn't seen, and the line drawn above it: "New since you last looked". */
+  newFrom?: { id: string; label: ReactNode }
   /** Reply on each message; leave out for a read-only thread. */
   onReply?: (message: ConversationMessage) => void
   /** Try again on a message that didn't send. */
@@ -355,6 +360,7 @@ export function ConversationThread({
   start,
   earlier,
   days,
+  newFrom,
   onReply,
   onRetry,
   foot,
@@ -463,14 +469,20 @@ export function ConversationThread({
               <b className="mr-1 font-semibold text-[rgb(var(--text-primary))]">{day.lead}</b> {day.date}
             </p>
             {day.messages.map((m, i) => (
-              <ConversationLine
-                key={m.id}
-                message={m}
-                continued={i > 0 && day.messages[i - 1].from.id === m.from.id && !m.replyTo && !day.messages[i - 1].readBy?.length}
-                last={m === lastSent}
-                onReply={onReply}
-                onRetry={onRetry}
-              />
+              <Fragment key={m.id}>
+                {newFrom?.id === m.id && (
+                  <p className="mt-2.5 mb-1 flex items-center gap-2.5 text-xs leading-4 font-semibold text-[rgb(var(--tint-ink))] before:h-px before:flex-1 before:scale-y-50 before:bg-[rgb(var(--tint)/0.5)] after:h-px after:flex-1 after:scale-y-50 after:bg-[rgb(var(--tint)/0.5)]">
+                    <span>{newFrom.label}</span>
+                  </p>
+                )}
+                <ConversationLine
+                  message={m}
+                  continued={i > 0 && newFrom?.id !== m.id && day.messages[i - 1].from.id === m.from.id && !m.replyTo && !day.messages[i - 1].readBy?.length}
+                  last={m === lastSent}
+                  onReply={onReply}
+                  onRetry={onRetry}
+                />
+              </Fragment>
             ))}
           </div>
         ))}
@@ -515,6 +527,7 @@ function ConversationLine({ message: m, continued, last, onReply, onRetry }: Con
             <p className="m-0 flex items-baseline gap-2 text-sm leading-5">
               <b className="font-semibold text-[rgb(var(--text-primary))]">{m.mine ? you : m.from.name}</b>
               <time className={cn(/* allow-arbitrary-spacing: the approved screen's times are 12px; text-xs is larger here */ 'text-[12px] tabular-nums', secondary)}>{m.at}</time>
+              {m.isNew && <span className="rounded-full bg-[rgb(var(--tint-weak))] px-1.5 text-xs leading-4 font-semibold text-[rgb(var(--tint-ink))]">{m.isNew}</span>}
             </p>
           )}
           {m.replyTo && (
