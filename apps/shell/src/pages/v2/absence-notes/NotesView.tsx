@@ -5,11 +5,11 @@
  */
 import { createPortal } from 'react-dom'
 import { useNavigate } from '@tanstack/react-router'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Check, CircleCheck, Clock, Info, ListPlus, ChevronLeft, MessageCircle } from 'lucide-react'
 import type { AbsenceTextSendDto } from '@aibrains/shared-types'
-import { useAbsenceNoteTemplate, useCheckAbsenceNotes, useTextConsents, useQueueAbsenceNotes } from '@edforge/api-client/hooks'
-import { readApiError } from '@edforge/api-client/errors'
+import { useAbsenceNoteQueue, useAbsenceNoteTemplate, useCheckAbsenceNotes, useTextConsents, useQueueAbsenceNotes } from '@edforge/api-client/hooks'
+import { isRefusal, readApiError } from '@edforge/api-client/errors'
 import { Avatar, Button, EmptyState, ErrorState, OfflineLine, SaveBar, SaveBarRoom, Skeleton, useOnlineStatus, useConversationDevice, cn } from '@edforge/ui'
 import { formatSchoolTime } from '@edforge/date-utils'
 import { NOTES_REFUSED, Refused } from './Refused'
@@ -19,6 +19,7 @@ import { Calm, card, mainButton, quiet } from './parts'
 import { useSchoolChoices } from '../../../hooks/useSchoolChoices'
 import { useAbsenceDay } from './useAbsenceDay'
 import { children, classGroups, excusedCount, noteDay, previewDay, families, firstName, consentHold, holdsOf, notFinalOf, classList, theirFamilies, sendPlan } from './model'
+import { readQueued, writeQueued } from './sent'
 
 export function NotesView({ schoolId, date, sends, mine, onOpenQueue, onRefused, back = { label: 'Today', href: '/home' } }: {
   schoolId: string
@@ -45,7 +46,10 @@ export function NotesView({ schoolId, date, sends, mine, onOpenQueue, onRefused,
   const [queued, setQueued] = useState<{ n: number; call: string[]; other: string[]; at: number; waiting: string[] } | null>(null)
   const check = useCheckAbsenceNotes(schoolId)
   const [dry, setDry] = useState<AbsenceTextSendDto>()
-  const request = useRef<{ key: string; id: string } | null>(null)
+  const [sent, setSent] = useState(() => readQueued(schoolId, date))
+  const textQueue = useAbsenceNoteQueue(schoolId, { canRead: sends })
+  // Switched off, the server takes a send and queues nothing, so none is offered.
+  const queueOff = textQueue.state === 'off'
   const queue = useQueueAbsenceNotes(schoolId)
 
   // A teacher reads their own classes' children, whatever the school's list holds.
@@ -92,7 +96,9 @@ export function NotesView({ schoolId, date, sends, mine, onOpenQueue, onRefused,
     const ids = notFinalOf(dry)
     return classGroups(records.filter((r) => !ids.has(r.studentId)), day.classes ?? [], unfinished, holds)
   }, [dry, records, day.classes, unfinished, holds])
-  const plan = useMemo(() => sendPlan(groups, leftOut), [groups, leftOut])
+  const wanted = useMemo(() => sendPlan(groups, leftOut), [groups, leftOut])
+  // Families already put on the queue today are not put on again.
+  const plan = useMemo(() => sendPlan(groups, new Set([...leftOut, ...sent.ids])), [groups, leftOut, sent.ids])
   const all = groups.flatMap((g) => g.children)
   const waitingNames = (day.classes ?? []).filter((c) => unfinished.has(c.sectionId)).map((c) => c.sectionName ?? 'A class')
   const asOf = day.readAt ? formatSchoolTime(new Date(day.readAt)) : undefined
@@ -118,6 +124,23 @@ export function NotesView({ schoolId, date, sends, mine, onOpenQueue, onRefused,
           <Skeleton className="h-72 rounded-2xl phone:hidden" />
         </div>
       </div>
+    )
+  }
+
+  const allSent = sends && !queued && counted && wanted.studentIds.length > 0 && plan.studentIds.length === 0
+  if (allSent) {
+    return (
+      <EmptyState
+        icon={<CircleCheck />}
+        title="These families are already on your text queue"
+        description={`They were put there${sent.at ? ` at ${formatSchoolTime(new Date(sent.at))}` : ''} and take about two minutes to show. You send each note from your phone.`}
+        action={
+          <Button variant="filled" className={mainButton} onClick={onOpenQueue}>
+            <MessageCircle aria-hidden="true" />
+            Open the text queue
+          </Button>
+        }
+      />
     )
   }
 
@@ -180,23 +203,30 @@ export function NotesView({ schoolId, date, sends, mine, onOpenQueue, onRefused,
   const sample = firstName(all.find((c) => c.hold !== 'here')?.name)
   const noTemplate = template.state === 'missing'
   const showNote = !noTemplate && !!template.data
-  const mayQueue = sends && !noTemplate
+  const mayQueue = sends && !noTemplate && !queueOff
   const send = () => {
     const key = `${date} ${plan.studentIds.join(',')}`
     // The same families sent again keep their id, so a retry queues nobody twice.
-    if (request.current?.key !== key) request.current = { key, id: crypto.randomUUID() }
+    const now = readQueued(schoolId, date)
+    const attempt = now.attempt?.key === key ? now.attempt : { key, id: crypto.randomUUID() }
+    writeQueued(schoolId, date, { ...now, attempt })
+    const studentIds = plan.studentIds
     queue.mutate(
-      { date, studentIds: plan.studentIds, requestId: request.current.id },
+      { date, studentIds, requestId: attempt.id },
       {
-        onSuccess: () =>
+        onSuccess: () => {
+          const taken = { ids: [...new Set([...now.ids, ...studentIds])], at: Date.now(), reachable: plan.reachable }
+          writeQueued(schoolId, date, taken)
+          setSent(taken)
           setQueued({
             n: plan.reachable,
             at: Date.now(),
             // A parent the school mustn't contact, or with no parent on file, is never offered a call.
             call: plan.unreachable.filter(canCall).map((c) => c.name),
             other: plan.unreachable.filter((c) => !canCall(c)).map((c) => c.name),
-            waiting: all.filter((c) => !c.hold && !leftOut.has(c.studentId)).map((c) => c.name),
-          }),
+            waiting: all.filter((c) => !c.hold && !leftOut.has(c.studentId) && !now.ids.includes(c.studentId)).map((c) => c.name),
+          })
+        },
       },
     )
   }
@@ -218,8 +248,12 @@ export function NotesView({ schoolId, date, sends, mine, onOpenQueue, onRefused,
       {here.length > 0 && (
         <Note>
           <b className="font-semibold">{`${here.map((c) => c.name).join(', ')} ${here.length === 1 ? 'is' : 'are'} no longer marked absent,`}</b>{' '}
-          {`so ${here.length === 1 ? 'that family is' : 'those families are'} left out.${sends && counted ? ` ${families(plan.reachable)} ${plan.reachable === 1 ? 'goes' : 'go'} on the text queue.` : ''}`}
+          {`so ${here.length === 1 ? 'that family is' : 'those families are'} left out.${mayQueue && counted ? ` ${families(plan.reachable)} ${plan.reachable === 1 ? 'goes' : 'go'} on the text queue.` : ''}`}
         </Note>
+      )}
+      {sends && queueOff && <Note>The school’s text queue is off, so nothing can be queued from here. An organization admin can turn it on in Settings.</Note>}
+      {mayQueue && counted && plan.studentIds.length < wanted.studentIds.length && (
+        <Note>{`${families(wanted.studentIds.length - plan.studentIds.length)} already ${wanted.studentIds.length - plan.studentIds.length === 1 ? 'is' : 'are'} on your text queue today. The button adds only the others.`}</Note>
       )}
       {sends && unfinished.size > 0 && (
         <Note>
@@ -275,8 +309,8 @@ export function NotesView({ schoolId, date, sends, mine, onOpenQueue, onRefused,
             icon={<ListPlus aria-hidden="true" className="h-5 w-5" />}
             action={action}
             busyLabel="Putting them on the queue"
-            error={{ what: 'Couldn’t put the families on the queue.', rest: templateMissing ? 'The school has no approved note yet.' : 'Nothing was added.' }}
-            blocked={!online ? (phone ? '' : 'Needs the internet') : !dry ? 'Checking who is still absent' : !counted && !consents.failed ? 'Checking who has agreed to texts' : plan.studentIds.length === 0 ? 'No family is chosen' : undefined}
+            error={{ what: 'Couldn’t put the families on the queue.', rest: templateMissing ? 'The school has no approved note yet.' : isRefusal(queue.error) ? 'Nothing was added.' : 'They may have been added; trying again adds nobody twice.' }}
+            blocked={!online ? (phone ? '' : 'Needs the internet') : textQueue.state === 'loading' ? 'Checking the text queue' : !dry ? 'Checking who is still absent' : !counted && !consents.failed ? 'Checking who has agreed to texts' : plan.studentIds.length === 0 ? 'No family is chosen' : undefined}
             onAction={send}
           />, document.body)}
         </>

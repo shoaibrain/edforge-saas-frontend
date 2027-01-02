@@ -12,8 +12,10 @@ import { formatSchoolTime } from '@edforge/date-utils'
 import { Refused } from './Refused'
 import { Bubble, Calm, card, quiet } from './parts'
 import { useSchoolChoices } from '../../../hooks/useSchoolChoices'
+import { onTheWay, readQueued } from './sent'
 import { BLOCKED, families, firstName, maskedNumber, queueKey, queueView, type Done } from './model'
 
+/** The most the server sends at once: a full page may have more behind it. */
 const PAGE = 25
 const groupHead = 'mx-4 mb-1 mt-3 text-phone-footnote font-semibold leading-4.5 text-text-secondary'
 
@@ -42,7 +44,7 @@ function Row({ item, sub, end, dim }: { item: WhatsappQueueItemDto; sub: string;
   )
 }
 
-export function QueueView({ schoolId, sends, onSendNotes }: { schoolId: string; sends: boolean; onSendNotes: () => void }) {
+export function QueueView({ schoolId, date, sends, onSendNotes }: { schoolId: string; date: string; sends: boolean; onSendNotes: () => void }) {
   const online = useOnlineStatus()
   const queue = useAbsenceNoteQueue(schoolId, { canRead: sends })
   const mark = useMarkAbsenceNote(schoolId)
@@ -51,7 +53,8 @@ export function QueueView({ schoolId, sends, onSendNotes }: { schoolId: string; 
   const school = useSchoolChoices().activeSchool?.name
   // Notes still on the way arrive in about two minutes, so the queue asks again until they are here.
   const readAt = useMemo(() => (queue.data ? Date.now() : 0), [queue.data])
-  const arriving = !!queue.data?.pending && queue.data.items.length === 0
+  const coming = queue.data?.pending ?? (queue.data && queue.data.items.length === 0 && done.length === 0 ? onTheWay(readQueued(schoolId, date), readAt) : 0)
+  const arriving = coming > 0 && queue.data?.items.length === 0
   const { refetch } = queue
   useEffect(() => {
     if (!arriving || !online) return
@@ -76,7 +79,8 @@ export function QueueView({ schoolId, sends, onSendNotes }: { schoolId: string; 
   }
 
   const items = queue.data.items
-  const pending = queue.data.pending ?? 0
+  const pending = coming
+  const more = items.length >= PAGE
   const view = queueView(items, done)
   const record = (item: WhatsappQueueItemDto, status: Done['status']) => {
     // Nothing is kept offline, so a tap there says it didn't happen instead of waiting to send.
@@ -131,7 +135,7 @@ export function QueueView({ schoolId, sends, onSendNotes }: { schoolId: string; 
   const firstQueued = items.map((i) => i.queuedAt).sort()[0]
   const from = firstQueued ? `Absence notes from ${formatSchoolTime(new Date(firstQueued))}` : null
   const opened = done.filter((d) => d.status === 'opened').length
-  const finished = !current && blocked.length === 0 && pending === 0 && !queue.stale
+  const finished = !current && blocked.length === 0 && pending === 0 && !queue.stale && !more
   const strip = [...done.map((d) => ({ item: d.item, at: d.status as string })), ...(current ? [{ item: current, at: 'current' }] : []), ...waiting.map((item) => ({ item, at: 'waiting' })), ...blocked.map((item) => ({ item, at: 'blocked' }))]
   const WORD: Record<string, string> = { opened: 'opened', skipped: 'skipped', current: 'now', waiting: 'waiting', blocked: 'can’t be reached by text' }
   const message = current?.link ? messageOf(current.link) : null
@@ -143,7 +147,7 @@ export function QueueView({ schoolId, sends, onSendNotes }: { schoolId: string; 
     <>
       {!online && <OfflineLine offline savesHere={false} asOf={formatSchoolTime(new Date(readAt))} note="texts can’t be opened until you’re back online" className="mb-2" />}
       <p className="m-0 mb-1.5 text-base leading-6 text-text-primary">
-        <b className="font-semibold">{finished ? `All ${families(done.length)} done.` : `${opened} of ${families(view.openable)} opened.`}</b>{' '}
+        <b className="font-semibold">{finished ? `All ${families(done.length)} done.` : more ? `${families(opened)} opened so far.` : `${opened} of ${families(view.openable)} opened.`}</b>{' '}
         {finished
           ? `${opened} ${opened === 1 ? 'text' : 'texts'} opened, ${done.length - opened} skipped. EdForge knows only that each text was opened; your phone shows whether it arrived.`
           : [from, blocked.length > 0 && `${families(blocked.length)} can’t be reached by text`].filter(Boolean).join('; ') + (from || blocked.length ? '.' : '')}
@@ -172,7 +176,7 @@ export function QueueView({ schoolId, sends, onSendNotes }: { schoolId: string; 
                 </span>
               </div>
             )}
-            <p className="m-0 mb-3 text-phone-footnote font-semibold leading-4.5 text-text-secondary">{next ? `Next family · ${view.position} of ${view.openable}` : `Family ${view.position} of ${view.openable}`}</p>
+            <p className="m-0 mb-3 text-phone-footnote font-semibold leading-4.5 text-text-secondary">{`${next ? 'Next family · ' : 'Family '}${view.position}${more ? '' : ` of ${view.openable}`}`}</p>
             <div data-clarity-mask="true" className="flex items-center gap-3.5">
               <span aria-hidden="true" className="relative h-14 w-14 flex-none">
                 <Avatar decorative name={current.guardianName ?? '?'} className="absolute start-0 top-0 h-8.5 w-8.5 text-xs" />
@@ -225,7 +229,7 @@ export function QueueView({ schoolId, sends, onSendNotes }: { schoolId: string; 
               <>
                 <h3 className={groupHead}>{`Waiting · ${waiting.length}`}</h3>
                 <ul className="m-0 list-none p-0">{waiting.map((i) => <Row key={queueKey(i)} item={i} sub={`For ${i.studentName}`} />)}</ul>
-                {items.length >= PAGE && <p className="mx-4 mb-2 mt-1 text-phone-footnote text-text-secondary">More families come after these.</p>}
+                {more && <p className="mx-4 mb-2 mt-1 text-phone-footnote text-text-secondary">More families come after these.</p>}
               </>
             )}
             {blocked.length > 0 && (

@@ -69,6 +69,12 @@ export function searchRecentKey(schoolId: string): string {
   return `${SEARCH_RECENT_PREFIX}${schoolId}`
 }
 
+/** Which families this browser put on the text queue for one day's absence notes: ids only (localStorage). */
+export const ABSENCE_QUEUED_PREFIX = 'edforge-absence-queued:'
+export function absenceQueuedKey(schoolId: string, date: string): string {
+  return `${ABSENCE_QUEUED_PREFIX}${schoolId}:${date}`
+}
+
 /** Whose school context this tab resolved (sessionStorage). */
 export const SCHOOL_SESSION_KEY = 'edforge-school-session'
 
@@ -83,6 +89,7 @@ export const USER_SCOPED_KEY_PREFIXES: readonly string[] = [
   WIZARD_DRAFT_PREFIX,
   ACTIVE_SCHOOL_PREFIX,
   SEARCH_RECENT_PREFIX,
+  ABSENCE_QUEUED_PREFIX,
   SCHOOL_SESSION_KEY,
 ]
 

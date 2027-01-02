@@ -62,7 +62,7 @@ export default function AbsenceNotesPage() {
       {!reads ? (
         <Refused {...NOTES_REFUSED} />
       ) : queue ? (
-        <QueueView schoolId={schoolId} sends={sends} onSendNotes={() => go(undefined)} />
+        <QueueView schoolId={schoolId} date={schoolToday(settings.timezone)} sends={sends} onSendNotes={() => go(undefined)} />
       ) : (
         <NotesView key={schoolId} back={back} schoolId={schoolId} date={schoolToday(settings.timezone)} sends={sends} mine={role === 'teacher'} onOpenQueue={() => go('queue')} onRefused={setRefused} />
       )}

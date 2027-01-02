@@ -6,7 +6,7 @@ import { NotesView } from '../NotesView'
 import { QueueView } from '../QueueView'
 import { consentHold } from '../model'
 
-const state = vi.hoisted(() => ({ items: [] as unknown[], stale: false, absences: 'ready', queue: [] as unknown[], readOnly: false, consents: new Map<string, unknown[]>(), consentsFailed: false }))
+const state = vi.hoisted(() => ({ items: [] as unknown[], stale: false, absences: 'ready', queue: [] as unknown[], readOnly: false, consents: new Map<string, unknown[]>(), consentsFailed: false, queueState: 'ready' }))
 const mutate = vi.hoisted(() => vi.fn())
 
 vi.mock('@edforge/api-client/hooks', async (orig) => ({
@@ -20,7 +20,7 @@ vi.mock('@edforge/api-client/hooks', async (orig) => ({
   useCheckAbsenceNotes: () => ({ mutate, isError: false }),
   useTextConsents: () => ({ byStudent: state.consents, failed: state.consentsFailed, refetch: vi.fn() }),
   useQueueAbsenceNotes: () => ({ mutate, isPending: false, isError: false }),
-  useAbsenceNoteQueue: () => ({ state: 'ready', stale: state.stale, data: { items: state.queue, readOnly: state.readOnly }, refetch: vi.fn() }),
+  useAbsenceNoteQueue: () => ({ state: state.queueState, stale: state.stale, data: { items: state.queue, readOnly: state.readOnly }, refetch: vi.fn() }),
   useMarkAbsenceNote: () => ({ mutate, isPending: false }),
 }))
 vi.mock('../../../../hooks/useSchoolChoices', () => ({ useSchoolChoices: () => ({ schools: [], activeSchool: { name: 'Alder Ridge School' } }) }))
@@ -31,7 +31,8 @@ const notes = (sends: boolean) => render(<NotesView schoolId="sc" date="2027-02-
 beforeEach(() => {
   cleanup()
   mutate.mockClear()
-  Object.assign(state, { items: [], stale: false, absences: 'ready', queue: [], readOnly: false, consents: new Map(), consentsFailed: false })
+  Object.assign(state, { items: [], stale: false, absences: 'ready', queue: [], readOnly: false, consents: new Map(), consentsFailed: false, queueState: 'ready' })
+  localStorage.clear()
 })
 
 describe('today’s absence notes', () => {
@@ -91,14 +92,14 @@ describe('the text queue', () => {
 
   it('offers no chat and no call for a parent the school must not contact', () => {
     state.queue = [item('1', { blockedReason: 'contact_restricted' })]
-    render(<QueueView schoolId="sc" sends onSendNotes={() => {}} />)
+    render(<QueueView schoolId="sc" date="2027-02-10" sends onSendNotes={() => {}} />)
     expect(screen.queryByRole('link')).toBeNull()
     expect(screen.queryByText(/call/i)).toBeNull()
   })
 
   it('opens nothing on its own', () => {
     state.queue = [item('2', { link: 'https://wa.me/19705550101' })]
-    render(<QueueView schoolId="sc" sends onSendNotes={() => {}} />)
+    render(<QueueView schoolId="sc" date="2027-02-10" sends onSendNotes={() => {}} />)
     expect(screen.getByRole('link').getAttribute('href')).toBe('https://wa.me/19705550101')
     expect(mutate).not.toHaveBeenCalled()
   })
@@ -106,7 +107,7 @@ describe('the text queue', () => {
   it('says a skip did not happen when there is no internet, and records nothing', () => {
     state.queue = [item('2', { link: 'https://wa.me/19705550101' })]
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
-    render(<QueueView schoolId="sc" sends onSendNotes={() => {}} />)
+    render(<QueueView schoolId="sc" date="2027-02-10" sends onSendNotes={() => {}} />)
     fireEvent.click(screen.getByRole('button', { name: 'Skip this family' }))
     expect(screen.getByRole('alert').textContent).toContain('Couldn’t skip this family.')
     expect(mutate).not.toHaveBeenCalled()
@@ -114,7 +115,7 @@ describe('the text queue', () => {
   })
 
   it('is closed to everyone who does not send', () => {
-    render(<QueueView schoolId="sc" sends={false} onSendNotes={() => {}} />)
+    render(<QueueView schoolId="sc" date="2027-02-10" sends={false} onSendNotes={() => {}} />)
     expect(screen.getByText('You can’t open the text queue')).toBeTruthy()
   })
 })
@@ -135,5 +136,46 @@ describe('consent to the text queue', () => {
     state.consentsFailed = true
     notes(true)
     expect(screen.getByText(/Couldn’t check which families have agreed to texts/)).toBeTruthy()
+  })
+})
+
+describe('putting families on the queue once', () => {
+  const absent = { studentId: 'a', studentName: 'Zoe Lee', status: 'absent', classroomName: 'Grade 1' }
+  const ready = () => {
+    state.items = [absent]
+    state.consents = new Map([['a', [{ channel: 'whatsapp', status: 'granted', coversCurrentPhone: true }]]])
+    mutate.mockImplementation((body, options) => options?.onSuccess?.(body.requestId ? {} : { recipients: [] }))
+  }
+
+  it('does not offer the same families again after coming back', () => {
+    ready()
+    notes(true)
+    fireEvent.click(screen.getByRole('button', { name: /on the text queue|^Queue/ }))
+    expect(screen.getByText(/1 family is going on your text queue/)).toBeTruthy()
+    cleanup()
+    notes(true)
+    expect(screen.getByText('These families are already on your text queue')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^(Put|Queue)/ })).toBeNull()
+    cleanup()
+    render(<QueueView schoolId="sc" date="2027-02-10" sends onSendNotes={() => {}} />)
+    expect(screen.getByText(/Absence notes for 1 family are on the way/)).toBeTruthy()
+    mutate.mockReset()
+  })
+
+  it('offers nothing to queue while the text queue is switched off', () => {
+    ready()
+    state.queueState = 'off'
+    notes(true)
+    expect(screen.getByText(/text queue is off/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^(Put|Queue)/ })).toBeNull()
+    mutate.mockReset()
+  })
+
+  it('claims no total when a full page may have more behind it', () => {
+    state.queue = Array.from({ length: 25 }, (_, i) => ({ sendId: 's', party: `p${i}`, queuedAt: '2027-02-10T16:00:00Z', title: 'Absent today', guardianName: `Parent ${i}`, studentName: `Child ${i}`, link: 'https://wa.me/19705550128?text=a' }))
+    render(<QueueView schoolId="sc" date="2027-02-10" sends onSendNotes={() => {}} />)
+    expect(screen.getByText('0 families opened so far.')).toBeTruthy()
+    expect(screen.getByText('Family 1')).toBeTruthy()
+    expect(screen.getByText('More families come after these.')).toBeTruthy()
   })
 })
