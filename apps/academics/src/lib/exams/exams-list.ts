@@ -90,10 +90,12 @@ export function examRow(exam: ExamResponseDto, t: Translate, dates: ExamDates, t
   if (overdue) note = { text: t('examsList.datesPassed'), tone: 'warn' }
   switch (exam.status) {
     case 'draft':
-      sub = t('examsList.subDraft', { month: dates.monthLong(exam.startDate) })
+      sub = grades
+        ? join([grades, t('examsList.subDraft', { month: dates.monthLong(exam.startDate) })])
+        : t('examsList.subDraftNoGrades', { month: dates.monthLong(exam.startDate) })
       break
     case 'scheduled':
-      sub = join([dateRange(dates, t, exam.startDate, exam.endDate), papers(t, exam.papersTotal)])
+      sub = join([grades, dateRange(dates, t, exam.startDate, exam.endDate), papers(t, exam.papersTotal)])
       break
     case 'in_progress':
       sub = join([grades, papers(t, exam.papersTotal)])
@@ -108,12 +110,15 @@ export function examRow(exam: ExamResponseDto, t: Translate, dates: ExamDates, t
             ? { text: t('examsList.readyToPublish'), tone: null }
             : { text: t('examsList.resultsPending'), tone: null }
       break
-    case 'published':
+    case 'published': {
+      const date = exam.publishedAt ? dates.monthDay(schoolDayOf(exam.publishedAt) ?? '') : ''
       sub = join([
-        exam.publishedAt ? t('examsList.publishedOn', { date: dates.monthDay(schoolDayOf(exam.publishedAt) ?? '') }) : t('examsList.published'),
+        grades,
+        date ? t(grades ? 'examsList.publishedAfterGrades' : 'examsList.publishedOn', { date }) : t('examsList.published'),
         exam.resultCardsPublishedCount ? t('examsList.students', { count: exam.resultCardsPublishedCount }) : null,
       ])
       break
+    }
   }
   return {
     id: exam.examId,

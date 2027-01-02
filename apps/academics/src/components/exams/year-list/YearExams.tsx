@@ -4,10 +4,12 @@
  * Scheduled, Scoring, Results, Published), with Show presets per stage.
  * Leaders plan an exam from the page head.
  */
+import type { ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Award, Check, Plus, WifiOff } from 'lucide-react'
+import { Award, Check, ChevronRight, Plus, WifiOff } from 'lucide-react'
 import {
   Button,
+  EmptyListShape,
   EmptyState,
   ErrorState,
   InlineAlert,
@@ -16,12 +18,11 @@ import {
   OverviewTask,
   PageHero,
   PresetRow,
-  RecordGroup,
-  RecordRow,
   SkeletonRows,
   cn,
   useIsPhone,
   useMediaQuery,
+  focusRingInset,
   useOnlineStatus,
 } from '@edforge/ui'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
@@ -38,7 +39,7 @@ function DateLead({ row }: { row: ExamRow }) {
       className={cn(
         'flex min-h-12 w-16 flex-none flex-col items-center justify-center rounded-xl leading-[1.15]',
         row.filled
-          ? 'bg-[color-mix(in_srgb,rgb(var(--area-academics-mark))_30%,rgb(var(--background-secondary)))] text-[rgb(var(--area-academics-ink))]'
+          ? 'bg-[var(--layer-exams-fill)] text-[rgb(var(--area-academics-ink))]'
           : 'text-text-secondary shadow-[inset_0_0_0_1px_rgb(var(--separator))]',
       )}
     >
@@ -62,6 +63,33 @@ function StageMini({ stage, label }: { stage: ExamStageIndex; label: string }) {
   )
 }
 
+/** One exam, opening its page: the kit's `.li` in a `.lgrp`, a line above every row but the first. */
+function ExamLine({ row, stage }: { row: ExamRow; stage?: ReactNode }) {
+  return (
+    <a
+      href={`/academics/exams/${encodeURIComponent(row.id)}`}
+      className={cn(
+        'flex min-h-18 items-center gap-3 border-0 border-t-[0.5px] border-solid border-separator px-4 py-2 text-inherit no-underline first:border-t-0',
+        'transition-colors duration-150 hover:bg-[color-mix(in_srgb,rgb(var(--background-tertiary))_50%,transparent)]',
+              focusRingInset,
+      )}
+    >
+      <DateLead row={row} />
+      <span className="min-w-0 flex-1">
+        <span className="block text-phone-subhead font-semibold leading-5 text-text-primary">{row.name}</span>
+        <span className="block text-phone-footnote leading-4.5 text-text-secondary">{row.sub}</span>
+        {row.note && (
+          <span className={cn('block text-phone-footnote leading-4.5', row.note.tone === 'warn' ? 'text-state-warning-fg' : 'text-text-secondary')}>
+            {row.note.text}
+          </span>
+        )}
+      </span>
+      {stage}
+      <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-text-tertiary" />
+    </a>
+  )
+}
+
 /** The five stages in the leader's card: done ones checked, the current one ringed (rt.js A.steps). */
 function StageSteps({ stage, labels, phone, words }: { stage: ExamStageIndex; labels: string[]; phone: boolean; words: { label: string; of: string } }) {
   if (phone)
@@ -72,7 +100,7 @@ function StageSteps({ stage, labels, phone, words }: { stage: ExamStageIndex; la
             <i key={l} className={cn('h-1.5 flex-1 rounded-full', i <= stage ? 'bg-text-secondary' : 'bg-[rgb(var(--track))]')} />
           ))}
         </span>
-        <span className="text-phone-footnote">
+        <span className="text-phone-footnote leading-4.5">
           <b className="font-semibold">{labels[stage]}</b> <span className="text-text-secondary">· {words.of}</span>
         </span>
       </div>
@@ -126,7 +154,7 @@ export function YearExams() {
   // A tablet in the hand has the dock, as a phone does: the job is the dock's pill, never a head button (kit contextDock).
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
   const docked = phone || touch
-  useDockPlace(docked ? { shape: 'list', kind: 'Exam', jobs: canPlan ? { [t('examsList.plan')]: { onPress: plan, icon: Plus } } : undefined } : null)
+  useDockPlace(docked ? { shape: 'list', kind: 'Exam', jobs: canPlan ? { [t('examsList.plan')]: { onPress: plan, icon: Plus, enabled: online } } : undefined } : null)
 
   const sub =
     list.state === 'ready'
@@ -139,29 +167,31 @@ export function YearExams() {
   if (list.state === 'denied') body = <NoAccess level={2} title={t('examsList.deny.what')} who={t('examsList.deny.who')} />
   else if (list.state === 'error') body = <ErrorState title={t('examsList.error')} description={t('examsList.errorBody')} onRetry={list.retry} />
   else if (list.state === 'loading') body = <SkeletonRows rows={6} />
-  else if (list.state === 'empty')
-    body = (
+  else if (list.state === 'empty') {
+    // The kit's empty block (`errcard`), so its button is the states' own.
+    const block = (
       <EmptyState
-        size="page"
+        size={phone ? 'page' : 'inline'}
         icon={<Award aria-hidden="true" />}
         title={t('examsList.empty.title')}
         description={t('examsList.empty.body')}
         action={
           list.canPlan ? (
-            <Button onClick={plan}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
+            <button type="button" className="ef-btn filled" onClick={plan}>
+              <Plus aria-hidden="true" />
               {t('examsList.plan')}
-            </Button>
+            </button>
           ) : undefined
         }
       />
     )
-  else
+    body = phone ? block : <EmptyListShape columns={(['exam', 'dates', 'classes', 'stage'] as const).map((c) => t(`examsList.empty.columns.${c}`))}>{block}</EmptyListShape>
+  } else
     body = (
       <>
         {(!online || list.stale) && list.updatedAt > 0 && (
-          <InlineAlert variant="neutral" icon={<WifiOff />} className="offline-line mb-4">
-            {t('studentsList.offlineLine', { time: formatSchoolTime(new Date(list.updatedAt), { language: i18n.language }) })}
+          <InlineAlert variant="neutral" icon={<WifiOff className="text-text-secondary" />} className={cn('offline-line', phone ? '-mb-1' : 'mb-4')}>
+            {t('examsList.offline', { time: formatSchoolTime(new Date(list.updatedAt), { language: i18n.language }) })}
           </InlineAlert>
         )}
         {list.next && (
@@ -192,34 +222,17 @@ export function YearExams() {
           onChange={(v) => list.setPreset(v as typeof list.preset)}
           className="mb-3"
         />
-        <RecordGroup variant="ruled" aria-label={t('examsList.title')}>
+        <section aria-label={t('examsList.title')} className="mb-6 overflow-hidden rounded-xl bg-background-secondary">
           {list.rows.map((row) => (
-            <RecordRow
-              key={row.id}
-              href={`/academics/exams/${encodeURIComponent(row.id)}`}
-              lead={<DateLead row={row} />}
-              title={row.name}
-              sub={row.sub}
-              after={
-                <>
-                  {row.note && (
-                    <span className={cn('block text-phone-footnote leading-4.5', row.note.tone === 'warn' ? 'text-state-warning-fg' : 'text-text-secondary')}>
-                      {row.note.text}
-                    </span>
-                  )}
-                </>
-              }
-              value={phone ? undefined : <StageMini stage={row.stage} label={stageLabel(row.stage)} />}
-              className="min-h-18"
-            />
+            <ExamLine key={row.id} row={row} stage={phone ? undefined : <StageMini stage={row.stage} label={stageLabel(row.stage)} />} />
           ))}
-        </RecordGroup>
+        </section>
       </>
     )
 
   if (phone)
     return (
-      <MobilePageFrame chrome="root" title={t('examsList.title')} state="ready">
+      <MobilePageFrame chrome="root" title={t('examsList.title')} state="ready" className="bg-transparent">
         {/* The line sits right under the school's name, as the frame's (kit `.lsub`). */}
         {sub && <p className="-mb-1.25 -mt-3 text-phone-subhead leading-5.5 text-text-secondary">{sub}</p>}
         {body}
@@ -237,7 +250,7 @@ export function YearExams() {
         descriptionBelow
         menu={
           canPlan && !docked && (
-            <Button onClick={plan}>
+            <Button onClick={plan} disabled={!online}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               {t('examsList.plan')}
             </Button>

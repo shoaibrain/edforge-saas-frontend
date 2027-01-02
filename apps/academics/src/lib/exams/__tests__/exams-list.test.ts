@@ -89,7 +89,15 @@ describe('exams list model (design v2 exams/list)', () => {
 
   it('writes a draft as its planned month only', () => {
     const r = examRow(exam({ examName: 'Finals', status: 'draft', startDate: '2027-06-07', endDate: '2027-06-18' }), t, dates, TODAY)
-    expect(r).toMatchObject({ stage: 0, day: null, month: 'June', filled: false, sub: 'Planned for June · not scheduled' })
+    expect(r).toMatchObject({ stage: 0, day: null, month: 'June', filled: false, sub: 'Planned for June, not scheduled' })
+  })
+
+  it('leads a scheduled, draft or published row with its grades, as drawn', () => {
+    const gradeLevels = ['6', '7', '8']
+    const dates7 = { startDate: '2027-02-12', endDate: '2027-02-22', gradeLevels }
+    expect(examRow(exam({ ...dates7, papersTotal: 31 }), t, dates, TODAY).sub).toBe('Grades 6 to 8 · Feb 12 to 22 · 31 papers')
+    expect(examRow(exam({ status: 'draft', startDate: '2027-06-07', gradeLevels }), t, dates, TODAY).sub).toBe('Grades 6 to 8 · planned for June, not scheduled')
+    expect(examRow(exam({ status: 'published', publishedAt: '2026-12-04T15:00:00Z', gradeLevels }), t, dates, TODAY).sub).toBe('Grades 6 to 8 · published Dec 4')
   })
 
   it('counts every stage in the presets, zeros included, and filters by one', () => {
