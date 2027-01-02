@@ -409,3 +409,39 @@ describe('the school’s name the Finance drawing writes as plain words', () => 
     expect(seen(line('')).roles).toContain('button')
   })
 })
+
+describe('a search box', () => {
+  const page = (inner: string) => read(`<main>${inner}</main>`).search
+
+  it('is read on both sides', () => {
+    expect(page('<label><input type="search" /></label>')).toBeTruthy()
+    expect(page('<div role="search"><input /></div>')).toBeTruthy()
+    expect(page('<label class="ef-search"><input placeholder="Search" /></label>')).toBeTruthy()
+  })
+
+  it('is not the first text field of a form', () => {
+    expect(page('<form><label>Section <input type="text" /></label><input /></form>')).toBeFalsy()
+  })
+})
+
+describe('the rows of a grouped list', () => {
+  const pitch = (html: string) => {
+    // Each row stands 56px under the last, so the pitch is read from real places.
+    const flat = Element.prototype.getBoundingClientRect
+    Element.prototype.getBoundingClientRect = function () {
+      const i = this.matches('.li, li') ? [...document.querySelectorAll('.li, li')].indexOf(this) : 0
+      return { x: 10, y: i * 56, left: 10, top: i * 56, right: 210, bottom: i * 56 + 50, width: 200, height: 50, toJSON: () => ({}) } as DOMRect
+    }
+    try {
+      return read(`<main>${html}</main>`).pitch
+    } finally {
+      Element.prototype.getBoundingClientRect = flat
+    }
+  }
+
+  it('are the design kit’s rows as well as the app’s list items', () => {
+    const app = pitch('<ul><li>Rent</li><li>Lunch</li><li>Bus</li></ul>')
+    expect(app).toBe(56)
+    expect(pitch('<div class="lgrp"><a class="li">Rent</a><a class="li">Lunch</a><a class="li">Bus</a></div>')).toBe(app)
+  })
+})
