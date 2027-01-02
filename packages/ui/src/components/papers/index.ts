@@ -12,3 +12,4 @@ export { sending, refused, megabytes, TAKES, MOST_MB, type SendStep, type SendAc
 export { useDrop, type DropOptions, type DropState } from './useDrop'
 export { DropSpot } from './Drop'
 export { Groups, Sets, Empty, type GroupsProps, type DocGroup, type GroupItem } from './Groups'
+export { across, useDevice, type Device } from './layer'
