@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as Hooks from '@edforge/api-client/hooks'
 
-const state = vi.hoisted(() => ({ roles: [] as string[], asked: vi.fn(), items: [] as unknown[], family: {} as Record<string, unknown>, sendError: null as unknown }))
+const state = vi.hoisted(() => ({ roles: [] as string[], asked: vi.fn(), items: [] as unknown[], family: {} as Record<string, unknown>, sendError: null as unknown, cancelError: null as unknown, notice: vi.fn() }))
+
+vi.mock('sonner', () => ({ toast: { error: state.notice } }))
 
 vi.mock('@edforge/api-client/hooks', async (orig) => {
   const real = await orig<typeof Hooks>()
@@ -12,7 +14,7 @@ vi.mock('@edforge/api-client/hooks', async (orig) => {
     ...real,
     useStudentLeave: (_s: string, _c: string, o: { role: string }) => (state.roles.push(o.role), { state: 'ready', data: { items: state.items }, refetch: vi.fn() }),
     useAskStudentLeave: (_s: string, _c: string, role: string) => (state.roles.push(role), { mutate: state.asked, reset: vi.fn(), error: state.sendError, isPending: false, isPaused: false, isError: !!state.sendError }),
-    useDecideStudentLeave: (_s: string, role: string) => (state.roles.push(role), { mutate: vi.fn(), isError: false }),
+    useDecideStudentLeave: (_s: string, role: string) => (state.roles.push(role), { mutate: vi.fn(), error: state.cancelError, isError: !!state.cancelError }),
   }
 })
 vi.mock('../../../../hooks/useParentChildren', () => ({ useParentChildren: () => ({ children: [{ studentId: 's1', firstName: 'Ethan', lastName: 'Carter', gradeLevel: '8', section: 'B' }], isParent: true, isLoading: false, refetch: vi.fn(), ...state.family }) }))
@@ -33,6 +35,8 @@ describe('ChildLeave', () => {
     state.items = []
     state.family = {}
     state.sendError = null
+    state.cancelError = null
+    state.notice.mockReset()
     state.asked.mockReset()
   })
   afterEach(cleanup)
@@ -83,5 +87,31 @@ describe('ChildLeave', () => {
     expect(screen.getByRole('alert').textContent).toMatch(words)
     expect(screen.queryByRole('button', { name: /try again|tryAgain/i })).toBeNull()
     expect((screen.getByRole('button', { name: /send to the school|leave\.send/i }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it.each([
+    ['a code the page has no words for', { code: 'PLAN_READ_ONLY', message: 'Read only until paid' }],
+    ['no code', { message: 'Read only until paid' }],
+  ])('keeps the app-wide notice and offers no second send for a refusal with %s', (_, data) => {
+    state.sendError = { response: { status: 403, data } }
+    render(<ChildLeave childId="s1" onChild={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: /ask for leave|leave\.ask/i }))
+    expect(state.notice).toHaveBeenCalledWith('Access Denied', { description: 'Read only until paid' })
+    expect(screen.queryByRole('button', { name: /try again|tryAgain/i })).toBeNull()
+    expect((screen.getByRole('button', { name: /send to the school|leave\.send/i }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it.each([
+    ['LEAVE_CANCEL_NOT_ALLOWED', 0],
+    ['READ_ONLY_REFUSED', 1],
+    [undefined, 1],
+  ])('takes Cancel away when cancelling is refused with %s', (code, notices) => {
+    state.items = [{ leaveId: 'l1', studentId: 's1', fromDate: '2999-02-18', toDate: '2999-02-22', days: 2, category: 'family', status: 'pending', version: 1 }]
+    state.cancelError = { response: { status: 403, data: { code, message: 'Not allowed' } } }
+    render(<ChildLeave childId="s1" onChild={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: /Family/i }))
+    expect(screen.getByRole('alert').textContent).toMatch(/can’t cancel this leave|leave\.cannotCancel/i)
+    expect(screen.queryByRole('button', { name: /cancel leave|leave\.cancel$/i })).toBeNull()
+    expect(state.notice).toHaveBeenCalledTimes(notices)
   })
 })
