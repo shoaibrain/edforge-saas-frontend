@@ -1002,6 +1002,9 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   ['shell-today-counselor:error']: [http.get(`${A}/attendance/follow-ups`, failed('Follow-ups'))],
   // Bring scores in is opened from Enter scores by its button; it reads the school as it is.
   ...Object.fromEntries(['default', 'offline'].map((st) => [`academics-classes-grading-policies:${st}`, DRAWN_GRADING])),
+  ...Object.fromEntries(['default', 'offline', 'denied', 'read-only'].map((st) => [`shell-settings-grading:${st}`, DRAWN_GRADING])),
+  'shell-settings-grading:error': [http.get(`${A}/grading-policies`, failed('Grading policies'))],
+  'shell-settings-grading:loading': [http.get(`${A}/grading-policies`, held)],
   'academics-classes-grading-policies:empty': [http.get(`${A}/grading-policies`, () => HttpResponse.json([]))],
   'academics-classes-grading-policies:error': [http.get(`${A}/grading-policies`, failed('Grading policies'))],
   'academics-classes-grading-policies:loading': [http.get(`${A}/grading-policies`, held)],

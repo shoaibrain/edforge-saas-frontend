@@ -7,6 +7,8 @@ import { z } from 'zod'
  */
 export interface ClassroomsModuleSearch {
   tab?: 'gradebook' | 'policies' | 'attendance'
+  /** The policy editor opened from Settings, Grading, which it returns to. */
+  from?: 'settings'
   /** The table is the default (`list` is its older name); `cards` shows a card per classroom. */
   view?: 'list' | 'cards'
   group?: 'grade' | 'course' | 'none'
@@ -42,6 +44,7 @@ const opt = <T extends z.ZodTypeAny>(schema: T, value: unknown) => schema.option
 export function parseClassroomsSearch(search: Record<string, unknown>): ClassroomsModuleSearch {
   return {
     tab: opt(z.enum(['gradebook', 'policies', 'attendance']), search.tab),
+    from: opt(z.enum(['settings']), search.from),
     view: opt(z.enum(['list', 'cards']), search.view),
     group: opt(z.enum(['grade', 'course', 'none']), search.group),
     // The router reads ?grade=6 as the number 6; a grade code is still a string.

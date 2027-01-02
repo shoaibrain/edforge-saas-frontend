@@ -35,6 +35,7 @@ import { validateExamsSearch, validateExamDetailSearch, validateExamFormSearch }
 
 // Classrooms — consolidated Scheduling + Grades + Attendance
 import { parseClassroomsSearch } from './lib/school/classrooms-search'
+import { DrawnGrading } from './components/school/policies/DrawnGrading'
 import { parseClassroomSearch } from './lib/classroom-search'
 import { parseClassroomGuide } from './lib/school/classroom-guide'
 import { parseTakeAttendanceSearch } from './lib/take-attendance'
@@ -149,6 +150,13 @@ const studentLeaveRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/students/$studentId/leave',
     component: LeaveSchoolPage,
+})
+
+// Settings, Grading (design v2 `settings/grading`): a setting, so the shell lights Settings for it.
+const gradingRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/grading',
+    component: DrawnGrading,
 })
 
 // ============================================================================
@@ -303,6 +311,7 @@ const routeTree = rootRoute.addChildren([
     studentReportsRoute,
     studentEnrollmentRoute,
     studentLeaveRoute,
+    gradingRoute,
     studentProfileRoute,
     // Classrooms (nested tree)
     classroomsLayoutRoute.addChildren([

@@ -399,6 +399,9 @@ const SEEN_AS: Readonly<Record<string, string>> = {
   'pending-transport-boarding': 'helper',
   // One state only: the design draws the refusal as the counselor whoever the capture is.
   'academics-classes-grading-policies:no-access': 'counselor',
+  // The same for Settings, Grading: refused as a teacher, and read-only as the principal.
+  'shell-settings-grading:denied': 'teacher',
+  'shell-settings-grading:read-only': 'principal',
 }
 
 /**
@@ -428,6 +431,8 @@ export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
   ...Object.fromEntries(['default', 'big', 'offline'].map((state) => [`people-attendance-attendance-month:${state}`, '2027-01-29T17:48:00.000Z'])),
   ...Object.fromEntries(['empty', 'error', 'loading'].map((state) => [`people-attendance-attendance-month:${state}`, '2027-02-01T17:48:00.000Z'])),
   'pending-transport-boarding:default': '2027-02-10T15:17:00.000Z',
+  // Settings, Grading offline shows figures from 10:40 AM.
+  'shell-settings-grading:offline': '2027-02-10T17:40:00.000Z',
   // Grading policies offline shows what was saved at 10:12 AM.
   'academics-classes-grading-policies:offline': '2027-02-10T17:12:00.000Z',
   // Payments offline shows figures from 9:40 AM.

@@ -131,6 +131,7 @@ const OWNED_ON_UAT: Readonly<Record<string, string>> = {
   '/finance/credit-notes': 'accounts',
   '/parent-portal': 'today',
   '/student-portal': 'today',
+  '/academics/grading': 'settings',
 }
 
 /** Pages on uat behind a switch: linked only for a caller who says the switch is on. */

@@ -11,7 +11,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 const search = vi.hoisted(() => ({ value: {} as Record<string, string> }))
 const allowed = vi.hoisted(() => new Set<string>())
 const persona = vi.hoisted(() => ({ value: [] as string[] }))
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useSearch: () => search.value }))
+vi.mock('@tanstack/react-router', () => ({ Navigate: ({ to }: { to: string }) => <div>goes-to-{to}</div>, useNavigate: () => vi.fn(), useSearch: () => search.value }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('@edforge/abac', () => ({
   usePersonas: () => persona.value,
@@ -81,13 +81,11 @@ describe('Classrooms without access', () => {
     expect(screen.getByText('policies-to-read')).toBeInTheDocument()
   })
 
-  it('keeps the policies tab, with Try a score and the promotion rules, for the principal', () => {
-    allowed.add('scheduling')
+  it('sends the principal to Settings, Grading to read them', () => {
     persona.value = ['principal', 'teacher']
     search.value = { tab: 'policies' }
     renderModule()
-    expect(screen.getByText('policies-tab')).toBeInTheDocument()
-    expect(screen.queryByText('policies-to-read')).toBeNull()
+    expect(screen.getByText('goes-to-/grading')).toBeInTheDocument()
   })
 
   it('refuses the policies to anyone else', () => {

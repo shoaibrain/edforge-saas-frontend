@@ -77,6 +77,10 @@
         "title": "Only leaders record a student leaving",
         "who": "Ask the principal, the vice principal or a school admin. The record stays open to you as before.",
         "page": "Leaving the school"
+      },
+      "schoolSettings": {
+        "title": "School settings are for the school’s leaders",
+        "grading": "Only the organization admin and the principal open the grading policies. Ask an organization admin if something here needs to change."
       }
     }
   },

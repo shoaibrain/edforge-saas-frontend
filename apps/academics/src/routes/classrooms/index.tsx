@@ -15,7 +15,7 @@
  */
 
 import { useCallback } from 'react'
-import { useNavigate, useSearch } from '@tanstack/react-router'
+import { Navigate, useNavigate, useSearch } from '@tanstack/react-router'
 import { usePermission, usePersonas, useResourcePermissions } from '@edforge/abac'
 import { School, BookCheck, Settings, Plus } from 'lucide-react'
 import { Button, ListState, PageHero, Tabs } from '@edforge/ui'
@@ -64,9 +64,10 @@ export function ClassroomsModule() {
   const tab = search.tab || 'classrooms'
   const canSetPolicies = useResourcePermissions('settings').manage
   const personas = usePersonas(undefined, schoolId)
-  // Teachers and the vice principal read the policies (design v2 `classes/grading-policies`). The principal
-  // and the admin have them in Settings, Grading, which is not built yet, so they keep the tab.
-  if (tab === 'policies' && !canSetPolicies && !personas.includes('principal')) {
+  const leads = personas.includes('admin') || personas.includes('principal')
+  // Teachers and the vice principal read the policies (`classes/grading-policies`); the principal reads them in Settings.
+  if (tab === 'policies' && !canSetPolicies) {
+    if (leads) return <Navigate to="/grading" replace />
     return <GradingPoliciesRead refused={!personas.includes('teacher') && !personas.includes('vice-principal')} />
   }
   if (!canViewClassrooms) return <ScreenNoAccess screen="classes" />

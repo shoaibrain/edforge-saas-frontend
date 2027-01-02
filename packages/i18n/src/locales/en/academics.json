@@ -3114,7 +3114,10 @@
         "notTaken": "Not marked"
       },
       "roll": {
-        "leaveWord": { "approved": "Leave approved", "asked": "Leave asked" },
+        "leaveWord": {
+          "approved": "Leave approved",
+          "asked": "Leave asked"
+        },
         "correctTitle": "Correct attendance · {{date}}",
         "dayLabel": "Day",
         "day": "Day",
@@ -3588,10 +3591,10 @@
       "weights": "The term grade counts {{list}}",
       "weight": "{{name}} {{pct}}%",
       "movingUp": "Moving up",
-      "movesUp": "A student moves up with {{pass}}% or more in each required subject and {{attendance}}% attendance",
-      "movesUpPlain": "A student moves up with {{pass}}% or more in each required subject",
-      "movesUpForPlain": "{{grades}}: {{pass}}% or more in each required subject to move up",
-      "movesUpFor": "{{grades}}: {{pass}}% or more in each required subject and {{attendance}}% attendance to move up",
+      "movesUp": "A student moves up with {{pass}} or more in each required subject and {{attendance}} attendance",
+      "movesUpPlain": "A student moves up with {{pass}} or more in each required subject",
+      "movesUpForPlain": "{{grades}}: {{pass}} or more in each required subject to move up",
+      "movesUpFor": "{{grades}}: {{pass}} or more in each required subject and {{attendance}} attendance to move up",
       "setBy": "An organization admin sets these for the school.",
       "emptyTitle": "No grading policies yet",
       "emptyBody": "An organization admin sets them. Until then, term grades can’t be worked out.",
@@ -4207,7 +4210,34 @@
       "gradesEveryDivision": "Grades every classroom · division by aggregate percent · every term",
       "gradesAllDivision": "Grades {{count}} classroom · division by aggregate percent · every term",
       "gradesAllDivision_other": "Grades all {{count}} classrooms · division by aggregate percent · every term",
-      "notUsedDivision": "Not grading any classroom · division by aggregate percent"
+      "notUsedDivision": "Not grading any classroom · division by aggregate percent",
+      "drawn": {
+        "back": "Settings",
+        "title": "Grading",
+        "sub": "Grading policies and promotion rules",
+        "grades": "Scores and grades",
+        "letters": "A term grade is [[letters]]: {{a}} is {{aMin}} and up, {{b}} is {{bMin}} and up",
+        "letterRange": "a letter, {{from}} to {{to}}",
+        "letterRangeSigned": "a letter, {{from}} to {{to}}, with + and −",
+        "policy": "Term grades follow [[policy]]",
+        "counts": "The term grade counts [[parts]]",
+        "weight": "{{name}} {{weight}}%",
+        "empty": "No grading policy yet",
+        "noDefault": "No policy is set as the default",
+        "others": "Other policies",
+        "movingUp": "Moving up",
+        "percent": "{{n}}%",
+        "readOnly": "An organization admin changes these.",
+        "loadFailed": "Couldn't load the grading policies",
+        "scoresUntilLastDay": "Teachers enter scores until [[lastDay]], {{date}} this term",
+        "lastDay": "the last day of term",
+        "scoresUntil": "Teachers enter scores until [[day]] this term",
+        "offline": "No internet. Showing what was here at {{time}}. You can’t make changes until you’re back online.",
+        "loadFailedBody": "Check your connection and try again. Nothing you saved is lost.",
+        "share": "{{name}} {{weight}}",
+        "outOf": "A test is scored out of [[total]], like 18 of 20",
+        "ownTotal": "its own total"
+      }
     },
     "report": {
       "incomplete": "The report isn't ready yet. Try again shortly.",

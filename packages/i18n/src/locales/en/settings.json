@@ -995,7 +995,9 @@
         "rooms": "Rooms and departments",
         "roomsSub": "Buildings, rooms and departments",
         "history": "Change history",
-        "historySub": "Who changed what at this school"
+        "historySub": "Who changed what at this school",
+        "grading": "Grading",
+        "gradingSub": "Grading policies and promotion rules"
       },
       "chip": {
         "grades_one": "{{n}} grade",

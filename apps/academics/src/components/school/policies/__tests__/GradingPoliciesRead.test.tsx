@@ -39,7 +39,7 @@ describe('grading policies to read', () => {
   it('says how grades work and how students move up, with nothing to press', () => {
     render(<GradingPoliciesRead />)
     expect(screen.getByText(/school\.gradingRead\.letters .*"aPct":90.*"bPct":80/)).toBeTruthy()
-    expect(screen.getByText(/school\.gradingRead\.movesUpPlain .*"pass":60/)).toBeTruthy()
+    expect(screen.getByText(/school\.gradingRead\.movesUpPlain .*"pass":"60%"/)).toBeTruthy()
     expect(screen.queryByRole('button')).toBeNull()
   })
 
@@ -85,8 +85,8 @@ describe('grading policies to read', () => {
     reads.rules = ok([{ ...PROMOTION_RULES[PROMOTION_RULES.length - 1], passingThresholdPct: 40 }])
     render(<GradingPoliciesRead />)
     expect(screen.queryByText(/movesUp(Plain)? /)).toBeNull()
-    expect(screen.getByText(/movesUpFor\w* .*"pass":40/)).toBeTruthy()
-    expect(screen.getByText(/movesUpFor .*"pass":60,"attendance":90/)).toBeTruthy()
+    expect(screen.getByText(/movesUpFor\w* .*"pass":"40%"/)).toBeTruthy()
+    expect(screen.getByText(/movesUpFor .*"pass":"60%","attendance":"90%"/)).toBeTruthy()
   })
 
   it('reads A and B from the plain letters when the school uses signs', () => {
