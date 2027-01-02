@@ -111,7 +111,8 @@ export function Preview({ kind, face, size, count = 1, loose = false, asTaken = 
     const src = imageOf(face, asTaken)
     leaf = (
       <span className={`ed-leaf real${faceClass(face)}${card}${run ? ' run' : ''}${arrive ? ' arrive' : ''}`} data-clarity-mask="true" style={style} aria-hidden="true">
-        {src ? <img className="ed-pg ed-img" src={src} alt="" loading="lazy" decoding="async" draggable={false} /> : null}
+        {/* White paper under the picture: what floats over it, such as the phone's dock, reads that colour to stay readable. */}
+        {src ? <img className="ed-pg ed-img ef-look-light" src={src} alt="" loading="lazy" decoding="async" draggable={false} /> : null}
         {/* A file the server makes no picture of (a PDF) shows its kind's outline on white paper, in the dark too. */}
         {!src ? <svg className="ed-pg ed-img ef-look-light" viewBox={SHAPE_VIEWBOX[k.shape]} preserveAspectRatio="none" dangerouslySetInnerHTML={{ __html: outlineOf(kind) }} /> : null}
         {face.is === 'waiting' ? <span className="ed-veil" /> : null}

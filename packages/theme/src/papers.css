@@ -37,7 +37,7 @@
 @keyframes ed-arrive { from { opacity: 0; transform: translateY(-14px) scale(1.04); } }
 .ed-pg { display: block; }
 /* The page itself is the picture the server made of the file */
-.ed-leaf.real > .ed-img { width: 100%; height: 100%; object-fit: cover; }
+.ed-leaf.real > .ed-img { width: 100%; height: 100%; object-fit: cover; background: rgb(var(--background-elevated)); }
 .ed-leaf.real > svg.ed-img { --ed-blank: rgb(var(--background-elevated)); --ed-ink: rgb(var(--text-tertiary)); background: var(--ed-blank); }
 .ed-leaf.blank.shut { display: grid; place-items: center; color: rgb(var(--text-tertiary)); }
 .ed-leaf.blank.shut > .ef-ico { position: static; width: 22px; height: 22px; }
