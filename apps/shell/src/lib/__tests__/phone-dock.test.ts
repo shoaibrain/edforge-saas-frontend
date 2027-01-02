@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PhonePersona } from '../phone-persona'
-import { deriveDock, deriveDockV2, dockDrawsStaffCount, dockNavGroups, pushedFor, pushedParent, type DockCounts, type DockEnv, type DockModel } from '../phone-dock'
+import { deriveDock, deriveDockV2, dockDrawsPeopleCount, dockDrawsStaffCount, dockNavGroups, pushedFor, pushedParent, type DockCounts, type DockEnv, type DockModel } from '../phone-dock'
 import type { V2Role } from '../../config/nav-v2'
 
 type Level<L extends DockModel['level']> = Extract<DockModel, { level: L }>
@@ -520,5 +520,24 @@ describe('dockDrawsStaffCount: the staff read only where a badge can show it', (
     expect(dockDrawsStaffCount('/home', {}, 'admin', { hideTabBar: true })).toBe(false)
     expect(dockDrawsStaffCount('/home', {}, 'teacher')).toBe(false)
     expect(dockDrawsStaffCount('/home', {}, 'admin', { allowed: new Set(['home']) })).toBe(false)
+  })
+})
+
+describe('dockDrawsPeopleCount: the waiting leave is read only where the v2 dock can show it', () => {
+  it('reads it at the top level', () => {
+    expect(dockDrawsPeopleCount('/home', {}, 'admin')).toBe(true)
+    expect(dockDrawsPeopleCount('/calendar', {}, 'principal')).toBe(true)
+  })
+
+  it('leaves it out inside a module, whose places carry no badge', () => {
+    expect(dockDrawsPeopleCount('/academics/students', {}, 'admin')).toBe(false)
+    expect(dockDrawsPeopleCount('/finance/payments', {}, 'admin')).toBe(false)
+    expect(dockDrawsPeopleCount('/people/staff', {}, 'principal')).toBe(false)
+  })
+
+  it('leaves it out where the dock is hidden or People is not theirs', () => {
+    expect(dockDrawsPeopleCount('/home', {}, 'admin', { hideTabBar: true })).toBe(false)
+    expect(dockDrawsPeopleCount('/home', {}, 'admin', { allowed: new Set(['today']) })).toBe(false)
+    expect(dockDrawsPeopleCount('/home', {}, 'teacher')).toBe(false)
   })
 })

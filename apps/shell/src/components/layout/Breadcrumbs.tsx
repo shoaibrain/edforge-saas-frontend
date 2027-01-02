@@ -226,7 +226,8 @@ interface BreadcrumbItem {
  * A remote names one URL segment (a person, a classroom) with `edforge:crumb`
  * { segment, label, page? }. `page` names what is open under that record without
  * an address of its own (`?state=`), as the last crumb. `record`: the design
- * draws the last crumb of a record's page at the weight of the rest. An empty
+ * draws the last crumb of a record's page at the weight of the rest. `alone`: no
+ * trail, for a page that did not open from the places above it. An empty
  * `label` takes the name back.
  */
 const CRUMB_EVENT = 'edforge:crumb'
@@ -260,15 +261,17 @@ interface CrumbName {
   label: string
   page?: string
   record?: boolean
+  /** The page opened by itself (one's own papers, from Today): it draws no trail. */
+  alone?: boolean
 }
 
 function useCrumbLabels(): Record<string, CrumbName> {
   const [labels, setLabels] = useState<Record<string, CrumbName>>({})
   useEffect(() => {
     const onCrumb = (e: Event) => {
-      const { segment, label, page, record } = (e as CustomEvent<{ segment?: string } & Partial<CrumbName>>).detail ?? {}
+      const { segment, label, page, record, alone } = (e as CustomEvent<{ segment?: string } & Partial<CrumbName>>).detail ?? {}
       // An empty label takes the name back, for a segment other pages share (`create`).
-      if (segment && label !== undefined) setLabels((prev) => (prev[segment]?.label === label && prev[segment]?.page === page ? prev : { ...prev, [segment]: { label, page, record } }))
+      if (segment && label !== undefined) setLabels((prev) => (prev[segment]?.label === label && prev[segment]?.page === page && prev[segment]?.alone === alone ? prev : { ...prev, [segment]: { label, page, record, alone } }))
     }
     window.addEventListener(CRUMB_EVENT, onCrumb)
     return () => window.removeEventListener(CRUMB_EVENT, onCrumb)
@@ -471,6 +474,8 @@ export function Breadcrumbs() {
       const last = items[items.length - 1]
       items[items.length - 1] = { ...last, label: tNav(`breadcrumb.schoolPage.${segments[2]}`, { defaultValue: last.label }) }
     }
+
+    if (named[segments[segments.length - 1] ?? '']?.alone) return []
 
     if (DROP_LAST_CRUMB.some((re) => re.test(pathname)) && items.length > 1) {
       items.pop()
