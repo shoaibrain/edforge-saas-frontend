@@ -224,7 +224,7 @@ export function Sheet({
           leaveTo="ef-sheet-slide-gone"
         >
           <DialogPanel
-            as="aside"
+            as="div"
             role="none"
             ref={panelRef}
             data-sheet=""
