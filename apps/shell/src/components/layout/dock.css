@@ -171,6 +171,9 @@ body:has(.ef-savebar, .ef-commit) [data-dock-edge] {
   width: 24px;
   height: 24px;
 }
+.ef-dock-circ.ef-dk-tint:disabled {
+  opacity: 0.45;
+}
 
 /* A list's create job, small and raised over Search so the places keep the row. */
 .ef-dock[data-dock='context'] .ef-dock-circ.ef-dk-raised {
