@@ -288,7 +288,7 @@ function Overview({ child, schoolId, data, failed, retry }: ReadState & { child:
         <Avatar name={fullName(child)} personId={child.studentId} personKind="student" size="2xl" decorative className="h-22 w-22 sm:h-18 sm:w-18" />
         <div className="flex min-w-0 flex-col items-center sm:flex-1 sm:items-start">
           <h1 className={/* allow-arbitrary-spacing: the record drawing's sizes (record.js .subl, .rh-n, .ctx) */ "ef-display m-0 self-stretch text-[30px] font-bold leading-9 tracking-[-0.02em] text-[rgb(var(--text-primary))] phone:text-[28px] phone:leading-8.5"} data-clarity-mask="true">{fullName(child)}</h1>
-          <p className={cn('m-0 text-[rgb(var(--text-secondary))]', desktop ? /* allow-arbitrary-spacing: the record drawing's sizes (record.js .subl, .rh-n, .ctx) */ 'text-[13px] leading-[1.7]' : 'text-sm leading-5')} data-clarity-mask="true">
+          <p className={cn('m-0 text-sm text-[rgb(var(--text-secondary))]', desktop ? 'leading-[1.45]' : 'leading-5')} data-clarity-mask="true">
             {[grade && t('familyToday.grade', { grade: localDigits(grade, language) }), homeroom && t('child.homeroom', { name: homeroom })].filter(Boolean).join(' · ')}
           </p>
           {device !== 'phone' && message}
@@ -489,27 +489,44 @@ function DetailsView({ child, data }: { child: ChildProfile; data: StudentRespon
   const residency = data.residency ? t(`child.residency.${data.residency}`) : undefined
   const grade = data.currentGradeLevel && localDigits(data.currentGradeLevel, language)
   const entered = profile.data?.currentEnrollment?.enrollmentDate
+  const phone = useConversationDevice() === 'phone'
+  const profileGroup = (
+    <Group heading={t('child.profile')}>
+      {fact(t('child.name'), fullName(data))}
+      {data.dateOfBirth && fact(t('child.born'), long(data.dateOfBirth))}
+      {sex && fact(t('child.sex'), sex)}
+      {data.studentNumber && fact(t('child.studentIdLabel'), data.studentNumber)}
+    </Group>
+  )
+  const enrollmentGroup = (
+    <Group heading={t('child.enrollment')}>
+      {school && fact(t('child.school'), [school, residency].filter(Boolean).join(' · '))}
+      {grade && fact(t('child.gradeLabel'), [grade, homeroom && t('child.homeroom', { name: homeroom })].filter(Boolean).join(' · '))}
+      {entered && fact(t('child.thisYear'), t('child.enteredOn', { day: long(entered) }))}
+    </Group>
+  )
+  const demographicsGroup = data.homeLanguage && (
+    <Group heading={t('child.demographics')}>{fact(t('child.homeLanguage'), data.homeLanguage)}</Group>
+  )
   return (
     <>
       {profile.isError && <Failed name={child.firstName} retry={() => void profile.refetch()} />}
-      <div className={COLUMNS}>
-        <Group className={cn('sm:col-start-1 sm:row-start-1')} heading={t('child.profile')}>
-          {fact(t('child.name'), fullName(data))}
-          {data.dateOfBirth && fact(t('child.born'), long(data.dateOfBirth))}
-          {sex && fact(t('child.sex'), sex)}
-          {data.studentNumber && fact(t('child.studentIdLabel'), data.studentNumber)}
-        </Group>
-        <Group className={cn('sm:col-start-2 sm:row-span-2 sm:row-start-1')} heading={t('child.enrollment')}>
-          {school && fact(t('child.school'), [school, residency].filter(Boolean).join(' · '))}
-          {grade && fact(t('child.gradeLabel'), [grade, homeroom && t('child.homeroom', { name: homeroom })].filter(Boolean).join(' · '))}
-          {entered && fact(t('child.thisYear'), t('child.enteredOn', { day: long(entered) }))}
-        </Group>
-        {data.homeLanguage && (
-          <Group className={cn('sm:col-start-1 sm:row-start-2')} heading={t('child.demographics')}>
-            {fact(t('child.homeLanguage'), data.homeLanguage)}
-          </Group>
-        )}
-      </div>
+      {phone ? (
+        <div className={COLUMNS}>
+          {profileGroup}
+          {enrollmentGroup}
+          {demographicsGroup}
+        </div>
+      ) : (
+        // The drawing's two columns, in its reading order.
+        <div className={COLUMNS}>
+          <div>
+            {profileGroup}
+            {demographicsGroup}
+          </div>
+          <div>{enrollmentGroup}</div>
+        </div>
+      )}
     </>
   )
 }
