@@ -91,6 +91,8 @@ import { FALL_CARDS } from '../fixtures/sample-school/result-cards'
 import { GRADING_POLICY, PROMOTION_RULES } from '../fixtures/sample-school/scores'
 import { staffTaps, studentTaps } from '../fixtures/sample-school/gate'
 import { approvalsInbox, schoolSearch } from '../fixtures/sample-school/waiting'
+import { SURVEY_FORM, surveyForm, surveyResponses, tripForm, tripResponses } from '../fixtures/sample-school/form-answers'
+import { formsList } from '../fixtures/sample-school/forms-list'
 
 const A = '/api/academics'
 const TODAY = SAMPLE.now.date
@@ -169,6 +171,7 @@ export const SWITCHES_ON = {
   acadCoverOffers: true,
   acadInquiries: true,
   acadStudentLeave: true,
+  acadGuardianForms: true,
   acadStaffSelfLeave: true,
   acadApprovalsInbox: true,
   acadCalendarEventDetail: true,
@@ -393,6 +396,10 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     eventsOn(date).map(({ event, detail, proposed }, i) => ({ eventKey: `${event.eventType}.${date.replaceAll('-', '')}${String(i).padStart(2, '0')}.0`, ...event, ...detail, ...proposed, changeStamp: `${date}-${i}`, seenByMe: true }))
 
   return [
+    // The family forms a school has sent and who answered them.
+    http.get(`${A}/forms`, () => HttpResponse.json({ items: formsList() })),
+    http.get(`${A}/forms/:formId`, ({ params }) => HttpResponse.json(params.formId === SURVEY_FORM ? surveyForm() : tripForm())),
+    http.get(`${A}/forms/:formId/responses`, ({ request }) => HttpResponse.json((request.url.includes(SURVEY_FORM) ? surveyResponses : tripResponses)(new URL(request.url).searchParams.get('state') ?? 'answered'))),
     ...coverHandlers({ persona }),
     http.get('/api/messages/conversations/supervised', () => (supervised ? HttpResponse.json({ items: supervised.map((t) => t.conversation) }) : notSupervisor())),
     http.get('/api/messages/conversations/supervised/:id/messages', ({ params, request }) => {
