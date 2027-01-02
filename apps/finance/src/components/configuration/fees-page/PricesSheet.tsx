@@ -24,6 +24,9 @@ export function PricesSheet({ entries, grades, gradeLabel, money, schoolId, scho
   )
   const columns = page.columns.map((c) => (c.length === 1 ? gradeLabel(c[0]!) : k('span', { from: gradeLabel(c[0]!), to: gradeLabel(c[c.length - 1]!) })))
   const title = k('subtitle', { year: yearLabel })
+  // A fee with no set price has no figure to put in the table; it is named under it.
+  const asCome = entries.filter((e) => e.fee.isActive && e.standing !== 'test' && e.fee.amountVaries).map((e) => e.fee.name)
+  const note = asCome.length ? k('varies', { names: asCome.join(', ') }) : undefined
   const cell = (n: number | null) => (n === null ? '—' : money(n))
   const { data, isError, isLoading } = useSchoolBranding(schoolId)
   const failed = k('letterheadFailed')
@@ -38,7 +41,7 @@ export function PricesSheet({ entries, grades, gradeLabel, money, schoolId, scho
     logoUrl: data?.urls?.logo,
   }
   const print = () => {
-    if (!printPricePage({ title, letterhead, head: k('grades'), columns, rows: page.rows, money })) toast.error(k('popup'))
+    if (!printPricePage({ title, letterhead, head: k('grades'), columns, rows: page.rows, money, note })) toast.error(k('popup'))
   }
   return (
     <Sheet
@@ -78,6 +81,7 @@ export function PricesSheet({ entries, grades, gradeLabel, money, schoolId, scho
             ))}
           </tbody>
         </table>
+        {note && <p className="mt-3 mb-0 text-xs text-[rgb(var(--text-secondary))]">{note}</p>}
       </div>
     </Sheet>
   )

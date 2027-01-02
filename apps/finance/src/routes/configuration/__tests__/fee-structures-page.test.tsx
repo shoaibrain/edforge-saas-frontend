@@ -76,6 +76,18 @@ describe('Fee setup', () => {
     expect(h.navigate.mock.calls[0]![0].search({})).toEqual({ sel: 'pri' })
   })
 
+  it('says a fee with no set price varies, and offers no price to change', () => {
+    h.extra = [fee('trips', { name: 'Field trips', feeType: 'custom', frequency: 'one_time', amount: 0, amountVaries: true, assignmentMode: 'opt_in' })]
+    h.search = { sel: 'trips' }
+    render(<Page />)
+    const row = screen.getByRole('button', { name: /Field trips/ })
+    expect(row).toHaveTextContent('feesPage.byGrade.how.varies · feesPage.byGrade.who.asks')
+    expect(row).toHaveTextContent('feesPage.byGrade.varies')
+    expect(screen.queryByRole('button', { name: 'feesPage.quick.price' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'feesPage.quick.edit' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'feesPage.quick.assign' })).toBeInTheDocument()
+  })
+
   it('does not add an opt-in tuition to the grade’s monthly tuition', () => {
     h.extra = [fee('extra', { name: 'Extra tuition', amount: 500, gradeLevels: ['1'], assignmentMode: 'opt_in' })]
     render(<Page />)

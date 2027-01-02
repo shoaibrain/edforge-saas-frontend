@@ -3307,12 +3307,14 @@
       "noTuition": "No tuition",
       "none": "No fees for this grade yet.",
       "how": {
+        "varies": "When billed",
         "monthly": "Monthly",
         "quarterly": "Quarterly",
         "annual": "Once a year",
         "one_time": "Once"
       },
       "who": {
+        "asks": "families who say yes",
         "everyone": "everyone",
         "new": "new students only",
         "boarders": "boarders",
@@ -3321,6 +3323,7 @@
       },
       "students_one": "{{count}} student",
       "students_other": "{{count}} students",
+      "varies": "varies",
       "add": "Add a fee",
       "hint": "A change applies from the next bill. Invoices already issued keep their amounts.",
       "everyGrade": "The same in every grade",
@@ -3374,6 +3377,7 @@
       "failed": "That didn’t work. Try again."
     },
     "prices": {
+      "varies": "Billed as each one comes: {{names}}.",
       "title": "Print prices",
       "subtitle": "What school costs, {{year}}",
       "grades": "Grades",

@@ -71,6 +71,8 @@ export interface FeeStructure {
   academicYearId: string
   feeType: FeeType
   amount: number // NPR, 2 decimal precision
+  /** No set price: whoever bills it types the amount, and `amount` is 0. One-time fees only. */
+  amountVaries?: boolean
   currency: string
   taxRate: number // Percentage (e.g. 13 for 13% VAT). 0 if exempt.
   taxType: TaxType

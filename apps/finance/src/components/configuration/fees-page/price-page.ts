@@ -20,7 +20,7 @@ export interface PricePage {
 }
 
 export function pricePage(entries: readonly CatalogEntry[], grades: readonly string[], label: (kind: 'tuition' | 'every' | 'new' | 'choose', entry?: CatalogEntry) => string): PricePage {
-  const live = entries.filter((e) => e.fee.isActive && e.standing !== 'test').sort((a, b) => a.fee.name.localeCompare(b.fee.name))
+  const live = entries.filter((e) => e.fee.isActive && e.standing !== 'test' && !e.fee.amountVaries).sort((a, b) => a.fee.name.localeCompare(b.fee.name))
   const kind = ({ fee }: CatalogEntry) => (fee.assignmentMode === 'opt_in' ? 'choose' : fee.autoApplyOnEnrollment || fee.enrollmentTypes?.length ? 'new' : 'every')
   const isMonthlyTuition = (e: CatalogEntry) => e.fee.feeType === 'tuition' && e.fee.frequency === 'monthly' && kind(e) === 'every'
   const amountIn = (e: CatalogEntry, g: string) => (appliesToGrade(e.fee, g) ? perBill(e.fee) : null)
@@ -66,7 +66,7 @@ export interface Letterhead {
   logoUrl?: string
 }
 
-export function printPricePage(input: { title: string; letterhead: Letterhead; head: string; columns: string[]; rows: PriceRow[]; money: (n: number) => string }): boolean {
+export function printPricePage(input: { title: string; letterhead: Letterhead; head: string; columns: string[]; rows: PriceRow[]; money: (n: number) => string; note?: string }): boolean {
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string)
   const cell = (n: number | null) => esc(n === null ? '—' : input.money(n))
   const { name, lines, logoUrl } = input.letterhead
@@ -78,7 +78,7 @@ body{font:13px/1.5 system-ui,sans-serif;margin:32px;color:#111}h1{font-size:19px
 table{border-collapse:collapse;width:100%}th,td{border-top:1px solid #ddd;padding:8px 0 8px 14px;text-align:right;font-weight:400;font-variant-numeric:tabular-nums}
 th:first-child{text-align:left;padding-left:0}thead th{border:0;color:#555}tr{break-inside:avoid}@page{margin:14mm}@media print{body{margin:0}}</style></head><body>
 ${logoUrl ? `<img class="logo" src="${esc(logoUrl)}" alt="">` : ''}<h1>${esc(name || input.title)}</h1>${lines.map((l) => `<div class="where">${esc(l)}</div>`).join('')}<p>${esc(input.title)}</p>
-<table><thead><tr><th>${esc(input.head)}</th>${input.columns.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>
+<table><thead><tr><th>${esc(input.head)}</th>${input.columns.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>${input.note ? `<p>${esc(input.note)}</p>` : ''}
 </body></html>`
   const w = window.open('', '_blank')
   if (!w) return false

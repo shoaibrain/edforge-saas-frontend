@@ -53,8 +53,8 @@ export function GradeFees(p: GradeFeesProps) {
     const who = whoPays(e)
     const students = e.fee.assignmentMode === 'opt_in' ? e.usage?.students : undefined
     return [
-      p.k(`byGrade.how.${e.fee.frequency}`),
-      p.k(`byGrade.who.${who}`),
+      p.k(`byGrade.how.${e.fee.amountVaries ? 'varies' : e.fee.frequency}`),
+      p.k(`byGrade.who.${e.fee.amountVaries && who === 'optIn' ? 'asks' : who}`),
       students ? p.k('byGrade.students', { count: students }) : undefined,
     ]
       .filter(Boolean)
@@ -80,7 +80,7 @@ export function GradeFees(p: GradeFeesProps) {
                   <span className="block text-base leading-5.5 font-medium text-text-primary">{e.fee.name}</span>
                   <span className="block text-phone-footnote leading-4.5 text-text-secondary">{how(e)}</span>
                 </span>
-                <span className="flex-none tabular-nums text-[rgb(var(--text-primary))]">{p.figure(perBill(e.fee))}</span>
+                <span className="flex-none tabular-nums text-[rgb(var(--text-primary))]">{e.fee.amountVaries ? p.k('byGrade.varies') : p.figure(perBill(e.fee))}</span>
               </>
             )
             if (p.readOnly) {
@@ -95,8 +95,13 @@ export function GradeFees(p: GradeFeesProps) {
                 {open && (
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 pb-2">
                     <span className="mr-auto text-phone-footnote text-text-secondary">{gradeSpan(e.fee, p.grades, p.gradeLabel, p.k('byGrade.everyGrade'))}</span>
-                    <button type="button" className={QUIET} onClick={() => p.onAction(e, 'price')}>{p.k('quick.price')}</button>
-                    <button type="button" className={QUIET} onClick={() => p.onAction(e, 'edit')}>{p.k('quick.edit')}</button>
+                    {/* With no set price there is no price to change, and the edit page asks for one. */}
+                    {!e.fee.amountVaries && (
+                      <>
+                        <button type="button" className={QUIET} onClick={() => p.onAction(e, 'price')}>{p.k('quick.price')}</button>
+                        <button type="button" className={QUIET} onClick={() => p.onAction(e, 'edit')}>{p.k('quick.edit')}</button>
+                      </>
+                    )}
                     {e.fee.assignmentMode === 'opt_in' && <button type="button" className={QUIET} onClick={() => p.onAction(e, 'assign')}>{p.k('quick.assign')}</button>}
                     <button type="button" className={QUIET} onClick={() => p.onAction(e, canDelete(e) ? 'delete' : 'stop')}>{p.k(canDelete(e) ? 'quick.delete' : 'byGrade.stop')}</button>
                   </div>

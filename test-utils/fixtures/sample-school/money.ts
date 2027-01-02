@@ -216,7 +216,7 @@ export const drawnAccount = (): BillingAccount => ({
   payerContact: { name: 'Sarah Carter', relationship: 'mother', phone: '(970) 555-0112', source: 'guardian' },
 })
 
-/** The year's fee structures as the fee setup screen draws them. Field trips carry no set price, so none is held. */
+/** The year's fee structures as the fee setup screen draws them. Field trips carry no set price. */
 export const FEES = (
   [
     { key: 'tuition-lower', name: 'Tuition · K to 5', feeType: 'tuition', amount: 3600, frequency: 'monthly', grades: ['K', '1', '2', '3', '4', '5'] },
@@ -226,6 +226,7 @@ export const FEES = (
     { key: 'transport', name: 'Transport fee', feeType: 'transport', amount: 380, frequency: 'monthly', grades: [], optIn: true, students: SAMPLE.counts.riders },
     { key: 'spring', name: 'Spring activities fee', feeType: 'miscellaneous', amount: 350, frequency: 'one_time', grades: [], optIn: true, students: 88 },
     { key: 'enrollment', name: 'Enrollment fee', feeType: 'admission', amount: 1500, frequency: 'one_time', grades: [], onEnrollment: true, students: 0 },
+    { key: 'field-trips', name: 'Field trips', feeType: 'custom', amount: 0, varies: true, frequency: 'one_time', grades: [], optIn: true, students: 0 },
   ] as const
 ).map((f, i) => {
   const id = relatedId(SCHOOL, `fe${String(i).padStart(6, '0')}`)
@@ -235,7 +236,7 @@ export const FEES = (
     structure: {
       id, schoolId: SCHOOL, name: f.name, academicYear: SAMPLE.year.name, academicYearId: SAMPLE.year.id, feeType: f.feeType, amount: f.amount, currency,
       taxRate: 0, taxType: 'none', frequency: f.frequency, gradeLevels: [...f.grades], isActive: true, assignmentMode: 'optIn' in f ? 'opt_in' : 'grade',
-      autoApplyOnEnrollment: 'onEnrollment' in f, effectiveFrom: SAMPLE.year.startDate, createdAt: at(SAMPLE.year.startDate, '09:00'), updatedAt: at(SAMPLE.year.startDate, '09:00'),
+      autoApplyOnEnrollment: 'onEnrollment' in f, ...('varies' in f ? { amountVaries: true } : {}), effectiveFrom: SAMPLE.year.startDate, createdAt: at(SAMPLE.year.startDate, '09:00'), updatedAt: at(SAMPLE.year.startDate, '09:00'),
     },
     usage: { familyId: id, feeStructureIds: [id], invoices: students && (f.frequency === 'monthly' ? students * BILLS_SENT : students), students, billed, paid: billed, drafts: 0, draftTotal: 0, agreements: 0, neverBilled: false },
   }
