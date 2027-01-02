@@ -13,6 +13,7 @@ vi.mock('@edforge/date-utils', () => ({
   schoolToday: () => '2027-02-10',
 }))
 vi.mock('@edforge/ui', () => ({
+  useOnlineStatus: () => true,
   ErrorState: ({ title }: { title: string }) => <p>{title}</p>,
   OfflineBanner: () => null,
   OverviewBell: () => null,
@@ -37,7 +38,7 @@ vi.mock('../../../../hooks/useStudentIdentity', () => ({ useStudentIdentity: () 
 vi.mock('../../../../hooks/useSchoolZone', () => ({ useSchoolZone: () => ({ zone: 'America/Denver', unread: false }) }))
 vi.mock('../../../../hooks/useHomeGreeting', () => ({ useHomeGreeting: () => ({ date: 'Wednesday' }) }))
 vi.mock('../../PageTitle', () => ({ PageTitle: () => null }))
-vi.mock('../useSchoolClock', () => ({ useSchoolClock: () => 600 }))
+vi.mock('../useSchoolClock', () => ({ useSchoolClock: () => '10:00' }))
 vi.mock('../useMyRoom', () => ({ useMyRoom: () => ({}) }))
 vi.mock('../useTermName', () => ({ useTermName: () => undefined, useTerms: () => ({ data: [] }) }))
 vi.mock('../NoSchool', () => ({ NoSchool: () => null }))
