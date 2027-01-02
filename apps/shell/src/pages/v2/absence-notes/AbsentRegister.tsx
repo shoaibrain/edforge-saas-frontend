@@ -6,12 +6,14 @@ import { holdWords, type ClassGroup } from './model'
 
 const face = 'flex min-h-12 w-full items-center gap-2.5 rounded-xl border-0 bg-transparent px-2 py-1.5 text-start font-[inherit] text-text-primary'
 
-export function AbsentRegister({ groups, leftOut, onToggle, asOf }: {
+export function AbsentRegister({ groups, leftOut, onToggle, asOf, why }: {
   groups: readonly ClassGroup[]
   leftOut?: ReadonlySet<string>
   /** Absent: the page is read only. */
   onToggle?: (studentId: string) => void
   asOf?: string
+  /** Says why a family can't be texted. */
+  why?: boolean
 }) {
   return (
     <section aria-label="Absent today, by class" className={cn(card, 'min-w-0 px-5 pb-3.5 pt-4.5')}>
@@ -25,9 +27,10 @@ export function AbsentRegister({ groups, leftOut, onToggle, asOf }: {
             <h3 className="m-0 mb-1.5 text-phone-footnote font-semibold leading-4.5 text-text-secondary">{g.label}</h3>
             <ul className="m-0 grid list-none gap-0.5 p-0">
               {g.children.map((c) => {
-                const on = !c.hold && !leftOut?.has(c.studentId)
+                // With no approved note nobody is held back yet.
+                const on = (!c.hold || (!why && c.hold !== 'here')) && !leftOut?.has(c.studentId)
                 const faded = !!onToggle && !on
-                const sub = c.hold && onToggle ? holdWords[c.hold] : null
+                const sub = c.hold && why ? holdWords[c.hold] : null
                 const body = (
                   <>
                     <Avatar decorative name={c.name} personKind="student" className={cn('h-9 w-9 flex-none text-sm', faded && 'opacity-40')} />

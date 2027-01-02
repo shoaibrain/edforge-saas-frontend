@@ -13,12 +13,14 @@ import { DATE_SLOT, NAME_SLOT, fromEditable, renderNote, toEditable } from './mo
 
 const starter = (school: string) => `${NAME_SLOT} was marked absent at ${school} on ${DATE_SLOT}. If this is wrong, please call the school office.`
 
-export function NotePanel({ schoolId, template, sends, sample, date }: {
+export function NotePanel({ schoolId, template, sends, writes, sample, date }: {
   schoolId: string
   /** Null when the school has not written one. */
   template: AbsenceTemplateDto | null
-  /** The office: it sends, so it may write the note. */
+  /** The office: the note is shown as it reads in its texts. */
   sends: boolean
+  /** May write, change and approve the note. */
+  writes: boolean
   /** The first absent child, to show the note as it will read. */
   sample: string
   date: string
@@ -30,7 +32,7 @@ export function NotePanel({ schoolId, template, sends, sample, date }: {
   const by = staff.rows?.find((r) => r.party.id === template?.approvedBy)?.name
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState('')
-  const writing = sends && (editing || !template)
+  const writing = writes && (editing || !template)
   const value = editing ? text : template ? toEditable(template.body) : text || starter(school)
 
   if (writing) {
@@ -83,8 +85,7 @@ export function NotePanel({ schoolId, template, sends, sample, date }: {
       <Bubble title="Absent today" body={renderNote(template.body, sample, date)} />
       <p className={cn('mb-3', quiet)}>{sample ? `Shown for ${sample}. Each family sees their own child’s name.` : 'Each family sees their own child’s name.'}</p>
       <p className={cn('mb-0.5', quiet)}>{by ? `Approved by ${by} on ${approved}` : `Approved on ${approved}`}</p>
-      {sends && (
-        <>
+      {writes && (
           <Button
             variant="plain"
             className="-ms-3 touch:text-base touch:leading-5.5"
@@ -95,12 +96,13 @@ export function NotePanel({ schoolId, template, sends, sample, date }: {
           >
             Change the note
           </Button>
+      )}
+      {sends && (
           <ol className={cn('list-decimal mt-2.5 border-t-[0.5px] border-separator ps-5 pt-3 [&>li+li]:mt-1.5', quiet)}>
             <li>Each family goes on your text queue about two minutes after you put them there.</li>
             <li>From the queue you open the text to one family at a time and press send there.</li>
             <li>EdForge sees only that you opened it, never whether it arrived.</li>
           </ol>
-        </>
       )}
     </section>
   )

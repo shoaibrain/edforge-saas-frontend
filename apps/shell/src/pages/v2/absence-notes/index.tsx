@@ -1,7 +1,7 @@
 /**
  * Today's absence notes and the text queue (design place `absence-notes`,
  * /academics/absence-notes; the queue is `?view=queue`). The office (admin,
- * staff) sends; leaders and teachers read the notes, a teacher their own classes.
+ * staff) sends; leaders and teachers read, a teacher their own classes only.
  */
 import { useLayoutEffect, useState } from 'react'
 import { useConversationDevice } from '@edforge/ui'
@@ -45,6 +45,8 @@ export default function AbsenceNotesPage() {
   if (!schoolId || !role) return null
   const queue = view === 'queue'
   const sends = role === 'admin' || role === 'staff'
+  // Writing and approving the school's note is the leaders' (the server's students:edit), not the office staff's.
+  const writes = role === 'admin' || role === 'principal' || role === 'vice-principal'
   const reads = sends || role === 'principal' || role === 'vice-principal' || role === 'teacher'
   const title = queue ? 'Text queue' : 'Today’s absence notes'
   const go = (next: 'queue' | undefined) => void navigate({ to: '/academics/absence-notes', search: { view: next } as never })
@@ -64,7 +66,7 @@ export default function AbsenceNotesPage() {
       ) : queue ? (
         <QueueView schoolId={schoolId} date={schoolToday(settings.timezone)} sends={sends} onSendNotes={() => go(undefined)} />
       ) : (
-        <NotesView key={schoolId} back={back} schoolId={schoolId} date={schoolToday(settings.timezone)} sends={sends} mine={role === 'teacher'} onOpenQueue={() => go('queue')} onRefused={setRefused} />
+        <NotesView key={schoolId} back={back} schoolId={schoolId} date={schoolToday(settings.timezone)} sends={sends} writes={writes} mine={role === 'teacher'} onOpenQueue={() => go('queue')} onRefused={setRefused} />
       )}
     </>
   )

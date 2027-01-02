@@ -12,15 +12,20 @@ export function useAbsenceDay(schoolId: string, date: string, { mine }: { mine: 
   const yearId = year.data?.yearId
   const absences = useSchoolAbsences(schoolId, date)
   const classes = useSectionsSummary(schoolId, { date, mine })
-  const day = useSchoolDay(schoolId, yearId, date, { canRead: !mine && !!yearId })
+  const day = useSchoolDay(schoolId, yearId, date, { canRead: !!yearId })
   const completion = day.data?.sectionCompletion
-  const waiting = useMemo(
-    () => (completion && !completion.unavailable ? completion.sections.filter((s) => (s.expected ?? s.keepsDailyRegister) !== false && !s.isComplete).map((s) => s.sectionId) : null),
-    [completion],
-  )
+  // A teacher is told about their own classes only.
+  const own = mine ? classes.data?.items : undefined
+  const waiting = useMemo(() => {
+    if (!completion || completion.unavailable) return null
+    const ids = completion.sections.filter((s) => (s.expected ?? s.keepsDailyRegister) !== false && !s.isComplete).map((s) => s.sectionId)
+    if (!mine) return ids
+    const theirs = new Set(own?.map((c) => c.sectionId))
+    return ids.filter((id) => theirs.has(id))
+  }, [completion, mine, own])
   const failed = absences.state === 'failed' || absences.state === 'missing'
   return {
-    loading: absences.state === 'loading' || classes.state === 'loading' || (!mine && (year.isLoading || (!!yearId && day.state === 'loading'))),
+    loading: absences.state === 'loading' || classes.state === 'loading' || year.isLoading || (!!yearId && day.state === 'loading'),
     failed,
     refused: absences.state === 'refused',
     stale: absences.stale,

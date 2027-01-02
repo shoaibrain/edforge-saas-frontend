@@ -26,7 +26,7 @@ vi.mock('@edforge/api-client/hooks', async (orig) => ({
 vi.mock('../../../../hooks/useSchoolChoices', () => ({ useSchoolChoices: () => ({ schools: [], activeSchool: { name: 'Alder Ridge School' } }) }))
 vi.mock('../../../../hooks/useHomeData', () => ({ useHomeAcademicYear: () => ({ data: { yearId: 'y' }, isLoading: false }) }))
 
-const notes = (sends: boolean) => render(<NotesView schoolId="sc" date="2027-02-10" sends={sends} mine={false} onOpenQueue={() => {}} />)
+const notes = (sends: boolean) => render(<NotesView schoolId="sc" date="2027-02-10" sends={sends} writes={sends} mine={false} onOpenQueue={() => {}} />)
 
 beforeEach(() => {
   cleanup()
@@ -55,7 +55,7 @@ describe('today’s absence notes', () => {
 
   it('tells a teacher of an excused child, not that none is marked absent', () => {
     state.items = [{ studentId: 'a', studentName: 'Zoe Lee', status: 'excused', classroomName: 'Grade 1' }]
-    render(<NotesView schoolId="sc" date="2027-02-10" sends={false} mine onOpenQueue={() => {}} />)
+    render(<NotesView schoolId="sc" date="2027-02-10" sends={false} writes={false} mine onOpenQueue={() => {}} />)
     expect(screen.queryByText('No children in your classes are marked absent')).toBeNull()
     expect(screen.getByText('No children in your classes need a note')).toBeTruthy()
   })
