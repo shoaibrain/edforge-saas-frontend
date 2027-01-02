@@ -158,6 +158,7 @@ const TRIAL_ON_UAT: ReadonlySet<string> = new Set([
   '/people/transport/trip',
   '/people/transport/routes/new',
   '/people/transport/routes/$routeId',
+  '/people/documents',
 ])
 
 /** A place's route on uat for a role, or null when it has no page there yet. `busPages`: acadBusPages is on for this school. */
@@ -256,7 +257,7 @@ const META: Readonly<Record<string, PlaceMeta>> = {
   print: { labelKey: 'print', icon: Printer },
   'trips-today': { labelKey: 'trips', icon: Route, requiresActiveSchool: true, requiresAcadFlag: 'acadBusPages' },
   buses: { labelKey: 'buses', icon: Bus, requiresActiveSchool: true, requiresAcadFlag: 'acadBusPages' },
-  'school-documents': { labelKey: 'documents', icon: Files },
+  'school-documents': { labelKey: 'documents', icon: Files, requiresActiveSchool: true, requiresAnySwitch: ['acadRecordDocuments'] },
 }
 
 export interface V2Place {

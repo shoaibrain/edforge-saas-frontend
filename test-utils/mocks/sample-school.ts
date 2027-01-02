@@ -76,6 +76,7 @@ import { HOLDS, sampleAbsenceTemplate, sampleAbsences, sampleTextQueue } from '.
 import { MEETING_DAY, mayBook, mayCancel, meetingDays, meetingTimes, timeFor } from '../fixtures/sample-school/meetings'
 import { classroomComments, classroomGradebook, classroomPosts, classroomNoticeReaders } from '../fixtures/sample-school/stream'
 import { staffPapers } from '../fixtures/sample-school/papers'
+import { expiringCredentials, expiringPapers, paperRole, schoolPapers } from '../fixtures/sample-school/school-papers'
 import { LESSONS, LEFT_ON, MONEY_IN_FEBRUARY, MONEY_TODAY, RECEIPT_NOT_SENT, STUDENT_DAY } from '../fixtures/sample-school/drawn'
 import { coverHandlers } from './sample-school-cover'
 import { accountOf, daysLate, DRAWN_INVOICE, drawnAccount, EXPECTED_ACCOUNTS, expectedNotes, FAMILY_BILLS_PAID, FEES, invoiceDelivery, LATE_ACCOUNTS, LATE_INVOICES, OPEN_INVOICES, LATEST_PAPER, PAYMENTS_AUDIT, PAYMENTS_REVERSED, PAYMENTS_TODAY, REFUNDS_DONE, statementOf } from '../fixtures/sample-school/money'
@@ -668,6 +669,13 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const papers = staffPapers(String(params.staffId), persona)
       return papers ? HttpResponse.json(papers) : refused('DOCUMENT_TYPE_NOT_ALLOWED')
     }),
+    // The school's own papers, and what runs out: school-wide roles and, for the licences, the leaders.
+    http.get(`${A}/school-documents`, () => HttpResponse.json({ items: schoolPapers(persona) })),
+    http.get(`${A}/school-documents/expiring`, ({ request }) => {
+      const role = paperRole(persona)
+      return role ? HttpResponse.json(expiringPapers(Number(new URL(request.url).searchParams.get('withinDays') ?? 60), persona)) : refused('DOCUMENT_TYPE_NOT_ALLOWED')
+    }),
+    http.get('/api/credentials/expiring', ({ request }) => (leads(persona === 'vp' ? 'vice-principal' : persona) ? HttpResponse.json(expiringCredentials(Number(new URL(request.url).searchParams.get('days') ?? 90))) : refused('PERMISSION_DENIED'))),
     http.get(`${A}/ptm`, ({ request }) => HttpResponse.json(meetingDays(persona, new URL(request.url).searchParams.get('from') ?? '2026-11-12'))),
     http.get(`${A}/ptm/:ptmId/slots`, ({ params, request }) => {
       const url = new URL(request.url)

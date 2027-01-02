@@ -22,6 +22,7 @@ import { academicsScenario, scenarioNames as academicsNames } from '../../test-u
 import { sampleScenarios } from '../../test-utils/mocks/sample-school-scenarios'
 import { peopleScenarios } from '../../test-utils/mocks/people/scenarios'
 import { sampleProfileScenarios } from '../../test-utils/mocks/people/sample-profile'
+import { sampleSchoolPaperScenarios } from '../../test-utils/mocks/people/sample-school-papers'
 import { createPeopleHandlers } from '../../test-utils/mocks/people/handlers'
 import { financeHandlers, financeScenarios } from '../../test-utils/scenarios/finance'
 import { calendarScenario } from '../../test-utils/scenarios/calendar'
@@ -62,6 +63,7 @@ export function reviewSchoolName(scenario?: string): string {
 export function reviewScenario(name: string): RequestHandler[] | undefined {
   // Screens built on the US sample school: their states answer in front of it, not the Nepal review school.
   if (name in sampleProfileScenarios) return sampleProfileScenarios[name]
+  if (name in sampleSchoolPaperScenarios) return sampleSchoolPaperScenarios[name]
   // A screen drawn on the US sample school has its states there; the lists below are the first design's schools.
   if (sampleScenarios[name]) return [...sampleScenarios[name]]
   if (name.startsWith('academics-')) return academicsNames.includes(name) ? academicsScenario(name) : undefined

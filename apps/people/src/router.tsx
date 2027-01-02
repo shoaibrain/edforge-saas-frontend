@@ -35,6 +35,7 @@ const AddRoutePage = lazyRouteComponent(() => import(/* webpackChunkName: "peopl
 const RoutePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/route'))
 const BusesPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/buses'))
 const HelperTripPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/trip'))
+const DocumentsPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-documents" */ './routes/documents'))
 
 // ============================================================================
 // ROOT ROUTE
@@ -177,6 +178,13 @@ const busesRoute = createRoute({
     validateSearch: (search: Record<string, unknown>): { bus?: string } => (typeof search.bus === 'string' ? { bus: search.bus } : {}),
 })
 
+// School papers
+const documentsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/documents',
+    component: DocumentsPage,
+})
+
 const routeTree = rootRoute.addChildren([
     indexRoute,
     staffRoute,
@@ -195,6 +203,7 @@ const routeTree = rootRoute.addChildren([
     busesRoute,
     routeDetailRoute,
     addRouteRoute,
+    documentsRoute,
 ])
 
 export const router = createRemoteRouter({

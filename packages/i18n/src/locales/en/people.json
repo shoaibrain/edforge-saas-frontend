@@ -3355,5 +3355,115 @@
     "savedNotTold": "Saved. The family was not sent a note.",
     "saveFailed": "Couldn’t save {{name}}’s visit.",
     "tryAgain": "Try again"
+  },
+  "schoolPapers": {
+    "title": "School papers",
+    "loading": "Loading the school’s papers",
+    "error": "Couldn't load the school’s papers",
+    "soon": "Runs out soon",
+    "soonFailed": "Couldn't check which papers run out.",
+    "licensesFailed": "Couldn't check teaching licenses.",
+    "window": {
+      "label": "Window: next 60 days",
+      "value": "Next 60 days"
+    },
+    "runway": {
+      "label_one": "The next 60 days from today, {{date}}, with {{n}} paper that runs out",
+      "label_other": "The next 60 days from today, {{date}}, with {{n}} papers that run out",
+      "today": "Today, {{date}}"
+    },
+    "onlyOnFile": "Only papers on file can run out. Teaching licenses come from each teacher’s record.",
+    "nextOut": "Next to run out: {{paper}}, on {{date}}.",
+    "own": "The school’s own papers",
+    "canOpen": "Papers you can open",
+    "keptByOffice": "The principal and the office keep the school’s other papers.",
+    "readOnly": "The principal and vice principal add or remove school papers.",
+    "noEnd": "No end date",
+    "ranOutOn": "Ran out {{date}}",
+    "whose": "the school’s papers",
+    "drives": "{{name}} · drives {{bus}}",
+    "lead": {
+      "onFile": "The school’s {{paper}} is on file.",
+      "none": "Nothing runs out in the next 60 days.",
+      "school": "The {{paper}}",
+      "person": "{{name}}’s {{paper}}",
+      "ago_one": "{{n}} day ago",
+      "ago_other": "{{n}} days ago",
+      "more_one": "{{n}} more paper runs out",
+      "more_other": "{{n}} more papers run out",
+      "out": "{{subject}} ran out {{ago}}.",
+      "manyOut_one": "{{n}} paper has run out.",
+      "manyOut_other": "{{n}} papers have run out.",
+      "outAndMore": "{{subject}} ran out {{ago}}, and {{more}} by {{date}}.",
+      "manyOutAndMore_one": "{{n}} paper has run out, and {{more}} by {{date}}.",
+      "manyOutAndMore_other": "{{n}} papers have run out, and {{more}} by {{date}}.",
+      "one": "{{subject}} runs out on {{date}}.",
+      "soon_one": "{{n}} paper runs out by {{date}}. {{subject}} goes first, on {{first}}.",
+      "soon_other": "{{n}} papers run out by {{date}}. {{subject}} goes first, on {{first}}."
+    },
+    "renewedCopy": {
+      "sending": "Renewed copy being sent",
+      "waiting": "Renewed copy waiting for the internet",
+      "checking": "Renewed copy being checked",
+      "failed": "Renewed copy not sent"
+    },
+    "kinds": {
+      "school_registration": "Registration certificate",
+      "operating_licence": "Operating license",
+      "affiliation": "Affiliation",
+      "tax_registration": "Tax letter",
+      "fire_safety": "Fire safety certificate",
+      "building_permit": "Building permit",
+      "agreement": "Agreement",
+      "school_other": "Other school paper"
+    },
+    "usual": {
+      "school_registration": "Registration certificate",
+      "tax_registration": "Tax exemption letter",
+      "fire_safety": "Fire safety certificate"
+    },
+    "off": {
+      "title": "This school keeps its papers at the office",
+      "text": "Registration, agreements and staff papers aren’t kept in EdForge here, so nothing reminds you before one runs out."
+    },
+    "empty": {
+      "title": "No school papers on file yet",
+      "text": "Scans or phone photos of the papers the school must keep, with the date each one runs out. Give each paper its end date and it shows on a runway here a month or two before it runs out, beside the staff papers that run out too."
+    },
+    "delete": {
+      "body": "It comes off the school’s papers and can’t be brought back."
+    },
+    "adding": {
+      "title": "Add to the school’s papers",
+      "what": "What {{name}} is",
+      "choose": "Choose what it is",
+      "takeOut": "Take out {{name}}",
+      "size": "{{mb}} MB",
+      "need_one": "{{n}} paper needs a choice above first.",
+      "need_other": "{{n}} papers need a choice above first.",
+      "checked": "Each one is checked for safety, about 20 seconds.",
+      "addOne": "Add the paper",
+      "addMany_one": "Add {{n}} paper",
+      "addMany_other": "Add {{n}} papers"
+    },
+    "renew": {
+      "titleRegistration": "Add the renewed registration",
+      "title": "Add the renewed copy",
+      "addRegistration": "Add renewed registration",
+      "add": "Add renewed copy",
+      "swap": "The new copy replaces the one running out on {{date}}",
+      "swapRanOut": "The new copy replaces the one that ran out on {{date}}",
+      "sameCertificate": "Same certificate, same number, a new end date.",
+      "samePaper": "Same paper, same number, a new end date.",
+      "sameCertificateNoNumber": "Same certificate, a new end date.",
+      "samePaperNoNumber": "Same paper, a new end date.",
+      "newFile": "New file",
+      "kept": "as on the old copy",
+      "yearOn": "A year on from the old date, {{date}}.",
+      "checked": "The new copy is checked for safety first, about 20 seconds.",
+      "comesOffRegistration": "Then the old copy comes off the school’s papers, and the registration leaves the Runs out soon list.",
+      "comesOff": "Then the old copy comes off the school’s papers, and the paper leaves the Runs out soon list.",
+      "next": "Runs out next on <b>{{date}}</b>."
+    }
   }
 }
