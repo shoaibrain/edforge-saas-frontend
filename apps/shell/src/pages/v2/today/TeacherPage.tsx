@@ -3,7 +3,7 @@
  * the bell under it, the usual jobs, and "Your day". What isn't read yet
  * stays off; a button shows only where its page exists on uat (TD-1).
  */
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, useCallback } from 'react'
 import { BookOpen, ClipboardCheck, FileText, MessageSquare, Pencil, Presentation } from 'lucide-react'
 import { useAcadFlag, usePermissionCheck } from '@edforge/abac'
 import { useFeature } from '@edforge/api-client/features'
@@ -59,7 +59,8 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
   const staffWrite = useFeature('acadSectionStaffWrite')
   const read = useTeacherToday(schoolId, today, now, zone, unread)
   // As the Classwork tab rules it: a class's work is added by those who may schedule, and by the class's own staff.
-  const canPost = (sectionId: string) => scheduler || (staffWrite && read.state !== 'loading' && !!read.context?.sectionIds?.has(sectionId))
+  const ownSections = read.state === 'loading' ? undefined : read.context?.sectionIds
+  const canPost = useCallback((sectionId: string) => scheduler || (staffWrite && !!ownSections?.has(sectionId)), [scheduler, staffWrite, ownSections])
   // The time the page's figures are from: the last moment the day was read while online.
   const online = useOnlineStatus()
   const readAt = useRef<string | null>(null)
