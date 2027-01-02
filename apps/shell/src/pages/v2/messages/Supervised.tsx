@@ -3,7 +3,7 @@
  * organization admin read what teachers, families and students write to each
  * other. Read only: nothing is sent and nothing is marked read.
  */
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Eye } from 'lucide-react'
 import {
@@ -55,6 +55,11 @@ export function Supervised({ schoolId, openId, persona, school, when, online, re
   const list = useSupervisedConversations(schoolId)
   const aboutOf = useAbout(schoolId, persona, list.rows)
   const [find, setFind] = useState('')
+  // The thread beside the list on arrival. Each read is recorded, so it is picked once from the whole
+  // list: searching or a new order never opens a conversation nobody chose.
+  const [first, setFirst] = useState<{ schoolId: string; id: string }>()
+  const top = list.state === 'ready' ? list.rows[0]?.conversationId : undefined
+  if (!phone && !openId && top && first?.schoolId !== schoolId) setFirst({ schoolId, id: top })
   const someone = t('someone')
   const offline = online ? undefined : (
     <div className={cn('py-2 [&>p]:m-0', phone ? 'px-1' : 'px-4.5')}>
@@ -84,7 +89,7 @@ export function Supervised({ schoolId, openId, persona, school, when, online, re
   const q = find.trim().toLocaleLowerCase()
   const rows = list.rows.filter((c) => !q || c.members.some((m) => m.label?.toLocaleLowerCase().includes(q)))
   // Beside the list there is always a thread; a phone shows one only once it is chosen.
-  const selected = openId ?? (phone ? undefined : rows[0]?.conversationId)
+  const selected = openId ?? (phone ? undefined : first?.schoolId === schoolId ? first.id : undefined)
   const open = list.rows.find((c) => c.conversationId === selected)
 
   return (
@@ -99,6 +104,11 @@ export function Supervised({ schoolId, openId, persona, school, when, online, re
           find={list.hasMore || list.rows.length > 20 ? { label: t('findSupervised'), value: find, onChange: setFind } : undefined}
           more={list.hasMore ? { label: t('older'), onPress: list.loadMore } : undefined}
         >
+          {list.moreFailed && (
+            <p role="alert" className="m-0 px-4.5 py-2 text-sm text-[rgb(var(--state-danger-fg))]">
+              {t('supervisedFailed')}
+            </p>
+          )}
           {rows.map((c) => {
             const s = sides(c, someone)
             return (
@@ -128,27 +138,44 @@ export function Supervised({ schoolId, openId, persona, school, when, online, re
 
 const firstName = (name: string) => name.split(' ')[0]!
 
+type Page = NonNullable<ReturnType<typeof useConversationMessages>['data']>
+const linesOf = (p: Page) => `${p.items[0]?.seq}-${p.items[p.items.length - 1]?.seq}`
+const merge = (a: Page['items'], b: Page['items']) => [...a.filter((m) => !b.some((x) => x.seq === m.seq)), ...b].sort((x, y) => x.seq - y.seq)
+
 function ReadOnlyThread({ schoolId, conversation, about, school, when, notice }: { schoolId: string; conversation: Conversation; about?: string; school: string; when: When; notice?: ReactNode }) {
   const { t } = useTranslation('messages')
   const phone = useConversationDevice() === 'phone'
   const [before, setBefore] = useState<number>()
   const latest = useConversationMessages(schoolId, conversation.conversationId, { supervised: true })
   const older = useConversationMessages(schoolId, conversation.conversationId, { supervised: true, before, canRead: before !== undefined })
-  const [earlier, setEarlier] = useState<NonNullable<typeof older.data>['items']>([])
-  useEffect(() => {
-    const page = older.data
-    if (before === undefined || !page) return
-    setEarlier((all) => [...page.items.filter((m) => !all.some((x) => x.seq === m.seq)), ...all])
-  }, [before, older.data])
+  // Every line shown stays: the latest window moves as messages arrive, so what it and the earlier
+  // pages have brought is held here, with the cursor for what comes before the oldest of it.
+  const [held, setHeld] = useState<Page>()
+  // By the lines a page holds, not the object: the same lines answered again change nothing.
+  const [taken, setTaken] = useState<{ latest?: string; older?: string }>({})
+  const latestKey = latest.data && linesOf(latest.data)
+  const olderKey = older.data && linesOf(older.data)
+  if (latest.data && latestKey !== taken.latest) {
+    setTaken((x) => ({ ...x, latest: latestKey }))
+    // No line in common means more arrived than one window holds. Start again from the window, so the
+    // earlier button pages back through the gap.
+    const joins = held && latest.data.items.some((m) => held.items.some((x) => x.seq === m.seq))
+    if (!joins) setBefore(undefined)
+    setHeld(joins ? { items: merge(held.items, latest.data.items), nextBefore: held.nextBefore } : { items: latest.data.items, nextBefore: latest.data.nextBefore })
+  } else if (before !== undefined && held && older.data && olderKey !== taken.older) {
+    setTaken((x) => ({ ...x, older: olderKey }))
+    setHeld({ items: merge(held.items, older.data.items), nextBefore: older.data.nextBefore })
+  }
   const someone = t('someone')
   const s = sides(conversation, someone)
 
   if (latest.state === 'loading') return <ConversationThreadSkeleton />
+  if (latest.state === 'refused') return <NoAccess page={t('supervised')} />
   if (latest.state !== 'ready') return <ErrorState size="card" title={t('threadFailed')} onRetry={latest.refetch} />
 
   const nameOf = (key: string) => conversation.members.find((m) => partyKey(m.party) === key)?.label ?? someone
-  const items = [...earlier.filter((m) => !latest.data!.items.some((x) => x.seq === m.seq)), ...latest.data!.items]
-  const nextBefore = before && older.data ? older.data.nextBefore : latest.data!.nextBefore
+  const items = held?.items ?? latest.data!.items
+  const nextBefore = held ? held.nextBefore : latest.data!.nextBefore
   const first = items[0]
   const dateOf = (day: string) => formatSchoolDate(day, 'monthDay', { language: when.language, timeZone: when.timeZone })
   return (
