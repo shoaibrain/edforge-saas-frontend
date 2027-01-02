@@ -182,10 +182,10 @@ function Comments({ post, schoolId, sectionId, role, family }: { post: ClassPost
       )}
     </>
   )
-  // Staff read the thread under the post as drawn; a family also writes to it.
-  if (!family) return <div className="mt-3 flex flex-col gap-2.5">{list}</div>
+  // Staff read the thread under the post as drawn, and keep the box where the server lets them answer.
+  const Thread = family ? StreamFooter : 'div'
   return (
-    <StreamFooter className="flex-col items-stretch">
+    <Thread className={family ? 'flex-col items-stretch' : 'mt-3 flex flex-col gap-2.5'}>
       {list}
       {post.canComment && (
         <form
@@ -213,6 +213,6 @@ function Comments({ post, schoolId, sectionId, role, family }: { post: ClassPost
         </form>
       )}
       {add.isError && <p role="alert" className="m-0 text-[rgb(var(--state-danger-fg))]">{t('classroom.sendFailed')}</p>}
-    </StreamFooter>
+    </Thread>
   )
 }

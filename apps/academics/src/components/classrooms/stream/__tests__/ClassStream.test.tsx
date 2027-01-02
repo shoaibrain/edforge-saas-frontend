@@ -12,6 +12,20 @@ vi.mock('@tanstack/react-query', async (orig) => ({ ...(await orig<object>()), u
 
 const page = () => render(<ClassStream schoolId="sch" sectionId="sec-1" teacher={{ courseName: 'Math' }} />)
 
+describe('comments under a post, for staff', () => {
+  it('keeps the box where there are comments to answer', () => {
+    rows.splice(0, rows.length, post({ commentsOpen: true, commentCount: 2, canComment: true }))
+    page()
+    expect(screen.getByRole('textbox', { name: 'classroom.comment' })).toBeInTheDocument()
+  })
+
+  it('shows no box under a post nobody has commented on, as drawn', () => {
+    rows.splice(0, rows.length, post({ commentsOpen: true, commentCount: 0, canComment: true }))
+    page()
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+  })
+})
+
 describe('who a classroom post is from', () => {
   it('names nobody when the server sends no name', () => {
     rows.splice(0, rows.length, post({}))

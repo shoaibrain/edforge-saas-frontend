@@ -371,7 +371,7 @@ export function StreamAttachment({ title, detail, href, onOpen }: StreamAttachme
     <>
       <span
         aria-hidden="true"
-        className="flex h-11.5 w-9 shrink-0 flex-col gap-1 rounded-[3px] bg-[rgb(var(--background-primary))] px-1.5 py-1.75 shadow-[0_0_0_0.5px_rgb(var(--text-primary)/0.2)]"
+        className="flex h-11.5 w-9 shrink-0 flex-col gap-1 rounded-[3px] bg-[var(--paper-sheet)] px-1.5 py-1.75 shadow-[0_0_0_0.5px_rgb(var(--text-primary)/0.2)]"
       >
         <i className="h-0.5 rounded-[1px] bg-[rgb(var(--text-primary)/0.35)]" />
         <i className="h-0.5 w-[70%] rounded-[1px] bg-[rgb(var(--text-primary)/0.35)]" />
