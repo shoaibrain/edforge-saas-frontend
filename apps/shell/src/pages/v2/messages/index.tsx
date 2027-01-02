@@ -31,7 +31,7 @@ import {
 } from '@edforge/ui'
 import { useSchoolBranding } from '@edforge/identity-services'
 import { useDockPlace } from '@edforge/config/dock-place'
-import { useConversations, useRecipients, useSchoolMessages, useStaffInbox, type Conversation, type ReadState, type SchoolMessage } from '@edforge/api-client/hooks'
+import { useConversations, useRecipients, useSchoolMessages, useStaffInbox, type Conversation, type ReadState, type Recipient, type SchoolMessage } from '@edforge/api-client/hooks'
 import { readApiError, type RoleContext } from '@edforge/api-client'
 import { useFramePage } from '@edforge/config/dock-place'
 import { formatSchoolTime, schoolToday } from '@edforge/date-utils'
@@ -40,7 +40,7 @@ import { useAppStore } from '../../../stores/app.store'
 import { useAuthStore } from '../../../stores/auth.store'
 import { useActiveSchool, useSettings } from '../../../lib/shell-context'
 import { v2Role } from '../../../config/nav-v2'
-import { others, titleOf, viewerIn } from './conversation-model'
+import { others, partyKey, titleOf, viewerIn } from './conversation-model'
 import { NotePane } from './NotePane'
 import { asNote, inAppWords, newestFirst, schoolState } from './staff-inbox'
 import { SchoolLine } from '../../../components/layout/SchoolLine'
@@ -74,8 +74,10 @@ export default function MessagesPage() {
   const search = useRouterState({ select: (s) => s.location.search as { view?: unknown } })
   if (!schoolId || !role || !ready) return null
   // The design gate reads which view this address drew; the box must be real, not display:contents.
+  const view = typeof search.view === 'string' ? search.view : null
+  const unit = view === 'supervised' ? 'pending-messages-supervised' : openingSegment(role, view) === 'colleagues' ? 'pending-conversations-conversations' : 'pending-messages-segments'
   return (
-    <div data-unit={search.view === 'supervised' ? 'pending-messages-supervised' : 'pending-messages-segments'}>
+    <div data-unit={unit}>
       <Messages schoolId={schoolId} persona={role} />
     </div>
   )
@@ -172,7 +174,8 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
 
   // A parent writing to the office: `about` holds the child, empty for the first one.
   const about = persona === 'parent' && typeof search.about === 'string' ? search.about : undefined
-  const [starting, setStarting] = useState(false)
+  // Open with nobody picked (`true`), or with the person whose face was pressed.
+  const [starting, setStarting] = useState<Recipient | true | false>(false)
   // Who a new conversation can be with. No read, no button: a school that cannot list people shows none.
   const newable = staff && (shown === 'colleagues' || shown === 'families')
   const recipients = useRecipients(schoolId, { role, canRead: newable })
@@ -181,7 +184,14 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   // Leaders and teachers reach Messages from Today, so on a phone it is a pushed page; it is in the office staff's dock.
   const pushed = staff && persona !== 'staff' && device !== 'desktop'
   const supervising = search.view === 'supervised'
-  useDockPlace(pushed ? { shape: 'list', kind: 'Conversation', places: false, back: !supervising ? { label: t('today'), href: '/home' } : phone && openId ? { label: t('supervised'), href: '/messages?view=supervised' } : { label: t('title'), href: '/messages' }, jobs: !supervising && phone && startNew && !openId && online && read.state === 'ready' && list.length > 0 ? { [t('newConversation')]: { onPress: startNew, icon: SquarePen, phoneGlyph: true } } : undefined } : null)
+  const newJob = !supervising && phone && startNew && !openId && online && read.state === 'ready' && list.length > 0 ? { [t('newConversation')]: { onPress: startNew, icon: SquarePen, phoneGlyph: true } } : undefined
+  useDockPlace(
+    pushed
+      ? { shape: 'list', kind: 'Conversation', places: false, back: !supervising ? { label: t('today'), href: '/home' } : phone && openId ? { label: t('supervised'), href: '/messages?view=supervised' } : { label: t('title'), href: '/messages' }, jobs: newJob }
+      : newJob
+        ? { shape: 'list', kind: 'Conversation', jobs: newJob }
+        : null,
+  )
   const leads = SUPERVISORS.includes(persona)
   const writeOffice = persona === 'parent' && talks.state === 'ready' ? () => go({ view: 'office', about: '' }) : undefined
 
@@ -262,11 +272,19 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
     )
   }
   if (read.state === 'refused') return <NoAccess page={t('title')} />
+  if (read.state === 'off' && shown === 'colleagues') {
+    return whole(
+      <div className="max-w-140 py-5">
+        <p className="m-0 mb-1.5 text-base leading-6 text-[rgb(var(--text-primary))]">{t('off.staff.title', { school: schoolName })}</p>
+        <p className="m-0 text-sm leading-5 text-[rgb(var(--text-secondary))]">{t('off.staff.body')}</p>
+      </div>,
+    )
+  }
   if (read.state === 'off') return whole(<EmptyState size="card" title={t(`off.${shown === 'school' ? 'school' : 'talk'}.title`)} description={t(`off.${shown === 'school' ? 'school' : 'talk'}.body`)} />)
   // A staff login with no staff record at this school has no conversations of its own. Trying again changes nothing.
   const noParty = staff && shown !== 'school' && readApiError(talks.error).code === 'NO_MESSAGE_PARTY'
   if (noParty) return whole(<EmptyState size="card" title={t('noParty.title')} description={t('noParty.body')} />)
-  if (read.state === 'failed' || read.state === 'missing') return whole(<ErrorState size="card" title={t('failed')} onRetry={read.refetch} />)
+  if (read.state === 'failed' || read.state === 'missing') return whole(<ErrorState size="card" title={t(shown === 'colleagues' ? 'failedTalks' : 'failed')} onRetry={read.refetch} />)
 
   if (to && !openId && talks.state === 'ready') {
     return (
@@ -291,6 +309,16 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
     <ConversationEmpty
       title={t(`empty.${shown}.title`)}
       body={t(`empty.${shown}.body`)}
+      near={
+        shown === 'colleagues' && startNew
+          ? people.slice(0, 5).map((p) => ({
+              face: { id: partyKey(p.party), name: p.name, photoUrl: p.photoUrl },
+              line: p.role ? t(`job.${p.role}`, { defaultValue: '' }) : '',
+              label: t('messageOne', { name: p.name }),
+              onPress: () => setStarting(p),
+            }))
+          : undefined
+      }
       action={shown === 'office' && writeOffice ? { label: t('writeOffice'), onPress: writeOffice } : shown === 'colleagues' && startNew ? { label: t('newConversation'), onPress: startNew } : undefined}
     />
   )
@@ -343,7 +371,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
         })
 
   const listTitle = t(`segment.${shown}`)
-  const newAction = startNew ? { label: t('newConversation'), shortLabel: t('new'), onPress: startNew } : undefined
+  const newAction = startNew ? { label: t('newConversation'), shortLabel: t('new'), onPress: startNew, disabled: !online } : undefined
   const listPane = loading ? (
     <ConversationListSkeleton title={listTitle} />
   ) : empty ? (
@@ -353,7 +381,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
         {emptyPane}
       </>
     ) : (
-      <ConversationListGhost title={listTitle} newAction={newAction} />
+      <ConversationListGhost title={shown === 'colleagues' ? t('conversationsTitle') : listTitle} newAction={shown === 'colleagues' ? undefined : newAction} />
     )
   ) : (
     <ConversationList
@@ -390,18 +418,14 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
     // A page that says it is offline itself, or draws what the design draws, gets no banner from the frame.
     <div data-page-offline={online ? undefined : ''}>
       {!(phone && threadOpen) && head}
-      {phone && !pushed && !threadOpen && startNew && (
-        <Button variant="plain" className="mb-2" onClick={startNew}>
-          <SquarePen aria-hidden="true" />
-          {t('newConversation')}
-        </Button>
-      )}
       {phone && !threadOpen && offlineLine}
       {starting && (
         <NewConversation
           schoolId={schoolId}
           me={me}
           people={people}
+          school={schoolName}
+          initial={starting === true ? undefined : starting}
           groups={shown === 'colleagues'}
           onClose={() => setStarting(false)}
           onStarted={(c) => {

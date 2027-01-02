@@ -57,6 +57,8 @@ export interface Outgoing {
   text: string
   replyToSeq?: number
   status: 'sending' | 'failed'
+  /** When Send was pressed. */
+  at?: string
 }
 
 export interface ThreadUnsent {

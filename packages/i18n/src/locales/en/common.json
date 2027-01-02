@@ -527,6 +527,7 @@
     "you": "You",
     "queued": "Sends when you're back online",
     "failed": "Didn't send.",
+    "failedOffline": "Didn't send. Try again when you’re back online.",
     "tryAgain": "Try again",
     "reply": "Reply",
     "replyTo": "Reply to {{name}}",

@@ -17,9 +17,10 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
-import { ChevronLeft, ChevronUp, CircleAlert, Clock, RefreshCw, Reply, Send, SquarePen, Search, X } from 'lucide-react'
+import { ChevronLeft, ChevronUp, CircleAlert, Clock, RefreshCw, Reply, Send, SquarePen, Search, X , WifiOff } from 'lucide-react'
 import { cn, focusRing, focusRingInset } from '../../../utils'
 import { useMediaQuery } from '../../../hooks/useMediaQuery'
 import { Avatar } from '../../Avatar'
@@ -290,8 +291,8 @@ export interface ConversationMessage {
   text: ReactNode
   /** The line this one answers. */
   replyTo?: { name: ReactNode; text: ReactNode }
-  /** Your message waiting for the network, or one that didn't send. */
-  status?: 'queued' | 'failed'
+  /** Your message waiting for the network, one that didn't send, or one that didn't send while offline. */
+  status?: 'queued' | 'failed' | 'offline'
   /** Those whose last read message this is: their faces sit under it. */
   readBy?: readonly ConversationFace[]
   /** Everyone else has read up to here: "Read by everyone". */
@@ -426,7 +427,7 @@ export function ConversationThread({
         {earlier && (
           <div className="my-1.5 flex justify-center">
             <button type="button" className={cn(stateButton.filled, 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))] hover:brightness-[.97]', focusRing)} onClick={earlier.onPress}>
-              <ChevronUp aria-hidden="true" className="!h-4 !w-4" />
+              <ChevronUp aria-hidden="true" className="!h-4.5 !w-4.5" />
               {earlier.label}
             </button>
           </div>
@@ -441,7 +442,7 @@ export function ConversationThread({
               <ConversationLine
                 key={m.id}
                 message={m}
-                continued={i > 0 && day.messages[i - 1].from.id === m.from.id && !m.replyTo && !day.messages[i - 1].readBy?.length}
+                continued={i > 0 && day.messages[i - 1].from.id === m.from.id && !m.replyTo && !m.status && !day.messages[i - 1].readBy?.length}
                 last={m === lastSent}
                 onReply={onReply}
                 onRetry={onRetry}
@@ -465,8 +466,9 @@ interface ConversationLineProps {
 
 function ConversationLine({ message: m, continued, last, onReply, onRetry }: ConversationLineProps) {
   const { t } = useTranslation('common')
-  const touch = useMediaQuery('(pointer: coarse)')
+  const coarse = useMediaQuery('(pointer: coarse)')
   const desktop = useConversationDevice() === 'desktop'
+  const touch = coarse || !desktop
   const you = t('conversation.you', 'You')
   const pending = !!m.status
   return (
@@ -505,6 +507,12 @@ function ConversationLine({ message: m, continued, last, onReply, onRetry }: Con
               {t('conversation.queued', "Sends when you're back online")}
             </p>
           )}
+          {m.status === 'offline' && (
+            <p role="alert" className="m-0 mt-1 flex items-center gap-1.5 text-phone-footnote leading-4.5 text-[rgb(var(--state-danger-fg))]">
+              <WifiOff aria-hidden="true" className="h-3.5 w-3.5" />
+              <span>{t('conversation.failedOffline', "Didn't send. Try again when you're back online.")}</span>
+            </p>
+          )}
           {m.status === 'failed' && (
             <p role="alert" className="m-0 mt-1 flex items-center gap-1.5 text-phone-footnote leading-4.5 text-[rgb(var(--state-danger-fg))]">
               <CircleAlert aria-hidden="true" className="h-3.5 w-3.5" />
@@ -525,7 +533,7 @@ function ConversationLine({ message: m, continued, last, onReply, onRetry }: Con
             onClick={() => onReply(m)}
             className={cn(
               'inline-flex min-h-8 flex-none cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent text-phone-footnote font-medium text-[rgb(var(--tint))]',
-              touch ? 'px-1.5 opacity-0 group-focus-within/msg:opacity-100' : 'px-2 opacity-0 group-hover/msg:opacity-100 focus-visible:opacity-100',
+              touch ? 'px-1.5' : 'px-2 opacity-0 group-hover/msg:opacity-100 focus-visible:opacity-100',
               focusRing,
             )}
           >
@@ -623,7 +631,7 @@ export function ConversationComposer({ sendLabel, to, value, onChange, onSend, b
       className={cn(
         'flex flex-col gap-2',
         phone
-          ? 'ef-glass rounded-[28px] p-2 shadow-float'
+          ? 'ef-glass rounded-[28px] !border-t-0 !bg-[rgb(var(--background-secondary))] p-2 !shadow-float'
           : 'border-t-[.5px] border-[rgb(var(--separator))] bg-[rgb(var(--background-secondary))] px-3 pt-2.5 pb-3',
       )}
     >
@@ -645,7 +653,7 @@ export function ConversationComposer({ sendLabel, to, value, onChange, onSend, b
             onClick={replying.onStop}
             className={cn('grid h-8 w-8 flex-none place-items-center rounded-full bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]', focusRing)}
           >
-            <X aria-hidden="true" className="h-4 w-4" />
+            <X aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.25} />
           </button>
         </div>
       )}
@@ -668,6 +676,8 @@ export function ConversationComposer({ sendLabel, to, value, onChange, onSend, b
         <button
           type="button"
           aria-disabled={!ready || undefined}
+          // The field keeps the focus, so the keyboard stays and nothing moves under the finger.
+          onMouseDown={(e) => e.preventDefault()}
           onClick={send}
           className={cn(stateButton.filled, 'flex-none rounded-full px-4.5', device === 'desktop' ? 'min-h-10' : 'touch min-h-11', focusRing)}
         >
@@ -679,12 +689,14 @@ export function ConversationComposer({ sendLabel, to, value, onChange, onSend, b
   )
 
   if (!phone) return <div className={className}>{box}</div>
-  return (
+  // Floats over the page, so it sits outside it, as the dock does.
+  return createPortal(
     <div className={cn('fixed inset-x-2 bottom-5.5 z-[12] flex items-end gap-2', className)} data-task-foot="conversation">
       {back && (
         <button
           type="button"
           aria-label={back.label}
+          data-task-way-out=""
           onClick={back.onPress}
           className={cn('ef-glass-clear-control ef-press inline-flex h-13.5 w-13.5 flex-none items-center justify-center rounded-full', focusRingInset)}
         >
@@ -692,7 +704,8 @@ export function ConversationComposer({ sendLabel, to, value, onChange, onSend, b
         </button>
       )}
       <div className="min-w-0 flex-1">{box}</div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -814,7 +827,7 @@ export function ConversationEmpty({ title, body, near, action }: ConversationEmp
         </ul>
       )}
       {action && (
-        <button type="button" className={cn(stateButton.filled, focusRing)} onClick={action.onPress}>
+        <button type="button" className={cn(stateButton.filled, 'touch:text-base touch:leading-[1.4]', focusRing)} onClick={action.onPress}>
           <SquarePen aria-hidden="true" />
           {action.label}
         </button>

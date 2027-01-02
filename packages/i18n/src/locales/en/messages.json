@@ -27,10 +27,11 @@
     },
     "colleagues": {
       "title": "Talk to colleagues here",
-      "body": "Message one colleague, or start a group for a grade, a committee or a day."
+      "body": "Message one colleague, or start a group for a grade, a committee or a day. Everyone sees who has read what."
     }
   },
   "off": {
+    "staff": {"title": "Staff messages are off for {{school}}.", "body": "Colleagues reach each other the usual way. An organization admin can turn messages on in Settings."},
     "school": {
       "title": "Messages from the school are not on yet",
       "body": "They appear here once the school turns them on."
@@ -44,6 +45,9 @@
     "title": "This account can't use Messages",
     "body": "It has no staff record at this school, so it can't send or receive messages."
   },
+  "failedTalks": "Couldn't load conversations",
+  "conversationsTitle": "Conversations",
+  "close": "Close",
   "failed": "Couldn't load messages",
   "threadFailed": "Couldn't load this conversation",
   "notHere": "That conversation isn't here",
@@ -63,7 +67,7 @@
   "forOffice": "for the office",
   "startedTalk": "{{name}} started this conversation on {{date}}. Messages are kept for 400 days.",
   "startedGroup": "{{name}} started this group on {{date}}. Messages are kept for 400 days.",
-  "job": {"Principal": "Principal", "VicePrincipal": "Vice principal", "Teacher": "Teacher", "Accountant": "Accountant", "Staff": "Staff", "Counselor": "Counselor", "Nurse": "Nurse"},
+  "job": {"teacher": "Teacher", "principal": "Principal", "vice_principal": "Vice principal", "counselor": "Counselor", "librarian": "Librarian", "nurse": "Nurse", "admin_staff": "Office staff", "support_staff": "Support staff", "it_staff": "IT staff", "transport_crew": "Transport", "substitute": "Substitute teacher", "contractor": "Contractor"},
   "groupSub": "{{count}} people · {{names}} and you",
   "groupSub_one": "{{count}} person · {{names}} and you",
   "today": "Today",
@@ -109,6 +113,13 @@
   "supervisedFoot": "You can read this conversation. Only {{a}} and {{b}} write in it.",
   "startedOn": "{{name}} started this conversation on {{date}}.",
   "newConversation": "New conversation",
+  "to": "To",
+  "findColleague": "Find a colleague",
+  "remove": "Remove {{name}}",
+  "groupNameHelp": "Groups need a name everyone will recognize.",
+  "colleaguesAt": "Colleagues at {{school}}",
+  "familiesAt": "Families of your students",
+  "groupSum": "A group of {{count}} with you. Everyone in it sees every message.",
   "findPerson": "Find a person",
   "groupName": "Group name",
   "firstMessage": "First message",

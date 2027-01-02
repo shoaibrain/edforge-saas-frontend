@@ -1,7 +1,7 @@
 /** The open conversation: the transcript, who has read up to where, and the message box. */
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ConversationComposer, ConversationThread, ConversationThreadSkeleton, ErrorState, useOnlineStatus, type ConversationDay, type ConversationMessage } from '@edforge/ui'
+import { ConversationComposer, ConversationThread, ConversationThreadSkeleton, ErrorState, useConversationDevice, useOnlineStatus, type ConversationDay, type ConversationMessage } from '@edforge/ui'
 import { useConversationMessages, useMarkConversationRead, useRecipients, useSendMessage, type Conversation, type ConversationPage } from '@edforge/api-client/hooks'
 import type { RoleContext } from '@edforge/api-client'
 import { formatSchoolDate, formatSchoolTime, schoolToday } from '@edforge/date-utils'
@@ -34,6 +34,7 @@ export interface ThreadPaneProps {
 export function ThreadPane({ composerTo, notice, about: aboutLine, schoolId, conversation, segment, role, me, staff, when, onBack }: ThreadPaneProps) {
   const { t } = useTranslation('messages')
   const online = useOnlineStatus()
+  const phone = useConversationDevice() === 'phone'
   const id = conversation.conversationId
   // In an office thread a staff member speaks as the office.
   const asOffice = staff && conversation.members.some((m) => m.party.kind === 'office')
@@ -119,11 +120,12 @@ export function ThreadPane({ composerTo, notice, about: aboutLine, schoolId, con
   if (outbox.length) {
     const sending: ConversationMessage[] = outbox.map((o) => ({
       id: o.clientMessageId,
-      from: { id: me, name: t('you') },
+      // Your own face, as on the messages that went.
+      from: { id: me, name: conversation.members.find((m) => partyKey(m.party) === me)?.label ?? t('you') },
       mine: true,
-      at: '',
+      at: o.at ? formatSchoolTime(o.at, { timeZone: when.timeZone, language: when.language }) : '',
       text: o.text,
-      status: o.status === 'failed' ? 'failed' : undefined,
+      status: o.status === 'failed' ? (online ? 'failed' : 'offline') : undefined,
     }))
     const last = days.at(-1)
     if (last?.id === when.today) days[days.length - 1] = { ...last, messages: [...last.messages, ...sending] }
@@ -157,8 +159,14 @@ export function ThreadPane({ composerTo, notice, about: aboutLine, schoolId, con
   return (
     <ConversationThread
       title={title}
+      pageHeading={phone}
       notice={
-        role === 'Parent' && segment === 'office' ? (
+        older.state === 'failed' ? (
+          <>
+            {notice}
+            <p role="alert" className="m-0 px-4.5 py-2 text-sm text-[rgb(var(--state-danger-fg))]">{t('threadFailed')}</p>
+          </>
+        ) : role === 'Parent' && segment === 'office' ? (
           <>
             {notice}
             <p className="m-0 px-4.5 py-2 text-sm text-[rgb(var(--text-secondary))]">{t('whoReads')}</p>
@@ -171,7 +179,7 @@ export function ThreadPane({ composerTo, notice, about: aboutLine, schoolId, con
       start={started}
       members={conversation.kind === 'group' ? people.map((p) => ({ id: partyKey(p.party), name: p.name })) : undefined}
       direct={conversation.kind === 'direct' && about ? { id: partyKey(about.party), name: about.name } : undefined}
-      earlier={nextBefore ? { label: t('earlier'), onPress: () => setBefore(nextBefore) } : undefined}
+      earlier={nextBefore ? { label: t('earlier'), onPress: () => (before === nextBefore ? older.refetch() : setBefore(nextBefore)) } : undefined}
       days={days}
       onReply={writable ? (line) => setReplyTo(bySeq.get(Number(line.id)) ?? null) : undefined}
       onRetry={(line) => {
@@ -188,7 +196,7 @@ export function ThreadPane({ composerTo, notice, about: aboutLine, schoolId, con
             blocked={!online}
             caution={asOffice && restricted ? t('noContact') : undefined}
             onSend={() => {
-              post({ clientMessageId: crypto.randomUUID(), text: draft.trim(), replyToSeq: replyTo?.seq, status: 'sending' })
+              post({ clientMessageId: crypto.randomUUID(), text: draft.trim(), replyToSeq: replyTo?.seq, status: 'sending', at: new Date().toISOString() })
               setDraft('')
               setReplyTo(null)
             }}

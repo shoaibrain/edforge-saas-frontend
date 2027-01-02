@@ -7,7 +7,7 @@
  * Test only: never import this from application code.
  */
 
-import { sampleSupervised } from '../fixtures/sample-school/messages'
+import { sampleOfficeTalks, sampleStaffTalks, sampleSupervised, sampleNotes } from '../fixtures/sample-school/messages'
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import { GRADE_LEVEL_OPTIONS, type SectionAttendanceResponseDto, type SendStaffMessageDto, type StaffMessageSendDto } from '@aibrains/shared-types'
 import { SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, studentsOf, workspaceSettingsDto, classByKey, userIdOf, academicYearDto, schoolDto, sessionPersona } from '../fixtures/sample-school'
@@ -595,6 +595,32 @@ function manySupervised(): HttpHandler[] {
   return supervisedList(() => HttpResponse.json({ items, cursor: 'older' }))
 }
 const ADMIT = 'academics-students-admit'
+const STAFF_TALKS = 'pending-conversations-conversations'
+const talkList = (answer: Parameters<typeof http.get>[1]) => [http.get('/api/messages/conversations', answer)]
+const noSend = http.post('/api/messages/conversations/:id/messages', () => HttpResponse.error())
+const talksOff = http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { ...SWITCHES_ON, acadConversations: false } }))
+/** The design's longer list: the principal's own, then twenty older groups and another page. */
+function manyTalks(): HttpHandler[] {
+  const mine = sampleStaffTalks({ staffId: sessionPersona('principal').persona.staffId! }).map((t) => t.conversation)
+  const groups = ['Library committee', 'Sports day', 'Science teachers', 'Primary teachers', 'Bus 2 crew', 'Spring concert']
+  const older = Array.from({ length: 20 }, (_, i) => {
+    const c = mine[i % mine.length]!
+    return { ...c, conversationId: `${c.conversationId.slice(0, -2)}${String(i + 40)}`, kind: 'group' as const, title: groups[i % groups.length], unread: 0, lastMessageAt: at('2027-02-05', '15:00') }
+  })
+  const items = [...sampleOfficeTalks().map((t) => t.conversation), ...mine, ...older]
+  const history = http.get('/api/messages/conversations/:id/messages', ({ params }) => {
+    const talk = [...sampleOfficeTalks(), ...sampleStaffTalks({ staffId: sessionPersona('principal').persona.staffId! })].find((t) => t.conversation.conversationId === params.id)
+    return talk ? HttpResponse.json({ ...talk.messages, nextBefore: 1 }) : undefined
+  })
+  return [...talkList(() => HttpResponse.json({ items, cursor: 'older' })), history]
+}
+/** The colleagues the approved picker lists, for the principal. */
+const PICKABLE = ['Daniel Okafor', 'Claire Greene', 'Ryan Doyle', 'Angelina Turner', 'Paul Rivera', 'Allison Porter', 'Kevin Doyle', 'Priscilla Nguyen', 'Dominic Cooper', 'Grace Holloway', 'Richard Brennan', 'Sabrina Morales', 'Nathan Lawson', 'Paige Young', 'Rebecca Sanders', 'Jasmine Garcia', 'Laura Brooks', 'Kyle Lindgren', 'Grace Rivera']
+const pickable = http.get('/api/messages/conversations/recipients', () =>
+  HttpResponse.json({ items: PICKABLE.map((who) => staffNamed(who)).map((x) => ({ party: { kind: 'staff', id: x.id }, kind: 'staff', name: name(x), role: x.role })), hasMore: false }),
+)
+/** A parent's notes as the approved segments draw them: no lateness note. */
+const drawnParentNotes = http.get('/api/messages/system/inbox', () => HttpResponse.json({ items: sampleNotes('parent').filter((n) => n.category !== 'attendance') }))
 const admissions = (answer: Parameters<typeof http.post>[1]) => http.post(`${A}/schools/:schoolId/years/:yearId/admissions`, answer)
 const seated = http.post(`${A}/sections/:sectionId/students`, () => HttpResponse.json({}))
 const admittedId = () => studentNamed('Ethan Carter').id.replace(/.$/, '9')
@@ -787,6 +813,16 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${FORM}:loading`]: [formsOn, http.get(`${FORMS}/:formId`, held)],
   [`${FORM}:error`]: [formsOn, http.get(`${FORMS}/:formId`, () => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 }))],
   [`${FORM}:off`]: [],
+  ...Object.fromEntries(['default', 'thread'].map((st) => [`${STAFF_TALKS}:${st}`, []])),
+  [`${STAFF_TALKS}:new`]: [pickable],
+  [`${STAFF_TALKS}:sending`]: [noSend],
+  [`${STAFF_TALKS}:failed`]: [noSend],
+  [`${STAFF_TALKS}:empty`]: inbox(() => HttpResponse.json({ items: [] })),
+  [`${STAFF_TALKS}:loading`]: talkList(held),
+  [`${STAFF_TALKS}:error`]: talkList(failed('Conversations')),
+  [`${STAFF_TALKS}:off`]: [talksOff],
+  [`${STAFF_TALKS}:big`]: manyTalks(),
+  [`${MESSAGES}:parent`]: [drawnParentNotes],
   [`${MESSAGES}:big`]: [],
   [`${MESSAGES}:second`]: [],
   [`${MESSAGES}:missing`]: [

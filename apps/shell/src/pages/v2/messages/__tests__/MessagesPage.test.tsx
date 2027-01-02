@@ -344,11 +344,24 @@ describe('Messages', () => {
     render(<MessagesPage />)
     fireEvent.click((await screen.findAllByRole('button', { name: 'New conversation' }))[0])
     await settled()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Karen Price' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Karen Price/ }))
     fireEvent.change(screen.getByRole('textbox', { name: 'First message' }), { target: { value: 'Can you cover period 4?' } })
     fireEvent.click(screen.getByRole('button', { name: 'Message Karen' }))
     await waitFor(() => expect(calls.started).toHaveBeenCalled())
     expect(calls.started).toHaveBeenCalledWith(expect.objectContaining({ kind: 'direct', parties: [{ kind: 'staff', id: 't2' }], text: 'Can you cover period 4?' }))
+  })
+
+  it('picks a person by face and lets them be removed', async () => {
+    state.role = 'teacher'
+    state.search = { view: 'colleagues' }
+    render(<MessagesPage />)
+    fireEvent.click((await screen.findAllByRole('button', { name: 'New conversation' }))[0])
+    await settled()
+    fireEvent.click(screen.getByRole('button', { name: /^Karen Price/ }))
+    expect(screen.getByRole('button', { name: /^Karen Price/ }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.queryByRole('textbox', { name: 'Group name' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Karen Price' }))
+    expect(screen.queryByRole('textbox', { name: 'First message' })).toBeNull()
   })
 
   it.each([
