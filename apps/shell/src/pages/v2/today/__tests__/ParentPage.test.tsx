@@ -12,6 +12,8 @@ import { sampleScenarios } from '../../../../../../../test-utils/mocks/sample-sc
 import { SAMPLE } from '../../../../../../../test-utils/fixtures/sample-school'
 
 const zone = vi.hoisted(() => ({ is: 'America/Denver' }))
+const childPage = vi.hoisted(() => ({ on: false }))
+vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<object>()), useAcadFlag: (flag: string) => flag === 'acadChildPage' && childPage.on }))
 vi.mock('../../../../lib/shell-context', () => ({
   useSettings: () => ({ timezone: zone.is, currency: 'USD', currencyConfigured: true, locale: 'en-US', dateFormat: 'MMM D, YYYY' }),
   useShell: () => ({ activeSchoolYear: undefined }),
@@ -70,6 +72,15 @@ describe('a parent’s Today', () => {
     expect(anna.getByText('Fees paid up')).toBeInTheDocument()
     expect(anna.getAllByRole('link')).toHaveLength(4)
     expect(anna.getByRole('link', { name: /^Ask for leave for / }).getAttribute('href')).toMatch(/^\/home\?leave=./)
+  })
+
+  it('opens a child’s own page from the top of their card, where that page is on', async () => {
+    childPage.on = true
+    show()
+    const ethan = (await card('Ethan')).getByRole('link', { name: 'Ethan' })
+    expect(ethan.getAttribute('href')).toMatch(/^\/academics\/students\/[^/?]+$/)
+    expect((await card('Anna')).getByRole('link', { name: 'Anna' }).getAttribute('href')).not.toBe(ethan.getAttribute('href'))
+    childPage.on = false
   })
 
   it('opens each child’s own attendance, grades, timetable and fees', async () => {

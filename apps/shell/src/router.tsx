@@ -34,6 +34,7 @@ import { RouteErrorBoundary } from './components/RouteErrorBoundary'
 import { RoutePending } from './components/RoutePending'
 import { AccessFallback } from './components/layout/AccessFallback'
 import { RequirePermission } from './components/secure/RequirePermission'
+import { StudentRecordAddress } from './pages/parent-portal/StudentRecordAddress'
 // Pages
 import { LoginPage } from './components/layout/LoginPage'
 import { useThemeStore } from './stores/theme.store'
@@ -112,6 +113,7 @@ const ParentPortalLayout = lazyRouteComponent(() => import('./pages/parent-porta
 const ParentOverviewPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentOverviewPage'))
 const ParentGradesPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentGradesPage'))
 const ParentAttendancePage = lazyRouteComponent(() => import('./pages/parent-portal/ParentAttendancePage'))
+const NoteLinkPage = lazyRouteComponent(() => import('./pages/parent-portal/NoteLinkPage'))
 const ParentSchedulePage = lazyRouteComponent(() => import('./pages/parent-portal/ParentSchedulePage'))
 // Payment pages speak the payments namespace, fetched with the page (#711 PR-6).
 const FeePaymentPage = lazyRouteComponent(() => loadNamespaces('payments').then(() => import('./pages/parent-portal/FeePaymentPage')))
@@ -795,11 +797,13 @@ const STUDENT_RECORD = /^\/academics\/students\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-
 function AcademicsRemote() {
   const record = useRouterState({ select: (s) => STUDENT_RECORD.test(s.location.pathname) })
   return (
-    <RequirePermission action="view" resource={record ? 'students' : 'staff'} fallback={<AccessFallback area="academics" />}>
-      <Suspense fallback={<LoadingScreen />}>
-        <AcademicsModule />
-      </Suspense>
-    </RequirePermission>
+    <StudentRecordAddress>
+      <RequirePermission action="view" resource={record ? 'students' : 'staff'} fallback={<AccessFallback area="academics" />}>
+        <Suspense fallback={<LoadingScreen />}>
+          <AcademicsModule />
+        </Suspense>
+      </RequirePermission>
+    </StudentRecordAddress>
   )
 }
 
@@ -831,6 +835,14 @@ const academicsClassroomRoute = createRoute({
   ),
 })
 
+// Its own route so a parent's page can read the id; the component is the splat's, so nothing remounts.
+const academicsStudentRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/students/$studentId',
+  errorComponent: RouteErrorBoundary,
+  component: AcademicsRemote,
+})
+
 // One exam address: staff get the exam; a student gets their own scores (design academics-exams-my-scores).
 const academicsExamRoute = createRoute({
   getParentRoute: () => protectedRoute,
@@ -843,6 +855,18 @@ const academicsExamRoute = createRoute({
       </Suspense>
     </RequirePermission>
   ),
+})
+
+// What a health room or incident alert links to.
+const incidentNoteRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/incidents/$noteId',
+  component: NoteLinkPage,
+})
+const healthNoteRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/health-room/$noteId',
+  component: NoteLinkPage,
 })
 
 // The school calendar (#717 CA-01): a shell page every module links to.
@@ -1113,6 +1137,9 @@ const routeTree = rootRoute.addChildren([
     academicsSetupRoute,
     academicsYearRoute,
     academicsClassroomRoute,
+    academicsStudentRoute,
+    incidentNoteRoute,
+    healthNoteRoute,
     academicsExamRoute,
     absenceNotesRoute,
     academicsRoute,
