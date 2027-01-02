@@ -609,7 +609,25 @@
       "reading": "Reading the receipt",
       "paidFor": "What this receipt paid",
       "paidUnread": "What this receipt paid couldn’t be read.",
-      "unread": "The receipt couldn’t be read again. Close this and try once more"
+      "unread": "The receipt couldn’t be read again. Close this and try once more.",
+      "refundFor": "Refund for",
+      "bill": "Bill {{number}}",
+      "giveBy": "Give it back by",
+      "ways": {
+        "cash": "Cash",
+        "bank": "Bank transfer",
+        "check": "Check",
+        "same": "The way it was paid"
+      },
+      "how": {
+        "cash": "in cash",
+        "bank": "by bank transfer",
+        "check": "by check",
+        "same": "the way it was paid"
+      },
+      "goesToBy": "{{amount}} goes back to {{payer}} {{how}}.",
+      "goesBackBy": "{{amount}} goes back to the family {{how}}.",
+      "askHow": "When they approve, {{amount}} goes back {{how}}."
     },
     "refundPayment": "Refund payment",
     "refundPartial": "Refund part",
@@ -629,7 +647,8 @@
     "refundBlocked": {
       "nothingLeft": "Nothing is left to refund on this payment.",
       "amount": "Enter the amount to refund.",
-      "reason": "Add the reason for the refund."
+      "reason": "Add the reason for the refund.",
+      "bill": "Choose at least one bill."
     },
     "refundRefused": {
       "exceeds": "That is more than is left to refund on this payment ({{amount}}). The figures have been refreshed.",

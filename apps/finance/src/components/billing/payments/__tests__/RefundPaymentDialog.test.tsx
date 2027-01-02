@@ -127,6 +127,26 @@ describe('RefundPaymentDialog', () => {
     expect(calls[2].idempotencyKey).not.toBe(calls[0].idempotencyKey)
   })
 
+  it('keys the same refund made again, once the first one shows on the payment, as a new one', async () => {
+    const keys: (string | undefined)[] = []
+    const lost = vi.fn(async (d: CreateRefundDto) => {
+      keys.push(d.idempotencyKey)
+      throw new Error('network timeout')
+    })
+    const send = async () => {
+      fireEvent.change(amountField(), { target: { value: '100' } })
+      fireEvent.change(reasonField(), { target: { value: 'Bus fee' } })
+      await pressRefund()
+    }
+    renderDialog(lost)
+    await send()
+    cleanup()
+    h.fresh = payment({ refunds: [{ id: 'r1', amount: 100, status: 'completed' }, { id: 'r2', amount: 100, status: 'completed' }] as never })
+    renderDialog(lost)
+    await send()
+    expect(keys[1]).not.toBe(keys[0])
+  })
+
   it("a refusal states the server's refundable amount, not the figure the dialog opened with", async () => {
     const refusal = Object.assign(new Error('x'), {
       response: {
@@ -263,5 +283,67 @@ describe('RefundPaymentDialog', () => {
     fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
     expect(refundButton().disabled).toBe(true)
     expect(screen.getByText('Refunds need a connection.')).toBeTruthy()
+  })
+})
+
+describe('RefundPaymentDialog under the money rules', () => {
+  const twoBills = () =>
+    payment({
+      amount: 500,
+      status: 'completed',
+      refunds: [],
+      targets: [
+        { kind: 'invoice', invoiceId: 'inv-1', invoiceNumber: 'INV-1', studentId: 's1', amount: 300 },
+        { kind: 'invoice', invoiceId: 'inv-2', invoiceNumber: 'INV-2', studentId: 's2', amount: 200 },
+      ],
+    } as never)
+
+  function open(rules: boolean, over: Payment) {
+    const onConfirm = vi.fn(async (_d: CreateRefundDto) => {})
+    render(<RefundPaymentDialog approver="Head" payment={over} schoolId="school-1" rules={rules} isPending={false} onConfirm={onConfirm} onCancel={vi.fn()} />)
+    fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
+    return onConfirm
+  }
+
+  it('sends the chosen bills and how the money goes back', async () => {
+    const onConfirm = open(true, twoBills())
+    expect(amountField().value).toBe('500')
+    expect(amountField().readOnly).toBe(true)
+    await pressRefund()
+    expect(onConfirm.mock.calls[0]![0]).toMatchObject({ amount: 500, returnMethod: 'cash', bills: [{ invoiceId: 'inv-1', amount: 300 }, { invoiceId: 'inv-2', amount: 200 }] })
+  })
+
+  it('takes part of one ticked bill, and no more than it took', async () => {
+    const onConfirm = open(true, twoBills())
+    fireEvent.click(screen.getByRole('checkbox', { name: 'INV-2' }))
+    expect(amountField().value).toBe('300')
+    fireEvent.change(amountField(), { target: { value: '350' } })
+    expect(refundButton().disabled).toBe(true)
+    fireEvent.change(amountField(), { target: { value: '120' } })
+    fireEvent.click(screen.getByRole('radio', { name: 'paymentsList.refundSheet.ways.bank' }))
+    await pressRefund()
+    expect(onConfirm.mock.calls[0]![0]).toMatchObject({ amount: 120, returnMethod: 'bank_transfer', bills: [{ invoiceId: 'inv-1', amount: 120 }] })
+  })
+
+  it('with no bill ticked, says to choose one', () => {
+    open(true, twoBills())
+    fireEvent.click(screen.getByRole('checkbox', { name: 'INV-1' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'INV-2' }))
+    expect(screen.getByText('paymentsList.refundBlocked.bill')).toBeTruthy()
+    expect(refundButton().disabled).toBe(true)
+  })
+
+  it('offers a check only for a payment made by check', () => {
+    open(true, payment({ gateway: 'cheque' }))
+    expect(screen.getByRole('radio', { name: 'paymentsList.refundSheet.ways.check' }).getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('with the rules off, shows neither and sends neither', async () => {
+    const onConfirm = open(false, twoBills())
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.queryByRole('radio')).toBeNull()
+    await pressRefund()
+    expect(onConfirm.mock.calls[0]![0]).not.toHaveProperty('bills')
+    expect(onConfirm.mock.calls[0]![0]).not.toHaveProperty('returnMethod')
   })
 })

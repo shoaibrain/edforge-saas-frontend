@@ -7,6 +7,8 @@
  *   a retry after a lost answer reuses it, an edited request gets a new one.
  * - Maps the server's refund refusals to plain language and re-reads the
  *   payment, so the figures on screen are the server's.
+ * - Where the school's money rules are on, asks how the money goes back and,
+ *   for a payment over several bills, which of them it comes from.
  * - Two modes (FIN-5.8), each with its consequence spelled out:
  *   `return_money` (default): the amount becomes due again on the invoice;
  *   `price_reduced`: the charge comes down and nothing becomes due. The
@@ -16,9 +18,10 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { RefundBill, RefundReturnMethod } from '@aibrains/shared-types'
 import { WifiOff } from 'lucide-react'
-import { RadioGroup, Skeleton, cn, useOnlineStatus } from '@edforge/ui'
-import { Input } from '@edforge/ui/forms'
+import { RadioGroup, Segmented, Skeleton, cn, useOnlineStatus } from '@edforge/ui'
+import { Checkbox, Input } from '@edforge/ui/forms'
 import { useTranslation } from '@edforge/i18n'
 import type { CreateRefundDto, Payment, RefundMode } from '@edforge/types'
 import { usePayment, usePaymentReceipt } from '@edforge/finance-services'
@@ -30,6 +33,7 @@ import { formatPaymentGateway } from '../invoice-detail/gateway-label'
 import { markChargeAdjustmentsDisabled, useChargeAdjustmentsEnabled } from '../../../lib/charge-adjustments'
 import { useIsConcessionApprover } from '@edforge/abac'
 import { canReducePrice } from './refund-mode'
+import { paymentShareRows } from '../receipt/receipt-shares'
 import { FinanceSheet } from '../../shared/FinanceSheet'
 
 const REFUSAL_KEYS: Record<string, string> = {
@@ -51,6 +55,22 @@ const sentKeys = new Map<string, string>()
 const REFUND_MODES: readonly RefundMode[] = ['return_money', 'price_reduced']
 
 const LABEL = 'text-phone-footnote font-semibold leading-[1.4]'
+const LIST = 'overflow-hidden rounded-xl bg-[rgb(var(--background-tertiary))] text-sm leading-[1.55] text-text-primary'
+const ROW = 'flex min-h-12 items-center justify-between gap-3 px-4'
+const ROW_VALUE = 'flex-none text-phone-footnote leading-[1.4] text-text-secondary tabular-nums'
+
+/**
+ * The ways the server can give money back. `original_method` is the only one
+ * that covers a check or a card, so each is offered only for such a payment.
+ */
+function returnWays(gateway: Payment['gateway']): { value: RefundReturnMethod; key: string }[] {
+  const cash = { value: 'cash' as const, key: 'cash' }
+  const bank = { value: 'bank_transfer' as const, key: 'bank' }
+  if (gateway === 'cash' || gateway === 'bank_transfer') return [cash, bank]
+  return gateway === 'cheque'
+    ? [cash, { value: 'original_method', key: 'check' }, bank]
+    : [cash, bank, { value: 'original_method', key: 'same' }]
+}
 
 export function refundableOf(payment: Pick<Payment, 'amount' | 'refunds'>): number {
   const refunded = (payment.refunds ?? [])
@@ -64,6 +84,7 @@ export function RefundPaymentDialog({
   schoolId,
   isPending,
   ask,
+  rules,
   approver,
   offline,
   onConfirm,
@@ -74,6 +95,8 @@ export function RefundPaymentDialog({
   isPending: boolean
   /** Sends the refund to the principal instead of paying it. */
   ask?: boolean
+  /** The school's money rules are on, so the server takes how the money goes back and which bills. */
+  rules?: boolean
   /** Who decides an asked refund. */
   approver: string
   /** Why it can't be sent, when the connection went while this was open. */
@@ -102,6 +125,10 @@ export function RefundPaymentDialog({
   const reading = !!fresh.isFetching && !fresh.isFetchedAfterMount
   const totalRefunded = roundMoney(payment.amount - refundableOf(payment))
   const maxRefundable = refundableOf(payment)
+  // Refunds on the payment when the sheet opened. In the request's key, so that the same refund made
+  // again later is its own, and a retry from this sheet still isn't.
+  const openedWith = useRef<number | null>(null)
+  if (!reading && openedWith.current === null) openedWith.current = (payment.refunds ?? []).filter((r) => r.status === 'completed').length
 
   const [amount, setAmount] = useState(() => amountInputValue(refundableOf(listed)))
   const amountTouched = useRef(false)
@@ -129,6 +156,29 @@ export function RefundPaymentDialog({
   // 'refused': the server said no. 'unknown': no answer to trust, so nothing is claimed either way.
   const [failure, setFailure] = useState<'refused' | 'unknown' | null>(null)
 
+  // A choice of bills needs each one's own figure: once part of the payment has gone back, the payment no longer says what is left on each.
+  const shares = paymentShareRows(payment)
+  const billChoice =
+    rules && mode === 'return_money' && totalRefunded === 0 && shares.length > 1 && shares.every((share) => share.kind === 'invoice')
+      ? shares
+      : []
+  const [unpicked, setUnpicked] = useState<string[]>([])
+  const picked = billChoice.filter((share) => !unpicked.includes(share.invoiceId!))
+  const pickedTotal = (rows: typeof picked) => roundMoney(rows.reduce((sum, share) => sum + share.amount, 0))
+  const limit = billChoice.length ? Math.min(pickedTotal(picked), maxRefundable) : maxRefundable
+  const toggle = (invoiceId: string) => {
+    const next = unpicked.includes(invoiceId) ? unpicked.filter((id) => id !== invoiceId) : [...unpicked, invoiceId]
+    setUnpicked(next)
+    amountTouched.current = true
+    setAmountNotice(null)
+    setAmount(amountInputValue(pickedTotal(billChoice.filter((share) => !next.includes(share.invoiceId!)))))
+  }
+  const ways = rules ? returnWays(payment.gateway) : []
+  const [chosenWay, setWay] = useState<RefundReturnMethod | null>(null)
+  const wayDefault = payment.gateway === 'cash' || payment.gateway === 'bank_transfer' ? payment.gateway : 'original_method'
+  const way = ways.find((w) => w.value === (chosenWay ?? wayDefault))
+  const how = way ? t(`paymentsList.refundSheet.how.${way.key}`) : ''
+
   const parsedAmount = parseAmountInput(amount)
   const blocker = offline
     ? offline
@@ -136,10 +186,12 @@ export function RefundPaymentDialog({
       ? t('paymentsList.refundSheet.unread')
     : maxRefundable <= 0
       ? t('paymentsList.refundBlocked.nothingLeft')
+      : billChoice.length && !picked.length
+        ? t('paymentsList.refundBlocked.bill')
       : !amount.trim() || parsedAmount <= 0
         ? t('paymentsList.refundBlocked.amount')
-        : parsedAmount > maxRefundable
-          ? t('paymentsList.exceedsRefundable', { amount: format(maxRefundable) })
+        : parsedAmount > limit
+          ? t('paymentsList.exceedsRefundable', { amount: format(limit) })
           : !reason.trim()
             ? t('paymentsList.refundBlocked.reason')
             : null
@@ -149,8 +201,12 @@ export function RefundPaymentDialog({
     setConfirming(false)
     setSubmitError(null)
     setFailure(null)
-    const request = { paymentId: payment.id, amount: parsedAmount, reason: reason.trim(), mode }
-    const signature = JSON.stringify(request)
+    const bills: RefundBill[] | undefined = billChoice.length
+      ? picked.map((share) => ({ invoiceId: share.invoiceId!, amount: picked.length > 1 ? share.amount : parsedAmount }))
+      : undefined
+    const returnMethod = way?.value
+    const request = { paymentId: payment.id, amount: parsedAmount, reason: reason.trim(), mode, bills, returnMethod }
+    const signature = JSON.stringify([request, openedWith.current])
     const key = sentKeys.get(signature) ?? crypto.randomUUID()
     sentKeys.set(signature, key)
     try {
@@ -159,6 +215,8 @@ export function RefundPaymentDialog({
         reason: request.reason,
         idempotencyKey: key,
         ...(mode === 'price_reduced' && { mode }),
+        ...(bills && { bills }),
+        ...(returnMethod && { returnMethod }),
       })
       sentKeys.delete(signature)
     } catch (err) {
@@ -235,7 +293,10 @@ export function RefundPaymentDialog({
         onClose={back}
         onConfirm={() => void submit()}
       >
-        <p className="mb-1.5">{t('paymentsList.refundSheet.askBody', { number: payment.receiptNumber ?? '', name: approver })}</p>
+        <p className="mb-1.5">
+          {t('paymentsList.refundSheet.askBody', { number: payment.receiptNumber ?? '', name: approver })}
+          {how && ` ${t('paymentsList.refundSheet.askHow', { amount: amountText, how })}`}
+        </p>
         {!online && <p role="status">{t('paymentsList.refundSheet.offline')}</p>}
       </FinanceSheet>
     ) : (
@@ -255,9 +316,9 @@ export function RefundPaymentDialog({
         onConfirm={() => void submit()}
       >
         <p className="mb-1.5">
-          {named
-            ? t('paymentsList.refundSheet.goesTo', { amount: amountText, payer: named })
-            : t('paymentsList.refundSheet.goesBack', { amount: amountText })}{' '}
+          {how
+            ? t(named ? 'paymentsList.refundSheet.goesToBy' : 'paymentsList.refundSheet.goesBackBy', { amount: amountText, payer: named, how })
+            : t(named ? 'paymentsList.refundSheet.goesTo' : 'paymentsList.refundSheet.goesBack', { amount: amountText, payer: named })}{' '}
           {consequence} {t('paymentsList.refundSheet.final')}
         </p>
         {!online && <p role="status">{t('paymentsList.refundSheet.offline')}</p>}
@@ -308,16 +369,35 @@ export function RefundPaymentDialog({
               {t('paymentsList.refundSheet.paidUnread')}
             </p>
           )}
-          {paidLines.length > 0 && (
+          {billChoice.length > 0 && (
+            <div className="mb-3.5 flex flex-col gap-1.5">
+              <span id="refund-bills-label" className={LABEL}>
+                {t('paymentsList.refundSheet.refundFor')}
+              </span>
+              <ul aria-labelledby="refund-bills-label" className={LIST}>
+                {billChoice.map((share, i) => {
+                  const name = [share.invoiceNumber ?? t('paymentsList.refundSheet.bill', { number: i + 1 }), share.studentName].filter(Boolean).join(' · ')
+                  return (
+                    <li key={share.invoiceId} className={ROW}>
+                      <Checkbox aria-label={name} checked={!unpicked.includes(share.invoiceId!)} onChange={() => toggle(share.invoiceId!)} />
+                      <span className="min-w-0 flex-1">{name}</span>
+                      <span className={ROW_VALUE}>{format(share.amount).replace(/^\D+/, '')}</span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          )}
+          {billChoice.length === 0 && paidLines.length > 0 && (
             <div className="mb-3.5 flex flex-col gap-1.5">
               <span id="refund-paid-label" className={LABEL}>
                 {t('paymentsList.refundSheet.paidFor')}
               </span>
-              <ul aria-labelledby="refund-paid-label" className="overflow-hidden rounded-xl bg-[rgb(var(--background-tertiary))] text-sm leading-[1.55] text-text-primary">
+              <ul aria-labelledby="refund-paid-label" className={LIST}>
                 {paidLines.map((line, i) => (
-                  <li key={i} className="flex min-h-12 items-center justify-between gap-3 px-4">
+                  <li key={i} className={ROW}>
                     <span className="min-w-0 flex-1">{line.description}</span>
-                    <span className="flex-none text-phone-footnote leading-[1.4] text-text-secondary tabular-nums">{format(line.total).replace(/^\D+/, '')}</span>
+                    <span className={ROW_VALUE}>{format(line.total).replace(/^\D+/, '')}</span>
                   </li>
                 ))}
               </ul>
@@ -339,13 +419,15 @@ export function RefundPaymentDialog({
               }
               className="min-h-11 text-lg font-semibold"
               value={amount}
+              // Several bills go back whole: the server needs each one's share, and only the ticks say them.
+              readOnly={picked.length > 1}
               onChange={(e) => {
                 amountTouched.current = true
                 setAmountNotice(null)
                 setAmount(sanitizeAmountInput(e.target.value, amount))
               }}
             />
-            <p className="text-phone-footnote">
+            <p className="text-phone-footnote leading-[1.55]">
               {totalRefunded > 0
                 ? `${t('paymentsList.refundSheet.upTo', { amount: format(maxRefundable) })} ${t('paymentsList.refundSheet.already', { amount: format(totalRefunded) })}`
                 : t('paymentsList.refundSheet.upToAll', { amount: format(maxRefundable) })}
@@ -356,6 +438,20 @@ export function RefundPaymentDialog({
               </p>
             )}
           </div>
+          {way && (
+            <div className="mb-3.5 flex flex-col gap-1.5">
+              <span className={LABEL} aria-hidden="true">
+                {t('paymentsList.refundSheet.giveBy')}
+              </span>
+              <Segmented
+                aria-label={t('paymentsList.refundSheet.giveBy')}
+                className="flex w-full [&>button]:flex-auto [&>button]:whitespace-nowrap"
+                options={ways.map((w) => ({ value: w.value, label: t(`paymentsList.refundSheet.ways.${w.key}`) }))}
+                value={way.value}
+                onChange={setWay}
+              />
+            </div>
+          )}
           <div className="mb-3.5 flex flex-col gap-1.5">
             <span className={LABEL} aria-hidden="true">
               {t('paymentsList.refundSheet.why')}

@@ -4,7 +4,7 @@
  * principal only reads.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { Payment, Receipt } from '@edforge/types'
 
 const h = vi.hoisted(() => ({
@@ -21,6 +21,7 @@ const h = vi.hoisted(() => ({
   kept: undefined as Blob | undefined,
   saved: [] as unknown[][],
   calendar: 'gregorian',
+  sheet: undefined as undefined | { rules?: boolean; onConfirm: (data: Record<string, unknown>) => Promise<void> },
 }))
 
 const idle = { mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }
@@ -60,7 +61,7 @@ vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => h.tod
 vi.mock('../../../../hooks/useCurrentUserName', () => ({ useCurrentUserName: () => 'Kevin Doyle' }))
 vi.mock('../../../../lib/share-receipt', () => ({ useShareReceipt: () => idle, savePdfCopy: (...a: unknown[]) => h.saved.push(a), receiptFileName: () => 'R-1131.pdf' }))
 vi.mock('../../../../lib/useKeptReceiptPdf', () => ({ useKeptReceiptPdf: () => ({ data: h.kept, isError: false, keep: vi.fn() }) }))
-vi.mock('../../../../components/billing/payments/RefundPaymentDialog', () => ({ RefundPaymentDialog: () => null }))
+vi.mock('../../../../components/billing/payments/RefundPaymentDialog', () => ({ RefundPaymentDialog: (p: NonNullable<typeof h.sheet>) => { h.sheet = p; return null } }))
 vi.mock('../../../../components/billing/payments/VoidReceiptAlert', () => ({ VoidReceiptAlert: () => null }))
 
 import FinanceReceiptPage from '../receipt'
@@ -253,6 +254,27 @@ describe('receipt money facts', () => {
     expect(idle.mutateAsync).not.toHaveBeenCalled()
     expect(screen.getByText(/receiptPage\.offlineAsOf/)).toBeTruthy()
     h.online = true
+  })
+})
+
+describe('what an ask for a refund sends', () => {
+  const ask = async (data: Record<string, unknown>) => {
+    h.askFlag = true
+    render(<FinanceReceiptPage />)
+    fireEvent.click(screen.getAllByRole('button', { name: /receiptPage\.askRefund/ })[0]!)
+    idle.mutateAsync.mockClear()
+    await act(async () => h.sheet!.onConfirm({ amount: 500, reason: 'Paid twice', ...data }))
+    return idle.mutateAsync.mock.calls[0]![0]
+  }
+
+  it('the chosen bills and how the money goes back', async () => {
+    const bills = [{ invoiceId: 'i1', amount: 500 }]
+    expect(await ask({ bills, returnMethod: 'cash' })).toEqual({ paymentId: 'p1', bills, returnMethod: 'cash', reason: 'Paid twice' })
+    expect(h.sheet!.rules).toBe(true)
+  })
+
+  it('the one bill where there is no choice', async () => {
+    expect(await ask({ returnMethod: 'bank_transfer' })).toEqual({ paymentId: 'p1', invoiceId: 'i1', amount: 500, returnMethod: 'bank_transfer', reason: 'Paid twice' })
   })
 })
 

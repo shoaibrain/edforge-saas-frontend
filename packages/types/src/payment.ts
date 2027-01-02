@@ -260,6 +260,10 @@ export interface CreateRefundDto {
   idempotencyKey?: string
   /** Sent only for `price_reduced`; omitted means `return_money`. */
   mode?: RefundMode
+  /** The bills the money comes back from; needs `returnMethod` and the school's money rules. */
+  bills?: { invoiceId: string; amount: number }[]
+  /** Taken only under the school's money rules. */
+  returnMethod?: 'cash' | 'bank_transfer' | 'original_method'
 }
 
 // ============================================================================

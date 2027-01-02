@@ -539,11 +539,12 @@ function ReceiptView({ schoolId, receipt, payment, readAt, rereading }: { school
           schoolId={schoolId}
           approver={approver}
           ask={refunding === 'ask'}
+          rules={askLive}
           isPending={refundNow.isPending || askRefund.isPending}
           onCancel={() => setRefunding(null)}
           onConfirm={async (data: CreateRefundDto) => {
             // A refusal is explained inside the dialog, which stays open.
-            if (refunding === 'ask') await askRefund.mutateAsync({ paymentId: payment.id, invoiceId: invoiceId ?? '', amount: data.amount, reason: data.reason })
+            if (refunding === 'ask') await askRefund.mutateAsync({ paymentId: payment.id, ...(data.bills ? { bills: data.bills } : { invoiceId: invoiceId ?? '', amount: data.amount }), returnMethod: data.returnMethod, reason: data.reason })
             else await refundNow.mutateAsync({ paymentId: payment.id, data })
             toast.success(refunding === 'ask' ? k('sent', { name: approver }) : t('paymentsList.refundSuccess'))
             setRefunding(null)
