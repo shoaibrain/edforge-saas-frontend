@@ -37,7 +37,7 @@ import { PHOTO_FORM, TRIP_FORM } from '../../test-utils/fixtures/sample-school/f
 /** The persona ids mockSampleSchool takes: every persona of the fixture, and the signed-out visitor. */
 export const SAMPLE_PERSONA_IDS = [...SAMPLE.personas.map((p) => p.id), 'visitor'] as const
 
-const lessonId = (classKey: string, subject: string) => lessonSectionDto(lessonsOf(classKey).find((l) => l.subject === subject)!).sectionId
+export const lessonId = (classKey: string, subject: string) => lessonSectionDto(lessonsOf(classKey).find((l) => l.subject === subject)!).sectionId
 
 /** The record each approved screen is drawn on, by screen id or its start; the rest open on the first of each kind below. */
 import { BUS_2_ROUTE } from '../../test-utils/fixtures/sample-school/transport'
@@ -47,6 +47,8 @@ const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<str
   // The drawn route and bus are Mill Creek's, Bus 2.
   ['people-transport-route-detail', () => ({ routeId: BUS_2_ROUTE.routeId })],
   ['people-transport-bus', () => ({ vehicleId: BUS_2_ROUTE.vehicleId! })],
+  ['final-transport-route-fee', () => ({ routeId: BUS_2_ROUTE.routeId })],
+  ['finance-payments-refund', () => ({ paymentId: PAID_RECEIPT.payment.id })],
   // The public inquiry link: any token opens the sample school's form.
   ['final-inquiries-public-form', () => ({ schoolSlug: 'sample' })],
   // A printed paper's check: any token opens the sample school's paper.
@@ -77,6 +79,17 @@ const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<str
   ['finance-accounts-payment-plan', () => ({ familyId: studentNamed('Alexandra Kowalski-Brennan').familyId })],
 ]
 
+/** Screens whose page sits at another address than the locked one; `$params` are filled like the route's. */
+const BUILT_AT: Readonly<Record<string, string>> = {
+  'academics-classes-grading-policies': '/academics/classrooms?tab=policies',
+  'finance-billing-bill-students': '/finance/invoices/generate',
+  'finance-billing-invoices': '/finance/accounts?view=bills',
+  'people-residence-allocate-bed': '/people/residence/rooms?give=1',
+  'people-residence-out-passes': '/people/residence?view=passes',
+  'shell-today-approvals': '/home#decisions',
+  'shell-settings-rooms': '/academics/setup/rooms',
+}
+
 /**
  * A capture's route with its record filled in: Grade 8 B, Ethan Carter and his family, Claire Greene,
  * unless the screen draws another. A record the sample school doesn't hold yet (an invoice, a
@@ -90,7 +103,7 @@ export function sampleRoute(screen: string, route: string, search?: string): str
   if (view) return `/settings?view=${view}`
   const ethan = studentNamed('Ethan Carter')
   const record: Record<string, string> = { sectionId: classByKey('8B').id, studentId: ethan.id, familyId: ethan.familyId, staffId: staffNamed('Claire Greene').id, ...DRAWN_ON.find(([start]) => screen.startsWith(start))?.[1]() }
-  const path = route.replace(/\$(\w+)/g, (written, key: string) => record[key] ?? written)
+  const path = (BUILT_AT[screen] ?? route).replace(/\$(\w+)/g, (written, key: string) => record[key] ?? written)
   if (!search) return path
   // A sheet opened on another view's route (map.json `search`): every key must be filled, or the capture would open nothing.
   const query = search.replace(/\$(\w+)/g, (written, key: string) => {

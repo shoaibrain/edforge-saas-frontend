@@ -7,9 +7,15 @@ import type { ReadState, SchoolMessage } from '@edforge/api-client/hooks'
 
 export const NIGHT_PAGE = '/people/residence/night-attendance'
 
+/** The server still writes this subject the old way; the app says attendance. */
+const NIGHT_SUBJECT = 'Absent at night roll call'
+
+/** A subject the server sent, in the app's own words. */
+export const inAppWords = (subject: string): string => subject.replace(NIGHT_SUBJECT, 'Absent at night attendance')
+
 /** The night alert carries no link, so it is told by the server's own subject. */
 function linkOf({ subject, body }: MessageInboxItemDto): string | undefined {
-  if (!subject.startsWith('Absent at night roll call')) return undefined
+  if (!subject.startsWith(NIGHT_SUBJECT)) return undefined
   const night = /\d{4}-\d{2}-\d{2}/.exec(body)?.[0]
   return night ? `${NIGHT_PAGE}?night=${night}` : NIGHT_PAGE
 }
@@ -17,7 +23,7 @@ function linkOf({ subject, body }: MessageInboxItemDto): string | undefined {
 export function asNote(item: MessageInboxItemDto): SchoolMessage {
   const link = linkOf(item)
   // No read mark is kept for these, so they are never counted as unread.
-  return { sendId: item.sendId, title: item.subject, body: item.body, deliveredAt: item.sentAt, readAt: item.sentAt, ...(link && { link }) } as SchoolMessage
+  return { sendId: item.sendId, title: inAppWords(item.subject), body: item.body, deliveredAt: item.sentAt, readAt: item.sentAt, ...(link && { link }) } as SchoolMessage
 }
 
 export const newestFirst = (notes: readonly SchoolMessage[]): SchoolMessage[] => [...notes].sort((a, b) => b.deliveredAt.localeCompare(a.deliveredAt))

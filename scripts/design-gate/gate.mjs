@@ -448,6 +448,7 @@ if (!STATIC) {
         const what = `${e.key}: gap mask ${JSON.stringify(g.react ?? g.design ?? '')}`
         if (!g.design || !g.react) lines.push(`${what} needs a "design" and a "react" selector`)
         for (const side of ['design', 'react']) if (/,|>>/.test(g[side] ?? '')) lines.push(`${e.key}: gap mask ${JSON.stringify(g[side])} (${side}) lists or chains selectors (\`,\` or \`>>\`); one mask covers one element group`)
+        if (g.devices && (!g.devices.length || g.devices.some((d) => !(e.devices ?? []).includes(d)))) lines.push(`${what} names devices this capture doesn't run on; name only those whose drawing has the part`)
         if (!GAP_REASON.test(g.reason ?? '')) lines.push(`${what} has no reason naming the backend ask ("#2200 Q14" or an issue number such as "#2215")`)
       }
       const devices = e.devices ?? []

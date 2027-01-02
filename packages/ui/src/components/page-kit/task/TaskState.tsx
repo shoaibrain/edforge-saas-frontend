@@ -61,7 +61,7 @@ export function TaskNoAccess({ title, who, back, className }: TaskNoAccessProps)
       description={who}
       action={
         <a href={href} onClick={follow} className="ef-btn plain">
-          <ChevronLeft aria-hidden="true" className="size-4.5!" />
+          <ChevronLeft aria-hidden="true" className="size-5!" />
           {back?.label ?? "Back to Today"}
         </a>
       }
