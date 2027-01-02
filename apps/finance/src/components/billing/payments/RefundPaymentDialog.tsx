@@ -304,7 +304,7 @@ export function RefundPaymentDialog({
               amount: format(left),
               status: t(`status.${current.status}`, { defaultValue: current.status.replace(/_/g, ' ') }),
             })
-          : (extractApiMessage(err) ?? t('paymentsList.refundFailed'))
+          : (extractApiMessage(err) ?? null)
       const status = (err as { response?: { status?: number } } | null)?.response?.status
       setFailure(used ? 'recorded' : refusal || (status && status >= 400 && status < 500) ? 'refused' : 'unknown')
       setSubmitError(message)
@@ -410,7 +410,7 @@ export function RefundPaymentDialog({
         <>
           {!online && (
             <div className="rcp-note" role="status">
-              <WifiOff aria-hidden="true" size={18} strokeWidth={1.75} />
+              <WifiOff aria-hidden="true" size={20} strokeWidth={1.75} />
               <span>
                 <b>{t('paymentsList.refundSheet.noInternet')}</b> {t('paymentsList.refundSheet.offline')}
               </span>

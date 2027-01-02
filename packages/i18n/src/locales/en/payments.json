@@ -648,7 +648,6 @@
     "voidSuccess": "Receipt voided",
     "voidFailed": "The receipt could not be voided. Try again.",
     "refundSuccess": "Refund recorded",
-    "refundFailed": "Failed to create refund",
     "refundConsequence": "The refunded amount becomes due again on the invoice.",
     "refundBlocked": {
       "nothingLeft": "Nothing is left to refund on this payment.",
