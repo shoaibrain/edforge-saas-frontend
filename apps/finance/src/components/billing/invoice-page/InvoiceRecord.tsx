@@ -97,7 +97,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
   const billedTo = sends.at(-1)?.people[0]?.name
   const senders = useUserDisplayNames(sends.map((m) => m.sentBy))
   const history = [
-    ...[...events].reverse().map((e) => ({ key: e.key, at: e.at, title: e.kind === 'issued' ? k('issued') : e.title, sub: e.sub, time: '', strong: e.strong })),
+    ...[...events].reverse().map((e) => ({ key: e.key, at: e.at, title: e.kind === 'issued' ? k('issued') : e.kind === 'cancelled' ? k('badge.void') : e.title, sub: e.sub, time: '', strong: e.strong })),
     ...sends.map((m, i) => {
       const who = m.people[0]?.name
       const word = m.state === 'failed' ? 'messageFailed' : m.state === 'delivered' ? 'messageDelivered' : 'messageSent'

@@ -199,7 +199,10 @@ export const paidInvoicePayment = () => ({
   amount: DRAWN_INVOICE.grandTotal, currency: DRAWN_INVOICE.currency, gateway: 'stripe' as const, status: 'completed' as const, paidAt: at(TODAY, '10:30'), paidBy: 'system',
   receiptNumber: 'R-1215', metadata: {}, refunds: [], studentId: DRAWN_INVOICE.studentId, createdAt: at(TODAY, '10:30'), updatedAt: at(TODAY, '10:30'),
 })
-export const voidedInvoice = (): Invoice => ({ ...DRAWN_INVOICE, status: 'cancelled', amountDue: 0, updatedAt: at(TODAY, '10:30') })
+export const voidedInvoice = (): Invoice => ({
+  ...DRAWN_INVOICE, status: 'cancelled', amountDue: 0, updatedAt: at(TODAY, '10:30'),
+  statusHistory: [{ from: DRAWN_INVOICE.status, to: 'cancelled', changedAt: at(TODAY, '10:30'), changedBy: SAMPLE.personas.find((p) => p.id === 'admin')!.userId, reason: 'Billed at the wrong grade’s tuition' }],
+})
 
 /** The same bill with a void the cashier asked for that morning, waiting for the principal. */
 export const askedVoid = () => ({

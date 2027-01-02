@@ -1,8 +1,9 @@
 /** One reminder to the family of what this student owes, confirmed first, with what came of it said plainly. */
 import { toast } from 'sonner'
-import { ConfirmSheet } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
+import { isTransientError } from '@edforge/api-client'
 import { useSendFeeReminders } from '@edforge/finance-services'
+import { FinanceSheet } from '../../shared/FinanceSheet'
 
 interface RemindSheetProps {
   schoolId: string
@@ -30,19 +31,19 @@ export function RemindSheet({ schoolId, studentId, student, online, onClose }: R
       },
     })
   return (
-    <ConfirmSheet
-      open
-      presentation="auto"
+    <FinanceSheet
       title={k('title')}
-      body={k('body', { student })}
+      failed={send.isError ? { what: k(isTransientError(send.error) ? 'unsure' : 'failed'), rest: '' } : undefined}
+      cancelLabel={t('actions.cancel')}
       confirmLabel={k('send')}
       busy={send.isPending}
       // A send tapped offline would wait and go by itself on reconnect.
       confirmDisabled={!online}
-      progress={online ? undefined : k('needsConnection')}
-      error={send.isError ? k('failed') : undefined}
-      onCancel={onClose}
+      onClose={onClose}
       onConfirm={confirm}
-    />
+    >
+      <p className="m-0 mb-3.5">{k('body', { student })}</p>
+      {!online && <p className="m-0 mb-3.5">{k('needsConnection')}</p>}
+    </FinanceSheet>
   )
 }

@@ -1255,7 +1255,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${INVOICE}:offline`]: [reminding],
   [`${INVOICE}:void-sheet`]: [reminding],
   // The void does not save, and the server says nothing about why.
-  [`${INVOICE}:void-failed`]: [reminding, http.patch('/api/finance/schools/:schoolId/invoices/:invoiceId', () => new HttpResponse(null, { status: 500 }))],
+  [`${INVOICE}:void-failed`]: [reminding, http.patch('/api/finance/schools/:schoolId/invoices/:invoiceId', () => new HttpResponse(null, { status: 400 }))],
   [`${INVOICE}:error`]: [reminding, http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', failed('Payments'))],
   [`${INVOICE}:loading`]: [http.get('/api/finance/schools/:schoolId/invoices/:invoiceId', held)],
   [`${RECEIPT}:default`]: [],

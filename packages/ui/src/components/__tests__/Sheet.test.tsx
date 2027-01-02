@@ -51,6 +51,18 @@ const sheetPanel = () => document.querySelector('[data-sheet]') as HTMLElement |
 describe('Sheet', () => {
   beforeEach(() => installMatchMedia(PHONE))
 
+  it.each([
+    ['aside', undefined],
+    ['section', 'section' as const],
+  ])('draws its panel as %s', (tag, panel) => {
+    render(
+      <Sheet open onClose={() => {}} title="Account" panel={panel}>
+        <p>rows</p>
+      </Sheet>,
+    )
+    expect(sheetPanel()?.tagName.toLowerCase()).toBe(tag)
+  })
+
   it('stops taking taps as soon as it starts closing, so the page under it works while it slides away', () => {
     const { rerender } = render(
       <Sheet open onClose={() => {}} title="Account">

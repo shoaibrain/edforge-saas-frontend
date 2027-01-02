@@ -55,7 +55,9 @@ import { useCanMoney } from '../../../lib/money/useCanMoney'
 import { GeneratedBanner } from '../../../components/billing/generate-invoice'
 import { AgreementCoversDraftDialog } from '../../../components/billing/AgreementCoversDraftDialog'
 import { parseAgreementCoversDraft, type AgreementCoversDraftError } from '../../../lib/agreement-errors'
-import { financeErrorMessage } from '../../../lib/finance-error-messages'
+import { isTransientError, readApiError } from '@edforge/api-client'
+import { cancelRefusal, financeErrorMessage } from '../../../lib/finance-error-messages'
+import type { CancelInvoiceDialogProps } from '../../../components/billing/invoice-detail/CancelInvoiceDialog'
 import { extractApiErrorCode } from '../../../lib/api-validation-errors'
 import { useChargeAdjustmentsEnabled } from '../../../lib/charge-adjustments'
 import { useIsConcessionApprover, usePermission } from '@edforge/abac'
@@ -93,7 +95,7 @@ export default function InvoiceDetailPage() {
   const applyCredit = useApplyCreditNote(schoolId ?? '')
 
   const [showCancelDialog, setShowCancelDialog] = useState(false)
-  const [voidFailed, setVoidFailed] = useState<string>()
+  const [voidFailed, setVoidFailed] = useState<CancelInvoiceDialogProps['failed']>(undefined)
   const [reminding, setReminding] = useState(false)
   const [confirmingIssue, setConfirmingIssue] = useState(false)
   const [coversDraft, setCoversDraft] = useState<AgreementCoversDraftError | null>(null)
@@ -150,7 +152,14 @@ export default function InvoiceDetailPage() {
         void refetchPayments()
         return
       }
-      setVoidFailed(financeErrorMessage(err, t) ?? '')
+      // No answer, or the server broke part way: it may have been saved, so read the bill and don't say it wasn't.
+      if (isTransientError(err)) {
+        void refetch()
+        setVoidFailed({ unsure: true })
+        return
+      }
+      const { status } = readApiError(err)
+      setVoidFailed({ why: extractApiErrorCode(err) || [403, 404, 409].includes(status ?? 0) ? cancelRefusal(err, t) : '' })
     }
   }
 
@@ -205,7 +214,8 @@ export default function InvoiceDetailPage() {
   const recorded = invoice.status !== 'draft' && invoice.status !== 'written_off'
   const payable = isPayable(invoice.status)
   // Reminds the family of everything this student owes; offered only where the school sends reminders.
-  const remind = reminderOn && (invoice.amountDue ?? 0) > 0 ? () => setReminding(true) : undefined
+  // The server reminds only about what is due or late.
+  const remind = reminderOn && (invoice.amountDue ?? 0) > 0 && (invoice.dueDate?.slice(0, 10) ?? today) <= today ? () => setReminding(true) : undefined
   const jobs: ActionsMenuItem[] = []
   const offline = !online
   if (payable && adjustmentsOn && (invoice.amountDue ?? 0) > 0) {

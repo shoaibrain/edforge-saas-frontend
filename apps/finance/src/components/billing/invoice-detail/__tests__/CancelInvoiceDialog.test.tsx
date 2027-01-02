@@ -103,11 +103,16 @@ describe('CancelInvoiceDialog', () => {
 
 describe('a void that did not save', () => {
   it('stays open with the reason and offers another try', () => {
-    const { onConfirm } = renderDialog({ failed: '' })
+    const { onConfirm } = renderDialog({ failed: { why: '' } })
     expect(screen.getByRole('alert')).toHaveTextContent('invoices.voidNotSaved invoices.voidNotSavedDetail')
     fireEvent.change(screen.getByPlaceholderText('invoices.voidReasonPlaceholder'), { target: { value: 'Duplicate' } })
     fireEvent.click(screen.getByRole('button', { name: 'invoices.voidRetry' }))
     expect(onConfirm).toHaveBeenCalledWith('Duplicate')
+  })
+
+  it('does not say nothing changed when no answer says either way', () => {
+    renderDialog({ failed: { unsure: true } })
+    expect(screen.getByRole('alert')).toHaveTextContent('invoices.voidUnsure invoices.unsureDetail')
   })
 
   it('calls a draft cancelled, never voided', () => {
