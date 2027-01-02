@@ -1010,6 +1010,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   'academics-classes-grading-policies:loading': [http.get(`${A}/grading-policies`, held)],
   'academics-classes-grading-policies:no-access': [],
   'academics-classes-marks-bring:default': [],
+  // The class is drawn already; only its posts are still coming.
+  'academics-classes-classroom-stream:loading': [http.get('/api/academics/sections/:sectionId/stream', held)],
   [`${STUDENT_TODAY}:default`]: [],
   // A boarder reads the school as it is: the evening routine has no read yet.
   [`${STUDENT_TODAY}:boarder`]: [],

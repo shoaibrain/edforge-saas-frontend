@@ -240,7 +240,7 @@ export function yearMoney() {
     return { label, minDays, maxDays, count: bills.length, amount: bills.reduce((n, i) => n + i.amountDue, 0) }
   }
   return {
-    outstanding: 174080, totalInvoiced: 4393040, totalCollected: 4218960,
+    outstanding: 174080, studentsOwing: 102, totalInvoiced: 4393040, totalCollected: 4218960,
     agingReport: [{ label: 'Current', minDays: 0, maxDays: 0, count: 88, amount: 30800 }, bucket('1-30', 1, 30), bucket('31-60', 31, 60), bucket('61-90', 61, 90), bucket('90+', 91, null)],
   }
 }

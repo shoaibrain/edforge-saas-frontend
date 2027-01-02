@@ -97,6 +97,8 @@ export type Step = (
   | { upload: { selector: string; file: string } }
   /** The signal goes, after what came before: the page keeps what it read and hears the browser's offline event. */
   | { offline: true }
+  /** Brings one element to the middle of the screen, as a drawing that scrolls to its own part does. */
+  | { scroll: { selector: string } }
   /** Back to the top with the pointer away, after presses that scrolled or left a button hovered: the frame is drawn at rest. */
   | { top: true }
 ) & {
@@ -111,8 +113,13 @@ const SAMPLES = fileURLToPath(new URL('./samples', import.meta.url))
  * judgement, and any other path would hand a file of the judging machine to its app.
  */
 export function sampleFile(name: string): string {
-  if (!/^[a-z0-9][a-z0-9-]*\.(csv|xlsx)$/.test(name)) throw new Error(`not a sample file name: ${name}`)
+  if (!/^[a-z0-9][a-z0-9-]*\.(csv|xlsx|pdf)$/.test(name)) throw new Error(`not a sample file name: ${name}`)
   return join(SAMPLES, name)
+}
+
+/** Centres the first match. Rejects when nothing matches, so a capture never passes on a part it did not find. */
+export async function scrollToCentre(page: Page, selector: string): Promise<void> {
+  await page.locator(selector).first().evaluate((el) => el.scrollIntoView({ block: 'center' }), undefined, { timeout: 5_000 })
 }
 
 /** Takes the browser offline the way a lost signal does: requests fail, navigator.onLine is false, `offline` fires. */
@@ -533,6 +540,7 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
     if (step.devices && !step.devices.includes(d)) continue
     try {
       if ('offline' in step) await goOffline(page)
+      else if ('scroll' in step) await scrollToCentre(page, step.scroll.selector)
       else if ('top' in step) {
         await page.mouse.move(0, 0)
         await page.evaluate(() => { window.scrollTo(0, 0); document.querySelectorAll('main, main *').forEach((el) => { el.scrollTop = 0 }) })
@@ -544,6 +552,7 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
       await page.waitForTimeout(400)
     } catch {
       if ('offline' in step) return 'could not take the page offline'
+      if ('scroll' in step) return `could not scroll to ${step.scroll.selector}`
       if ('upload' in step) return `could not choose ${step.upload.file} in ${step.upload.selector}`
       if ('select' in step) return `could not choose ${step.select.option} in ${'selector' in step.select ? step.select.selector : `/${step.select.label}/`}`
       return 'click' in step
