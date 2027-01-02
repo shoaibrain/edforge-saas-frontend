@@ -30,9 +30,9 @@ import {
 } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
+import { VoidSheet } from '../../../components/billing/invoice-page/VoidSheet'
 import { RemindSheet } from '../../../components/billing/invoice-page/RemindSheet'
 import {
-  CancelInvoiceDialog,
   AdjustChargeDialog,
   InvoiceDetailAside,
   InvoiceDetailHeader,
@@ -69,7 +69,7 @@ export default function InvoiceDetailPage() {
   const { generated } = useSearch({ strict: false }) as { generated?: 'issued' | 'draft' }
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const settings = useFinanceSettings()
-  const { format } = useCurrency(settings)
+  const { format, formatWhole } = useCurrency(settings)
   const { t, i18n } = useTranslation('payments')
   const today = useSchoolToday()
   const online = useOnlineStatus()
@@ -342,7 +342,9 @@ export default function InvoiceDetailPage() {
         {/* Cancel Invoice Dialog */}
         <AnimatePresence>
           {showCancelDialog && (
-            <CancelInvoiceDialog
+            <VoidSheet
+              schoolId={schoolId ?? ''}
+              studentId={invoice.studentId}
               // eslint-disable-next-line edforge/no-id-slice-in-jsx -- dialog prop needs a plain string label; rare no-number fallback, not a rendered UUID
               invoiceNumber={invoice.invoiceNumber || `Invoice ${invoice.id.slice(0, 8)}`}
               invoiceId={invoice.id}
@@ -352,7 +354,7 @@ export default function InvoiceDetailPage() {
               format={format}
               draft={invoice.status === 'draft'}
               student={invoice.studentName}
-              amount={format(invoice.amountDue ?? 0)}
+              amount={Number.isInteger(invoice.amountDue ?? 0) ? formatWhole(invoice.amountDue ?? 0) : format(invoice.amountDue ?? 0)}
               failed={voidFailed}
               isPending={cancelMutation.isPending || voidRequest.ask.isPending}
               asks={voidRequest.asks ? { approver: voidRequest.principal || t('receiptPage.thePrincipal') } : undefined}

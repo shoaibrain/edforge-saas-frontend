@@ -10,8 +10,7 @@
 
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Loader2 } from 'lucide-react'
-import { Button, Field, Modal, ModalFooter, Textarea } from '@edforge/ui'
+import { ConfirmSheet, Field, Input } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 
 /** Longest status-change reason the server accepts. */
@@ -32,6 +31,8 @@ export interface CancelInvoiceDialogProps {
   /** Whose account the money comes off, and how much, already formatted. */
   student: string
   amount: string
+  /** Who could pay it until now; "the family" when no contact is held. */
+  payer?: string
   /** The last try didn't save: what the server said, or '' when it said nothing. */
   failed?: string
   /** Cancelling an overdue invoice is a concession; others see why they cannot. */
@@ -53,6 +54,7 @@ export function CancelInvoiceDialog({
   draft = false,
   student,
   amount,
+  payer,
   failed,
   approverOnly = false,
   asks,
@@ -67,27 +69,23 @@ export function CancelInvoiceDialog({
   const title = asks ? 'invoicePage.askVoidTitle' : draft ? 'invoices.cancelDraftTitle' : 'invoices.voidTitle'
   const confirm = asks ? 'invoicePage.askVoidConfirm' : draft ? 'invoices.cancelDraft' : 'invoices.voidConfirm'
 
+  const detail = { amount, student, payer: payer || t('invoices.theFamily') }
+
   return (
-    <Modal
+    <ConfirmSheet
       open
       presentation="auto"
-      size="sm"
-      onClose={() => !isPending && onClose()}
-      closeDisabled={isPending}
       title={t(title, { invoiceNumber })}
-      className="print:hidden"
-    >
-      <div className="space-y-4">
-        <p className="text-sm text-[rgb(var(--text-secondary))]">
-          {asks ? t('invoicePage.askVoidDetail', { approver: asks.approver, amount, student }) : t(draft ? 'invoices.cancelDraftDetail' : 'invoices.voidDetail', { amount, student })}
-        </p>
+      body={
+        <div className="flex flex-col gap-3.5">
+          <p className="m-0">{asks ? t('invoicePage.askVoidDetail', { approver: asks.approver, amount, student }) : t(draft ? 'invoices.cancelDraftDetail' : 'invoices.voidDetail', detail)}</p>
 
-        {approverOnly && !holdsPayments && (
-          <p role="alert" className="text-sm text-[rgb(var(--state-warning-fg))]">
-            {t('financeErrors.approverRequiredFor.cancel_overdue')}
-          </p>
-        )}
-        {holdsPayments ? (
+          {approverOnly && !holdsPayments && (
+            <p role="alert" className="m-0 text-[rgb(var(--state-warning-fg))]">
+              {t('financeErrors.approverRequiredFor.cancel_overdue')}
+            </p>
+          )}
+          {holdsPayments ? (
           <div role="alert" className="text-sm text-[rgb(var(--text-primary))]">
             <p className="text-[rgb(var(--state-danger-fg))]">{t('invoices.cancelHeldPayments', { amount: format(amountPaid) })}</p>
             {heldPaymentsLoading ? (
@@ -118,42 +116,38 @@ export function CancelInvoiceDialog({
               </Link>
             )}
           </div>
-        ) : (
-          <Field
-            controlId="cancel-invoice-reason"
-            label={t('invoices.voidReason')}
-            error={tooLong ? t('invoices.cancelReasonCount', { count: trimmed.length, max: STATUS_CHANGE_REASON_MAX }) : undefined}
-          >
-            <Textarea
-              rows={2}
-              aria-invalid={tooLong || undefined}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder={t('invoices.voidReasonPlaceholder')}
-              autoFocus
-            />
-          </Field>
-        )}
-        {failed !== undefined && (
-          <p role="alert" className="text-sm text-text-primary">
-            <b className="text-state-danger-fg">{t(asks ? 'invoices.askNotSaved' : 'invoices.voidNotSaved')}</b>{' '}
+          ) : (
+            <Field
+              controlId="cancel-invoice-reason"
+              label={t('invoices.voidReason')}
+              error={tooLong ? t('invoices.cancelReasonCount', { count: trimmed.length, max: STATUS_CHANGE_REASON_MAX }) : undefined}
+            >
+              <Input
+                aria-invalid={tooLong || undefined}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder={t('invoices.voidReasonPlaceholder')}
+                disabled={isPending}
+              />
+            </Field>
+          )}
+        </div>
+      }
+      error={
+        failed === undefined ? undefined : (
+          <>
+            <b>{t(asks ? 'invoices.askNotSaved' : 'invoices.voidNotSaved')}</b>{' '}
             {failed || (asks ? t('invoices.askNotSavedDetail', { approver: asks.approver }) : t('invoices.voidNotSavedDetail'))}
-          </p>
-        )}
-      </div>
-      <ModalFooter>
-        <Button variant="outline" onClick={onClose} disabled={isPending}>
-          {t('invoices.keepInvoice')}
-        </Button>
-        <Button
-          variant={failed === undefined ? 'danger' : 'primary'}
-          onClick={() => onConfirm(trimmed)}
-          disabled={holdsPayments || approverOnly || isPending || !trimmed || tooLong}
-        >
-          {isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />}
-          {failed === undefined ? t(confirm) : t('invoices.voidRetry')}
-        </Button>
-      </ModalFooter>
-    </Modal>
+          </>
+        )
+      }
+      confirmLabel={failed === undefined ? t(confirm) : t('invoices.voidRetry')}
+      cancelLabel={t('invoices.keepInvoice')}
+      tone={failed === undefined ? 'danger' : 'primary'}
+      busy={isPending}
+      confirmDisabled={holdsPayments || approverOnly || !trimmed || tooLong}
+      onConfirm={() => onConfirm(trimmed)}
+      onCancel={onClose}
+    />
   )
 }
