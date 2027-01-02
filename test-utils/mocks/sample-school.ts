@@ -104,7 +104,7 @@ export interface SampleSchoolOptions {
   now?: string
 }
 
-function page<T>(rows: readonly T[], url: URL, fallbackLimit = 50) {
+export function page<T>(rows: readonly T[], url: URL, fallbackLimit = 50) {
   const limit = Number(url.searchParams.get('limit') ?? fallbackLimit) || fallbackLimit
   const start = Number(url.searchParams.get('cursor') ?? 0) || 0
   const end = start + Math.max(1, limit)

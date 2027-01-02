@@ -2726,12 +2726,15 @@ export interface PublishResultCardsResult {
   examId: string
   published: number
   alreadyPublished: number
-  failed: Array<{ cardId: string; errorCode: string }>
+  /** Some cards could not be written, so the server held the whole publish: none of them went to families. */
+  held?: boolean
+  leftOut?: number
+  failed: Array<{ cardId: string; studentId: string; errorCode: string; courseName?: string }>
 }
 
 /** Publish every draft card of an exam. POST /academics/result-cards?action=publish (edforge#1770, behind acadExamBulkPublish). */
-export async function publishExamResultCards(schoolId: string, examId: string, notes?: string): Promise<PublishResultCardsResult> {
-  return apiPost<PublishResultCardsResult>('/academics/result-cards?action=publish', { schoolId, examId, ...(notes ? { notes } : {}) })
+export async function publishExamResultCards(schoolId: string, examId: string, notes?: string, excludeStudentIds?: string[]): Promise<PublishResultCardsResult> {
+  return apiPost<PublishResultCardsResult>('/academics/result-cards?action=publish', { schoolId, examId, ...(notes ? { notes } : {}), ...(excludeStudentIds ? { excludeStudentIds } : {}) })
 }
 
 // ============================================================================

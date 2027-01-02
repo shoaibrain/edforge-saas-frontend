@@ -1491,7 +1491,9 @@
         "cta_other": "Publish exam and {{value}} result cards",
         "progress": "Publishing cards {{done}} of {{total}}…",
         "partial": "Published {{done}} of {{total}} cards. {{done}} families can already see their cards; the exam is still Closed. Try again to finish.",
-        "retry": "Try again"
+        "retry": "Try again",
+        "partialPublished_one": "Published {{done}} of {{total}} card. Try again to finish.",
+        "partialPublished_other": "Published {{done}} of {{total}} cards. Try again to finish."
       },
       "incompleteRemarks": {
         "title_one": "{{value}} result card has no remark or conduct. Publish anyway?",
@@ -3114,7 +3116,10 @@
         "notTaken": "Not marked"
       },
       "roll": {
-        "leaveWord": { "approved": "Leave approved", "asked": "Leave asked" },
+        "leaveWord": {
+          "approved": "Leave approved",
+          "asked": "Leave asked"
+        },
         "correctTitle": "Correct attendance · {{date}}",
         "dayLabel": "Day",
         "day": "Day",
@@ -7238,7 +7243,40 @@
     "openCard": "Open the report card of {{name}}",
     "reportCard": "Report card",
     "ledger": "Score ledger",
-    "find": "Find a student"
+    "find": "Find a student",
+    "publishing": "Publishing…",
+    "tryAgain": "Try again",
+    "publishOther": "Publish the other {{value}}",
+    "held_one": "{{failed}} of {{total}} report cards couldn’t be published, so none went to families.",
+    "held_other": "{{failed}} of {{total}} report cards couldn’t be published, so none went to families.",
+    "couldNot": "Couldn’t be published",
+    "notWithFamilies": "Not with families yet",
+    "publishWithout": "Publish without them",
+    "checkScore": "Check the score",
+    "scoreChanged": "{{course}} score changed",
+    "didntSave": "Didn’t save, nothing to fix",
+    "leftOutOn": "Left out on {{date}}",
+    "failedCount": "{{value}} failed",
+    "leftOutCount": "{{value}} left out",
+    "readyOf": "{{ready}} of {{total}}",
+    "gradesRange": "Grades {{from}} to {{to}}",
+    "nameIn": "{{name}} in {{cls}}",
+    "andList": "{{first}} and {{last}}",
+    "notYet": "Not yet",
+    "withoutTitle_one": "Publish without this student?",
+    "withoutTitle_other": "Publish without these students?",
+    "withoutBody_one": "{{value}} report card for {{grades}}.",
+    "withoutBody_other": "{{value}} report cards for {{grades}}.",
+    "withoutNote_one": "{{names}} is left out. Their family gets nothing until you publish theirs.",
+    "withoutNote_other": "{{names}} are left out. Their families get nothing until you publish theirs.",
+    "publishCount_one": "Publish {{value}} report card",
+    "publishCount_other": "Publish {{value}} report cards",
+    "restTitle_one": "Publish {{value}} more report card?",
+    "restTitle_other": "Publish {{value}} more report cards?",
+    "restBody_one": "{{names}}. Their family sees it in the app and can download it.",
+    "restBody_other": "{{names}}. Their families see them in the app and can download them.",
+    "withFamiliesOf_one": "{{sent}} of {{total}} with the family",
+    "withFamiliesOf_other": "{{sent}} of {{total}} with families"
   },
   "bringScores": {
     "crumb": "Spreadsheet",

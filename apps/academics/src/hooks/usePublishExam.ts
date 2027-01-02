@@ -1,5 +1,8 @@
 /**
  * Interim exam publish (plan §5.3.6, until B3): cards first, the exam last.
+ * Publish-all is all or none: when the server holds it, nothing went out, the
+ * exam is not published and the failed cards are returned. Card by card,
+ * below, applies without publish-all or when it gets no answer.
  * Reads every card (no status filter: status is filtered after the page
  * limit, R3), re-reads each draft just before publishing it so a remark saved
  * a moment ago is not overwritten (R31), publishes four at a time (a 409 counts
@@ -38,11 +41,17 @@ export interface PublishState {
   missingRemarks: number | null
   /** #1870: marks still missing on publish, when the run stopped to ask. */
   missingMarks: number | null
+  /** The cards that made the server hold the publish; null when the last run was not held. */
+  held: PublishResultCardsResult['failed'] | null
+  /** The students the last run left out. */
+  excluded: string[]
 }
 
 export interface PublishOptions {
   acknowledgeIncompleteRemarks?: boolean
   acknowledgeMissingMarks?: boolean
+  /** Students whose report cards stay back. An empty list sends everyone, also those a held run left out. */
+  excludeStudentIds?: string[]
 }
 
 export interface PublishResult {
@@ -53,13 +62,16 @@ export interface PublishResult {
   missingRemarks?: number
   /** #1870: set when the run stopped to ask about missing marks. */
   missingMarks?: number
+  /** Set when the server held the publish. */
+  held?: PublishResultCardsResult['failed']
 }
 
 export type PublishRefusal = 'final' | 'notReady'
 
 export function publishRefusal(exam: Pick<ExamResponseDto, 'status' | 'resultGenerationStatus' | 'examType'>): PublishRefusal | null {
   if (exam.examType === 'final') return 'final'
-  if (exam.status !== 'closed' || exam.resultGenerationStatus !== 'generated') return 'notReady'
+  // A published exam can still have cards that were left out.
+  if ((exam.status !== 'closed' && exam.status !== 'published') || exam.resultGenerationStatus !== 'generated') return 'notReady'
   return null
 }
 
@@ -69,7 +81,7 @@ export interface PublishDeps {
   publishCard: (card: ResultCardResponseDto) => Promise<unknown>
   publishExam: (examId: string, schoolId: string, opts?: PublishOptions) => Promise<unknown>
   /** One server call for every draft card (edforge#1770); set only behind acadExamBulkPublish. */
-  bulkPublish?: (examId: string, schoolId: string) => Promise<PublishResultCardsResult>
+  bulkPublish?: (examId: string, schoolId: string, excludeStudentIds?: string[]) => Promise<PublishResultCardsResult>
 }
 
 const defaultPublishDeps: PublishDeps = {
@@ -87,10 +99,12 @@ const defaultPublishDeps: PublishDeps = {
 export async function runPublish(exam: ExamResponseDto, deps: PublishDeps, onProgress: (done: number, total: number) => void, opts: PublishOptions = {}): Promise<PublishResult> {
   if (publishRefusal(exam)) return { ok: false, done: 0, total: 0 }
   const cards = await deps.readCards(exam.examId, exam.schoolId)
-  const total = cards.length
+  const excluded = new Set(opts.excludeStudentIds)
+  const sending = cards.filter((c) => c.status === 'published' || !excluded.has(c.studentId))
+  let total = sending.length
   let done = cards.filter((c) => c.status === 'published').length
   if (!opts.acknowledgeIncompleteRemarks) {
-    const missing = missingRemarks(cards)
+    const missing = missingRemarks(sending)
     if (missing > 0) return { ok: false, done, total, missingRemarks: missing }
   }
   onProgress(done, total)
@@ -98,18 +112,23 @@ export async function runPublish(exam: ExamResponseDto, deps: PublishDeps, onPro
   let oneByOne = !deps.bulkPublish
   if (deps.bulkPublish) {
     try {
-      const res = await deps.bulkPublish(exam.examId, exam.schoolId)
-      done = total - res.failed.length
-      onProgress(done, total)
+      const res = await (opts.excludeStudentIds ? deps.bulkPublish(exam.examId, exam.schoolId, opts.excludeStudentIds) : deps.bulkPublish(exam.examId, exam.schoolId))
+      done = res.published + res.alreadyPublished
       failed = res.failed.length > 0
-    } catch {
+      // The server may keep an earlier run's exclusions, so what it left out is not waited for.
+      if (!failed && res.leftOut) total = done
+      onProgress(done, total)
+      if (res.held) return { ok: false, done, total, held: res.failed }
+    } catch (error) {
+      // Another publish of this exam is running: going card by card would get around it.
+      if (readApiError(error).code === 'RESULT_RUN_OPEN') failed = true
       // A big exam can outlast the request limit with some cards already published: go card by card,
       // which skips those and counts what families can really see.
-      oneByOne = true
+      else oneByOne = true
     }
   }
   await mapLimit(
-    oneByOne ? cards.filter((c) => c.status !== 'published') : [],
+    oneByOne ? sending.filter((c) => c.status !== 'published') : [],
     4,
     async (card) => {
       if (failed) return
@@ -126,6 +145,7 @@ export async function runPublish(exam: ExamResponseDto, deps: PublishDeps, onPro
     },
   )
   if (failed || done < total) return { ok: false, done, total }
+  if (exam.status === 'published') return { ok: true, done, total }
   try {
     await deps.publishExam(exam.examId, exam.schoolId, {
       ...(opts.acknowledgeIncompleteRemarks ? { acknowledgeIncompleteRemarks: true } : {}),
@@ -140,11 +160,11 @@ export async function runPublish(exam: ExamResponseDto, deps: PublishDeps, onPro
   return { ok: true, done, total }
 }
 
-const IDLE: PublishState = { running: false, done: 0, total: 0, failed: false, finished: false, missingRemarks: null, missingMarks: null }
+const IDLE: PublishState = { running: false, done: 0, total: 0, failed: false, finished: false, missingRemarks: null, missingMarks: null, held: null, excluded: [] }
 
 export function usePublishExam(exam: ExamResponseDto | undefined, injected?: PublishDeps) {
   const bulk = useAcadFlag('acadExamBulkPublish')
-  const deps = useMemo<PublishDeps>(() => injected ?? (bulk ? { ...defaultPublishDeps, bulkPublish: (examId, schoolId) => publishExamResultCards(schoolId, examId) } : defaultPublishDeps), [injected, bulk])
+  const deps = useMemo<PublishDeps>(() => injected ?? (bulk ? { ...defaultPublishDeps, bulkPublish: (examId, schoolId, excludeStudentIds) => publishExamResultCards(schoolId, examId, undefined, excludeStudentIds) } : defaultPublishDeps), [injected, bulk])
   const queryClient = useQueryClient()
   const [state, setState] = useState<PublishState>(IDLE)
   const run = useCallback(async (opts: PublishOptions = {}): Promise<PublishResult> => {
@@ -163,6 +183,8 @@ export function usePublishExam(exam: ExamResponseDto | undefined, injected?: Pub
         finished: result.ok,
         missingRemarks: askingRemarks ? (result.missingRemarks ?? 0) : null,
         missingMarks: askingMarks ? (result.missingMarks ?? 0) : null,
+        held: result.held ?? null,
+        excluded: opts.excludeStudentIds ?? [],
       }
     } catch {
       // The sheet shows how far the run got.
@@ -173,6 +195,7 @@ export function usePublishExam(exam: ExamResponseDto | undefined, injected?: Pub
     setState((s) => ({ ...s, ...outcome, running: false }))
     return result
   }, [exam, deps, queryClient])
-  const reset = useCallback(() => setState(IDLE), [])
+  // Closing a sheet keeps what the server held: the page still names those students.
+  const reset = useCallback(() => setState((s) => ({ ...IDLE, held: s.held, excluded: s.excluded })), [])
   return { ...state, run, reset }
 }

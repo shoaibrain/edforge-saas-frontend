@@ -3,19 +3,23 @@
  * class's report cards as a stack, what each student got as the server graded
  * it, and publishing to families.
  *
+ * A publish the server held, and students left out of one, are named from the
+ * marks the server puts on their cards.
+ *
  * Not built, each waiting on the server: holding one card back, publishing at
  * a set time and taking it back.
  */
 import { useRef, useState } from 'react'
-import { Printer } from 'lucide-react'
+import { CircleAlert, Printer } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
 import type { ResultCardResponseDto } from '@aibrains/shared-types'
 import { useFramePage } from '@edforge/config/dock-place'
 import { formatSchoolDate } from '@edforge/date-utils'
-import { Button, EmptyState, ErrorState, ListRow, GroupedList, NoAccess, OfflineBanner, PageHead, Preview, Sets, SkeletonRows, Spread, Tile, useIsPhone, useMediaQuery, useOnlineStatus } from '@edforge/ui'
+import { Button, EmptyState, ErrorState, InlineAlert, JobChip, ListRow, GroupedList, NoAccess, OfflineBanner, PageHead, Preview, Sets, SkeletonRows, Spread, Tile, useIsPhone, useMediaQuery, useOnlineStatus } from '@edforge/ui'
 import type { ExamStageRead } from '../../../hooks/useExamStage'
 import { useCardClasses } from '../../../hooks/useCardClasses'
 import { useAllResultCards } from '../../../hooks/useResultCards'
+import { usePublishExam, publishRefusal } from '../../../hooks/usePublishExam'
 import { useSchoolProfile } from '../../../hooks/useSchool'
 import { cardPage } from '../../../lib/exams/card-page'
 import { byPosition, cardLines } from '../../../lib/exams/cards'
@@ -25,9 +29,12 @@ import { ResultCardQuickLook } from '../detail/ResultCardsTab'
 import { openReportCardPrint, reportCardPrintOptions } from '../ReportCardPrint'
 import { useReportCardLetterhead } from '../../../hooks/useReportCardLetterhead'
 import { ExamDock, Stages, Title, useExamTrail } from './ExamHead'
-import { PublishResults } from './PublishResults'
+import { PublishResults, type PublishAsk } from './PublishResults'
 
 const TOUCH = '(hover: none) and (pointer: coarse)'
+
+/** A draft card carries why its last publish failed, or when it was left out. */
+type Marked = ResultCardResponseDto & { publishError?: { code: string; courseName?: string; at: string }; leftOutAt?: string }
 
 export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: string }) {
   const { t, formatNumber } = useAcademicsI18n()
@@ -53,6 +60,8 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
   /** The class whose stack is laid out, or `all`. */
   const [laid, setLaid] = useState<string | null>(null)
   const from = useRef<HTMLElement | null>(null)
+  const publishing = usePublishExam(exam)
+  const [ask, setAsk] = useState<PublishAsk>(null)
 
   const all = cards.data?.partial ?? []
   const published = exam?.status === 'published'
@@ -71,7 +80,21 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
     stacks.set(id, stack)
   }
   const inOrder = [...stacks.values()].sort((a, b) => ctx.gradeOrder.indexOf(a.grade) - ctx.gradeOrder.indexOf(b.grade) || a.name.localeCompare(b.name, undefined, { numeric: true }))
-  const stack = inOrder.find((x) => x.id === chosen) ?? inOrder[0]
+  const drafts = (cards.data?.complete ? all.filter((c) => c.status === 'draft') : []) as Marked[]
+  // The answer to the run just made, else the mark the server left on the card.
+  const failureOf = (c: Marked) => {
+    if (c.status !== 'draft') return undefined
+    if (publishing.held) return publishing.held.find((f) => f.cardId === c.cardId)
+    const error = c.publishError
+    return error && !(c.leftOutAt && c.leftOutAt > error.at) ? { courseName: error.courseName } : undefined
+  }
+  const failures = drafts.filter(failureOf)
+  const leftOut = !failures.length && all.some((c) => c.status === 'published') ? drafts.filter((c) => c.leftOutAt) : []
+  const stopped = failures.length > 0
+  const rest = leftOut.length > 0
+  // Until a class is chosen, the first with a failed or left-out student stands open.
+  const owed = [...failures, ...leftOut]
+  const stack = inOrder.find((x) => x.id === chosen) ?? inOrder.find((x) => x.cards.some((c) => owed.includes(c as Marked))) ?? inOrder[0]
   const rows = stack?.cards ?? []
   const subjects = [...new Set(rows.flatMap((c) => c.courseScores.map((s) => s.courseName ?? s.courseId)))]
   const top = rows.find((c) => c.cardId === shown) ?? rows[0]
@@ -85,20 +108,55 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
   const sentIn = (set: ResultCardResponseDto[]) => set.filter((c) => c.status === 'published').length
   const sentOf = (set: ResultCardResponseDto[]) => k('sentOf', { sent: formatNumber(sentIn(set)), total: formatNumber(set.length) })
   const sentAll = sentIn(all) === all.length
+  const inSet = (set: ResultCardResponseDto[], of: ResultCardResponseDto[]) => set.filter((c) => of.some((x) => x.cardId === c.cardId)).length
+  const classOf = (c: ResultCardResponseDto) => classes.byStudent.get(c.studentId)?.name ?? gradeName(c.studentIdentity?.gradeLevel ?? '')
+  const shortClass = (c: ResultCardResponseDto) => inOrder.find((x) => x.cards.includes(c))?.name ?? classOf(c)
+  const day = (at: string) => formatSchoolDate(at, 'monthDayLong', { calendar: ctx.calendar, language: ctx.lang })
+  const why = (c: Marked) => {
+    const course = failureOf(c)?.courseName
+    return stopped ? (course ? k('scoreChanged', { course }) : k('didntSave')) : k('leftOutOn', { date: day(c.leftOutAt!) })
+  }
+  const people = (staying: Marked[], ids: string[], going: number) => ({
+    ids,
+    count: going,
+    names: staying.map((c) => k('nameIn', { name: c.studentIdentity?.legalName, cls: shortClass(c) })),
+  })
+  const excluded = [...new Set([...publishing.excluded, ...failures.map((c) => c.studentId)])]
+  const without = people(drafts.filter((c) => excluded.includes(c.studentId)), excluded, drafts.filter((c) => !excluded.includes(c.studentId)).length)
+  const attempted = drafts.filter((c) => !publishing.excluded.includes(c.studentId)).length
+  const levels = [...(exam?.gradeLevels ?? [])].sort((a, b) => ctx.gradeOrder.indexOf(a) - ctx.gradeOrder.indexOf(b))
+  const grades = levels.length > 1 ? k('gradesRange', { from: levels[0], to: levels[levels.length - 1] }) : gradeName(levels[0] ?? '')
   const stackLine = (set: ResultCardResponseDto[]) => {
+    const failing = inSet(set, failures)
+    if (failing) return k('readyOf', { ready: formatNumber(set.length - failing), total: formatNumber(set.length) })
     const sent = sentIn(set)
     if (sent === set.length) return k('sent', { value: formatNumber(sent) })
     return sent || published ? sentOf(set) : k('ready', { value: formatNumber(set.length) })
   }
   const counted = k('cards', { count: all.length, value: formatNumber(all.length) })
+  const withFamilies = rest ? k('withFamiliesOf', { count: all.length, sent: formatNumber(sentIn(all)), total: formatNumber(all.length) }) : sentOf(all)
   const sub = !exam || !whole ? '' : published
-    ? [exam.publishedAt ? k('publishedOn', { date: formatSchoolDate(exam.publishedAt, 'monthDay', { calendar: ctx.calendar, language: ctx.lang }) }) : '', sentAll ? k('withFamilies', { count: all.length, value: formatNumber(all.length) }) : sentOf(all)].filter(Boolean).join(' · ')
+    ? [exam.publishedAt ? k('publishedOn', { date: formatSchoolDate(exam.publishedAt, 'monthDay', { calendar: ctx.calendar, language: ctx.lang }) }) : '', sentAll ? k('withFamilies', { count: all.length, value: formatNumber(all.length) }) : withFamilies].filter(Boolean).join(' · ')
     : counted
   useExamTrail(examId, exam?.examName, k('results'))
   const toList = () => void navigate({ to: '/exams' })
   const print = (set: ResultCardResponseDto[]) =>
     exam && openReportCardPrint(set, exam, school || undefined, reportCardPrintOptions(t, exam, { printedOn: formatSchoolDate(ctx.today, 'monthDay', { calendar: ctx.calendar, language: ctx.lang }), lang: ctx.lang, letterhead }))
-  const publish = exam && whole && all.length && ctx.perms.publishCards && online ? <PublishResults exam={exam} count={all.length} /> : null
+  const named = !!exam && ctx.perms.publishCards && (stopped || rest)
+  // A published exam is published again only for the students it still owes a report card.
+  const publish = exam && whole && all.length && ctx.perms.publishCards && online && !publishRefusal(exam) && (exam.status !== 'published' || stopped || rest) ? (
+    <PublishResults
+      exam={exam}
+      publish={publishing}
+      ask={ask}
+      setAsk={setAsk}
+      count={all.length}
+      grades={grades}
+      stopped={stopped}
+      without={without}
+      rest={rest ? people(leftOut, [], leftOut.length) : null}
+    />
+  ) : null
   const head = docked ? (
     <>
       {/* A tablet prints from the bottom bar; a phone doesn't print. */}
@@ -141,6 +199,34 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
       <Stages at="results" words={k} />
       {docked && publish ? <div className="mb-5">{publish}</div> : null}
       {exam.examType === 'final' && !published ? <p className="mx-1 mb-4 text-phone-footnote text-text-secondary">{t('examModule.hero.finalWaits')}</p> : null}
+      {named ? (
+        <div className="mb-7">
+          {stopped ? (
+            <InlineAlert variant="warning" role="alert" className="mb-4" icon={<CircleAlert aria-hidden="true" className="size-4" />}>
+              {k('held', { count: failures.length, failed: formatNumber(failures.length), total: formatNumber(attempted) })}
+            </InlineAlert>
+          ) : null}
+          <h2 className="mx-1 mb-2 mt-0 font-[family-name:var(--font-display)] text-lg leading-6.5 font-semibold">{stopped ? k('couldNot') : k('notWithFamilies')}</h2>
+          <GroupedList aria-label={stopped ? k('couldNot') : k('notWithFamilies')}>
+            {(stopped ? failures : leftOut).map((c) => {
+              const job = stopped && !!failureOf(c)?.courseName
+              return (
+                <ListRow
+                  key={c.cardId}
+                  initials={c.studentIdentity?.legalName}
+                  title={c.studentIdentity?.legalName}
+                  subtitle={`${shortClass(c)} · ${why(c)}`}
+                  control={job ? <JobChip icon={null} onSelect={() => setOpenId(c.cardId)}>{k('checkScore')}</JobChip> : undefined}
+                  onPress={() => setOpenId(c.cardId)}
+                />
+              )
+            })}
+          </GroupedList>
+          {stopped && publish && without.count > 0 ? (
+            <Button variant="gray" className="mt-3" disabled={publishing.running} onClick={() => setAsk('without')}>{k('publishWithout')}</Button>
+          ) : null}
+        </div>
+      ) : null}
       {!ready ? (
         <EmptyState title={exam.resultGenerationStatus === 'failed' ? k('failedTitle') : k('buildingTitle')} description={exam.resultGenerationStatus === 'failed' ? k('failedBody') : k('buildingBody')} />
       ) : !all.length ? (
@@ -166,6 +252,7 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
                     size={{ h: phone ? 104 : 108 }}
                     min={phone ? 96 : 88}
                     count={x.cards.length}
+                    status={inSet(x.cards, failures) ? { text: k('failedCount', { value: formatNumber(inSet(x.cards, failures)) }), tone: 'warning' } : inSet(x.cards, leftOut) ? { text: k('leftOutCount', { value: formatNumber(inSet(x.cards, leftOut)) }), tone: 'warning' } : undefined}
                     name={x.name}
                     line={stackLine(x.cards)}
                     current={x === stack}
@@ -188,7 +275,7 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
                 {phone ? (
                   <GroupedList aria-label={stack.name}>
                     {rows.map((c) => (
-                      <ListRow key={c.cardId} title={c.studentIdentity?.legalName} subtitle={grading(c)} onPress={() => setOpenId(c.cardId)} />
+                      <ListRow key={c.cardId} title={c.studentIdentity?.legalName} subtitle={failures.includes(c as Marked) || leftOut.includes(c as Marked) ? why(c as Marked) : grading(c)} onPress={() => setOpenId(c.cardId)} />
                     ))}
                   </GroupedList>
                 ) : (

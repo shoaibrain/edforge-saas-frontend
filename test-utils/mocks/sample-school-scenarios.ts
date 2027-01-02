@@ -14,13 +14,14 @@ import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sec
 import { calendarEventDtos } from '../fixtures/sample-school/calendar'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
+import { FALL_CARDS, FALL_EXAMS } from '../fixtures/sample-school/result-cards'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
 import { SAMPLE_ROUTES, TRANSPORT_RULES, childBus, tripAt } from '../fixtures/sample-school/transport'
 import { PHOTO_FORM, TRIP_FORM, sentResponse } from '../fixtures/sample-school/forms'
 import { SAMPLE_OCCUPANCY, passesAt, sheetFor } from '../fixtures/sample-school/residence'
 import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
 import { timetableHandlers, winterPaperHandlers } from './sample-school-timetable'
-import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked, switchesOn, configuration } from './sample-school'
+import { SWITCHES_ON, page, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked, switchesOn, configuration } from './sample-school'
 import { LESSONS, MONEY_BIG } from '../fixtures/sample-school/drawn'
 import { DRAWN_INVOICE, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, askedVoid, expectedNotes } from '../fixtures/sample-school/money'
 import { coverHandlers, drawnOffer } from './sample-school-cover'
@@ -34,6 +35,28 @@ const held = async () => {
   return HttpResponse.json({})
 }
 const noNetwork = () => HttpResponse.error()
+
+/** Results after two report cards failed (`not-published`: nothing went out) or were left out (`left-out`). */
+function resultsShort(state: 'not-published' | 'left-out') {
+  const held = state === 'not-published'
+  const marks: Record<string, object> = held
+    ? { 'Nora Torres': { publishError: { code: 'RESULT_CHANGED', courseName: 'Science', at: at('2026-12-03', '15:00') } }, 'Rosa Shepherd': { publishError: { code: 'RESULT_PUBLISH_FAILED', at: at('2026-12-03', '15:00') } } }
+    : { 'Nora Torres': { leftOutAt: at('2026-12-04', '18:00') }, 'Rosa Shepherd': { leftOutAt: at('2026-12-04', '18:00') } }
+  const draft = { status: 'draft', publishedAt: null }
+  const cards = FALL_CARDS.map((c) => {
+    const mark = marks[c.studentIdentity!.legalName]
+    return mark ? { ...c, ...draft, ...mark } : held ? { ...c, ...draft } : c
+  })
+  const exam = held ? { ...FALL_EXAMS, status: 'closed', publishedAt: undefined } : FALL_EXAMS
+  return [
+    http.get('/api/academics/result-cards', ({ request }) => {
+      const url = new URL(request.url)
+      if (url.searchParams.get('examId') !== exam.examId) return undefined
+      return HttpResponse.json(page(cards, url))
+    }),
+    http.get('/api/academics/exams/:examId', ({ params, request }) => (params.examId === exam.examId && !new URL(request.url).searchParams.has('view') ? HttpResponse.json(exam) : undefined)),
+  ]
+}
 
 const INVOICE = 'finance-billing-invoice'
 const invoiceAs = (answer: typeof paidInvoice) => http.get('/api/finance/schools/:schoolId/invoices/:invoiceId', ({ params }) => (params.invoiceId === DRAWN_INVOICE.id ? HttpResponse.json(answer()) : undefined))
@@ -1130,6 +1153,10 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   'academics-exams-scoring-teacher:default': [],
   'academics-exams-check-marks:default': [],
   'academics-exams-results:offline': [],
+  'academics-exams-results:not-published': resultsShort('not-published'),
+  'academics-exams-results:publish-without': resultsShort('not-published'),
+  'academics-exams-results:left-out': resultsShort('left-out'),
+  'academics-exams-results:publish-rest': resultsShort('left-out'),
   'academics-exams-results:ready': [],
   'academics-exams-results:scoring': [],
   [`${SCORES}:default`]: [],

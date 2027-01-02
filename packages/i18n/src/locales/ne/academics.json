@@ -1491,7 +1491,9 @@
         "cta_other": "परीक्षा र {{value}} नतिजा पत्र प्रकाशन गर्नुहोस्",
         "progress": "पत्र प्रकाशन हुँदैछ {{done}} / {{total}}…",
         "partial": "{{total}} मध्ये {{done}} पत्र प्रकाशित। {{done}} परिवारले आफ्नो पत्र देख्न सक्छन्; परीक्षा अझै बन्द अवस्थामा छ। पूरा गर्न फेरि प्रयास गर्नुहोस्।",
-        "retry": "फेरि प्रयास गर्नुहोस्"
+        "retry": "फेरि प्रयास गर्नुहोस्",
+        "partialPublished_one": "{{total}} मध्ये {{done}} पत्र प्रकाशित। पूरा गर्न फेरि प्रयास गर्नुहोस्।",
+        "partialPublished_other": "{{total}} मध्ये {{done}} पत्र प्रकाशित। पूरा गर्न फेरि प्रयास गर्नुहोस्।"
       },
       "incompleteRemarks": {
         "title_one": "{{value}} नतिजा पत्रमा टिप्पणी वा आचरण छैन। तैपनि प्रकाशन गर्ने?",
@@ -3114,7 +3116,10 @@
         "notTaken": "हाजिरी बाँकी"
       },
       "roll": {
-        "leaveWord": { "approved": "बिदा स्वीकृत", "asked": "बिदा मागिएको" },
+        "leaveWord": {
+          "approved": "बिदा स्वीकृत",
+          "asked": "बिदा मागिएको"
+        },
         "correctTitle": "हाजिरी सच्याउनुहोस् · {{date}}",
         "dayLabel": "दिन",
         "day": "दिन",
@@ -7238,7 +7243,40 @@
     "openCard": "Open the report card of {{name}}",
     "reportCard": "Report card",
     "ledger": "अङ्क लेजर",
-    "find": "Find a student"
+    "find": "Find a student",
+    "publishing": "Publishing…",
+    "tryAgain": "Try again",
+    "publishOther": "Publish the other {{value}}",
+    "held_one": "{{failed}} of {{total}} report cards couldn’t be published, so none went to families.",
+    "held_other": "{{failed}} of {{total}} report cards couldn’t be published, so none went to families.",
+    "couldNot": "Couldn’t be published",
+    "notWithFamilies": "Not with families yet",
+    "publishWithout": "Publish without them",
+    "checkScore": "Check the score",
+    "scoreChanged": "{{course}} score changed",
+    "didntSave": "Didn’t save, nothing to fix",
+    "leftOutOn": "Left out on {{date}}",
+    "failedCount": "{{value}} failed",
+    "leftOutCount": "{{value}} left out",
+    "readyOf": "{{ready}} of {{total}}",
+    "gradesRange": "Grades {{from}} to {{to}}",
+    "nameIn": "{{name}} in {{cls}}",
+    "andList": "{{first}} and {{last}}",
+    "notYet": "Not yet",
+    "withoutTitle_one": "Publish without this student?",
+    "withoutTitle_other": "Publish without these students?",
+    "withoutBody_one": "{{value}} report card for {{grades}}.",
+    "withoutBody_other": "{{value}} report cards for {{grades}}.",
+    "withoutNote_one": "{{names}} is left out. Their family gets nothing until you publish theirs.",
+    "withoutNote_other": "{{names}} are left out. Their families get nothing until you publish theirs.",
+    "publishCount_one": "Publish {{value}} report card",
+    "publishCount_other": "Publish {{value}} report cards",
+    "restTitle_one": "Publish {{value}} more report card?",
+    "restTitle_other": "Publish {{value}} more report cards?",
+    "restBody_one": "{{names}}. Their family sees it in the app and can download it.",
+    "restBody_other": "{{names}}. Their families see them in the app and can download them.",
+    "withFamiliesOf_one": "{{sent}} of {{total}} with families",
+    "withFamiliesOf_other": "{{sent}} of {{total}} with families"
   },
   "bringScores": {
     "crumb": "स्प्रेडसिट",

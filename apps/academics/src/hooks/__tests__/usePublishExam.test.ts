@@ -52,8 +52,52 @@ describe('runPublish with the bulk read (edforge#1770)', () => {
 
   it('a card the server could not publish stops the run before the exam', async () => {
     const d = deps([card('a'), card('b')])
-    d.bulkPublish = vi.fn(async () => ({ examId: 'e', published: 1, alreadyPublished: 0, failed: [{ cardId: 'b', errorCode: 'X' }] }))
+    d.bulkPublish = vi.fn(async () => ({ examId: 'e', published: 1, alreadyPublished: 0, failed: [{ cardId: 'b', studentId: 'sb', errorCode: 'X' }] }))
     expect(await runPublish(exam, d, () => {})).toEqual({ ok: false, done: 1, total: 2 })
+    expect(d.publishExam).not.toHaveBeenCalled()
+  })
+})
+
+describe('runPublish: the server holds the publish', () => {
+  it('counts nothing as published and leaves the exam closed', async () => {
+    const d = deps([card('a'), card('b')])
+    d.bulkPublish = vi.fn(async () => ({ examId: 'e', published: 0, alreadyPublished: 0, held: true, leftOut: 0, failed: [{ cardId: 'b', studentId: 'sb', errorCode: 'RESULT_CHANGED' }] }))
+    const progress = vi.fn()
+    await expect(runPublish(exam, d, progress)).resolves.toMatchObject({ ok: false, done: 0, total: 2 })
+    expect(progress).toHaveBeenLastCalledWith(0, 2)
+    expect(d.publishExam).not.toHaveBeenCalled()
+  })
+})
+
+describe('runPublish: students left out', () => {
+  const answer = (published: number, leftOut: number) => ({ examId: 'e', published, alreadyPublished: 0, held: false, leftOut, failed: [] })
+
+  it('sends them to publish-all and publishes the exam for the rest', async () => {
+    const d = deps([card('a', 'draft', { studentId: 'sa' }), card('b', 'draft', { studentId: 'sb', classTeacherRemark: '' })])
+    d.bulkPublish = vi.fn(async () => answer(1, 1))
+    await expect(runPublish(exam, d, () => {}, { excludeStudentIds: ['sb'] })).resolves.toEqual({ ok: true, done: 1, total: 1 })
+    expect(d.bulkPublish).toHaveBeenCalledWith('e', 's', ['sb'])
+    expect(d.publishExam).toHaveBeenCalledTimes(1)
+  })
+
+  it('never publishes them card by card', async () => {
+    const d = deps([card('a', 'draft', { studentId: 'sa' }), card('b', 'draft', { studentId: 'sb' })])
+    await expect(runPublish(exam, d, () => {}, { excludeStudentIds: ['sb'] })).resolves.toMatchObject({ ok: true, done: 1 })
+    expect(d.order).toEqual(['read:a', 'pub:a', 'exam'])
+  })
+
+  it('publishes the rest of a published exam without publishing the exam again', async () => {
+    const d = deps([card('a', 'published'), card('b')])
+    d.bulkPublish = vi.fn(async () => ({ ...answer(1, 0), alreadyPublished: 1 }))
+    await expect(runPublish({ ...exam, status: 'published' }, d, () => {})).resolves.toEqual({ ok: true, done: 2, total: 2 })
+    expect(d.publishExam).not.toHaveBeenCalled()
+  })
+
+  it('does not go card by card while another publish of the exam is running', async () => {
+    const d = deps([card('a')])
+    d.bulkPublish = vi.fn(async () => { throw new AxiosError('x', 'ERR', undefined, undefined, { status: 409, data: { code: 'RESULT_RUN_OPEN' } } as AxiosResponse) })
+    await expect(runPublish(exam, d, () => {})).resolves.toEqual({ ok: false, done: 0, total: 1 })
+    expect(d.publishCard).not.toHaveBeenCalled()
     expect(d.publishExam).not.toHaveBeenCalled()
   })
 })
