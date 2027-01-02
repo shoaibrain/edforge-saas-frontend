@@ -291,7 +291,7 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
   // The frame page already sets the margins: the phone frame's own are taken back.
   return (
     <div className="phone:-mx-4 phone:-mt-3">
-      <MobilePageFrame chrome="root" title={cls ?? 'Timetable'}>
+      <MobilePageFrame chrome="root" title={cls ?? 'Timetable'} className="bg-transparent">
         <div data-unit="academics-timetable-whole-school">
           <div className="flex items-end gap-4">
             <div className="min-w-0 flex-1">
