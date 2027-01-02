@@ -82,7 +82,7 @@ export function WeekCourseGrid({ courses, days, lite, className }: WeekCourseGri
             key={d.label}
             role="columnheader"
             aria-current={d.isToday ? 'date' : undefined}
-            className={cn('text-center text-xs leading-3.5', d.isToday ? 'font-bold text-[rgb(var(--text-primary))]' : muted)}
+            className={cn('text-center text-2xs leading-3.5', d.isToday ? 'font-bold text-[rgb(var(--text-primary))]' : muted)}
           >
             {d.label}
           </span>

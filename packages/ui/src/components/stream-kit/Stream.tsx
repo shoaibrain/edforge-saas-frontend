@@ -55,7 +55,8 @@ const COMING = {
   exam: { Icon: ListChecks, tile: 'bg-[color-mix(in_srgb,rgb(var(--area-academics))_30%,rgb(var(--background-secondary)))] text-[rgb(var(--area-academics-ink))]', mark: 'text-[rgb(var(--area-academics))]' },
   meeting: { Icon: Users, tile: 'bg-[color-mix(in_srgb,rgb(var(--area-people))_9%,rgb(var(--background-secondary)))] dark:bg-[color-mix(in_srgb,rgb(var(--area-people))_22%,rgb(var(--background-secondary)))] text-[rgb(var(--area-people-ink))]', mark: 'text-[rgb(var(--area-people))]' },
   homework: { Icon: Pencil, tile: 'bg-[rgb(var(--background-tertiary))]', mark: 'text-[rgb(var(--text-secondary))]' },
-  noSchool: { Icon: CalendarOff, tile: 'bg-[rgb(var(--background-tertiary))]', mark: 'text-[rgb(var(--text-secondary))]' },
+  // A closure is hatched, as on the calendar (CL-8).
+  noSchool: { Icon: CalendarOff, tile: 'bg-[rgb(var(--background-secondary))] bg-[image:repeating-linear-gradient(135deg,rgb(var(--text-secondary)/0.24)_0_1.5px,transparent_1.5px_6px)]', mark: 'text-[rgb(var(--text-secondary))]' },
 }
 
 export interface ComingUpProps {

@@ -705,7 +705,8 @@ const firstDay = [
   http.get(`${A}/grades/section/:sectionId`, () => HttpResponse.json([])),
 ]
 const STREAM_SCENARIOS: Record<string, readonly HttpHandler[]> = {
-  [`${STREAM}:empty`]: [streamSettings, ...firstDay],
+  // Before anything has happened in the class, as drawn: no meeting day is set yet.
+  [`${STREAM}:empty`]: [streamSettings, ...firstDay, http.get(`${A}/ptm`, () => HttpResponse.json({ items: [] }))],
   [`${STREAM}:error`]: [...STREAM_PAGE, http.get(`${A}/sections/${classByKey('8B').id}`, failed('The class'))],
   // The students are the class's own teachers' to read: the page says so and keeps the class's name.
   [`${STREAM}:no-access`]: [streamSettings, http.get(`${A}/sections/:sectionId/students`, () => HttpResponse.json({ code: 'SECTION_OUT_OF_SCOPE', message: 'Not your class' }, { status: 403 }))],
