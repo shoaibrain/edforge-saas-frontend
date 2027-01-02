@@ -264,10 +264,10 @@ const filesOf = (conversationId: Id) => (conversationId ? `${BASE}/${seg(convers
  * by. `conversationId` is null for the first message of a new conversation,
  * which the server takes from its next release.
  */
-export function useUploadMessageFile(schoolId: Id, conversationId: string | null, role?: RoleContext) {
+export function useUploadMessageFile(schoolId: Id, conversationId: string | null, role?: RoleContext, onProgress?: (file: File, percent: number) => void) {
   return useKindWrite(async (file: File) => {
     const { attachmentId, uploadUrl } = await apiPost<ConversationAttachmentUploadDto>(filesOf(conversationId), { schoolId, fileName: file.name, fileType: file.type, fileSize: file.size }, metaFor(role))
-    await store(uploadUrl, file)
+    await store(uploadUrl, file, onProgress && ((percent) => onProgress(file, percent)))
     return attachmentId
   }, [])
 }

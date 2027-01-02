@@ -273,6 +273,7 @@
     "attach": "Attach a photo or PDF",
     "attachFull": "Attach a file: 3 is the most",
     "uploading": "Uploading",
+    "uploadingPercent": "Uploading · {{percent}}%",
     "waiting": "Uploads when you're back online",
     "checking": "Checking it's safe to send",
     "ready": "Ready · {{size}}",

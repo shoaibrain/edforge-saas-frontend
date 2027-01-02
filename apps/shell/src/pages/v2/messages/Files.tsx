@@ -42,7 +42,9 @@ export interface DraftFilesProps {
 
 /** What the person chose: adds it, uploads what is waiting while there is a connection. */
 export function useDraftFiles({ files, change, schoolId, conversationId, role, online, onOff }: DraftFilesProps) {
-  const upload = useUploadMessageFile(schoolId, conversationId, role)
+  // What is sent may not be the chosen file itself: a photo goes without its details.
+  const sentAs = useRef(new WeakMap<File, string>())
+  const upload = useUploadMessageFile(schoolId, conversationId, role, (file, percent) => set(sentAs.current.get(file)!, { percent }))
   const started = useRef(new Set<string>())
   const set = (key: string, patch: Partial<DraftFile>) => change((all) => all.map((f) => (f.key === key ? { ...f, ...patch } : f)))
 
@@ -51,12 +53,15 @@ export function useDraftFiles({ files, change, schoolId, conversationId, role, o
     for (const f of files) {
       if (f.status !== 'waiting' || !f.file || started.current.has(f.key)) continue
       started.current.add(f.key)
-      set(f.key, { status: 'uploading' })
+      set(f.key, { status: 'uploading', percent: undefined })
       const picked = f.file
       // A photo carries where it was taken; that never leaves the device.
       const ready = picked.type.startsWith('image/') ? stripImageMetadata(picked) : Promise.resolve(picked)
       ready
-        .then((file) => upload.mutateAsync(file))
+        .then((file) => {
+          sentAs.current.set(file, f.key)
+          return upload.mutateAsync(file)
+        })
         .then(
           (attachmentId) => set(f.key, { status: 'checking', attachmentId, file: undefined }),
           (error) => {
@@ -131,7 +136,7 @@ export function FileTray({ files, actions, schoolId, conversationId, role, onlin
   if (!files.length) return null
   const line = (f: DraftFile) => {
     if (f.status === 'waiting') return [<Clock key="i" aria-hidden="true" className="h-3.5 w-3.5" />, t(online ? 'files.uploading' : 'files.waiting')]
-    if (f.status === 'uploading') return [null, t('files.uploading')]
+    if (f.status === 'uploading') return [null, f.percent === undefined ? t('files.uploading') : t('files.uploadingPercent', { percent: f.percent })]
     if (f.status === 'checking') return [<span key="i" aria-hidden="true" className="h-3 w-3 flex-none rounded-full border-2 border-[rgb(var(--track))] border-t-[rgb(var(--tint))] motion-safe:animate-spin" />, t('files.checking')]
     if (f.status === 'ready') return [<Check key="i" aria-hidden="true" strokeWidth={3} className="h-3.25 w-3.25 text-[rgb(var(--state-success-fg))]" />, t('files.ready', { size: sizeOf(f.size, i18n.language) })]
     return [<CircleAlert key="i" aria-hidden="true" className="h-3.5 w-3.5 flex-none" />, t(`files.${f.status}`)]
@@ -146,10 +151,9 @@ export function FileTray({ files, actions, schoolId, conversationId, role, onlin
             <DraftPicture file={f.preview} />
             <span className="min-w-0 flex-1">
               <b className={`block truncate text-sm leading-5 font-medium ${rejected ? 'text-[rgb(var(--state-danger-fg))]' : ''}`}>{f.name}</b>
-              {/* How far isn't known, so the bar only says that something is moving. */}
               {f.status === 'uploading' && (
-                <span aria-hidden="true" className="mt-1 mb-0.75 block h-1 overflow-hidden rounded-[2px] bg-[rgb(var(--track))]">
-                  <span className="block h-full w-3/5 rounded-[2px] bg-[rgb(var(--tint))] motion-safe:animate-pulse" />
+                <span role="progressbar" aria-label={t('files.uploading')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={f.percent} className="mt-1 mb-0.75 block h-1 overflow-hidden rounded-[2px] bg-[rgb(var(--track))]">
+                  <span className="block h-full rounded-[2px] bg-[rgb(var(--tint))] transition-[width]" style={{ width: `${f.percent ?? 0}%` }} />
                 </span>
               )}
               <small role={bad ? 'alert' : 'status'} className={`flex items-center gap-1.25 text-xs leading-4 ${bad ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--text-secondary))]'}`}>
