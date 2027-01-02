@@ -145,6 +145,31 @@ describe('calendarFeeds', () => {
     })
   })
 
+  it('names a student’s work due by day, as a student; nothing while the read is off, and unread when it fails', async () => {
+    const DUE = '/academics/classwork/due'
+    answers['/academics/students'] = () => ({ items: [] })
+    const due = async (personas: string[]) => {
+      const { items, layers } = await calendar()(personas)
+      return { items: items.filter((item) => item.id.startsWith('due:')), events: layers.find((layer) => layer.id === 'events')! }
+    }
+    const work = (dueDate: string, title: string) => ({ dueDate, title, classworkItemId: title, sectionId: 's1', className: 'English' })
+    answers[DUE] = () => ({ items: [work('2027-02-11', 'Reading, chapter 7'), work('2027-02-11', 'Lab write-up'), work('2027-02-12', 'Essay')] })
+    expect((await due(['student'])).items).toEqual([
+      { id: 'due:2027-02-11', kind: 'academic', title: '2 assignments are due', where: 'Reading, chapter 7 · Lab write-up', start: '2027-02-11', dayWord: 'Due' },
+      { id: 'due:2027-02-12', kind: 'academic', title: '1 assignment is due', where: 'Essay', start: '2027-02-12', dayWord: 'Due' },
+    ])
+    expect(apiGet).toHaveBeenCalledWith(DUE, { schoolId: SCHOOL, from: '2027-02-01', to: '2027-02-28' }, expect.objectContaining({ meta: { roleContext: 'Student' } }))
+    delete answers[DUE]
+    expect(await due(['student'])).toMatchObject({ items: [], events: { unavailable: false } })
+    answers[DUE] = () => {
+      throw fail(500)
+    }
+    expect((await due(['student'])).events).toMatchObject({ unavailable: true })
+    apiGet.mockClear()
+    await calendar()(['parent'])
+    expect(apiGet.mock.calls.map(([path]) => path)).not.toContain(DUE)
+  })
+
   it('never asks for leave or grading dates on behalf of someone who doesn’t see them', async () => {
     await calendar()(['accountant'])
     expect(apiGet.mock.calls.map(([path]) => path)).toEqual(['/academics/attendance/school-calendar', DATES])

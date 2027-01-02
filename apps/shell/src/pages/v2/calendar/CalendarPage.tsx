@@ -116,11 +116,12 @@ export function CalendarPage({ role }: { role: V2Role }) {
   const { kinds, read } = calendar
   // A run nobody here sits or proctors shades the month, term and year; it is not a row of their day (design 2.0.14).
   const items = useMemo(() => {
-    const all = read?.items ?? []
+    // Work due is a line of the lists and of a day's Coming up; no grid draws it.
+    const all = (read?.items ?? []).filter((item) => view === 'day' || view === 'schedule' || (phone && view === 'week') || !item.id.startsWith('due:'))
     if (view === 'month') return all
     const begun = examsBegin(all, range)
     return view === 'day' || view === 'schedule' ? begun.filter((item) => !(item.kind === 'exam' && item.uncounted)) : begun
-  }, [view, read, range])
+  }, [view, phone, read, range])
   // Only what draws periods pays for the bell. A list names each day from that day's own; the rest draw one day's.
   const listed = view === 'schedule' || (view === 'week' && phone)
   const onTheBell = !listed && (view === 'day' || view === 'week' || (phone && view === 'month'))
@@ -310,7 +311,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
           kinds={kinds}
           onToggle={filters.toggle}
           onAlone={filters.alone}
-          counts={view === 'week'}
+          counts={view === 'week' && !isEmpty}
           find={filters.find}
           onFind={filters.setFind}
           {...(view === 'day' && { findHint: WORDS.findOnDay })}

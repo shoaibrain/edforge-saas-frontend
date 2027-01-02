@@ -6,7 +6,7 @@
  * Clubs, drills, health checks and fee dates are known once the server says what
  * kind each event was added as; until then an event is a school event.
  */
-import type { CalendarDateListResponseDto, CalendarDateResponseDto, LeaveType, SchoolLeaveListResponse } from '@aibrains/shared-types'
+import type { CalendarDateListResponseDto, CalendarDateResponseDto, ClassworkDueItemDto, ClassworkDueListDto, LeaveType, SchoolLeaveListResponse } from '@aibrains/shared-types'
 import { readApiError } from '@edforge/api-client'
 import { isFeatureOn } from '@edforge/api-client/features'
 import { addIsoDays, schoolToday } from '@edforge/date-utils'
@@ -16,6 +16,7 @@ import { apiGet } from '../../../lib/api'
 import { closuresOf, isClosure, spanOf, type YearBlock } from './closures'
 import { datedEvents, dayEventItems, withPlaces, type DatedEvent } from './day-events'
 import { examsOf, examTermsOf, examWindowsOf, isExamBlock } from './exams'
+import { roleRequest } from '../../../lib/portal-role'
 import { billItems, openBills } from './family-fees'
 import { ownChildren, ownGrades } from './own-grades'
 import { schoolYearOf, type SchoolYear } from './school-year'
@@ -158,6 +159,36 @@ export async function eventsOf(schoolId: string, months: CalendarRange, { family
   return places ? withPlaces(events, places) : events
 }
 
+/** A student's work due between two dates; null where the server has no such read yet (off, it answers 404). */
+async function workDue(schoolId: string, { from, to }: CalendarRange, signal?: AbortSignal): Promise<ClassworkDueItemDto[] | null> {
+  const parts: CalendarRange[] = []
+  for (let start = from; start <= to; start = addIsoDays(start, DETAIL_DAYS)) {
+    const end = addIsoDays(start, DETAIL_DAYS - 1)
+    parts.push({ from: start, to: end < to ? end : to })
+  }
+  try {
+    const answers = await Promise.all(parts.map((part) => apiGet<ClassworkDueListDto>('/academics/classwork/due', { schoolId, ...part }, { ...roleRequest('Student'), signal })))
+    return answers.flatMap((answer) => answer.items)
+  } catch (error) {
+    if (readApiError(error).status === 404) return null
+    throw error
+  }
+}
+
+/** Everything due on one day is one item. */
+function dueItems(work: readonly ClassworkDueItemDto[]): CalendarItem[] {
+  const byDay = new Map<string, string[]>()
+  for (const { dueDate, title } of work) byDay.set(dueDate, [...(byDay.get(dueDate) ?? []), title])
+  return [...byDay].map(([day, titles]) => ({
+    id: `due:${day}`,
+    kind: 'academic',
+    title: titles.length === 1 ? '1 assignment is due' : `${titles.length} assignments are due`,
+    where: titles.join(' · '),
+    start: day,
+    dayWord: 'Due',
+  }))
+}
+
 /** Every feed the calendar opens with. A module with dated things of its own adds one here. */
 export function calendarFeeds(client: QueryClient): CalendarFeed[] {
   /** The part of the year a feed speaks of: null means the server could not read it, undefined that this person may not. */
@@ -245,6 +276,16 @@ export function calendarFeeds(client: QueryClient): CalendarFeed[] {
           staleTime: FIVE_MINUTES,
         })
         return ready(gradeItems(items, personas))
+      },
+    },
+    {
+      id: 'academics.due',
+      kinds: ['academic'],
+      read: async (range, { schoolId, personas }) => {
+        if (!personas.includes('student')) return HIDDEN
+        const months = monthsAround(range)
+        const work = await client.fetchQuery({ queryKey: ['calendar', 'work-due', schoolId, months.from, months.to], queryFn: ({ signal }) => workDue(schoolId, months, signal), staleTime: FIVE_MINUTES })
+        return work ? ready(dueItems(work)) : HIDDEN
       },
     },
     { id: 'finance.fees', kinds: ['fees'], read: async (_range, { schoolId, personas }) => (isFor(personas, FEES) ? fromYear(schoolId, (year) => year.fees, feeItems) : HIDDEN) },
