@@ -15,7 +15,8 @@
  *   no foot, the outcome's own buttons carry on.
  */
 import { useEffect, useState, type ReactNode } from "react";
-import { CircleAlert, X } from "lucide-react";
+import { CircleAlert, Loader2, X, type LucideIcon } from "lucide-react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { cn, focusRingInset } from "../../../utils";
 import { useBreakpoint } from "../../../hooks/useBreakpoint";
@@ -26,11 +27,11 @@ export interface TaskCommitAction {
   label: string;
   /** A shorter name for a phone, where the foot has less room ("Draft"). */
   shortLabel?: string;
+  /** Drawn before the filled button's label; not while it saves or has failed. */
+  icon?: ReactNode;
   onPress: () => void;
   /** @default true */
   enabled?: boolean;
-  /** Before the label on the filled button, where the page's drawing has one. */
-  icon?: ReactNode;
 }
 
 export interface TaskCommitProps {
@@ -38,8 +39,8 @@ export interface TaskCommitProps {
   outcome?: ReactNode;
   /** Why the commit can't run yet; replaces the outcome. */
   blocked?: ReactNode;
-  /** The way out ("Cancel"). The page asks before discarding changes. */
-  wayOut?: TaskCommitAction;
+  /** The way out ("Cancel"). The page asks before discarding changes. Its glyph is X, or a back chevron when the way out is the place the task came from. */
+  wayOut?: Omit<TaskCommitAction, "icon"> & { icon?: LucideIcon };
   /** The quiet choice ("Keep as draft"). */
   quiet?: TaskCommitAction;
   /** The one filled button, naming the result with its count. Left out while there is nothing to commit (a question to answer first, no access): the foot is the way out alone. */
@@ -50,15 +51,18 @@ export interface TaskCommitProps {
   busy?: string;
   /** The save failed (FR-4): this line sits beside the commit, which becomes "Try again". */
   failed?: ReactNode;
-  /** Touch only: the line is a footnote (13/18, plain figures), as Enter scores draws it. */
-  footnote?: boolean;
+  /**
+   * The line is a footnote (13/18, plain figures). `true` on touch only, as Enter scores draws it;
+   * "always" on a computer too, as the cover sheet names the teacher there.
+   */
+  footnote?: boolean | "always";
 }
 
 const TOUCH = "(hover: none) and (pointer: coarse)";
 
 /** The scroll edge behind the bar: content fades under it as it scrolls (BB-1). */
 const EDGE =
-  "before:pointer-events-none before:absolute before:inset-x-0 before:-top-5 before:bottom-0 before:-z-10 before:bg-[var(--scroll-edge-bg)] before:[-webkit-backdrop-filter:var(--scroll-edge-filter)] before:[backdrop-filter:var(--scroll-edge-filter)] before:[mask-image:linear-gradient(to_top,black_calc(100%-24px),transparent)] before:content-['']";
+  "before:pointer-events-none before:absolute before:inset-x-0 before:-top-5 before:bottom-0 before:-z-10 before:[background:linear-gradient(var(--scroll-edge-bg),var(--scroll-edge-bg)),var(--scroll-edge-bg)] before:[-webkit-backdrop-filter:var(--scroll-edge-filter)] before:[backdrop-filter:var(--scroll-edge-filter)] before:[mask-image:linear-gradient(to_top,black_calc(100%-24px),transparent)] before:content-['']";
 
 function useKeyboardInset(open: boolean): number {
   const [inset, setInset] = useState(0);
@@ -111,6 +115,7 @@ export function TaskCommit({
   ) : (
     (blocked ?? outcome)
   );
+  const WayOutIcon = wayOut?.icon ?? X;
   const enabled = commit?.enabled !== false && !blocked && !busy;
   const lineId = failed
     ? "task-commit-failed"
@@ -132,6 +137,7 @@ export function TaskCommit({
       className={cn(
         "ef-press inline-flex items-center justify-center gap-2 font-semibold",
         "bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] disabled:cursor-not-allowed disabled:opacity-45",
+        busy && "disabled:opacity-100",
         focusRingInset,
         phone || tablet
           ? "min-h-13.5 min-w-0 flex-1 basis-0 rounded-full px-3.5 py-1 text-phone-body leading-5"
@@ -139,7 +145,7 @@ export function TaskCommit({
         tablet && "min-w-70 flex-initial basis-auto",
       )}
     >
-      {!busy && !failed && commit.icon}
+      {busy ? <Loader2 className="h-4 w-4 flex-none motion-safe:animate-spin" aria-hidden="true" /> : !failed && commit.icon}
       {busy ??
         (failed
           ? t("tryAgain", { defaultValue: "Try again" })
@@ -164,7 +170,7 @@ export function TaskCommit({
           focusRingInset,
         )}
       >
-        <X
+        <WayOutIcon
           aria-hidden="true"
           className={cn(
             "text-[rgb(var(--tint))]",
@@ -189,7 +195,8 @@ export function TaskCommit({
         {phone ? (quiet.shortLabel ?? quiet.label) : quiet.label}
       </button>
     );
-    return (
+    // A sibling of the page, as the design draws it: the foot is the shell's, not part of what is being filled in.
+    return createPortal(
       <div
         data-task-foot={phone ? "phone" : "tablet"}
         style={keyboard ? { bottom: kbInset } : undefined}
@@ -205,8 +212,9 @@ export function TaskCommit({
             id={lineId}
             role={failed ? "alert" : undefined}
             className={cn(
-              "order-first basis-full leading-4.5",
+              "order-first basis-full",
               footnote ? "text-phone-footnote" : "text-sm tabular-nums",
+              "leading-4.5",
               failed
                 ? cn(
                     "flex items-start gap-1.5 rounded-[var(--radius-lg)] px-4 py-3 text-start",
@@ -222,7 +230,8 @@ export function TaskCommit({
         {keyboard ? null : lead}
         {keyboard ? null : plain}
         {filled}
-      </div>
+      </div>,
+      document.body,
     );
   }
 
@@ -241,7 +250,8 @@ export function TaskCommit({
         id={lineId}
         role={failed ? "alert" : undefined}
         className={cn(
-          "min-w-0 flex-1 text-sm leading-4.5 tabular-nums",
+          "min-w-0 flex-1 leading-4.5",
+          footnote === "always" ? "text-phone-footnote" : "text-sm tabular-nums",
           failed
             ? "flex items-start gap-1.5"
             : "[&_b]:text-[rgb(var(--text-primary))]",

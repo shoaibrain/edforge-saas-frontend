@@ -117,6 +117,22 @@ describe('line tax on the drawn invoice', () => {
   })
 })
 
+describe('what happened', () => {
+  it('reads oldest first when the payment is dated by day only', () => {
+    const before = h.invoice
+    h.invoice = { ...before, status: 'issued', statusHistory: [{ from: 'draft', to: 'issued', changedAt: '2026-12-26T09:00:00Z', changedBy: 'u1' }] } as never
+    h.payments = [{ id: 'p1', status: 'cancelled', amount: 500, gateway: 'cash', receiptNumber: 'RCP-1', paidAt: '2026-12-26', createdAt: '2026-12-26T10:00:00Z', metadata: { voidedAt: '2026-12-26T11:00:00Z' }, refunds: [] }]
+    const { container } = render(<InvoiceDetailPage />)
+    const text = container.textContent ?? ''
+    const at = (title: string) => text.indexOf(title)
+    expect(at('invoicePage.issued')).toBeGreaterThan(-1)
+    expect(at('invoicePage.issued')).toBeLessThan(at('invoiceDetail.timeline.payment'))
+    expect(at('invoiceDetail.timeline.payment')).toBeLessThan(at('invoiceDetail.timeline.voided'))
+    h.invoice = before
+    h.payments = []
+  })
+})
+
 describe('offline, before the invoice was ever read', () => {
   it('says it could not load, with a retry', () => {
     h.offline = true

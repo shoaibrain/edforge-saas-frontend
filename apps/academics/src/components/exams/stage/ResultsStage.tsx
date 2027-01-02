@@ -23,6 +23,7 @@ import { termOf } from '../../../lib/exams/list-view'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { ResultCardQuickLook } from '../detail/ResultCardsTab'
 import { openReportCardPrint, reportCardPrintOptions } from '../ReportCardPrint'
+import { useReportCardLetterhead } from '../../../hooks/useReportCardLetterhead'
 import { ExamDock, Stages, Title, useExamTrail } from './ExamHead'
 import { PublishResults } from './PublishResults'
 
@@ -45,6 +46,7 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
   const cards = useAllResultCards(examId, ctx.schoolId, ready && ctx.perms.viewCards)
   const classes = useCardClasses(ctx.schoolId, exam?.academicYearId, ready && ctx.perms.viewCards)
   const school = useSchoolProfile(ctx.schoolId, ready && ctx.perms.viewCards).data?.name ?? ''
+  const letterhead = useReportCardLetterhead(ctx.schoolId, ready && ctx.perms.viewCards)
   const [chosen, setChosen] = useState<string | null>(null)
   const [shown, setShown] = useState<string | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
@@ -79,13 +81,23 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
   const term = exam ? termOf(exam, ctx.terms) : undefined
   const title = !exam ? k('results') : k('title', { name: exam.examType === 'terminal' && term ? term.name : exam.examName })
   const whole = cards.data?.complete ?? false
+  // What families have is counted on the cards: an exam can read as published while cards are not.
+  const sentIn = (set: ResultCardResponseDto[]) => set.filter((c) => c.status === 'published').length
+  const sentOf = (set: ResultCardResponseDto[]) => k('sentOf', { sent: formatNumber(sentIn(set)), total: formatNumber(set.length) })
+  const sentAll = sentIn(all) === all.length
+  const stackLine = (set: ResultCardResponseDto[]) => {
+    const sent = sentIn(set)
+    if (sent === set.length) return k('sent', { value: formatNumber(sent) })
+    return sent || published ? sentOf(set) : k('ready', { value: formatNumber(set.length) })
+  }
+  const counted = k('cards', { count: all.length, value: formatNumber(all.length) })
   const sub = !exam || !whole ? '' : published
-    ? [exam.publishedAt ? k('publishedOn', { date: formatSchoolDate(exam.publishedAt, 'monthDay', { calendar: ctx.calendar, language: ctx.lang }) }) : '', k(all.every((c) => c.status === 'published') ? 'withFamilies' : 'cards', { count: all.length, value: formatNumber(all.length) })].filter(Boolean).join(' · ')
-    : k('cards', { count: all.length, value: formatNumber(all.length) })
+    ? [exam.publishedAt ? k('publishedOn', { date: formatSchoolDate(exam.publishedAt, 'monthDay', { calendar: ctx.calendar, language: ctx.lang }) }) : '', sentAll ? k('withFamilies', { count: all.length, value: formatNumber(all.length) }) : sentOf(all)].filter(Boolean).join(' · ')
+    : counted
   useExamTrail(examId, exam?.examName, k('results'))
   const toList = () => void navigate({ to: '/exams' })
   const print = (set: ResultCardResponseDto[]) =>
-    exam && openReportCardPrint(set, exam, school || undefined, reportCardPrintOptions(t, exam, { printedOn: formatSchoolDate(ctx.today, 'monthDay', { calendar: ctx.calendar, language: ctx.lang }), lang: ctx.lang }))
+    exam && openReportCardPrint(set, exam, school || undefined, reportCardPrintOptions(t, exam, { printedOn: formatSchoolDate(ctx.today, 'monthDay', { calendar: ctx.calendar, language: ctx.lang }), lang: ctx.lang, letterhead }))
   const publish = exam && whole && all.length && ctx.perms.publishCards && online ? <PublishResults exam={exam} count={all.length} /> : null
   const head = docked ? (
     <>
@@ -137,7 +149,7 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
         <>
           {whole ? null : <p role="alert" className="mx-1 mb-4 text-phone-footnote text-state-warning-fg">{k('partial', { count: all.length, value: formatNumber(all.length) })}</p>}
           <div className="mb-1 flex items-center justify-between gap-3">
-            <h2 className="m-0 text-phone-body font-semibold">{k('reportCards')}</h2>
+            <h2 className="m-0 text-phone-body leading-6 font-semibold">{k('reportCards')}</h2>
             <Button variant="plain" onClick={(e) => { from.current = e.currentTarget; setLaid('all') }}>{k('openAll', { value: formatNumber(all.length) })}</Button>
           </div>
           {published ? <p className="mb-3 mt-0 text-phone-footnote text-text-secondary">{k('corrected')}</p> : null}
@@ -155,7 +167,7 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
                     min={phone ? 96 : 88}
                     count={x.cards.length}
                     name={x.name}
-                    line={k(published ? 'sent' : 'ready', { value: formatNumber(x.cards.length) })}
+                    line={stackLine(x.cards)}
                     current={x === stack}
                     onOpen={() => { setChosen(x.id); setShown(null) }}
                   />
@@ -168,7 +180,7 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
               <div className="min-w-0">
                 <div className="mx-1 mb-2 flex items-center justify-between gap-3">
                   <div>
-                    <h3 className="m-0 text-phone-headline font-semibold">{stack.name}</h3>
+                    <h3 className="m-0 text-phone-body leading-6 font-semibold">{stack.name}</h3>
                     <p className="m-0 text-phone-footnote text-text-secondary">{k('cards', { count: rows.length, value: formatNumber(rows.length) })}</p>
                   </div>
                   <Button variant="plain" onClick={(e) => { from.current = e.currentTarget; setLaid(stack.id) }}>{k('openAll', { value: formatNumber(rows.length) })}</Button>
@@ -181,7 +193,7 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
                   </GroupedList>
                 ) : (
                   <div className="overflow-x-auto rounded-xl bg-background-secondary">
-                    <table aria-label={stack.name} className="w-full border-collapse text-left text-phone-footnote">
+                    <table aria-label={stack.name} className="w-full border-collapse text-left text-phone-footnote leading-4.5">
                       <thead>
                         <tr>
                           <th scope="col" className="px-3 py-2.5 font-semibold text-text-secondary">{k('student')}</th>
@@ -209,7 +221,7 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
               </div>
               {desktop && top ? (
                 <div className="sticky top-20">
-                  <h3 className="mb-3 mt-0 text-phone-headline font-semibold">{k('preview')}</h3>
+                  <h3 className="mb-3 mt-0 text-phone-body leading-6 font-semibold">{k('preview')}</h3>
                   <button type="button" aria-label={k('openCard', { name: top.studentIdentity?.legalName })} onClick={() => setOpenId(top.cardId)}>
                     <Preview kind="issued" face={face(top)} size={{ w: 340 }} count={rows.length} />
                   </button>

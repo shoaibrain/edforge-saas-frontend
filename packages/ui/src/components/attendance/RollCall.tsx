@@ -89,6 +89,8 @@ export interface RollCallProps {
   /** The one filled button, naming the result: "Save attendance", "Leave this stop". */
   saveLabel: string
   onSave: () => void
+  /** A safety roll saved by the principal: the confirm tells them to make the calls, not to call the principal. */
+  callsNow?: boolean
   saving?: boolean
   /** The save waits on this device for a connection (FR-2). */
   pending?: boolean
@@ -217,6 +219,7 @@ export function RollCall({
   label,
   saveLabel,
   onSave,
+  callsNow,
   saving = false,
   pending = false,
   saved = false,
@@ -317,11 +320,23 @@ export function RollCall({
     else seatEls.current.delete(personId)
   }, [])
 
+  // The tray above the seats grows as faces enter it. The page scrolls by as much, so the seat
+  // just tapped stays under the finger and the next tap lands on the student it was aimed at.
+  const anchor = useRef<{ el: HTMLElement; top: number } | null>(null)
+  const slack = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const held = anchor.current
+    anchor.current = null
+    if (held?.el.isConnected && slack.current) holdStill(held.el, held.top, slack.current)
+  }, [roll])
+
   const mark = useCallback(
     (personId: string, next: AttendanceEventCategoryDescriptor | null) => {
       const entry = rollRef.current.find((e) => e.personId === personId)
       if (!entry || entry.away || readOnly) return
-      const face = next !== null && next !== 'In Attendance' ? seatEls.current.get(personId)?.querySelector('[data-seat-face]') : null
+      const seat = seatEls.current.get(personId)
+      if (seat) anchor.current = { el: seat, top: seat.getBoundingClientRect().top }
+      const face = next !== null && next !== 'In Attendance' ? seat?.querySelector('[data-seat-face]') : null
       if (face) flyFrom.current.set(personId, face)
       const change: AttendanceMarkChange = {
         personId,
@@ -733,11 +748,12 @@ export function RollCall({
           open
           presentation="auto"
           tone="danger"
-          title={t('attendanceRoll.confirmMissingTitle', { n: n(count.absent) })}
-          body={t('attendanceRoll.confirmMissingBody', {
+          title={t(pending ? 'attendanceRoll.confirmMissingOfflineTitle' : 'attendanceRoll.confirmMissingTitle', { n: n(count.absent) })}
+          body={`${t(pending ? 'attendanceRoll.confirmMissingOfflineBody' : 'attendanceRoll.confirmMissingBody', {
+            count: count.absent,
             names: listFormat(lang, roll.filter((e) => !e.away && seatStateOf(e) === 'absent').map((e) => e.name)),
-          })}
-          confirmLabel={saveLabel}
+          })} ${t(callsNow ? 'attendanceRoll.makeCalls' : 'attendanceRoll.callPrincipal')}`}
+          confirmLabel={pending ? t('attendanceRoll.saveOnPhone') : saveLabel}
           busy={saving}
           onConfirm={() => {
             setConfirmMissing(false)
@@ -746,6 +762,7 @@ export function RollCall({
           onCancel={() => setConfirmMissing(false)}
         />
       )}
+      <div ref={slack} aria-hidden="true" />
     </div>
   )
 }
@@ -860,6 +877,23 @@ interface SeatHandlers {
   onMove: (personId: string, by: number) => void
   onFocusSeat: (personId: string) => void
   onMenu: (personId: string, x: number, y: number) => void
+}
+
+/**
+ * Scrolls the box around `el` (else the page) until `el` is back at `top`. A short roll has nothing
+ * to scroll, so `slack`, an empty block after it, lends the room and keeps only what is still in use.
+ */
+function holdStill(el: HTMLElement, top: number, slack: HTMLElement) {
+  const moved = el.getBoundingClientRect().top - top
+  if (Math.abs(moved) < 1) return
+  // Room first: a box that only grows with its content never overflows, so it is not taken for the one that scrolls.
+  slack.style.height = `${slack.offsetHeight + window.innerHeight + Math.abs(moved)}px`
+  let box = el.parentElement
+  while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement
+  const view = box ?? document.documentElement
+  view.scrollTop += moved
+  const spare = view.scrollHeight - view.scrollTop - view.clientHeight
+  slack.style.height = `${Math.max(0, slack.offsetHeight - spare)}px`
 }
 
 function useSeatEvents(personId: string, disabled: boolean, h: SeatHandlers) {

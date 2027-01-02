@@ -7,6 +7,7 @@
 import type * as OwedModule from '../../../../../../../packages/finance-services/src/utils/owed'
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import Page from '../index'
 import { paritySummary } from '../../../../../../../test-utils/fixtures/parity-school'
 
@@ -23,6 +24,7 @@ const h = vi.hoisted(() => ({
   dashboard: {} as Record<string, unknown>,
   listArgs: [] as unknown[][],
   hasMore: false,
+  items: null as unknown[] | null,
   loadMore: vi.fn(),
   payablesArgs: [] as unknown[][],
   personas: ['admin'] as string[],
@@ -30,6 +32,7 @@ const h = vi.hoisted(() => ({
   contract: false,
   phone: false,
   canViewStudents: true,
+  owing: 12,
 }))
 
 vi.mock('@edforge/finance-services', async () => ({
@@ -37,9 +40,9 @@ vi.mock('@edforge/finance-services', async () => ({
   useCreateCollectionNote: () => ({ mutateAsync: vi.fn() }),
   useStudentAccountsInfinite: (...args: unknown[]) => {
     h.listArgs.push(args)
-    return { items: ACCOUNTS, isLoading: false, error: null, hasMore: h.hasMore, loadMore: h.loadMore, isFetchingNextPage: false, refetch: vi.fn() }
+    return { items: h.items ?? ACCOUNTS, isLoading: false, error: null, hasMore: h.hasMore, loadMore: h.loadMore, isFetchingNextPage: false, refetch: vi.fn() }
   },
-  useStudentAccountSummary: (...args: unknown[]) => (h.summaryArgs.push(args), { data: { totalAccounts: 40, accountsWithBalance: 12, accountsFullyPaid: 20, totalOutstanding: 1, totalPaid: 0, truncated: false } }),
+  useStudentAccountSummary: (...args: unknown[]) => (h.summaryArgs.push(args), { data: { totalAccounts: 40, accountsWithBalance: h.owing, accountsFullyPaid: 20, totalOutstanding: 1, totalPaid: 0, truncated: false } }),
   useAccountFamilies: () => ({ items: [], isLoading: false, hasMore: false, isFetchingNextPage: false, partial: false, loadMore: vi.fn() }),
   useDashboardSummary: () => ({ data: h.dashboard }),
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, startDate: '2026-04-14', endDate: '2027-04-13' }] }),
@@ -75,15 +78,18 @@ beforeEach(() => {
   h.navigate.mockReset()
   h.loadMore.mockReset()
   h.search = {}
-  h.dashboard = PARITY_SUMMARY()
+  h.dashboard = { ...PARITY_SUMMARY(), studentsOwing: 14 }
   h.listArgs = []
   h.payablesArgs = []
   h.summaryArgs = []
   h.hasMore = false
+  h.items = null
   h.personas = ['admin']
   h.contract = false
   h.phone = false
   h.canViewStudents = true
+  h.items = null
+  h.owing = 12
 })
 afterEach(cleanup)
 
@@ -143,9 +149,15 @@ describe('Accounts', () => {
     expect(screen.getByRole('link', { name: /accountsList\.contact\.call/ })).toHaveAttribute('href', 'tel:+977980000')
   })
 
-  it('says how many students owe what, from the accounts summary and the owed model', () => {
+  it('says how many students owe what, both from the school summary', () => {
     render(<Page />)
-    expect(screen.getByText(/accountsFamily\.subtitle:\{"count":12,"amount":"[^"]*2,00,00,000/)).toBeInTheDocument()
+    expect(screen.getByText(/accountsFamily\.subtitle:\{"count":14,"amount":"[^"]*2,00,00,000/)).toBeInTheDocument()
+  })
+
+  it('pairs no count of its own with the amount when the server sends none', () => {
+    h.dashboard = PARITY_SUMMARY()
+    render(<Page />)
+    expect(screen.queryByText(/accountsFamily\.subtitle/)).toBeNull()
   })
 
   it('names no owed figure when the summary parts disagree', () => {
@@ -157,7 +169,7 @@ describe('Accounts', () => {
   it('All reads every account, most owed first as the server sends it', () => {
     h.search = { chip: 'all' }
     render(<Page />)
-    expect(listCalls()).toContainEqual({ enrollment: 'active' })
+    expect(listCalls()).toContainEqual({ sort: 'owed', enrollment: 'active' })
     expect(shown()).toHaveLength(3)
     expect(screen.getAllByText(/57,388\.87/).length).toBeGreaterThan(0)
     expect(screen.getByText(/accountsList\.table\.inclPrevious:\{"amount":"[^"]*9,000/)).toBeInTheDocument()
@@ -166,7 +178,7 @@ describe('Accounts', () => {
   it('a link to who owes still works', () => {
     h.search = { chip: 'owes' }
     render(<Page />)
-    expect(listCalls()).toContainEqual({ hasOutstandingBalance: true, enrollment: 'active' })
+    expect(listCalls()).toContainEqual({ sort: 'owed', hasOutstandingBalance: true, enrollment: 'active' })
   })
 
   it('a search goes to the server over every account', () => {
@@ -200,8 +212,16 @@ describe('Accounts', () => {
     expect(screen.getByText(/accountsList\.phone\.filteredLoadedNoTotal:\{"loaded":3\}/)).toBeInTheDocument()
   })
 
+  it('Export does not wait for pages that can hold nobody that late', () => {
+    h.hasMore = true
+    h.items = [...ACCOUNTS].sort((a, b) => b.daysLate - a.daysLate).map((a, i) => (i === 2 ? { ...a, daysLate: 5 } : a))
+    render(<Page />)
+    expect(screen.getByRole('button', { name: 'accountsList.export' })).toBeEnabled()
+  })
+
   it('Export waits until every row is loaded', () => {
     h.hasMore = true
+    h.items = ACCOUNTS.filter((x) => x.daysLate >= 60)
     render(<Page />)
     expect(screen.getByRole('button', { name: 'accountsList.export' })).toBeDisabled()
   })
@@ -222,5 +242,108 @@ describe('Accounts', () => {
     render(<Page />)
     expect(screen.queryByRole('button', { name: 'accountsList.quick.pay' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'accountsList.pay' })).toBeNull()
+  })
+})
+
+describe('what the drawing has no pill or count for', () => {
+  const wentTo = () => h.navigate.mock.calls.map((c) => (c[0] as { search: (p: Record<string, unknown>) => unknown }).search({}))
+
+  it('gives a principal or admin the promises view on a phone', () => {
+    h.phone = true
+    render(<Page />)
+    fireEvent.click(screen.getByRole('button', { name: 'accountsFamily.preset.promised' }))
+    expect(wentTo()).toContainEqual(expect.objectContaining({ chip: 'promised' }))
+  })
+
+  it('gives a principal or admin the promises view under More', async () => {
+    render(<Page />)
+    for (const trigger of document.querySelectorAll('[aria-haspopup="menu"]')) {
+      await userEvent.click(trigger)
+      if (screen.queryByText('accountsFamily.preset.promised')) break
+    }
+    expect(screen.getByRole('menuitem', { name: 'accountsFamily.preset.promised' })).toBeInTheDocument()
+    await userEvent.click(screen.getByText('accountsFamily.preset.promised'))
+    expect(wentTo()).toContainEqual(expect.objectContaining({ chip: 'promised' }))
+  })
+
+  it.each([
+    ['all the late rows are here', false, 'footCounted'],
+    ['the amount order stopped at the first page', true, 'foot'],
+  ])('counts the students under the list only when %s', (_name, cut, key) => {
+    h.search = { order: 'amount' }
+    h.items = cut ? Array.from({ length: 50 }, (_, i) => ({ ...ACCOUNTS[1]!, id: `c${i}`, studentId: `c${i}` })) : null
+    h.hasMore = cut
+    render(<Page />)
+    const foot = screen.getByText(new RegExp(`^accountsFamily\\.foot`))
+    expect(foot.textContent).toContain(`accountsFamily.${key}`)
+    expect(foot.textContent?.includes('footCounted')).toBe(!cut)
+  })
+})
+
+describe('when nobody is late enough for the opening preset', () => {
+  const nobodyThatLate = () => ACCOUNTS.map((a) => ({ ...a, daysLate: 20 }))
+  const wentTo = (prev: Record<string, unknown> = {}) => h.navigate.mock.calls.map((c) => (c[0] as { search: (p: Record<string, unknown>) => unknown }).search(prev))
+
+  it('opens on who owes instead', () => {
+    h.items = nobodyThatLate()
+    render(<Page />)
+    expect(wentTo()).toContainEqual({ chip: 'all', show: 'owes' })
+    expect(screen.queryByText(/empty\.filtered|No students match/)).toBeNull()
+  })
+
+  it('says why on the list of who owes', () => {
+    h.items = nobodyThatLate()
+    h.search = { chip: 'all', show: 'owes' }
+    render(<Page />)
+    expect(screen.getByText(/accountsFamily\.noneLate:\{"days":60\}/)).toBeInTheDocument()
+    expect(h.navigate).not.toHaveBeenCalled()
+  })
+
+  it('leaves a link that names the preset alone', () => {
+    h.items = nobodyThatLate()
+    h.search = { chip: 'late' }
+    render(<Page />)
+    expect(h.navigate).not.toHaveBeenCalled()
+  })
+
+  it('stays put when nobody owes anything', () => {
+    h.items = []
+    h.owing = 0
+    render(<Page />)
+    expect(h.navigate).not.toHaveBeenCalled()
+  })
+
+  it('without the contract the first page, most days late first, already answers it', () => {
+    h.items = nobodyThatLate()
+    h.hasMore = true
+    render(<Page />)
+    expect(wentTo()).toContainEqual({ chip: 'all', show: 'owes' })
+    expect(h.loadMore).not.toHaveBeenCalled()
+  })
+
+  it('stays put while later pages of the contract list may hold someone that late', () => {
+    h.contract = true
+    h.items = nobodyThatLate()
+    h.hasMore = true
+    render(<Page />)
+    expect(h.navigate).not.toHaveBeenCalled()
+    expect(h.loadMore).toHaveBeenCalled()
+  })
+
+  it('stays on the preset when someone is that late', () => {
+    render(<Page />)
+    expect(h.navigate).not.toHaveBeenCalled()
+  })
+})
+
+describe('pages left and nothing found', () => {
+  it('says none found yet, not that nobody matches, and offers the next page', () => {
+    h.search = { chip: 'all' }
+    h.items = []
+    h.hasMore = true
+    render(<Page />)
+    expect(screen.getByText('accountsList.empty.soFar')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'accountsList.empty.loadMore' }))
+    expect(h.loadMore).toHaveBeenCalled()
   })
 })

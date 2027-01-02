@@ -17,9 +17,13 @@ import { useTranslation } from '@edforge/i18n'
 import type { TFunction } from 'i18next'
 import { schoolConfigurationKey } from '@edforge/api-client/school-reads'
 import { readApiError } from '@edforge/api-client'
-import { Button, GroupedList, InlineAlert, ListRow, Sheet, cn } from '@edforge/ui'
+import { Button, GroupedList, InlineAlert, ListRow, NativeSelect, Sheet, cn } from '@edforge/ui'
+import { Input } from '@edforge/ui/forms'
+import { SaveConflictSheet } from '@/components/settings/SaveConflictSheet'
+import { saveOverLatest } from '@/lib/settings/save-over-latest'
 import { tenantService } from '@/services/tenant.service'
 import { useActiveSchool } from '@/lib/shell-context'
+import { useAuthStore } from '@/stores/auth.store'
 import { useBellSchedules } from '@/hooks/useBellSchedules'
 import { schoolToday } from '@edforge/date-utils'
 import { useSettings } from '@/lib/shell-context'
@@ -74,7 +78,8 @@ function useSchoolHours(schoolId: string) {
  * Phone: one quiet row at the foot of the page, iOS Settings style. It opens
  * the hours sheet only for someone who may change them; anyone else reads it.
  */
-export function SchoolHoursRow({ canEdit }: { canEdit: boolean }) {
+export function SchoolHoursRow({ canEdit: mayEditDay }: { canEdit: boolean }) {
+  const canEdit = useAuthStore((s) => s.user?.globalRole === 'TenantAdmin') && mayEditDay
   const { t, i18n } = useTranslation('scheduling')
   const { activeSchoolId } = useActiveSchool()
   const schoolId = activeSchoolId ?? ''
@@ -87,7 +92,7 @@ export function SchoolHoursRow({ canEdit }: { canEdit: boolean }) {
     endTime: config.data?.endTime ?? '16:00',
     periodDuration: config.data?.periodDuration ?? 45,
   }
-  const value = config.isLoading ? t('day.schoolHours.loading') : hoursLine(t, at, values, usual)
+  const value = config.isLoading ? t('day.schoolHours.loading') : !config.data ? t('day.schoolHours.unread') : hoursLine(t, at, values, usual)
   return (
     <>
       <GroupedList footer={t('day.schoolHours.body')}>
@@ -95,8 +100,8 @@ export function SchoolHoursRow({ canEdit }: { canEdit: boolean }) {
           icon={Clock}
           title={t('day.schoolHours.title')}
           subtitle={value}
-          accessory={canEdit ? 'chevron' : 'none'}
-          onPress={canEdit ? () => setOpen(true) : undefined}
+          accessory={canEdit && config.data ? 'chevron' : 'none'}
+          onPress={canEdit && config.data ? () => setOpen(true) : undefined}
         />
       </GroupedList>
       {open && schoolId && <SchoolHoursSheet schoolId={schoolId} values={values} onClose={() => setOpen(false)} />}
@@ -104,7 +109,8 @@ export function SchoolHoursRow({ canEdit }: { canEdit: boolean }) {
   )
 }
 
-export function SchoolHoursCard({ canEdit, className }: { canEdit: boolean; className?: string }) {
+export function SchoolHoursCard({ canEdit: mayEditDay, className }: { canEdit: boolean; className?: string }) {
+  const canEdit = useAuthStore((s) => s.user?.globalRole === 'TenantAdmin') && mayEditDay
   const { t, i18n } = useTranslation('scheduling')
   const { activeSchoolId } = useActiveSchool()
   const schoolId = activeSchoolId ?? ''
@@ -125,14 +131,14 @@ export function SchoolHoursCard({ canEdit, className }: { canEdit: boolean; clas
             <Clock className="h-4 w-4 text-[rgb(var(--text-secondary))]" aria-hidden="true" />
             {t('day.schoolHours.title')}
           </h2>
-          {canEdit && (
+          {canEdit && config.data && (
             <Button variant="ghost" size="sm" className="min-h-11" onClick={() => setOpen(true)}>
               {t('day.schoolHours.edit')}
             </Button>
           )}
         </div>
         <p className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">
-          {config.isLoading ? t('day.schoolHours.loading') : hoursLine(t, at, values, usual)}
+          {config.isLoading ? t('day.schoolHours.loading') : !config.data ? t('day.schoolHours.unread') : hoursLine(t, at, values, usual)}
         </p>
       </section>
       {open && schoolId && <SchoolHoursSheet schoolId={schoolId} values={values} onClose={() => setOpen(false)} />}
@@ -140,48 +146,92 @@ export function SchoolHoursCard({ canEdit, className }: { canEdit: boolean; clas
   )
 }
 
+const labels = { startTime: 'day.schoolHours.from', endTime: 'day.schoolHours.to', periodDuration: 'day.schoolHours.period' } as const
+
 function SchoolHoursSheet({ schoolId, values, onClose }: { schoolId: string; values: SchoolHoursValues; onClose: () => void }) {
   const { t } = useTranslation('scheduling')
   const usual = useUsualPeriodMinutes(schoolId)
   const queryClient = useQueryClient()
+  // The hours the sheet was opened on: `values` follows later reads.
+  const [base, setBase] = useState<SchoolHoursValues>(values)
   const [draft, setDraft] = useState<SchoolHoursValues>(values)
+  const [conflict, setConflict] = useState<{ saved: SchoolHoursValues; changed: (keyof SchoolHoursValues)[]; savedAt?: string } | null>(null)
   const problem = hoursProblem(draft)
-  const changes = hoursChanges(values, draft)
+  const changes = hoursChanges(base, draft)
   const save = useMutation({
-    mutationFn: () => tenantService.updateSchoolConfiguration(schoolId, changes),
-    onSuccess: async () => {
+    mutationFn: async ({ from, to }: { from: SchoolHoursValues; to: SchoolHoursValues }) => {
+      const mine = hoursChanges(from, to)
+      const outcome = await saveOverLatest({
+        base: from,
+        mine,
+        read: () => tenantService.getSchoolConfiguration(schoolId),
+        pick: (config) => ({ startTime: config.startTime ?? from.startTime, endTime: config.endTime ?? from.endTime, periodDuration: config.periodDuration ?? from.periodDuration }),
+        write: (version) => tenantService.updateSchoolConfiguration(schoolId, { ...mine, expectedVersion: version } as never),
+      })
+      if (outcome.saved) return null
+      const { latest, changed } = outcome
+      return {
+        saved: { startTime: latest.startTime ?? from.startTime, endTime: latest.endTime ?? from.endTime, periodDuration: latest.periodDuration ?? from.periodDuration },
+        changed: changed as (keyof SchoolHoursValues)[],
+        savedAt: latest.updatedAt,
+      }
+    },
+    onSuccess: async (found) => {
       await queryClient.invalidateQueries({ queryKey: schoolConfigurationKey(schoolId) })
+      if (found) {
+        setConflict(found)
+        return
+      }
       toast.success(t('day.schoolHours.saved'))
       onClose()
     },
     onError: (err) => toast.error(t('day.schoolHours.failed'), { description: readApiError(err).message }),
   })
-  const field = 'min-h-11 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-3 text-base text-[rgb(var(--text-primary))]'
   return (
     <Sheet open onClose={onClose} title={t('day.schoolHours.title')} closeDisabled={save.isPending}>
       <div className="flex flex-col gap-4 pb-2">
         <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{t('day.schoolHours.body')}</p>
         <label className="flex items-center justify-between gap-3 text-base">
           <span>{t('day.schoolHours.from')}</span>
-          <input type="time" aria-label={t('day.schoolHours.from')} className={field} value={draft.startTime} onChange={(e) => setDraft({ ...draft, startTime: e.target.value })} />
+          <Input type="time" aria-label={t('day.schoolHours.from')} className="w-40" value={draft.startTime} onChange={(e) => setDraft({ ...draft, startTime: e.target.value })} />
         </label>
         <label className="flex items-center justify-between gap-3 text-base">
           <span>{t('day.schoolHours.to')}</span>
-          <input type="time" aria-label={t('day.schoolHours.to')} className={field} value={draft.endTime} onChange={(e) => setDraft({ ...draft, endTime: e.target.value })} />
+          <Input type="time" aria-label={t('day.schoolHours.to')} className="w-40" value={draft.endTime} onChange={(e) => setDraft({ ...draft, endTime: e.target.value })} />
         </label>
         <label className="flex items-center justify-between gap-3 text-base">
           <span>{t('day.schoolHours.period')}</span>
-          <select aria-label={t('day.schoolHours.period')} className={field} value={draft.periodDuration} onChange={(e) => setDraft({ ...draft, periodDuration: Number(e.target.value) })}>
-            {DURATIONS.map((d) => (
-              <option key={d} value={d}>{t('day.schoolHours.minutes', { minutes: d })}</option>
-            ))}
-          </select>
+          <NativeSelect className="w-40" aria-label={t('day.schoolHours.period')} value={String(draft.periodDuration)} onChange={(v) => v && setDraft({ ...draft, periodDuration: Number(v) })} options={DURATIONS.map((d) => ({ value: String(d), label: t('day.schoolHours.minutes', { minutes: d }) }))} />
         </label>
         {usual !== null && <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{t('day.schoolHours.periodFromBells', { minutes: usual })}</p>}
+        {conflict && (
+          <SaveConflictSheet
+            rows={conflict.changed.map((key) => ({ label: t(labels[key]), latest: String(conflict.saved[key]), mine: String(draft[key]) }))}
+            savedAt={conflict.savedAt}
+            busy={save.isPending}
+            onClose={() => setConflict(null)}
+            onSaveMine={() => {
+              const to = { ...conflict.saved, ...changes }
+              setBase(conflict.saved)
+              setDraft(to)
+              setConflict(null)
+              save.mutate({ from: conflict.saved, to })
+            }}
+            onUseLatest={() => {
+              setDraft((d) => {
+                const kept = hoursChanges(base, d)
+                for (const key of conflict.changed) delete kept[key]
+                return { ...conflict.saved, ...kept }
+              })
+              setBase(conflict.saved)
+              setConflict(null)
+            }}
+          />
+        )}
         {problem && <InlineAlert variant="warning">{t(`day.schoolHours.problem.${problem}`)}</InlineAlert>}
         <div className="flex justify-end gap-2">
           <Button variant="secondary" className="min-h-11" onClick={onClose}>{t('common:cancel')}</Button>
-          <Button className="min-h-11" disabled={!!problem || Object.keys(changes).length === 0} isLoading={save.isPending} onClick={() => save.mutate()}>
+          <Button className="min-h-11" disabled={!!problem || !!conflict || Object.keys(changes).length === 0} isLoading={save.isPending} onClick={() => save.mutate({ from: base, to: draft })}>
             {t('day.schoolHours.save')}
           </Button>
         </div>

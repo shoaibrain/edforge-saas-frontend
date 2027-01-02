@@ -244,6 +244,7 @@ export {
   type DrawerFooterProps,
   type DrawerPresentation,
 } from './components/Drawer'
+export { SaveConflictSheet, type ConflictRow, type SaveConflictText } from './components/SaveConflictSheet'
 export {
   Sheet,
   useInSheet,
@@ -327,6 +328,8 @@ export {
   type EventChipProps,
   type CalendarEvent,
   type CalendarRole,
+  CalendarSystemProvider,
+  useSchoolMonths,
   type CalendarView,
   type WeekViewProps,
   type DayViewProps,
@@ -522,3 +525,4 @@ export * from './components/school-paper'
 export * from './components/stream-kit'
 export * from './components/table'
 export * from './components/two-person-request'
+export * from './components/pdf-paper'

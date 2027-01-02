@@ -6,6 +6,7 @@
  */
 import type { ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import type { AppPath } from '@edforge/config/back'
 import { useTranslation } from '@edforge/i18n'
 import { InlineAlert, MobilePageFrame, useAccountBack, type MobilePageBack, type MobilePageFrameProps } from '@edforge/ui'
 import { monogramOf } from '@/lib/shell-people'
@@ -14,7 +15,7 @@ import type { SchoolRecord } from '@/services/tenant.service'
 import type { SchoolPage } from '../school/useSchoolPage'
 
 /** "‹ Settings" (or another parent) that navigates in the app, not a page load. */
-export function useBack(label: string, to: string, search?: Record<string, unknown>): MobilePageBack {
+export function useBack(label: string, to: AppPath, search?: Record<string, unknown>): MobilePageBack {
   const navigate = useNavigate()
   return { label, href: to, onPress: () => void navigate({ to: to as never, search: search as never }) }
 }
@@ -25,7 +26,7 @@ export function useSettingsBack(): MobilePageBack {
 }
 
 /** A setup page's back: its parent, or "‹ Account" on the account sheet's trip (spike CA-6). */
-export function useSetupBack(label: string, to: string): MobilePageBack {
+export function useSetupBack(label: string, to: AppPath): MobilePageBack {
   return useAccountBack(useBack(label, to))
 }
 

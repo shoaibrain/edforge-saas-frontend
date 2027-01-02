@@ -43,7 +43,7 @@ describe('setActiveSchoolId', () => {
     useAppStore.getState().setActiveSchoolId('s1')
     useAppStore.getState().setActiveSchoolId('s2')
     expect(useAppStore.getState().isSchoolTransitioning).toBe(true)
-    expect(armSchoolTransitionErrorToast).toHaveBeenCalledWith('s2')
+    expect(armSchoolTransitionErrorToast).toHaveBeenCalledWith('s2', expect.any(Function))
   })
 
   it('silent option sets the school without the transition flag', () => {

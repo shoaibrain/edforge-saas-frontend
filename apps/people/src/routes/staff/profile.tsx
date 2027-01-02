@@ -10,6 +10,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useParams, useRouter, useSearch } from '@tanstack/react-router'
 import { CalendarDays, Mail, MessageCircle, Pencil, Phone, Printer, Smartphone } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
+import { useFeature } from '@edforge/api-client/features'
 import { DAY_NAMES_EN, DAY_NAMES_NE, addIsoDays, formatSchoolTime, localDigits, periodClockLabel, schoolDayOf, useSchoolDate } from '@edforge/date-utils'
 import { useDockPlace, useFramePage, type DockMoreItem } from '@edforge/config/dock-place'
 import { navigateApp } from '@edforge/config/school-context-channel'
@@ -33,6 +34,8 @@ import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useStaffProfile } from '../../hooks/useStaffProfile'
 import { GiveLoginDialog } from '../../components/staff/GiveLoginDialog'
+import { AskForLeave } from '../../components/leave/ask/AskForLeave'
+import { usePrincipalName } from '../../hooks/usePeopleData'
 import { StaffCard } from '../../components/staff/StaffCard'
 import { canGiveLogin } from '../../lib/staff-lifecycle'
 import {
@@ -101,9 +104,13 @@ export default function StaffProfilePage() {
     card: () => undefined,
   }
   const moreLabel = (id: MoreId) => t(`staffProfile.more.${id}`)
-  const ask = hasAskForLeave(viewer, left, page)
-  // Inert: the Ask for leave sheet is story 4, and staff asking for their own leave is #2374 (acadStaffSelfLeave), still dark.
-  const askForLeave = () => undefined
+  // Offered only where a request can be sent, as on My leave.
+  // The school's switch alone: asking is for any school that has it on.
+  const canAsk = useFeature('acadStaffSelfLeave')
+  const ask = canAsk && hasAskForLeave(viewer, left, page)
+  const principal = usePrincipalName(schoolId) ?? t('leaveBoard.my.principal')
+  const [asking, setAsking] = useState(false)
+  const askForLeave = () => setAsking(true)
 
   useDockPlace(
     staff
@@ -478,6 +485,7 @@ export default function StaffProfilePage() {
       {!online && <OfflineLine offline asOf={formatSchoolTime(new Date(p.detail.dataUpdatedAt), { language: i18n.language })} />}
       {body}
       {givingLogin && !isDirectory(staff) && <GiveLoginDialog staff={staff} onClose={() => setGivingLogin(false)} />}
+      {ask && schoolId && <AskForLeave open={asking} onClose={() => setAsking(false)} schoolId={schoolId} staffId={staffId} principal={principal} />}
     </>
   )
 }

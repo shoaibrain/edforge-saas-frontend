@@ -70,6 +70,16 @@ describe('buildInvoiceTimeline', () => {
     expect(events[3].by).toBe('Sita Adhikari')
   })
 
+  it('places a payment dated by day only at the time it was recorded', () => {
+    const invoice = makeInvoice({
+      statusHistory: [{ from: 'draft', to: 'issued', changedAt: '2026-06-08T09:00:00Z', changedBy: 'Sita Adhikari' }],
+    })
+    const events = buildInvoiceTimeline(invoice, [makePayment({ paidAt: '2026-06-08' })])
+
+    expect(events.map((e) => e.kind)).toEqual(['payment', 'issued'])
+    expect(events[0]!.at).toBe('2026-06-08T10:00:00Z')
+  })
+
   it('skips partially_paid transitions (the payment event covers them)', () => {
     const invoice = makeInvoice({
       statusHistory: [
@@ -185,5 +195,25 @@ describe('buildInvoiceTimeline', () => {
       { kind: 'adjusted', at: '2026-06-06T00:00:00Z', by: 'u-2', reason: 'Fee waived', amount: 200, source: 'refund' },
       { kind: 'adjusted', at: '2026-06-05T00:00:00Z', by: 'u-1', reason: 'Sibling discount', amount: 300, source: 'charge_adjustment' },
     ])
+  })
+})
+
+describe('after the only payment is voided', () => {
+  const invoice = {
+    id: 'inv-1',
+    status: 'issued',
+    statusHistory: [
+      { from: null, to: 'draft', changedAt: '2026-01-01T09:00:00Z', changedBy: 'u1' },
+      { from: 'draft', to: 'issued', changedAt: '2026-01-02T09:00:00Z', changedBy: 'u1' },
+      { from: 'issued', to: 'paid', changedAt: '2026-01-03T09:00:00Z', changedBy: 'u1' },
+      { from: 'paid', to: 'issued', changedAt: '2026-01-04T09:00:00Z', changedBy: 'u2' },
+    ],
+  } as unknown as Invoice
+  const voided = makePayment({ status: 'cancelled', paidAt: '2026-01-03T09:00:00Z', createdAt: '2026-01-03T09:00:00Z', metadata: { voidedAt: '2026-01-04T09:00:00Z', voidReason: 'Wrong child' } })
+
+  it('says issued once, shows the payment and its void, and never "paid"', () => {
+    const events = buildInvoiceTimeline(invoice, [voided])
+    expect(events.map((e) => e.kind)).toEqual(['voided', 'payment', 'issued', 'created'])
+    expect(events[0]!.reason).toBe('Wrong child')
   })
 })

@@ -31,7 +31,7 @@ import { useAppStore } from '../../stores/app.store'
 import { phonePersona, portalPersona } from '../../lib/phone-persona'
 import { LEVEL_1, MODULE_PLACES, PORTAL_PLACES, hasModuleLevel, wideNavGroups } from '../../lib/persona-places'
 import type { PhonePersona } from '../../lib/phone-persona'
-import { isPlacePage, placeRouteAt, trailsFromModule, v2FrameOn, v2Role, type V2Role } from '../../config/nav-v2'
+import { isPlacePage, isSettingsSetupPage, placeRouteAt, trailsFromModule, v2FrameOn, v2Role, type V2Role } from '../../config/nav-v2'
 
 // ============================================================================
 // ROUTE LABEL FALLBACKS
@@ -185,8 +185,15 @@ const SPLAT_PARAMS = new Set(['*', '_splat'])
  */
 const DROP_LAST_CRUMB: RegExp[] = [/^\/settings\/organization\/schools\/(?!new$)[^/]+$/]
 
+/** Pages a segment alone names too loosely ("new" is many pages). */
+const PATH_CRUMBS: Record<string, string> = { '/academics/students/new': 'breadcrumb.admitStudent' }
+
 /** Records whose approved frame draws no trail: the page names its way back itself. */
-const NO_TRAIL: RegExp[] = [/^\/finance\/payments\/[^/]+\/receipt$/, /^\/finance\/invoices\/(?!(?:generate|repeats)$)[^/]+$/]
+const NO_TRAIL: RegExp[] = [/^\/finance\/payments\/[^/]+\/receipt$/, /^\/messages\/sent\/all$/, /^\/finance\/invoices\/(?!(?:generate|repeats)$)[^/]+$/]
+
+/** A family form's answers go back to the list of forms, so their trail starts there, not at Messages. */
+const FORM_ANSWERS = /^\/messages\/sent\/(?!forms$)[^/]+$/
+const FORM_LIST = '/messages/sent/forms'
 
 /**
  * Id segments whose own path has no page; the crumb is left out of the trail.
@@ -305,12 +312,12 @@ function personaTrail(trail: BreadcrumbItem[], persona: PhonePersona | null, t: 
 
 /**
  * The v2 frame's trail: none on a page the role reaches as a place (Drive, Buses), no module crumb, and a crumb at a
- * place reads the place's word ("Classes › Grade 9 A", design 2.0.2). Timetable is reached through its module and
+ * place reads the place's word ("Classes › Grade 9 A", design 2.0.2). None on a settings page. Timetable is reached through its module and
  * reads it first ("Academics › Timetable").
  */
 function v2Trail(trail: BreadcrumbItem[], pathname: string, role: V2Role, t: (key: string, opts?: { defaultValue?: string }) => string): BreadcrumbItem[] {
   const fromModule = trailsFromModule(pathname, role)
-  if (!fromModule && isPlacePage(pathname)) return []
+  if (!fromModule && (isPlacePage(pathname) || isSettingsSetupPage(pathname))) return []
   return trail
     .filter((crumb) => fromModule || crumb.isCurrentPage || !MODULE_ROOTS.has(crumb.path))
     .map((crumb) => {
@@ -324,6 +331,7 @@ function v2Trail(trail: BreadcrumbItem[], pathname: string, role: V2Role, t: (ke
 export function Breadcrumbs() {
   const matches = useMatches()
   const { t: tNav } = useTranslation('nav')
+  const { t: tPortal } = useTranslation('portal')
   const named = useCrumbLabels()
   const sent = useSentTrail()
   const user = useAuthStore((s) => s.user)
@@ -395,7 +403,9 @@ export function Breadcrumbs() {
       const matchingRoute = matches.find(m => m.pathname === path)
 
       let label: string
-      if (named[segment]?.label) {
+      if (PATH_CRUMBS[path]) {
+        label = tNav(PATH_CRUMBS[path])
+      } else if (named[segment]?.label) {
         label = named[segment].label
       } else if (isDynamic) {
         label = paramKey ? getParamLabel(paramKey) : tNav('breadcrumb.details', { defaultValue: 'Details' })
@@ -460,6 +470,8 @@ export function Breadcrumbs() {
   useAssigned()
   const role = v2FrameOn() ? v2Role(user, activeSchoolId) : null
   const pathname = matches[matches.length - 1]?.pathname ?? '/'
+  // Making or reading one family form sits under the list of forms, not under Messages.
+  const formView = pathname === '/messages/send' && (matches[matches.length - 1]?.search as { view?: string } | undefined)?.view === 'form'
   const breadcrumbs = useMemo((): BreadcrumbItem[] => {
     if (sent && pathname.replace(/\/+$/, '').endsWith(sent.path)) {
       return sent.items.map((item, index) => ({
@@ -471,14 +483,40 @@ export function Breadcrumbs() {
         isNonNavigable: !item.path,
       }))
     }
-    return role ? v2Trail(trail, pathname, role, tNav) : personaTrail(trail, persona, tNav)
-  }, [trail, pathname, role, persona, tNav, sent])
+    if (formView) {
+      if (named.send?.label === 'Family forms') return []
+      const crumb = (id: string, label: string, path: string, isCurrentPage: boolean): BreadcrumbItem => ({ id, label, path, isCurrentPage, isDynamic: false, isNonNavigable: false })
+      return [crumb('crumb-forms', 'Family forms', FORM_LIST, false), crumb('crumb-form', named.send?.label ?? 'New family form', pathname, true)]
+    }
+    const own = role ? v2Trail(trail, pathname, role, tNav) : personaTrail(trail, persona, tNav)
+    if (pathname === FORM_LIST) return own.filter((crumb) => crumb.path !== '/messages/sent').map((crumb) => (crumb.path === FORM_LIST ? { ...crumb, label: 'Family forms' } : crumb))
+    return FORM_ANSWERS.test(pathname) ? own.filter((crumb) => crumb.path !== '/messages') : own
+  }, [trail, pathname, role, persona, tNav, formView, named, sent])
 
-  // A family's class page hangs off no list they can open ("Classrooms" is for teaching staff).
-  const familyClass = !!portalPersona(user, activeSchoolId) && /^\/academics\/classrooms\/[^/]+$/.test(pathname)
+  // A family reads a record or a class from Today, and has no staff list to go back to.
+  const familyPage =
+    portalPersona(user, activeSchoolId) !== null &&
+    (pathname.startsWith('/academics/students/') || /^\/academics\/classrooms\/[^/]+$/.test(pathname))
+
+  // A student's scores hang off Today, as drawn: the exams list above the address is for staff.
+  if (portalPersona(user, activeSchoolId) === 'student' && /^\/academics\/exams\/[^/]+$/.test(pathname)) {
+    return (
+      <nav aria-label="Breadcrumb navigation" className="min-w-0 text-[0.8125rem] leading-5.5 text-[rgb(var(--text-secondary))]">
+        <ol className="m-0 flex min-w-0 list-none items-center gap-1 p-0">
+          <li className="flex items-center gap-1">
+            <Link to="/home" className="rounded-sm font-medium text-tint-ink no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tint">{String(tPortal('myScores.back'))}</Link>
+          </li>
+          <li className="flex items-center gap-1">
+            <span aria-hidden="true">›</span>
+            <span aria-current="page" className="font-semibold text-[rgb(var(--text-primary))]">{String(tPortal('myScores.title'))}</span>
+          </li>
+        </ol>
+      </nav>
+    )
+  }
 
   // A trail of the page alone says nothing the title does not.
-  if (familyClass || breadcrumbs.length < 2) {
+  if (familyPage || breadcrumbs.length < 2) {
     return null
   }
 

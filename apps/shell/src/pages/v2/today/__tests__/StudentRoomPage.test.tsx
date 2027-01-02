@@ -48,7 +48,7 @@ describe('a student’s own room', () => {
   it('says who a waiting pass is with, in place of asking again', () => {
     state.read = read({ ...ROOM, passes: [{ leaveId: 'p', status: 'requested', familyAgreement: 'waiting', reason: 'Home', expectedOut: '2027-02-23T21:00:00Z', expectedReturn: '2027-02-25T23:00:00Z' }] })
     draw()
-    expect(screen.getByText('Waiting for a parent or guardian, then the residence head')).toBeTruthy()
+    expect(screen.getByText('Waiting for a parent, then the residence head')).toBeTruthy()
     expect(screen.queryByText('Ask to go home')).toBeNull()
   })
 

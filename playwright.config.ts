@@ -21,6 +21,16 @@ const bypassHeaders = vercelBypassSecret
     }
   : undefined
 
+// The drawing comparison asks whether two builds drew the same picture, so one build has to draw the same
+// picture twice. By default Chromium redraws only part of a tile, on several threads at once, and the edges of
+// round shapes and letters then differ from run to run.
+const steadyDrawing = {
+  launchOptions: {
+    ...(process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : {}),
+    args: ['--disable-partial-raster', '--num-raster-threads=1'],
+  },
+}
+
 export default defineConfig({
   testDir: './e2e/tests',
   globalSetup: './e2e/global-setup.ts',
@@ -104,7 +114,7 @@ export default defineConfig({
       timeout: 120_000,
       // A fresh dev server can leave the first page on its start loader; the report keeps the last attempt.
       retries: 1,
-      use: { ...devices['Desktop Chrome'], deviceScaleFactor: 1, serviceWorkers: 'block' },
+      use: { ...devices['Desktop Chrome'], deviceScaleFactor: 1, serviceWorkers: 'block', ...steadyDrawing },
     },
     {
       name: 'design-calibrate',

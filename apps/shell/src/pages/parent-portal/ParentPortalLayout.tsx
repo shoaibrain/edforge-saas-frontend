@@ -17,6 +17,7 @@ import { ChevronDown, Users } from 'lucide-react'
 import { RouteErrorBoundary } from '../../components/layout/ErrorBoundary'
 import { PortalRoleProvider } from '../../lib/portal-role'
 import { PortalAccessError } from '../portal-shared/PortalAccessError'
+import { useOptionalShell } from '../../lib/shell-context'
 import '../../styles/family-portal.css'
 import '../../styles/family-portal-narrow.css'
 import { useFontStylesheets } from '../../lib/font-stylesheets'
@@ -29,6 +30,8 @@ interface ParentPortalContextValue {
   children: ChildProfile[]
   activeChild: ChildProfile | null
   setActiveChildId: (studentId: string) => void
+  /** The child the address names, if it names one. */
+  namedChildId?: string
 }
 
 const ParentPortalContext = createContext<ParentPortalContextValue | null>(null)
@@ -46,7 +49,8 @@ export function useParentPortal() {
 export default function ParentPortalLayout() {
   useFontStylesheets('geist', 'fraunces')
   const { t } = useTranslation('portal')
-  const { children, isLoading, error, refetch } = useParentChildren()
+  const { children, isParent, isLoading, error, refetch } = useParentChildren()
+  const shell = useOptionalShell()
   // Family Today shows every child at once, and so does the v2 Fees page; the picker is for the one-child pages.
   const path = useRouterState({ select: (s) => s.location.pathname.replace(/\/$/, '') })
   const onToday = path === '/parent-portal' || (path === '/parent-portal/fees' && v2FrameOn() && hasV2Page('family-fees', 'parent'))
@@ -81,6 +85,20 @@ export default function ParentPortalLayout() {
     return <PortalAccessError error={error} portal="parent" onRetry={() => void refetch()} />
   }
 
+  // The children are only asked for once the account and school are known. A read of either
+  // that failed means we can't tell, which is not the same as having none.
+  const accountFailed = !isParent && shell?.profileLoadFailed
+  const schoolsFailed = !shell?.activeSchool && shell?.schoolsLoadFailed
+  if (children.length === 0 && (accountFailed || schoolsFailed)) {
+    return (
+      <PortalAccessError
+        error={null}
+        portal="parent"
+        onRetry={accountFailed ? shell.retryProfileLoad : () => window.location.reload()}
+      />
+    )
+  }
+
   if (children.length === 0) {
     return (
       <EmptyState
@@ -95,7 +113,7 @@ export default function ParentPortalLayout() {
 
   return (
     <PortalRoleProvider value="Parent">
-      <ParentPortalContext.Provider value={{ children, activeChild, setActiveChildId }}>
+      <ParentPortalContext.Provider value={{ children, activeChild, setActiveChildId, namedChildId: typeof asked === 'string' ? asked : undefined }}>
         {/* Family Today is built on the shell kit; the other portal pages keep the older portal look until they are rebuilt. */}
         <div data-family-portal={onToday ? undefined : 'true'}>
           {/* Child selector (shown when parent has multiple children) */}

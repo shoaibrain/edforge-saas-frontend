@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
 import type { SectionResponseDto } from '@aibrains/shared-types'
@@ -109,6 +109,24 @@ describe('Take attendance on a phone', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
+  it('goes to the day chosen without stepping back over it', async () => {
+    const user = userEvent.setup()
+    const onDay = vi.fn()
+    const back = vi.spyOn(window.history, 'back')
+    function Days() {
+      const { t } = useAcademicsI18n()
+      return <TakeAttendanceStep section={section} schoolId={SCHOOL} day="2026-11-18" today="2026-11-18" calendar="gregorian" canTake onBack={vi.fn()} onDay={onDay} t={t} />
+    }
+    render(<Days />)
+    await user.click(screen.getByRole('button', { name: /change the day/i }))
+    await waitFor(() => expect(window.history.state?.efSheet).toBeTruthy())
+    await user.click(screen.getByRole('button', { name: /Yesterday/ }))
+    expect(onDay).toHaveBeenCalledWith('2026-11-17')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(back).not.toHaveBeenCalled()
+    back.mockRestore()
+  })
+
   it('offers absence reasons once at save, then sends one bulk save', async () => {
     const user = userEvent.setup()
     render(<Harness />)
@@ -179,7 +197,7 @@ describe('Take attendance on a phone', () => {
   it('a row another class marked says where, and still takes this class\'s own mark (edforge#1748)', () => {
     locks = [{ studentId: 's2', lockedBySectionId: 'other', lockedBySectionName: 'Science 7A', status: 'present' }]
     render(<Harness />)
-    expect(screen.getByText('Roll 2 · present in Science 7A')).toBeInTheDocument()
+    expect(screen.getByText('S-174 · present in Science 7A')).toBeInTheDocument()
     expect(screen.getByRole('radiogroup', { name: 'Attendance for Ben Garner' })).toBeInTheDocument()
     expect(screen.getByText('4 present · 0 absent · 0 late')).toBeInTheDocument()
     expect(saveBar()).toHaveTextContent('Save 4 marks')
@@ -193,7 +211,7 @@ describe('Take attendance on a phone', () => {
       { studentId: 's4', status: 'present' },
     ]
     render(<Harness />)
-    expect(screen.getByText('Roll 2 · Absent · Medical')).toBeInTheDocument()
+    expect(screen.getByText('S-174 · Absent · Medical')).toBeInTheDocument()
     // Saved (P-5 board 4): pills, the counts and Change; nothing to send, so no save bar.
     expect(screen.getByRole('status')).toHaveTextContent('Saved')
     expect(screen.getAllByText('3 present · 1 absent · 0 late').length).toBeGreaterThan(0)

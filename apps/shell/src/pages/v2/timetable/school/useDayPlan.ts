@@ -4,9 +4,10 @@ import { readApiError } from '@edforge/api-client'
 import { useClassPeriods } from '../../../../hooks/useClassPeriods'
 import { useSchoolTimetable } from '../../../../hooks/useSchoolTimetable'
 import { dayPlan, type Sitting } from './model'
+import type { ClassOf } from './classes'
 
-export function useDayPlan(schoolId: string, date: string, sittings: readonly Sitting[]) {
-  const day = useSchoolTimetable(schoolId, date)
+export function useDayPlan(schoolId: string, date: string, sittings: readonly Sitting[], enabled: boolean, classes: ReadonlyMap<string, ClassOf>) {
+  const day = useSchoolTimetable(schoolId, date, enabled)
   const { hasNextPage, isFetchingNextPage, isError, fetchNextPage } = day
   // The wall says how many lessons the whole school has, so it waits for the last page.
   useEffect(() => {
@@ -15,8 +16,8 @@ export function useDayPlan(schoolId: string, date: string, sittings: readonly Si
   const bells = useClassPeriods(schoolId)
   const plan = useMemo(() => {
     const breaks = (bells.data?.items ?? []).filter((p) => p.periodType === 'lunch').map((p) => ({ start: p.startTime, end: p.endTime }))
-    return dayPlan(day.data?.pages.flatMap((p) => p.periods) ?? [], breaks, sittings)
-  }, [day.data, bells.data, sittings])
+    return dayPlan(day.data?.pages.flatMap((p) => p.periods) ?? [], breaks, sittings, classes)
+  }, [day.data, bells.data, sittings, classes])
   const loading = day.isPending || bells.isPending || (hasNextPage && !isError)
   return {
     plan,

@@ -18,6 +18,7 @@ import { useAuthStore } from '../../../stores/auth.store'
 import { PageTitle } from '../PageTitle'
 import { AskHomeSheet } from './AskHomeSheet'
 import { useMyRoom } from './useMyRoom'
+import { roomLabel } from '../../../lib/room-label'
 
 const TILE = 'grid h-8 w-8 flex-none place-items-center rounded-lg bg-background-tertiary text-text-secondary [&>svg]:h-5 [&>svg]:w-5'
 const SOFT_CARD = 'rounded-2xl bg-background-secondary shadow-[inset_0_0_0_1px_rgb(var(--separator))]'
@@ -78,6 +79,7 @@ function Asks({ passes, onAsk }: { passes: FamilyResidentialPass[]; onAsk: () =>
   const sample = isSampleCapture(() => user?.tenantId)
   const open = passes.find((p) => p.status === 'requested' || p.status === 'approved' || p.status === 'out')
   const rejected = !open && passes[0]?.status === 'rejected' ? passes[0] : undefined
+  const saidNo = rejected?.familyAgreement === 'declined'
   const tile = <span aria-hidden="true" className={TILE}><DoorOpen /></span>
   const passRow = (p: FamilyResidentialPass) => (
     <RecordRow
@@ -85,8 +87,8 @@ function Asks({ passes, onAsk }: { passes: FamilyResidentialPass[]; onAsk: () =>
       key={p.leaveId}
       lead={tile}
       title={`${p.reason}, ${formatSchoolDateRange(p.expectedOut, p.expectedReturn, 'monthDay')}`}
-      sub={p.status === 'requested' ? t(p.familyAgreement === 'waiting' ? 'myRoom.waitingFamily' : 'myRoom.waitingHead') : undefined}
-      value={t(p.status === 'requested' ? 'myRoom.asked' : `myRoom.${p.status}`)}
+      sub={p.status === 'requested' ? t(p.familyAgreement === 'waiting' ? 'myRoom.waitingFamily' : p.familyAgreement === 'agreed' ? 'myRoom.parentAgreed' : 'myRoom.waitingHead') : p.familyAgreement === 'declined' ? t('myRoom.parentSaidNo') : undefined}
+      value={p.familyAgreement === 'declined' ? undefined : t(p.status === 'requested' ? (p.familyAgreement === 'agreed' ? 'myRoom.agreed' : 'myRoom.asked') : `myRoom.${p.status}`)}
     />
   )
   return (
@@ -95,7 +97,7 @@ function Asks({ passes, onAsk }: { passes: FamilyResidentialPass[]; onAsk: () =>
         {rejected && passRow(rejected)}
         {open ? passRow(open) : (
           // The sample school's student has one parent listed, her mother; the read names no relationship.
-          <RecordRow className={ROW} lead={tile} title={t('myRoom.goHome')} sub={t(sample ? 'myRoom.goHomeSubSample' : 'myRoom.goHomeSub')} onPress={online ? onAsk : undefined} />
+          <RecordRow className={ROW} lead={tile} title={t('myRoom.goHome')} sub={t(saidNo ? 'myRoom.askAgain' : sample ? 'myRoom.goHomeSubSample' : 'myRoom.goHomeSub')} onPress={online ? onAsk : undefined} />
         )}
         {sample && <RecordRow className={ROW} lead={<span aria-hidden="true" className={TILE}><HeartPulse /></span>} title={t('myRoom.unwell')} sub={t('myRoom.unwellSub', { name: 'Diane Sherman' })} onPress={() => undefined} />}
       </Rows>
@@ -133,7 +135,7 @@ function MyRoom({ schoolId }: { schoolId: string }) {
   const loading = !failed && (identity.isLoading || (!!identity.studentId && read.isPending))
   const names = room ? new Intl.ListFormat('en-US', { type: 'conjunction' }).format(room.roommates.map((r) => r.firstName)) : ''
   const phone = useIsPhone()
-  const title = room ? t('myRoom.room', { room: room.roomName }) : t('myRoom.title')
+  const title = room ? roomLabel(room.roomName, (r) => t('myRoom.room', { room: r })) : t('myRoom.title')
   // The floor has no read, so only the sample school's line names it.
   const line = room && (sample ? `${room.residenceName} · ground floor, next to the residence head` : room.residenceName)
 

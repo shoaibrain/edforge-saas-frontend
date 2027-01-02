@@ -16,11 +16,13 @@ export interface DayViewProps {
   events: readonly CalendarEvent[]
   /** The day's status line, from the ledger; left out when the ledger isn't read. */
   status?: string
+  /** False while the page lists, or may still list, other things for the day. */
+  emptyLine?: boolean
   onSelectEvent?: (event: CalendarEvent) => void
   className?: string
 }
 
-export function DayView({ day, today, events, status, onSelectEvent, className }: DayViewProps) {
+export function DayView({ day, today, events, status, emptyLine = true, onSelectEvent, className }: DayViewProps) {
   const text = useCalendarKitText()
   const { allDay, timed } = itemsOn(events, day)
   const heading = longDay(day, text)
@@ -31,7 +33,7 @@ export function DayView({ day, today, events, status, onSelectEvent, className }
           {heading}
           {day === today && <span className="font-normal text-[rgb(var(--text-secondary))]"> · {text.t('today', 'Today')}</span>}
         </h2>
-        <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{text.adDay(day, true)}</p>
+        {text.adDay(day) && <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{text.adDay(day, true)}</p>}
         {status && <p className="m-0 mt-1 text-base text-[rgb(var(--text-primary))]">{status}</p>}
       </div>
       {allDay.length > 0 && (
@@ -51,7 +53,7 @@ export function DayView({ day, today, events, status, onSelectEvent, className }
           ))}
         </ol>
       )}
-      {allDay.length === 0 && timed.length === 0 && (
+      {emptyLine && allDay.length === 0 && timed.length === 0 && (
         <p className="m-0 text-base text-[rgb(var(--text-secondary))]">{text.t('day.nothing', 'Nothing on this day')}</p>
       )}
     </section>

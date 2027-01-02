@@ -30,7 +30,7 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: world.archetype }) }))
-vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<object>()), useAcadFlag: (flag: string) => ['acadStudentLeaveQueue', 'acadLeaveAsk'].includes(flag) }))
+vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<object>()), useFeature: (key: string) => key === 'acadStaffSelfLeave' }))
 vi.mock('@edforge/date-utils', async (orig) => {
   const real = await orig<{ useSchoolDate: () => object }>()
   return { ...real, useSchoolToday: () => TODAY, useSchoolDate: () => ({ ...real.useSchoolDate(), today: TODAY, calendar: world.calendar }) }
@@ -126,7 +126,7 @@ describe('the sheet', () => {
     await chooseType(sheet, 'Personal')
     await choose(sheet, 'Feb 18 to 19')
     expect(await within(sheet).findByText(HELP)).toBeInTheDocument()
-    expect(within(sheet).getByText('Margaret Whitfield').closest('p')).toHaveTextContent('Goes to Margaret Whitfield. You’ll see the answer here and in your notifications.')
+    expect(within(sheet).getByText('Margaret Whitfield').closest('p')).toHaveTextContent('Goes to Margaret Whitfield. You’ll see the answer here.')
     await userEvent.type(within(sheet).getByRole('textbox', { name: /Why/ }), 'Parent-teacher meeting')
     await userEvent.click(await button(sheet, 'Ask for 1 day off'))
     await waitFor(() => expect(sent).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ reason: 'Parent-teacher meeting' })))

@@ -28,6 +28,7 @@ import {
   type FinanceAuditFilters,
   type PeopleAuditFilters,
 } from '@/hooks/useAudit'
+import { useNamesakeNames } from '@/hooks/useNamesakeNames'
 import { useRecordNames } from '@/hooks/useRecordNames'
 import { academicRecordRefs, peopleRecordRefs } from '@/lib/audit-subjects'
 import { auditSince, dayHeading, dayRangeInstants, groupByDay, mergeAuditEntries, personFilter, validateAuditSearch, type AuditArea } from '@/lib/audit-trail'
@@ -145,7 +146,7 @@ export function AuditTrailContent({ embedded = false }: { embedded?: boolean }) 
     ],
     [peopleEvents, academicEvents, financeEvents],
   )
-  const names = useUserDisplayNames(userIds)
+  const names = useNamesakeNames(useUserDisplayNames(userIds))
   const recordRefs = useMemo(
     () => [...peopleRecordRefs(peopleEvents), ...academicRecordRefs(academicEvents)],
     [peopleEvents, academicEvents],

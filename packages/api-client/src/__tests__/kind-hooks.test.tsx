@@ -60,6 +60,7 @@ const healthRoom = [
   read('useHealthVisit', () => kinds.useHealthVisit(S, 'v1'), '/academics/health-room/visits/v1', { schoolId: S }),
   write('useRecordVisit', () => kinds.useRecordVisit(S), { studentId: 'st1' }, 'POST', '/academics/health-room/visits', { schoolId: S, studentId: 'st1' }),
   write('useUpdateVisit', () => kinds.useUpdateVisit(S), { visitId: 'v1', why: 'injury' }, 'PATCH', '/academics/health-room/visits/v1', { schoolId: S, why: 'injury' }),
+  write('useSetHealthRoom', () => kinds.useSetHealthRoom(S), { beds: 2, chairs: 1 }, 'PUT', '/academics/health-room/room', { schoolId: S, beds: 2, chairs: 1 }),
   write('useGiveDose', () => kinds.useGiveDose(S), { orderId: 'o1', studentId: 'st1' }, 'POST', '/academics/health-room/orders/o1/doses', { schoolId: S, studentId: 'st1' }),
 ]
 
@@ -260,6 +261,13 @@ const meeting = [
   write('useCancelMeetingTime', () => kinds.useCancelMeetingTime(S, 'm1'), 'u1~1300', 'POST', `${P}/m1/slots/u1~1300/cancel?schoolId=${S}`),
 ]
 
+const G = `/academics/schools/${S}`
+const people = [
+  read('usePeopleTags', () => kinds.usePeopleTags(S), `${G}/tags`),
+  read('usePeopleGroups', () => kinds.usePeopleGroups(S), `${G}/groups`),
+  read('usePeopleGroupMembers', () => kinds.usePeopleGroupMembers(S, 'g1'), `${G}/groups/g1/members`),
+]
+
 const N = '/academics/notices'
 const F = '/academics/forms'
 const notice = [
@@ -268,6 +276,7 @@ const notice = [
   read('useNoticeReceipts', () => kinds.useNoticeReceipts(S, 'n1'), `${N}/n1/receipts`, { schoolId: S }),
   write('useCreateNotice', () => kinds.useCreateNotice(S), { title: 'Snow day' }, 'POST', `${N}?schoolId=s1`, { title: 'Snow day' }),
   write('useUpdateNotice', () => kinds.useUpdateNotice(S, 'n1'), { title: 'Snow day' }, 'PATCH', `${N}/n1?schoolId=s1`, { title: 'Snow day' }),
+  write('useSaveNotice', () => kinds.useSaveNotice(S), { noticeId: 'n1', title: 'Snow day' }, 'PATCH', `${N}/n1?schoolId=s1`, { title: 'Snow day' }),
   write('useAcknowledgeNotice', () => kinds.useAcknowledgeNotice(S), 'n1', 'POST', `${N}/n1/acknowledge?schoolId=s1`),
   read('useForms', () => kinds.useForms(S), F, { schoolId: S }),
   read('useForm', () => kinds.useForm(S, 'g1'), `${F}/g1`, { schoolId: S }),
@@ -383,7 +392,7 @@ const calendar = [
   write('useRemoveCalendarEvent', () => kinds.useRemoveCalendarEvent(S), { date: DAY, eventKey: 'other.0a1b2c3d4e.0' }, 'DELETE', `/schools/s1/calendar-dates/${DAY}/events/other.0a1b2c3d4e.0`),
 ]
 
-const ROWS: Row[] = [calendar, timetable, approval, student, enrollment, contact, staff, section, course, exam, attendance, leave, room, transport, loan, meeting, notice, message, inquiry, document, healthRoom].flat()
+const ROWS: Row[] = [calendar, timetable, approval, student, enrollment, contact, staff, section, course, exam, attendance, leave, room, transport, loan, meeting, notice, message, inquiry, document, ...people, healthRoom].flat()
 
 const switches = (on: boolean) => Object.fromEntries(FEATURE_KEYS.map((key) => [key, on]))
 function mount<T>(use: () => T, on: Record<string, boolean> = switches(true)) {
@@ -413,7 +422,7 @@ describe('every hook asks for exactly one thing', () => {
     tested.add('useAddSchoolDocument').add('useUploadMessageFile')
     // Reads several notices at once: its own test below.
     tested.add('useNoticesNotRead').add('useBusAideGaps')
-    tested.add('useOwnProctorDuties').add('useScoreSheets').add('useTextConsents').add('useStaffLeaveWaitingHeld')
+    tested.add('useOwnProctorDuties').add('useScoreSheets').add('useTextConsents').add('useStaffLeaveWaiting')
     expect(Object.keys(kinds).filter((name) => /^use(?!Kind)/.test(name) && !tested.has(name))).toEqual([])
   })
 })
@@ -437,42 +446,52 @@ describe('the waiting leave the frame counts', () => {
   const today = '2027-02-10'
   const reply = (...status: string[]) => ({ items: status.map((s) => ({ status: s })) })
 
-  it('asks nothing until a page has read it, then counts what waits and reads it again after a decision', async () => {
+  it('reads the staff summary under the key Today shares, and reads it again after a decision', async () => {
     const index = await import('../index')
     const get = vi.spyOn(index, 'apiGet')
     const before = get.mock.calls.length
-    const { client, result } = mount(() => ({ held: kinds.useStaffLeaveWaitingHeld(S, today), page: kinds.useStaffLeave(S, kinds.waitingLeaveRange(today), { canRead: false }) }))
-    expect(result.current.held).toBeUndefined()
-    expect(get.mock.calls.length).toBe(before)
-    get.mockResolvedValueOnce(reply('pending', 'pending'))
-    const key = kinds.leaveKeys.school(S, kinds.waitingLeaveRange(today))
-    await act(() => client.fetchQuery({ queryKey: key, queryFn: () => index.apiGet('/the-page-read') }))
-    await waitFor(() => expect(result.current.held).toBe(2))
-    expect(get.mock.calls.length).toBe(before + 1)
-    get.mockResolvedValueOnce(reply('pending'))
-    await act(() => client.invalidateQueries({ queryKey: ['staff'] }))
-    await waitFor(() => expect(result.current.held).toBe(1))
-    expect(get.mock.calls.at(-1)?.slice(0, 2)).toEqual([`/schools/${S}/leave`, { from: today, to: '2027-05-11', status: 'pending' }])
-  })
-
-  it('takes the server’s count from a held staff summary, and keeps it current', async () => {
-    const index = await import('../index')
-    const get = vi.spyOn(index, 'apiGet')
-    const { client, result } = mount(() => kinds.useStaffLeaveWaitingHeld(S, today))
-    const before = get.mock.calls.length
-    act(() => { client.setQueryData(['staff', 'summary', S], { leaveWaiting: 3 }) })
+    get.mockResolvedValueOnce({ leaveWaiting: 3 })
+    const { client, result } = mount(() => kinds.useStaffLeaveWaiting(S, today))
     await waitFor(() => expect(result.current).toBe(3))
-    expect(get.mock.calls.length).toBe(before)
+    expect(client.getQueryData(['staff', 'summary', S])).toEqual({ leaveWaiting: 3 })
+    expect(get.mock.calls.length).toBe(before + 1)
     get.mockResolvedValueOnce({ leaveWaiting: 2 })
     await act(() => client.invalidateQueries({ queryKey: ['staff'] }))
     await waitFor(() => expect(result.current).toBe(2))
     expect(get.mock.calls.at(-1)?.slice(0, 2)).toEqual(['/staff/summary', { schoolId: S }])
   })
 
-  it('says nothing where the summary has no count', () => {
-    const { client, result } = mount(() => kinds.useStaffLeaveWaitingHeld(S, today))
-    act(() => { client.setQueryData(['staff', 'summary', S], { total: 48 }) })
+  it('counts what waits in a list a page has read where the summary has no count', async () => {
+    const index = await import('../index')
+    const get = vi.spyOn(index, 'apiGet')
+    get.mockResolvedValueOnce({ total: 48 })
+    const { client, result } = mount(() => kinds.useStaffLeaveWaiting(S, today))
+    await waitFor(() => expect(client.getQueryData(['staff', 'summary', S])).toEqual({ total: 48 }))
     expect(result.current).toBeUndefined()
+    get.mockResolvedValueOnce(reply('pending', 'pending'))
+    const key = kinds.leaveKeys.school(S, kinds.waitingLeaveRange(today))
+    await act(() => client.fetchQuery({ queryKey: key, queryFn: () => index.apiGet('/the-page-read') }))
+    await waitFor(() => expect(result.current).toBe(2))
+  })
+
+  it('keeps no figure from a summary that has since failed', async () => {
+    const index = await import('../index')
+    const get = vi.spyOn(index, 'apiGet')
+    get.mockResolvedValueOnce({ leaveWaiting: 3 })
+    const { client, result } = mount(() => kinds.useStaffLeaveWaiting(S, today))
+    await waitFor(() => expect(result.current).toBe(3))
+    get.mockRejectedValueOnce(Object.assign(new Error('no'), { status: 403 }))
+    await act(() => client.invalidateQueries({ queryKey: ['staff'] }))
+    await waitFor(() => expect(result.current).toBeUndefined())
+  })
+
+  it('asks nothing of someone who may not read it', async () => {
+    const index = await import('../index')
+    const get = vi.spyOn(index, 'apiGet')
+    const before = get.mock.calls.length
+    const { result } = mount(() => kinds.useStaffLeaveWaiting(S, today, { canRead: false }))
+    expect(result.current).toBeUndefined()
+    expect(get.mock.calls.length).toBe(before)
   })
 })
 

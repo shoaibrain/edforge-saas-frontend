@@ -54,11 +54,12 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { scanLocale, scanSource } from '../guardrails/scan.mjs'
-import { LIST as REVIEWED, SWITCHED_ON, intoUat, readReviewed, readSwitchedOn, reviewedPages, switchedOn } from './reviewed.mjs'
+import { LIST as REVIEWED, SWITCHED_ON, intoUat, readReviewed, readSwitchedOn, readUndrawn, reviewedPages, switchedOn, undrawn, UNDRAWN } from './reviewed.mjs'
 import { allowedKeys as drawsAllowed, readList as readDrawsList, tripProblems as drawsTrips } from './design-draws.mjs'
 import { countCssDisplayInRows, countCssMicroLabels } from '../guardrails/matchers.mjs'
 import { goldenKey } from '../design-lock/map-check.mjs'
-import { offUnits, onUnits, roleProblems, waitingCaptures, waitProblem } from './reach.mjs'
+import { capturesWithAs, offUnits, onUnits, roleProblems, waitingCaptures, waitProblem } from './reach.mjs'
+import { sharedAndPage } from './shared-parts.mjs'
 import { FIGURE_GAPS } from '../design-parity/structure.mjs'
 import { BUILD_ENV, mappedBefore, mayWaive, notCaptured, sameCapture, sameResult, splitLines, stripIds } from './inherited.mjs'
 
@@ -325,6 +326,7 @@ if (RUN_SOURCE) {
   }
   section('2b. No page edited until it is built to its design 2 frame', lines)
   section('2f. Every built page is mapped', unmapped)
+  section('2h. Shared parts change on their own (warning only)', sharedAndPage(appFiles(mergeBase), process.env.GITHUB_HEAD_REF || git('branch', '--show-current').trim()))
 }
 
 // Pages a checker switched on for uat before every capture of them is mapped (switched-on.json).
@@ -335,7 +337,13 @@ if (RUN_DESIGN) {
   const entries = readSwitchedOn(join(ROOT, SWITCHED_ON))
   waived = intoUat(process.env, BASE) ? switchedOn(entries, new Date().toISOString().slice(0, 10)) : new Map()
   const noted = []
-  const lines = roleProblems(JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8')), undefined, undefined, new Set(waived.keys()), noted)
+  // A release may name drawn states nobody has built (undrawn.json). Nothing else reads that list.
+  const named = PART === 'release' ? readUndrawn(join(ROOT, UNDRAWN)) : []
+  const map = JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8'))
+  const gaps = undrawn(named, new Map(capturesWithAs(map)), new Date().toISOString().slice(0, 10))
+  const lines = [...roleProblems(map, undefined, undefined, new Set(waived.keys()), noted, gaps.ids), ...gaps.problems]
+  if (PART !== 'release' && touched.includes(UNDRAWN) && touched.some((f) => /^(apps|packages)\//.test(f))) lines.push(`${UNDRAWN}: change it in a pull request that touches no app or package file`)
+  if (named.length) section('2g. Released without these drawn states (named by hand, each ends on its date)', named.map((e) => `- ${e.id}: ${e.reason}. ${e.checker}, ${e.verdict}, until ${e.until}`))
   // An exception never arrives with the code it might excuse.
   if (PART !== 'release' && touched.includes(SWITCHED_ON) && touched.some((f) => /^(apps|packages)\//.test(f))) lines.push(`${SWITCHED_ON}: change it in a pull request that touches no app or package file`)
   // A unit switched off for a role the v2 page is shown to: open it as its capture says and prove the page doesn't draw it.
@@ -440,6 +448,7 @@ if (!STATIC) {
         const what = `${e.key}: gap mask ${JSON.stringify(g.react ?? g.design ?? '')}`
         if (!g.design || !g.react) lines.push(`${what} needs a "design" and a "react" selector`)
         for (const side of ['design', 'react']) if (/,|>>/.test(g[side] ?? '')) lines.push(`${e.key}: gap mask ${JSON.stringify(g[side])} (${side}) lists or chains selectors (\`,\` or \`>>\`); one mask covers one element group`)
+        if (g.devices && (!g.devices.length || g.devices.some((d) => !(e.devices ?? []).includes(d)))) lines.push(`${what} names devices this capture doesn't run on; name only those whose drawing has the part`)
         if (!GAP_REASON.test(g.reason ?? '')) lines.push(`${what} has no reason naming the backend ask ("#2200 Q14" or an issue number such as "#2215")`)
       }
       const devices = e.devices ?? []
@@ -538,10 +547,11 @@ if (!STATIC) {
     ]
     return { ran: swept.length > 0, found: found.map((f) => ({ id: f.id, full: f.line + f.detail, shown: f.line + (PUBLIC ? (f.count ?? '') : f.detail) })) }
   }
+  const NO_SWEEP = 'the sweep recorded nothing (see the run above)'
   const sweepLines = []
   if (captures.length) {
     const head = sweep(join(OUT, 'sweep'), captures)
-    if (!head.ran) sweepLines.push('the sweep recorded nothing (see the run above)')
+    if (!head.ran) sweepLines.push({ full: NO_SWEEP, shown: NO_SWEEP })
     let found = head.found
     const older = found.filter((f) => mappedBefore(map, baseMap, f.id))
     const url = COMPARE && older.length ? await baseApp() : null
@@ -556,15 +566,16 @@ if (!STATIC) {
         return false
       })
     }
-    sweepLines.push(...found.map((f) => f.shown))
+    sweepLines.push(...found)
   }
   // A finding the approved frame itself has (calibration.json sweep.inTheFrame) is shown, not failed:
-  // a page built exactly to its frame must not fail for the frame's own gap.
+  // a page built exactly to its frame must not fail for the frame's own gap. An entry is read against the
+  // finding in full, so one that names the element excuses that element only.
   const inTheFrame = JSON.parse(readFileSync(join(ROOT, 'scripts/design-parity/calibration.json'), 'utf8')).expect.sweep.inTheFrame ?? []
-  const inFrame = sweepLines.filter((l) => inTheFrame.some((k) => l.startsWith(k.finding)))
+  const inFrame = sweepLines.filter((l) => inTheFrame.some((k) => l.full.startsWith(k.finding)))
   const sweepFails = sweepLines.filter((l) => !inFrame.includes(l))
   if (sweepFails.length) failures.push(`sweep: ${sweepFails.length}`)
-  section('4. Sweep (machine checks on the built screens)', [...sweepFails, ...inFrame.map((l) => `${l} (in the approved frame too, not failed)`)])
+  section('4. Sweep (machine checks on the built screens)', [...sweepFails.map((l) => l.shown), ...inFrame.map((l) => `${l.shown} (in the approved frame too, not failed)`)])
 }
 
 if (COMPARE) section('5. Already failing the same way without this change (not counted)', inherited.length ? inherited : ['none'])

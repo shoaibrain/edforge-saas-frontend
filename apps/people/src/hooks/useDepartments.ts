@@ -10,7 +10,7 @@ export interface DepartmentOption {
 /** The school's active departments, for the assignment and edit dialogs. */
 export function useDepartments(schoolId: string | undefined) {
   return useQuery<DepartmentOption[]>({
-    queryKey: ['departments', schoolId],
+    queryKey: ['departments', schoolId, 'active-options'],
     queryFn: async () => {
       if (!schoolId) return []
       const response = await apiGet<{ items: Array<{ departmentId: string; name: string; code: string; isActive: boolean }> }>(`/schools/${schoolId}/departments`)

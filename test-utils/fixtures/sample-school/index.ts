@@ -18,7 +18,6 @@ import type {
   SectionResponseDto,
   StaffDirectoryItemDto,
   StaffResponseDto,
-  StudentProfileResponseDto,
   StudentResponseDto,
   UserPermissionsResponseDto,
   WorkspaceSettingsResponseDto,
@@ -257,6 +256,8 @@ export function sectionDto(c: SampleClass): SectionResponseDto {
     academicYearId: SAMPLE.year.id,
     sectionNumber: c.section || 'A',
     sectionName: c.name,
+    // Grade 8 B's homeroom teacher has it for Math too, and its class page says so.
+    ...(c.key === '8B' && { courseName: 'Math' }),
     gradeLevel: c.gradeLevel,
     ...(teacher && { primaryTeacherId: teacher.id, primaryTeacherName: name(teacher) }),
     roomNumber: c.room,
@@ -290,11 +291,6 @@ export function enrollmentDto(s: SampleStudent): EnrollmentResponseDto {
   }
 }
 
-export function studentProfileDto(s: SampleStudent): StudentProfileResponseDto {
-  const { enrollmentId, academicYearId, academicYearName, gradeLevel, enrollmentDate, status } = enrollmentDto(s)
-  return { ...studentDto(s), currentEnrollment: { enrollmentId, academicYearId, academicYearName, gradeLevel, enrollmentDate, status } }
-}
-
 export function familyListItem(f: SampleFamily): FamilyListItemDto {
   const [first] = f.guardians
   return {
@@ -326,6 +322,13 @@ export function schoolDto(): SchoolResponseDto {
     email: `office@${s.emailDomain}`,
     website: `https://${s.website}`,
     address: { street1: s.address.street, city: s.address.city, state: s.address.state, zipCode: s.address.zipCode, country: 'USA' },
+    // What the school's printed papers and cards wear (brandFromSchool reads it).
+    branding: {
+      tagline: 'Learning with purpose',
+      addressLines: [`${s.address.street}, ${s.address.city}, ${s.address.state}`],
+      phone: s.phone,
+      colorPalette: { primary: '#1d3a6e', accent: '#1d3a6e' },
+    },
     principalName: s.principal,
     principalEmail: principal.email,
     status: 'active',
@@ -337,8 +340,6 @@ export function schoolDto(): SchoolResponseDto {
     staffCount: SAMPLE.staff.length,
     teacherCount: SAMPLE.staff.filter((p) => p.role === 'teacher').length,
     enabledGradeLevels: s.gradeLevels,
-    // The school's own card and paper colour, as the design draws it (kit SCHOOLS.alder).
-    branding: { colorPalette: { primary: '#1d3a6e', accent: '#1d3a6e' } },
     ...stamp,
   }
 }

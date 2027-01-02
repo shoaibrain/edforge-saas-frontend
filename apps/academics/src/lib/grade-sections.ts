@@ -21,6 +21,7 @@
  * overview does not name a policy, the first classroom to mark sets the day.
  */
 
+import { namedGrade, sectionLetter } from '@edforge/types'
 import { isTaken } from './school/attendance'
 
 /** The school's attendance policy, as the day's overview names it. */
@@ -94,45 +95,7 @@ export interface GradeSection {
   today: DayState
 }
 
-const QUOTES = /['"‘’“”`]/g
-const SEPARATORS = /^[\s\-_./:·]+/
-
-/**
- * The section's letter from a classroom's identifier, without its grade:
- * "7B" → "B", "UKG Section B" → "B", "5 A" → "A", "A" → "A", "10" → "".
- * The course name is dropped too when the school wrote it in ("Science 7 A"),
- * and so is the grade's name in any language it is shown in (`gradeNames`:
- * "Nursery A" and "नर्सरी A" under NUR → "A", as "NUR A" is).
- */
-export function sectionLetter(identifier: string, grade: string, subject = '', gradeNames: readonly string[] = []): string {
-  let s = identifier.replace(QUOTES, ' ').trim()
-  const strip = (prefix: string): boolean => {
-    if (!prefix || !s.toUpperCase().startsWith(prefix.toUpperCase())) return false
-    const rest = s.slice(prefix.length)
-    // "10" is not grade "1" with section "0".
-    if (/\d$/.test(prefix) && /^\d/.test(rest)) return false
-    s = rest.replace(SEPARATORS, '')
-    return true
-  }
-  strip(subject.trim())
-  // The longest name first, so "Lower KG" goes before a name it starts with.
-  for (const name of [...gradeNames].sort((a, b) => b.length - a.length)) if (strip(name.trim())) break
-  s = s.replace(/^(grade|class)\b[\s.:-]*/i, '')
-  strip(grade.trim())
-  s = s.replace(/^(section|sec)\b[\s.:-]*/i, '')
-  return s.trim().replace(/\s+/g, ' ').toUpperCase()
-}
-
-/**
- * The grade a classroom of a course that spans several grades belongs to:
- * the one its identifier names ("10 Section A" under a 9–10 course is grade
- * 10, by its code or any of its names), else the course's first grade. So
- * the identifier's grade is never read as the section's letter ("9 10 A").
- */
-export function namedGrade(identifier: string, grades: readonly string[], subject = '', gradeNames: (grade: string) => readonly string[] = () => []): string {
-  const bare = sectionLetter(identifier, '', subject)
-  return grades.find((g) => sectionLetter(identifier, g, subject, gradeNames(g)) !== bare) ?? grades[0] ?? ''
-}
+export { namedGrade, sectionLetter }
 
 /**
  * The day state of a set of classrooms (S3-02, one rule with classroomToday):
@@ -206,7 +169,9 @@ export function gradeSections(
       classroomIds: rows.map((r) => r.id),
       students,
       recorded,
-      ...(holder?.present !== undefined && { present: holder.present }),
+      // More present than the class holds means the day's register still counts someone who has left:
+      // the number can't be trusted, so the section only says it was taken.
+      ...(holder?.present !== undefined && holder.present <= students && { present: holder.present }),
       meetsToday: rows.some((r) => r.meetsToday),
       due,
       today: sectionDay(rows, recorded, due, mode),

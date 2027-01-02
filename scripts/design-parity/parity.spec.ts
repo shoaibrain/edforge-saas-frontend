@@ -14,12 +14,13 @@
  */
 
 import type { Page } from '@playwright/test'
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from '../../e2e/fixtures/test'
 import { composeDiff } from './probes.mjs'
+import { compareParts, pageParts, sampleNames } from './parts.mjs'
 import { compareStructure, flattenFaces, landmarks, motionDone, readAgain, excusedFigure, figureGap, placeFigure } from './structure.mjs'
-import { CALIBRATION, MASK_COLOR, OUT, captureFlags, designUrl, gapMasks, openDesign, openReact, screens, slug, themesFor, viewport } from './common'
+import { CALIBRATION, MASK_COLOR, OUT, captureFlags, designUrl, gapMasks, gapsOn, openDesign, openReact, screens, slug, themesFor, viewport } from './common'
 
 mkdirSync(OUT, { recursive: true })
 /** A golden capture (`<locked id>@golden-<name>`) is compared on main only: a golden page draws its kit, not the frame. */
@@ -68,13 +69,19 @@ async function designDockReading(design: Page): Promise<string | undefined> {
   return `look ${before}, after reading again ${await look()}`
 }
 
-for (const s of screens()) {
+/** `pnpm design:parts`: list the drawn parts the page lacks, and nothing else. Pages not marked built are checked too. */
+const PARTS = !!process.env.DESIGN_PARTS
+const SCHOOL = process.env.DESIGN_SOURCE_DIR ? join(process.env.DESIGN_SOURCE_DIR, 'sample-school/school.json') : ''
+const names = () => (SCHOOL ? sampleNames(JSON.parse(readFileSync(SCHOOL, 'utf8'))) : [])
+
+for (const s of screens({ design: PARTS })) {
   for (const theme of themesFor(s, ['light', 'dark'])) {
     test.describe(`${s.id} ${theme}`, () => {
       test.use({ role: s.role, theme: theme as 'light' | 'dark', colorScheme: theme as 'light' | 'dark', language: s.lang ?? 'en', deviceScaleFactor: 1 })
       for (const d of s.devices) {
         test(`${s.id} ${d} ${theme}`, async ({ page, context }) => {
           const name = slug(s.id, d, theme)
+          const gaps = gapsOn(s.gaps, d)
           const design = await context.newPage()
           await design.setViewportSize(viewport(d))
           const url = designUrl(s, d, theme, s.lang ?? 'en')
@@ -82,8 +89,22 @@ for (const s of screens()) {
           await design.evaluate(motionDone)
           await design.evaluate(readAgain)
           await design.evaluate(motionDone)
-          const designMasks = await gapMasks(design, s.gaps, 'design')
-          const read = { ignore: (s.gaps ?? []).map((g) => g.design).filter(Boolean), kit: GOLDEN.test(s.id) }
+          if (PARTS) {
+            const drawn = await design.evaluate(pageParts)
+            await design.close()
+            const row = { id: s.id, device: d, theme }
+            try {
+              await openReact(page, s, d)
+            } catch (e) {
+              appendFileSync(join(OUT, 'parts.jsonl'), JSON.stringify({ ...row, error: String((e as Error).message).split('\n')[0].slice(0, 200) }) + '\n')
+              return
+            }
+            await page.evaluate(motionDone)
+            appendFileSync(join(OUT, 'parts.jsonl'), JSON.stringify({ ...row, parts: compareParts(drawn, await page.evaluate(pageParts), names()) }) + '\n')
+            return
+          }
+          const designMasks = await gapMasks(design, gaps, 'design')
+          const read = { ignore: (gaps ?? []).map((g) => g.design).filter(Boolean), kit: GOLDEN.test(s.id) }
           const gap = figureGap(s.persona)
           const place = gap?.place ?? 'People'
           const designFigure = await design.evaluate(placeFigure, { place })
@@ -113,8 +134,8 @@ for (const s of screens()) {
           }
           await page.evaluate(motionDone)
           const flags = await captureFlags(page, s)
-          const reactMasks = await gapMasks(page, s.gaps, 'react')
-          const reactMarks = await page.evaluate(landmarks, { ignore: (s.gaps ?? []).map((g) => g.react).filter(Boolean), kit: GOLDEN.test(s.id) })
+          const reactMasks = await gapMasks(page, gaps, 'react')
+          const reactMarks = await page.evaluate(landmarks, { ignore: (gaps ?? []).map((g) => g.react).filter(Boolean), kit: GOLDEN.test(s.id) })
           const appFigure = await page.evaluate(placeFigure, { place })
           const excused = bareMarks && excusedFigure(s.persona, designFigure, appFigure)
           const structure = compareStructure(excused ? bareMarks : designMarks, { ...reactMarks, figure: appFigure }, CALIBRATION.structure)

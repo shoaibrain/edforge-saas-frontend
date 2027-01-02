@@ -131,13 +131,9 @@ afterEach(() => {
 afterAll(() => server.close())
 
 describe('People & access unified tabs & presence (#1156)', () => {
-  it('shows Online now count, Last seen column, and never Signed in for an active account that has not opened EdForge', async () => {
+  it('shows when each person was last seen, and never Signed in for an active account that has not opened EdForge', async () => {
     setDesktop()
     buildRouter('/settings/organization/access')
-    const pulse = await screen.findByRole('region', { name: 'Accounts at a glance' })
-    await within(pulse).findByText('Online now')
-    await waitFor(() => expect(pulse).toHaveTextContent(/Online now.*1\s*person/i))
-
     const sitaRow = (await screen.findByText('Sita Rai')).closest('tr')!
     expect(within(sitaRow).getByText('Online now')).toBeInTheDocument()
     const ramRow = (await screen.findByText('Ram Thapa')).closest('tr')!

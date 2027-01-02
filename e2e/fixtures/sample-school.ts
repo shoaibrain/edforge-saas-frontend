@@ -32,17 +32,23 @@ import { fixDate } from './fix-date'
 const json = (body: unknown) => ({ contentType: 'application/json', body: JSON.stringify(body) })
 const gets = (page: Page, glob: string, body: () => unknown) => page.route(glob, (route) => (route.request().method() === 'GET' ? route.fulfill(json(body())) : route.fallback()))
 
+import { PHOTO_FORM, TRIP_FORM } from '../../test-utils/fixtures/sample-school/forms'
+
 /** The persona ids mockSampleSchool takes: every persona of the fixture, and the signed-out visitor. */
 export const SAMPLE_PERSONA_IDS = [...SAMPLE.personas.map((p) => p.id), 'visitor'] as const
 
-const lessonId = (classKey: string, subject: string) => lessonSectionDto(lessonsOf(classKey).find((l) => l.subject === subject)!).sectionId
+export const lessonId = (classKey: string, subject: string) => lessonSectionDto(lessonsOf(classKey).find((l) => l.subject === subject)!).sectionId
 
 /** The record each approved screen is drawn on, by screen id or its start; the rest open on the first of each kind below. */
 import { BUS_2_ROUTE } from '../../test-utils/fixtures/sample-school/transport'
 const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<string, string>]> = [
+  ['pending-forms-answer--two-children', () => ({ formId: PHOTO_FORM.formId, studentId: studentNamed('Anna Carter').id })],
+  ['pending-forms-answer', () => ({ formId: TRIP_FORM.formId })],
   // The drawn route and bus are Mill Creek's, Bus 2.
   ['people-transport-route-detail', () => ({ routeId: BUS_2_ROUTE.routeId })],
   ['people-transport-bus', () => ({ vehicleId: BUS_2_ROUTE.vehicleId! })],
+  ['final-transport-route-fee', () => ({ routeId: BUS_2_ROUTE.routeId })],
+  ['finance-payments-refund', () => ({ paymentId: PAID_RECEIPT.payment.id })],
   // The public inquiry link: any token opens the sample school's form.
   ['final-inquiries-public-form', () => ({ schoolSlug: 'sample' })],
   // A printed paper's check: any token opens the sample school's paper.
@@ -66,12 +72,24 @@ const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<str
   ['people-staff-staff-profile--driver', () => ({ staffId: staffNamed('Robert Turner').id })],
   ['people-staff-staff-profile--as-driver', () => ({ staffId: staffNamed('Robert Turner').id })],
   ['final-documents-staff-papers--claire', () => ({})],
+  ['final-documents-staff-papers--as-teacher', () => ({})],
   ['final-documents-staff-papers', () => ({ staffId: staffNamed('Robert Turner').id })],
   ['final-hostel-part-month', () => ({ familyId: studentNamed('Ava Hernandez').familyId })],
   // Grade 6 A Art in Period 2, waiting for Paige Lawson.
   ['academics-timetable-cover', () => ({ coverSectionId: coverPeriod().sectionId, coverPeriodId: coverPeriod().classPeriodId })],
   ['finance-accounts-payment-plan', () => ({ familyId: studentNamed('Alexandra Kowalski-Brennan').familyId })],
 ]
+
+/** Screens whose page sits at another address than the locked one; `$params` are filled like the route's. */
+const BUILT_AT: Readonly<Record<string, string>> = {
+  'academics-classes-grading-policies': '/academics/classrooms?tab=policies',
+  'finance-billing-bill-students': '/finance/invoices/generate',
+  'finance-billing-invoices': '/finance/accounts?view=bills',
+  'people-residence-allocate-bed': '/people/residence/rooms?give=1',
+  'people-residence-out-passes': '/people/residence?view=passes',
+  'shell-today-approvals': '/home#decisions',
+  'shell-settings-rooms': '/academics/setup/rooms',
+}
 
 /**
  * A capture's route with its record filled in: Grade 8 B, Ethan Carter and his family, Claire Greene,
@@ -86,7 +104,7 @@ export function sampleRoute(screen: string, route: string, search?: string): str
   if (view) return `/settings?view=${view}`
   const ethan = studentNamed('Ethan Carter')
   const record: Record<string, string> = { sectionId: classByKey('8B').id, studentId: ethan.id, familyId: ethan.familyId, staffId: staffNamed('Claire Greene').id, ...DRAWN_ON.find(([start]) => screen.startsWith(start))?.[1]() }
-  const path = route.replace(/\$(\w+)/g, (written, key: string) => record[key] ?? written)
+  const path = (BUILT_AT[screen] ?? route).replace(/\$(\w+)/g, (written, key: string) => record[key] ?? written)
   if (!search) return path
   // A sheet opened on another view's route (map.json `search`): every key must be filled, or the capture would open nothing.
   const query = search.replace(/\$(\w+)/g, (written, key: string) => {
@@ -121,11 +139,11 @@ function importDryRun(students: Record<string, string>[], classes: ReadonlySet<s
   return { dryRun: true, imported: 0, enrolled: 0, skipped: count('skip'), errors: [], rows, counts: { new: count('new'), update: 0, fix: count('fix'), skip: count('skip') } }
 }
 
-export async function mockSampleSchool(page: Page, opts: { persona: string; /** Another moment than the school's `now` (ISO): a state the design draws on another day. */ now?: string }): Promise<void> {
+export async function mockSampleSchool(page: Page, opts: { persona: string; /** Another moment than the school's `now` (ISO): a state the design draws on another day. */ now?: string; studentLeave?: boolean }): Promise<void> {
   const school = SAMPLE.school
 
   await fixDate(page, opts.now ?? SAMPLE.now.iso)
-  await serveHandlers(page, sampleSchoolHandlers({ persona: opts.persona, drawn: true, now: opts.now }), { skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/[^/]+$|schools$)/.test(url.pathname) })
+  await serveHandlers(page, sampleSchoolHandlers({ persona: opts.persona, drawn: true, now: opts.now, studentLeave: opts.studentLeave }), { skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/[^/]+$|schools$)/.test(url.pathname) })
 
   if (opts.persona === 'visitor') {
     // Signed out: the seeded session is taken away before the app reads it.

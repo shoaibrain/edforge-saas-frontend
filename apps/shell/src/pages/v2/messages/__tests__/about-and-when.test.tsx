@@ -5,9 +5,10 @@ import { createElement, type ReactNode } from 'react'
 import type { Conversation } from '@edforge/api-client/hooks'
 
 const get = vi.hoisted(() => vi.fn())
+const kids = vi.hoisted(() => ({ rows: [] as object[] }))
 vi.mock('@edforge/api-client', () => ({ apiGet: get }))
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string, v: Record<string, unknown>) => `${key}:${Object.values(v).join(' ')}` }) }))
-vi.mock('../../../../hooks/useParentChildren', () => ({ useParentChildren: () => ({ children: [] }) }))
+vi.mock('../../../../hooks/useParentChildren', () => ({ useParentChildren: () => ({ children: kids.rows }) }))
 
 import { useAbout } from '../useAbout'
 import { listTime } from '../when'
@@ -37,6 +38,18 @@ describe('the line that says whom a conversation is about', () => {
     )
     const { result } = about()
     await waitFor(() => expect(result.current(talk)).toBe('aboutGrade:Anna 5'))
+  })
+})
+
+describe('a parent’s line', () => {
+  it('says the section did not load, instead of leaving it out as if there were none', async () => {
+    kids.rows = [{ studentId: 'st1', firstName: 'Anna', gradeLevel: '5' }]
+    get.mockImplementation(() => Promise.reject(new Error('down')))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const { result } = renderHook(() => useAbout('sc', 'parent', [talk]), {
+      wrapper: ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children),
+    })
+    await waitFor(() => expect(result.current(talk)).toBe('aboutGradeUnread:Anna 5'))
   })
 })
 

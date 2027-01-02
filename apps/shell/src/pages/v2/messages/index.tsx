@@ -42,7 +42,7 @@ import { useActiveSchool, useSettings } from '../../../lib/shell-context'
 import { v2Role } from '../../../config/nav-v2'
 import { others, titleOf, viewerIn } from './conversation-model'
 import { NotePane } from './NotePane'
-import { asNote, newestFirst, schoolState } from './staff-inbox'
+import { asNote, inAppWords, newestFirst, schoolState } from './staff-inbox'
 import { SchoolLine } from '../../../components/layout/SchoolLine'
 import { PageTitle } from '../PageTitle'
 import { NoticesView } from './NoticesView'
@@ -50,11 +50,13 @@ import { openingSegment, segmentsFor, sortIntoSegments, type MessagesPersona, ty
 import { ThreadPane } from './ThreadPane'
 import { readUnsent, threadKey, useUnsentChanges, type ThreadUnsent } from './unsent'
 import { useAbout } from './useAbout'
+import { AnswerForm } from './AnswerForm'
 import { NewConversation } from './NewConversation'
 import { Supervised } from './Supervised'
 import { useMyParty } from './useMyParty'
 import { listTime, type When } from './when'
 import { WriteOffice } from './WriteOffice'
+import { WriteTeacher } from './WriteTeacher'
 
 /** Kit `.ef-pill.on-page`, at the end of the segment bar (below it on a phone). */
 const supervisedPill =
@@ -90,7 +92,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const device = useConversationDevice()
   const phone = device === 'phone'
   const navigate = useNavigate()
-  const search = useRouterState({ select: (s) => s.location.search as { view?: unknown; c?: unknown; about?: unknown } })
+  const search = useRouterState({ select: (s) => s.location.search as { view?: unknown; c?: unknown; about?: unknown; to?: unknown } })
   const role = contextOf(persona)
   const staff = role === 'Staff'
   const me = useMyParty(persona)
@@ -106,11 +108,10 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const segments: readonly Segment[] = added ? [...own, 'school'] : own
   const asked = typeof search.view === 'string' ? search.view : null
   const segment = asked === 'school' && added ? 'school' : openingSegment(persona, asked)
-  const openId = typeof search.c === 'string' ? search.c : undefined
 
   const when: When = { timeZone: settings.timezone, language: i18n.language, today: schoolToday(settings.timezone), yesterdayWord: t('yesterday') }
   const talks = useConversations(schoolId, { role, canRead: segments.some((s) => s !== 'school') })
-  const schoolRows = newestFirst([...system.rows, ...sent.rows.map(asNote)])
+  const schoolRows = newestFirst([...system.rows.map((m) => ({ ...m, title: inAppWords(m.title) })), ...sent.rows.map(asNote)])
   const school = {
     rows: schoolRows,
     state: schoolState(systemState, staffState, schoolRows.length),
@@ -126,6 +127,10 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
     },
   }
   const sorted = sortIntoSegments(talks.rows, persona)
+  // A parent sent here to write to one teacher about one child opens the conversation they already have, if any.
+  const to = persona === 'parent' && typeof search.to === 'string' && typeof search.about === 'string' ? { staffId: search.to, studentId: search.about } : undefined
+  const theirs = to && talks.rows.find((c) => c.kind === 'direct' && c.studentId === to.studentId && c.members.some((m) => m.party.kind === 'staff' && m.party.id === to.staffId))
+  const openId = typeof search.c === 'string' ? search.c : theirs?.conversationId
   const unreadNotes = school.rows.filter((n) => !n.readAt).length
   const unreadOf = (s: Segment) => (s === 'school' ? unreadNotes : sorted.unread[s])
 
@@ -229,6 +234,10 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
     </div>
   )
 
+  if (search.view === 'form') {
+    return <AnswerForm schoolId={schoolId} formId={openId} childId={typeof search.about === 'string' && search.about ? search.about : undefined} when={when} onOpen={(c, about) => go({ view: 'form', c, about })} />
+  }
+
   if (search.view === 'notice') {
     return (
       <NoticesView schoolId={schoolId} school={activeSchool ?? { name: schoolName }} role={role} openId={openId} when={when} onOpen={(c) => go({ view: 'notice', c })} />
@@ -257,7 +266,15 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
       </div>
     )
   }
-  if (about !== undefined && talks.state === 'ready') {
+  if (to && !openId && talks.state === 'ready') {
+    return (
+      <div>
+        <h1 className={cn('ef-display m-0 mb-4 text-3xl leading-9 font-[650]', !phone && 'touch:text-2xl')}>{t('title')}</h1>
+        <WriteTeacher key={`${to.staffId}:${to.studentId}`} schoolId={schoolId} staffId={to.staffId} studentId={to.studentId} me={me} onStarted={(c) => go({ view: 'teachers', c })} onBack={() => go({ view: 'teachers' })} />
+      </div>
+    )
+  }
+  if (!to && about !== undefined && talks.state === 'ready') {
     return (
       <div>
         <h1 className={cn('ef-display m-0 mb-4 text-3xl leading-9 font-[650]', !phone && 'touch:text-2xl')}>{t('office')}</h1>

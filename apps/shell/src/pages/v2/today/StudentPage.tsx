@@ -3,30 +3,35 @@
  * marks only; the design's test scores and a boarder's evening have no read
  * yet.
  */
+import { formatSchoolDate } from '@edforge/date-utils'
+import { useAcadFlag } from '@edforge/abac'
 import { useMemo, useState } from 'react'
 import { FileText, House, Presentation } from 'lucide-react'
 import { ErrorState, OfflineBanner, OverviewBell, OverviewPair, OverviewSection, OverviewTask, Skeleton, SkeletonRow } from '@edforge/ui'
 import { useFeatureSwitches } from '@edforge/api-client/features'
 import { useFramePage } from '@edforge/config/dock-place'
-import { localDigits, schoolToday } from '@edforge/date-utils'
+import { addIsoDays, localDigits, schoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { PortalRoleProvider } from '../../../lib/portal-role'
 import { useStudentIdentity } from '../../../hooks/useStudentIdentity'
+import { usePublishedCards } from '../../../hooks/usePortalScores'
 import { useSchoolZone } from '../../../hooks/useSchoolZone'
 import { clockText } from '../clock-text'
 import { PageTitle } from '../PageTitle'
 import type { Words } from './model/student-today'
-import { longDay } from '../long-day'
+import { useHomeGreeting } from '../../../hooks/useHomeGreeting'
 import { useSchoolClock } from './useSchoolClock'
 import { useMyRoom } from './useMyRoom'
 import { NoSchool } from './NoSchool'
 import { useStudentToday } from './useStudentToday'
 import { useTermName, useTerms } from './useTermName'
-import { dayHref } from './day-href'
+import { roomLabel } from '../../../lib/room-label'
 
 const EYEBROW_TILE = 'grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-tile text-on-badge [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2'
 /** The old portal page, still the way to every mark and to attendance until the student's own pages replace it. */
 const SEE_ALL_HREF = '/student-portal'
+/** Once teachers can share quiz and test scores, "See all" opens the student's Your scores. */
+const SEE_SCORES_HREF = '/academics/exams/mine'
 
 const dateText = (date: string, language: string, shape: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat(language.startsWith('ne') ? 'ne-NP' : 'en-US', { ...shape, timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
@@ -56,18 +61,25 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
   const { t, i18n } = useTranslation('portal')
   const language = i18n.language
   const words = useMemo<Words>(() => ({ t: (key, values) => t(key, values), time: (value) => clockText(value, language), n: (value) => localDigits(String(value), language) }), [t, language])
-  const seeAll = { label: t('studentToday.seeAll'), href: SEE_ALL_HREF }
+  const cards = usePublishedCards(studentId, schoolId)
+  const card = cards.data?.items[0]
+  const sharing = useAcadFlag('acadScoreSharing')
+  const seeAll = { label: t('studentToday.seeAll'), href: sharing ? SEE_SCORES_HREF : SEE_ALL_HREF }
+  // With no marks to list, the published report card is what there is to see.
+  const seeCard = { ...seeAll, href: SEE_SCORES_HREF }
   const { day, due, scores } = useStudentToday(schoolId, studentId, today, now, words, zone, unread)
   // The student's Calendar lists no classes of their own, so the rest of the day opens here.
   const [wholeDay, setWholeDay] = useState(false)
   const seeDay = href('calendar/day')
   const terms = useTerms(schoolId).data
   const view = day.state === 'ready' ? day.view : null
+  // That page lists this week's work, Sunday to Saturday (AssignmentList), so only those rows lead to it.
+  const nextWeek = addIsoDays(today, 7 - new Date(`${today}T00:00:00Z`).getUTCDay())
 
   return (
     <>
       {day.state === 'loading' && <Loading />}
-      {day.state === 'no-school' && <NoSchool />}
+      {day.state === 'no-school' && <NoSchool schoolId={schoolId} today={today} />}
       {day.state === 'failed' && (
         <OverviewSection title={t('studentToday.yourDay')} rows={[]} error={<ErrorState size="inline" title={t('studentToday.timetableError')} onRetry={day.retry} />} />
       )}
@@ -92,7 +104,24 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
         {scores.state === 'failed' && (
           <OverviewSection title={t('studentToday.scores')} link={seeAll} error={<ErrorState size="inline" title={t('studentToday.scoresError')} />} />
         )}
-        {scores.state === 'ready' && scores.rows.length === 0 && (
+        {scores.state === 'ready' && scores.rows.length === 0 && card && (
+          <OverviewSection
+            title={t('studentToday.scores')}
+            link={seeCard}
+            rows={[{
+              key: card.cardId,
+              lead: <FileText aria-hidden="true" className="h-4.5 w-4.5" />,
+              title: t('myScores.card'),
+              sub: card.publishedAt ? formatSchoolDate(card.publishedAt, 'monthDay', { language }) : undefined,
+              href: seeCard.href,
+            }]}
+          />
+        )}
+        {scores.state === 'ready' && scores.rows.length === 0 && !card && cards.isError && (
+          <OverviewSection title={t('studentToday.scores')} link={seeAll} error={<ErrorState size="inline" title={t('myScores.cardsError')} />} />
+        )}
+        {/* "No final marks yet" only once the report cards were read and there are none. */}
+        {scores.state === 'ready' && scores.rows.length === 0 && !cards.isError && cards.data && !card && (
           <OverviewSection title={t('studentToday.scores')} link={seeAll}>
             <p className="m-0 text-sm leading-5.5 text-text-secondary">{t('studentToday.noScores')}</p>
           </OverviewSection>
@@ -104,10 +133,10 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
               key: r.key,
               lead: <FileText aria-hidden="true" className="h-4.5 w-4.5" />,
               title: r.title,
-              sub: [terms?.find((t) => t.id === r.termId)?.name, r.day && dateText(r.day, language, { month: 'short', day: 'numeric' })].filter(Boolean).join(' · ') || undefined,
+              sub: [terms?.find((t) => t.id === r.termId)?.name, r.day && formatSchoolDate(r.day, 'monthDay', { language })].filter(Boolean).join(' · ') || undefined,
               value: r.value,
               strong: true,
-              href: SEE_ALL_HREF,
+              href: seeAll.href,
             }))}
             foot={{ text: t('studentToday.thisYear'), ...seeAll }}
           />
@@ -120,7 +149,7 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
         <OverviewSection
           title={t('familyToday.comingUp')}
           summary={due.days.length ? undefined : t('studentToday.nothingDue')}
-          rows={due.days.map((d) => ({ key: d.date, date: { day: t('studentToday.allDay'), date: dateText(d.date, language, { weekday: 'long' }) }, title: d.title, sub: d.sub, href: dayHref(seeDay, d.date) }))}
+          rows={due.days.map((d) => ({ key: d.date, date: { day: t('studentToday.allDay'), date: dateText(d.date, language, { weekday: 'long' }) }, title: d.title, sub: d.sub, href: d.date < nextWeek ? SEE_ALL_HREF : undefined }))}
         />
       )}
     </>
@@ -136,14 +165,15 @@ function MyRoomLink({ schoolId, studentId }: { schoolId: string; studentId: stri
   return (
     <OverviewSection
       title={t('myRoom.residence')}
-      rows={[{ key: 'room', lead: <House aria-hidden="true" className="h-4.5 w-4.5" />, title: t('myRoom.title'), sub: t('myRoom.room', { room: room.roomName }), href: '/home?view=my-room' }]}
+      rows={[{ key: 'room', lead: <House aria-hidden="true" className="h-4.5 w-4.5" />, title: t('myRoom.title'), sub: roomLabel(room.roomName, (r) => t('myRoom.room', { room: r })), href: '/home?view=my-room' }]}
     />
   )
 }
 
 function Student({ schoolId, href }: Props) {
+  const { date } = useHomeGreeting()
   useFramePage()
-  const { t, i18n } = useTranslation('portal')
+  const { t } = useTranslation('portal')
   const { zone } = useSchoolZone()
   const today = schoolToday(zone)
   const term = useTermName(schoolId, today)
@@ -151,7 +181,7 @@ function Student({ schoolId, href }: Props) {
 
   return (
     <>
-      <PageTitle today title={t('familyToday.title')} line={term ? <>{longDay(today, i18n.language)} <span className="text-text-tertiary">· {term}</span></> : longDay(today, i18n.language)} />
+      <PageTitle today title={t('familyToday.title')} line={term ? <>{date} <span className="text-text-tertiary">· {term}</span></> : date} />
       <div data-page-offline="" className="contents">
         <OfflineBanner className="mb-5" />
       </div>

@@ -23,13 +23,15 @@ const navigate = vi.fn((opts: { to?: string; search?: unknown }) => {
 })
 const recordGrade = vi.fn()
 
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search, useRouter: () => ({ history: { back: vi.fn(), canGoBack: () => false }, navigate, buildLocation: () => ({ href: '/', pathname: '/', search: {}, hash: '' }), subscribe: () => () => {}, state: { location: { pathname: '/' } } }) }))
+vi.mock('@tanstack/react-router', () => ({ Navigate: (p: { to: string; search: object }) => <output data-testid="to">{p.to} {JSON.stringify(p.search)}</output>, useNavigate: () => navigate, useSearch: () => search, useRouter: () => ({ history: { back: vi.fn(), canGoBack: () => false }, navigate, buildLocation: () => ({ href: '/', pathname: '/', search: {}, hash: '' }), subscribe: () => () => {}, state: { location: { pathname: '/' } } }) }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
 const gradePerms = { view: true, create: true, edit: true, delete: false }
 let staffOf: string | null = null
+let attendancePage = false
 vi.mock('@edforge/abac', () => ({
   useResourcePermissions: () => gradePerms,
   usePermission: () => true,
+  useAcadFlag: () => attendancePage,
 }))
 vi.mock('../../../../hooks/useClassroomStaffWrite', () => ({
   useClassroomStaffWrite: () => (c: { teacherId: string; coTeacherIds: string[] }) => !!staffOf && (c.teacherId === staffOf || c.coTeacherIds.includes(staffOf)),
@@ -45,12 +47,22 @@ vi.mock('../../../../hooks/useAttendance', async () => ({
   useAttendancePolicy: () => ({ data: policyMode ? { effectiveMode: policyMode } : undefined }),
 }))
 vi.mock('../steps/TakeAttendanceStep', () => ({
-  TakeAttendanceStep: ({ day, onBack, closed }: { day: string; onBack: () => void; closed?: boolean }) => (
+  TakeAttendanceStep: ({ day, onBack, closed, leaveOf }: { day: string; onBack: () => void; closed?: boolean; leaveOf?: (id: string) => string | undefined }) => (
     <div>
+      {leaveOf?.('away') && <p>{leaveOf('away')}</p>}
       <p>Attendance for {day}{closed ? ', read-only' : ''}</p>
       <button type="button" onClick={onBack}>Back to progress</button>
     </div>
   ),
+}))
+/** The day the leave was asked about, and who has some. */
+const leaveRead = vi.hoisted(() => ({ day: '' }))
+vi.mock('@edforge/api-client/hooks', async (orig) => ({
+  ...(await orig<object>()),
+  useStudentLeaveToday: (_school: string, day: string) => {
+    leaveRead.day = day
+    return { loading: false, certain: true, by: new Map([['away', { state: 'approved' }]]) }
+  },
 }))
 vi.mock('../steps/RecordMarksStep', () => ({
   RecordMarksStep: ({ assessment }: { assessment?: string }) => <p>Record marks step: {assessment ?? 'choose'}</p>,
@@ -175,6 +187,15 @@ describe('ProgressTab', () => {
     staffOf = null
     Object.assign(gradePerms, { create: true, edit: true })
     recordGrade.mockResolvedValue(undefined)
+  })
+
+  it('sends the attendance step to the Take attendance page where that page is on', () => {
+    attendancePage = true
+    search = { mode: 'attendance', date: '2026-11-17' }
+    renderTab()
+    expect(screen.getByTestId('to')).toHaveTextContent('/classrooms/$sectionId/attendance {"day":"2026-11-17"}')
+    attendancePage = false
+    search = {}
   })
 
   it('shows only the ribbon tiles with something to show, and filters on click', async () => {
@@ -440,6 +461,13 @@ describe('ProgressTab', () => {
     expect(within(table()).getAllByText('Not judged')).toHaveLength(3)
     expect(screen.queryByText(/below the 35% pass mark/)).not.toBeInTheDocument()
     expect(screen.getByText("Pre-primary isn't judged: marks show without letters, pass or fail.")).toBeInTheDocument()
+  })
+
+  it('hands the attendance step the leave for the day being marked', () => {
+    search = { mode: 'attendance' }
+    renderTab()
+    expect(leaveRead.day).toBe('2026-11-17')
+    expect(screen.getByText('Leave approved')).toBeInTheDocument()
   })
 
   it('opens a closed classroom’s day read-only, and never the marks or finalize steps', () => {

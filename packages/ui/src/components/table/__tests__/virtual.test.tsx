@@ -88,6 +88,13 @@ describe('Virtual rows: the grid', () => {
     expect(document.querySelector('[data-table-spacer]')).not.toBeNull()
   })
 
+  it('the chosen view stands on the segment ground, lighter than its track in the dark', () => {
+    render(<Big rows={MANY.slice(0, 2)} view="list" />)
+    const [list, cards] = screen.getAllByRole('radio')
+    expect(list!.className).toContain('bg-[rgb(var(--segment-selected))]')
+    expect(cards!.className).not.toContain('--segment-selected')
+  })
+
   it('a short list draws every row and no spacer', () => {
     render(<Big rows={MANY.slice(0, 40)} />)
     expect(drawnRows()).toHaveLength(40)

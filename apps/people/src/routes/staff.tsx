@@ -46,7 +46,6 @@ import {
   type ListStateKind,
 } from '@edforge/ui'
 import { useDockPlace } from '@edforge/config/dock-place'
-import { navigateApp } from '@edforge/config/school-context-channel'
 import { useActiveSchoolId } from '../stores/app.store'
 import { useMarkStaffAttendance, usePeopleRoster, useSchoolClosedDays, useSchoolConfig, useSchoolDays, useStaffAttendance } from '../hooks/usePeopleData'
 import { usePresenceSummary } from '../hooks/usePresenceSummary'
@@ -111,7 +110,6 @@ function LineLink({ onPress, children }: { onPress: () => void; children: ReactN
 
 export default function StaffPage() {
   const { t, i18n } = useTranslation('people')
-  const { t: tNav } = useTranslation('nav')
   const navigate = useNavigate()
   const push = usePush()
   const qc = useQueryClient()
@@ -138,6 +136,8 @@ export default function StaffPage() {
   const shut = !schoolDays.includes(new Date(`${today}T00:00:00Z`).getUTCDay()) || timetable.data?.isSchoolDay === false
   const dayOff = leader && shut && !attendance.data?.days.some((d) => d.date === today)
   const attendanceOn = takesAttendance && !dayOff
+  // With no attendance to go by, only the leave read says who is in; a read that failed says nothing.
+  const dayUnknown = leader && !dayOff && (attendanceOn ? attendance.isError && !attendance.data : leaveMissing)
   const [giveLoginFor, setGiveLoginFor] = useState<PersonRow | null>(null)
   /** Mark in taps not yet read back from the server: the row moves at once (counts move in the same moment). */
   const [marked, setMarked] = useState<ReadonlyMap<string, StaffAttendanceEntryDto>>(new Map())
@@ -212,6 +212,9 @@ export default function StaffPage() {
   const byId = useMemo(() => new Map(onStaff.map((r) => [r.id, r])), [onStaff])
   const labels = useMemo(() => new Map(onStaff.flatMap((r) => r.teaching.classrooms.map((c) => [c.sectionId, classLabelOf(c)] as const))), [onStaff])
   const clock = clockIn(timeZone)
+  // The first period stands for the start of the school day; without a timetable the marks alone decide.
+  const starts = timetable.data?.periods?.flatMap((p) => p.startTime ?? []) ?? []
+  const countNotIn = !!day?.entries.length && (starts.length === 0 || starts.some((s) => s <= clock))
   const coverOf = useCallback(
     (r: PersonRow) =>
       placeOf(r) === 'in'
@@ -221,12 +224,13 @@ export default function StaffPage() {
             now: clock,
             isOut: (id) => {
               const x = byId.get(id)
-              return !!x && placeOf(x) !== 'in'
+              const place = x && placeOf(x)
+              return place === 'away' || (countNotIn && place === 'unmarked')
             },
             nameOf: (id) => byId.get(id)?.name,
             hasClassrooms: classroomsReady ? r.teaching.classrooms.length > 0 : undefined,
           }),
-    [placeOf, timetable.data, labels, clock, byId, classroomsReady],
+    [placeOf, timetable.data, labels, clock, countNotIn, byId, classroomsReady],
   )
   const departments = useMemo(() => departmentsOf(onStaff), [onStaff])
   const loginable = useCallback((rows: readonly PersonRow[]) => rows.filter((r) => r.login === 'none' && canGiveLogin(r.staff)), [])
@@ -333,11 +337,11 @@ export default function StaffPage() {
     [navigate],
   )
   const presets = useMemo<StaffPreset[]>(
-    () => (leader ? [...(dayOff ? [] : (['in'] as const)), 'leave' as const, ...(attendanceOn ? (['unmarked'] as const) : []), ...(admin ? ([CANT_SIGN_IN_PRESET] as const) : [])] : []),
-    [leader, attendanceOn, admin, dayOff],
+    () => (leader ? [...(dayOff || dayUnknown ? [] : (['in'] as const)), ...(dayUnknown ? [] : (['leave'] as const)), ...(attendanceOn && !dayUnknown ? (['unmarked'] as const) : []), ...(admin ? ([CANT_SIGN_IN_PRESET] as const) : [])] : []),
+    [leader, attendanceOn, admin, dayOff, dayUnknown],
   )
   /** The presets plus See all's everyone-who-isn't-in, which has no button of its own (rule 5b). */
-  const filters = useMemo<StaffPreset[]>(() => (leader ? [...presets, ...(dayOff ? [] : [NOT_IN_PRESET as StaffPreset])] : []), [leader, presets, dayOff])
+  const filters = useMemo<StaffPreset[]>(() => (leader ? [...presets, ...(dayOff || dayUnknown ? [] : [NOT_IN_PRESET as StaffPreset])] : []), [leader, presets, dayOff, dayUnknown])
   const pressed = raw.show && filters.includes(raw.show as StaffPreset) ? (raw.show as StaffPreset) : undefined
 
   const sheet = useMemo(
@@ -348,6 +352,7 @@ export default function StaffPage() {
         admin,
         attendanceOn,
         dayOff,
+        dayUnknown,
         departments,
         jobOf,
         wordOf,
@@ -375,7 +380,7 @@ export default function StaffPage() {
       }),
     // giveLogins reads the selection through its ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, leader, admin, attendanceOn, departments, jobOf, wordOf, seenOf, activeOf, classroomsReady, loginable, pressed, awayOf, words, coverOf, canMark, markInCell],
+    [t, leader, admin, attendanceOn, dayUnknown, departments, jobOf, wordOf, seenOf, activeOf, classroomsReady, loginable, pressed, awayOf, words, coverOf, canMark, markInCell],
   )
 
   const url = useTableUrlState(raw as Record<string, unknown>, go, sheet)
@@ -430,8 +435,6 @@ export default function StaffPage() {
       // Offered when the chosen preset hides every match, named by that preset.
       wider: preset ? { label: presetName(preset), onPress: () => url.setPreset(undefined) } : undefined,
     },
-    // Only the school's leads have Staff among their places; anyone else came from Today.
-    back: leader ? undefined : { label: tNav('phoneTabs.today'), href: '/home', onPress: () => navigateApp('/home') },
     jobs: canAddStaff ? { [t('staffList.add')]: { onPress: addStaff, icon: UserPlus } } : {},
   })
   const typed = inDock ? url.query.q : undefined
@@ -502,7 +505,8 @@ export default function StaffPage() {
   // sit at the top, above the dock's search panel and the keyboard.
   const searching = !!typed
   const card =
-    leader && ready && !error && !empty && !preset && !searching ? (
+    // Not before the day's marks are read: everyone would pass for not marked.
+    leader && !dayUnknown && !(attendanceOn && attendance.isPending) && ready && !error && !empty && !preset && !searching ? (
       dayOff ? (
         <section aria-label={t('staffDir.card.label')} data-today-card="day-off" className="rounded-2xl md:-mt-2 bg-[rgb(var(--background-secondary))] px-4.5 py-3">
           <p className="m-0 text-phone-subhead font-medium leading-5 text-[rgb(var(--text-secondary))]">{t('staffDir.card.noSchool')}</p>
@@ -514,8 +518,9 @@ export default function StaffPage() {
         asOf={!connected && figuresAt ? formatSchoolTime(new Date(figuresAt), { timeZone, language: i18n.language }) : undefined}
         coverOf={coverOf}
         findCover={coverOn}
+        countNotIn={countNotIn}
         // A step of its own in history, so Back returns to All.
-        onSeeAll={() => void navigate({ to: '/staff', search: ((prev: Record<string, unknown>) => ({ ...prev, show: NOT_IN_PRESET })) as never })}
+        onSeeAll={() => void navigate({ to: '/staff', search: ((prev: Record<string, unknown>) => ({ ...prev, show: countNotIn ? NOT_IN_PRESET : 'leave' })) as never })}
       />
       )
     ) : null
@@ -549,7 +554,7 @@ export default function StaffPage() {
             key={open.id}
             row={open}
             today={today}
-            leader={leader ? { word: dayOff ? undefined : wordOf(open), seen: seenOf(open), markIn: canMark ? markInCell(open) : undefined, ...(preset === 'leave' && placeOf(open) === 'away' && { away: words.line(awayOf(open).away, awayOf(open).back), cover: coverOf(open) }) } : undefined}
+            leader={leader ? { word: dayOff || dayUnknown ? undefined : wordOf(open), seen: seenOf(open), markIn: canMark ? markInCell(open) : undefined, ...(preset === 'leave' && placeOf(open) === 'away' && { away: words.line(awayOf(open).away, awayOf(open).back), cover: coverOf(open) }) } : undefined}
             active={leader ? undefined : activeOf(open)}
             classesKnown={classroomsReady}
             onClose={closeOpen}

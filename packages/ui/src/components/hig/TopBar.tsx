@@ -15,13 +15,14 @@
 import { useRef, type MouseEvent, type ReactNode } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import { useDockOwnsBack } from '@edforge/config/dock-place'
+import type { AppPath } from '@edforge/config/back'
 import { cn, focusRing } from '../../utils'
 import { useShellScroll, useShellScrollPart } from '../../hooks/useShellScroll'
 
 export interface TopBarBack {
   /** The previous screen's name ("Classes"), never just "Back". */
   label: string
-  href?: string
+  href?: AppPath
   onPress?: () => void
   /** Show the ‹ chevron. Off for "Cancel" on a focused screen. @default true */
   chevron?: boolean
@@ -42,6 +43,8 @@ export interface TopBarProps {
    * narrowed; pressing it opens the list's Show sheet.
    */
   line?: { text: string; filtered: boolean; say: string; open: () => void } | null
+  /** The shell's own glass over a page that draws its head: it gives way to a bar the page draws. */
+  glass?: boolean
   className?: string
 }
 
@@ -87,7 +90,7 @@ export function BackPill({ back, className }: { back: TopBarBack; className?: st
   )
 }
 
-export function TopBar({ title, titled, back, overlay = false, trailing, line, className }: TopBarProps) {
+export function TopBar({ title, titled, back, overlay = false, trailing, line, glass, className }: TopBarProps) {
   const ref = useRef<HTMLDivElement>(null)
   useShellScrollPart('bar', ref)
   const look = useShellScroll((s) => s.barLook)
@@ -99,6 +102,7 @@ export function TopBar({ title, titled, back, overlay = false, trailing, line, c
     <div
       ref={ref}
       data-top-bar=""
+      data-glass-bar={glass ? '' : undefined}
       data-titled={titled ? 'true' : 'false'}
       className={cn(
         'ef-bar pointer-events-none sticky top-0 z-30 h-[calc(var(--safe-top)+52px)] flex-none',

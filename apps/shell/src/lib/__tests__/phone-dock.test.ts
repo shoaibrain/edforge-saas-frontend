@@ -383,8 +383,7 @@ describe('deriveDockV2: the design app\'s docks (app/host.js on 2.0.1)', () => {
     ['nurse', '/home', ['today', 'students', 'calendar'], 'today'],
     ['counselor', '/home', ['today', 'students', 'calendar'], 'today'],
     ['student', '/home', ['today', 'calendar'], 'today'],
-    // A family's calendar isn't on uat yet: /calendar sends a parent to attendance.
-    ['parent', '/parent-portal', ['today', 'family-fees'], 'today'],
+    ['parent', '/parent-portal', ['today', 'family-fees', 'calendar'], 'today'],
   ] as const)('%s at %s: its own places as the design lists them, what is on uat only', (role, path, places, active) => {
     const model = v2(path, role)
     expect(model.level).toBe('root')
@@ -439,6 +438,35 @@ describe('deriveDockV2: the design app\'s docks (app/host.js on 2.0.1)', () => {
     expect(model.level).toBe('root')
     expect(ids(model)).toEqual(['today', 'classes', 'students', 'calendar'])
     expect(lit(model)).toBe('classes')
+  })
+
+  it("a teacher or office staff member on Staff sees Staff and Leave, never the staff register, Care or Trips", () => {
+    for (const role of ['teacher', 'staff'] as const) {
+      const model = v2('/people/staff', role)
+      expect(model.level).toBe('module')
+      expect(ids(model)).toEqual(['staff', 'leave'])
+      expect(lit(model)).toBe('staff')
+    }
+  })
+
+  it.each([
+    ['teacher', ['today', 'classes', 'students', 'calendar']],
+    ['accountant', undefined],
+    ['nurse', undefined],
+    ['counselor', undefined],
+  ] as const)('a %s on Leave keeps their own places with none lit, as the design draws it', (role, places) => {
+    const model = v2('/people/leave', role)
+    expect(model.level).toBe('root')
+    expect(ids(model)).toEqual(places ?? ids(v2('/home', role)))
+    expect(lit(model)).toBeNull()
+  })
+
+  it.each(['year', 'day', 'classes', 'rooms'])('the %s setup page goes back to Settings', (page) => {
+    for (const role of ['admin', 'principal'] as const) expect(v2(`/academics/setup/${page}`, role)).toEqual({ level: 'pushed', parent: '/settings' })
+  })
+
+  it('a family is never shown the People places', () => {
+    expect(v2('/people/staff', 'parent').level).toBe('root')
   })
 
   it('the vice principal never gets a money place, even on a Finance page (R-9)', () => {

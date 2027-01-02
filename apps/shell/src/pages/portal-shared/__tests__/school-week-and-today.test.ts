@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach } from 'vitest'
-import { buildHeatmapDays } from '../heatmap'
+import { buildHeatmapDays, weeklyDaysOff } from '../heatmap'
 import { isWeekend, timeOfDayGreeting, todayEmptyMessage } from '../insights'
 
 describe('Portal school week and school today (FE#1094)', () => {
@@ -7,13 +7,13 @@ describe('Portal school week and school today (FE#1094)', () => {
     vi.useRealTimers()
   })
 
-  it('treats Sunday as a school day and Saturday as off for a PABSON (bikram_sambat) school', () => {
+  it('keeps a Sunday the school marked, and shades Saturday off', () => {
     // 2026-04-11 is Saturday, 2026-04-12 is Sunday
     const days = buildHeatmapDays(
       '2026-04',
       [{ date: '2026-04-12', status: 'present' }],
       undefined,
-      { today: '2026-04-15', calendarSystem: 'bikram_sambat', timeZone: 'Asia/Kathmandu' }
+      { today: '2026-04-15', timeZone: 'Asia/Kathmandu' }
     )
 
     const sat = days.find((d) => d.date === '2026-04-11')
@@ -25,25 +25,16 @@ describe('Portal school week and school today (FE#1094)', () => {
     expect(mon?.status).toBe('none')
   })
 
-  it('treats an unmarked Sunday as a school day ("none", not "weekend") in bikram_sambat', () => {
-    const days = buildHeatmapDays('2026-04', [], undefined, {
-      today: '2026-04-15',
-      calendarSystem: 'bikram_sambat',
-      timeZone: 'Asia/Kathmandu',
-    })
-
-    expect(days.find((d) => d.date === '2026-04-12')?.status).toBe('none')
-    expect(days.find((d) => d.date === '2026-04-11')?.status).toBe('weekend')
-  })
-
-  it('treats both Saturday and Sunday as weekend for gregorian schools', () => {
-    const days = buildHeatmapDays('2026-04', [], undefined, {
-      today: '2026-04-15',
-      calendarSystem: 'gregorian',
-    })
-
+  it('treats Saturday and Sunday as the weekend when nothing says otherwise', () => {
+    const days = buildHeatmapDays('2026-04', [], undefined, { today: '2026-04-15' })
     expect(days.find((d) => d.date === '2026-04-11')?.status).toBe('weekend')
     expect(days.find((d) => d.date === '2026-04-12')?.status).toBe('weekend')
+  })
+
+  it('stops shading a weekend day the calendar or the register shows the school meeting', () => {
+    expect(weeklyDaysOff()).toEqual([0, 6])
+    expect(weeklyDaysOff([{ date: '2026-04-12', isHoliday: false, isInstructionalDay: true }])).toEqual([6])
+    expect(weeklyDaysOff(undefined, [{ date: '2026-04-12' }])).toEqual([6])
   })
 
   it('uses calendarDates instructional/holiday flags when provided', () => {
@@ -54,7 +45,7 @@ describe('Portal school week and school today (FE#1094)', () => {
         { date: '2026-04-13', isHoliday: true, isInstructionalDay: false },
         { date: '2026-04-11', isHoliday: false, isInstructionalDay: true },
       ],
-      { today: '2026-04-15', calendarSystem: 'bikram_sambat' }
+      { today: '2026-04-15' }
     )
 
     expect(days.find((d) => d.date === '2026-04-13')?.status).toBe('holiday')
@@ -67,14 +58,10 @@ describe('Portal school week and school today (FE#1094)', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-04-12T03:00:00Z'))
 
-    expect(isWeekend({ timeZone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat' })).toBe(false)
-    expect(isWeekend({ timeZone: 'Asia/Kathmandu', calendarSystem: 'gregorian' })).toBe(true)
+    expect(isWeekend({ timeZone: 'Asia/Kathmandu' })).toBe(true)
     expect(timeOfDayGreeting('Asia/Kathmandu')).toBe('Good morning')
 
-    const msg = todayEmptyMessage('Aarav', {
-      timeZone: 'Asia/Kathmandu',
-      calendarSystem: 'bikram_sambat',
-    })
-    expect(msg.line1).toBe('No classes scheduled for today.')
+    const msg = todayEmptyMessage('Aarav', { timeZone: 'Asia/Kathmandu' })
+    expect(msg.line1).toContain('weekend')
   })
 })

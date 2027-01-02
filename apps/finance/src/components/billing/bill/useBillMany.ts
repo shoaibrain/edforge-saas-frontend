@@ -37,7 +37,7 @@ export function useBillMany(args: {
   choices: BillChoices
   settings: Omit<InvoiceSettings, 'billingPeriod'>
   enabled: boolean
-}): BillSide & { grades: GradeCheck[]; unavailable: number; /** Students who already have a draft for the label; null when the preview does not say. */ draftStudents: number | null; /** What each billed student's invoice holds, from the server's check. */ samples: BillSample[]; /** Students who still owe from before; null when the preview does not say. */ owing: number | null } {
+}): BillSide & { grades: GradeCheck[]; unavailable: number; /** Students who already have a draft for the label; null when the preview does not say. */ draftStudents: number | null; /** What each billed student's invoice holds, from the server's check. */ samples: BillSample[]; /** Students who still owe from before; null when the preview does not say. */ owing: number | null; /** The check could not be read: nothing is priced, so nothing may be made. */ failed: boolean; /** What goes out is asked for and not known yet, so there is no count or total to show. */ unanswered: boolean; /** The check of what is on screen, or of the choice before it, is in. */ priced: boolean; retry: () => void } {
   const { schoolId, who, catalog, labels, periodKind, choices, settings, enabled } = args
   const { t } = useTranslation('payments')
   const generate = useBulkGenerateInvoices(schoolId)
@@ -61,7 +61,7 @@ export function useBillMany(args: {
   const inputs = JSON.stringify({ requests, label: labels[0] ?? '', year: settings.academicYear, oneOffs: resolveCustomLineItems(choices.oneOffs as CustomLine[], fallbackName) })
   const settled = useDebouncedValue(inputs, 500)
   const parsed = JSON.parse(settled) as { requests: GradePreviewRequest[]; label: string; year: string; oneOffs: ReturnType<typeof resolveCustomLineItems> }
-  const ready = enabled && requests.length > 0 && ticked.length + choices.oneOffs.length > 0 && !!labels[0] && !who.pending
+  const ready = enabled && requests.length > 0 && ticked.length > 0 && !!labels[0] && !who.pending
   const preview = useBulkPreviewByGrade(schoolId, parsed.requests, { billingPeriod: parsed.label, academicYear: parsed.year, customLineItems: parsed.oneOffs, detail: 'lines' }, { enabled: ready && settled === inputs })
 
   const grades = useMemo(
@@ -170,6 +170,10 @@ export function useBillMany(args: {
     draftStudents,
     samples,
     owing,
+    failed: ready && preview.isError && preview.data === undefined,
+    unanswered: ready && !preview.isError && preview.data === undefined,
+    priced: preview.data !== undefined,
+    retry: () => void preview.refetch(),
   }
 }
 

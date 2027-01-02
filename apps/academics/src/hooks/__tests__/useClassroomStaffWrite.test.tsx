@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 /**
- * The classroom-staff marks grant (acadSectionStaffWrite): while the flag is
+ * The classroom-staff marks grant (acadSectionStaffWrite): while the switch is
  * off nobody is on staff and the signed-in person's staff link is not read;
  * on, it is read once from GET /users/:id and matched to the classroom's
  * teacher of record and co-teachers. Mocked at the API boundary.
@@ -13,11 +13,12 @@ import { ABACContext } from '@edforge/abac'
 import type { UserIdentity } from '@edforge/types'
 import { getOwnStaffId } from '../../services/staff.service'
 import { useClassroomStaffWrite } from '../useClassroomStaffWrite'
+import { staffKindKeys } from '@edforge/api-client/hooks'
 
 let staffWriteOn = false
-vi.mock('@edforge/abac', async () => ({
-  ...(await vi.importActual<object>('@edforge/abac')),
-  useAcadFlag: (flag: string) => flag === 'acadSectionStaffWrite' && staffWriteOn,
+vi.mock('@edforge/api-client/features', async () => ({
+  ...(await vi.importActual<object>('@edforge/api-client/features')),
+  useFeature: (key: string) => key === 'acadSectionStaffWrite' && staffWriteOn,
 }))
 vi.mock('../../lib/api', () => ({ api: {}, apiGet: vi.fn(), apiPost: vi.fn(), apiPut: vi.fn(), apiPatch: vi.fn(), apiDelete: vi.fn() }))
 
@@ -58,13 +59,13 @@ describe('getOwnStaffId', () => {
 })
 
 describe('useClassroomStaffWrite', () => {
-  it('grants nothing and reads nothing while the flag is off', () => {
+  it('grants nothing and reads nothing while the switch is off', () => {
     const { result } = renderHook(() => useClassroomStaffWrite(), { wrapper })
     expect(result.current(own)).toBe(false)
     expect(get).not.toHaveBeenCalled()
   })
 
-  it('grants the classrooms the signed-in person teaches or co-teaches once the flag is on', async () => {
+  it('grants the classrooms the signed-in person teaches or co-teaches once the switch is on, whatever the school', async () => {
     staffWriteOn = true
     get.mockResolvedValue({ userId: 'user-7', staffId: 'staff-7' })
     const { result } = renderHook(() => useClassroomStaffWrite(), { wrapper })
@@ -72,6 +73,20 @@ describe('useClassroomStaffWrite', () => {
     expect(get).toHaveBeenCalledWith('/users/user-7')
     expect(result.current(coTaught)).toBe(true)
     expect(result.current(other)).toBe(false)
+  })
+
+  it('still finds the staff link when the account read is already held for this person', async () => {
+    staffWriteOn = true
+    get.mockResolvedValue({ userId: 'user-7', staffId: 'staff-7' })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    client.setQueryData(staffKindKeys.own('user-7'), { userId: 'user-7', staffId: 'staff-7' })
+    const held = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>
+        <ABACContext.Provider value={{ user: teacher, activeSchoolId: 'school-1' }}>{children}</ABACContext.Provider>
+      </QueryClientProvider>
+    )
+    const { result } = renderHook(() => useClassroomStaffWrite(), { wrapper: held })
+    await waitFor(() => expect(result.current(own)).toBe(true))
   })
 
   it('grants nothing to someone with no staff record', async () => {

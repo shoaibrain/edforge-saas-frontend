@@ -136,10 +136,10 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
         return (
           <li key={name} className="flex min-h-16 items-center gap-3 border-b-[0.5px] border-[rgb(var(--separator))] py-2 last:border-0">
             <button type="button" aria-haspopup="dialog" onClick={() => setClassOpen(name)} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left">
-              <span className="w-13 flex-none text-phone-headline font-bold">{name}</span>
+              <span className="w-16 flex-none break-words text-phone-headline font-bold">{name}</span>
               <span className="min-w-0 flex-1">
-                <span className="block text-phone-subhead font-semibold">{k('checkedOf', { n: formatNumber(mine.filter((p) => p.stage === 'checked' || p.stage === 'locked').length), all: formatNumber(mine.length) })}</span>
-                <span className={waiting && !ready.length ? 'block text-phone-footnote text-state-warning-fg' : 'block text-phone-footnote text-text-secondary'}>
+                <span className="block text-phone-subhead leading-5 font-semibold">{k('checkedOf', { n: formatNumber(mine.filter((p) => p.stage === 'checked' || p.stage === 'locked').length), all: formatNumber(mine.length) })}</span>
+                <span className={waiting && !ready.length ? 'block text-phone-footnote leading-4.5 text-state-warning-fg' : 'block text-phone-footnote leading-4.5 text-text-secondary'}>
                   {ready.length ? k('ready', { subjects: ready.map((p) => p.courseName).join(', ') }) : waiting ? k('waitingStart', { count: waiting }) : k('nothing')}
                 </span>
               </span>
@@ -155,10 +155,10 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
     </ul>
   ) : (
     <div className="overflow-x-auto rounded-xl bg-background-secondary">
-      <table className="w-full min-w-2xl table-fixed border-collapse text-left text-phone-footnote">
+      <table className="w-full min-w-2xl table-fixed border-collapse text-left text-phone-footnote leading-4.5">
         <thead>
           <tr>
-            <th scope="col" className="w-16 px-3 py-2.5 font-semibold text-text-secondary">{k('class')}</th>
+            <th scope="col" className="w-28 px-3 py-2.5 font-semibold text-text-secondary">{k('class')}</th>
             {subjects.map((s) => (
               <th key={s} scope="col" className="px-3 py-2.5 font-semibold text-text-secondary">{s}</th>
             ))}
@@ -167,7 +167,7 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
         <tbody>
           {classes.map((name) => (
             <tr key={name} className="border-t-[0.5px] border-[rgb(var(--separator))]">
-              <th scope="row" className="h-14 whitespace-nowrap px-3 text-phone-subhead font-semibold">{name}</th>
+              <th scope="row" className="h-14 break-words px-3 py-2 text-phone-subhead font-semibold">{name}</th>
               {subjects.map((s) => (
                 <td key={s} className="px-3">{cell(at(name, s))}</td>
               ))}
@@ -200,13 +200,13 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
         <>
           {changes.data?.items.length || idle.size ? (
             <section aria-label={k('needs')} className="mb-6">
-              <h2 className="mx-1 mb-2 text-phone-subhead font-bold">{k('needs')}</h2>
-              <ul className="m-0 list-none rounded-xl bg-background-secondary px-4 py-0">
+              <h2 className="ef-display mx-1 mb-2 text-lg leading-6.5 font-semibold">{k('needs')}</h2>
+              <ul className="m-0 list-none rounded-[14px] bg-background-secondary px-4 py-1">
                 {(changes.data?.items ?? []).map((r) => (
                   <ChangeRow key={r.requestId} request={r} schoolId={ctx.schoolId} papers={papers} words={k} onOpen={() => setAsked(r)} />
                 ))}
                 {[...idle.values()].map((x) => (
-                  <li key={`${x.name}|${x.course}`} className="flex items-center gap-3 border-b-[0.5px] border-[rgb(var(--separator))] py-3 text-phone-subhead last:border-0">
+                  <li key={`${x.name}|${x.course}`} className="flex items-center gap-3 border-t-[0.5px] border-[rgb(var(--separator))] py-3 text-phone-subhead leading-5 first:border-t-0">
                     <Avatar name={x.name} decorative size="md" />
                     {k('idle', { name: x.name, course: x.course, classes: list.format(x.classes) })}
                   </li>
@@ -276,9 +276,9 @@ function ChangeRow({ onOpen, ...props }: ChangeProps & { onOpen: () => void }) {
   const day = (at: string) => formatSchoolDate(at, 'monthDay', { timeZone })
   const when = schoolDayOf(request.requestedAt, timeZone) === schoolToday(timeZone) ? formatSchoolTime(request.requestedAt, { timeZone }) : day(request.requestedAt)
   return (
-    <li className="flex flex-wrap items-center gap-3 border-b-[0.5px] border-[rgb(var(--separator))] py-3 last:border-0">
+    <li className="flex flex-wrap items-center gap-3 border-t-[0.5px] border-[rgb(var(--separator))] py-3 first:border-t-0">
       {c.who ? <Avatar name={c.who} decorative size="md" /> : null}
-      <span className="min-w-0 flex-1 text-phone-subhead">
+      <span className="min-w-0 flex-1 text-phone-subhead leading-5">
         {c.who && c.course
           ? words('askedBy', { who: c.who, student: c.student, course: c.course, section: c.section, from: c.from, to: c.to, reason: request.reason })
           : words('asked', { student: c.student, paper: c.paper, from: c.from, to: c.to, reason: request.reason })}

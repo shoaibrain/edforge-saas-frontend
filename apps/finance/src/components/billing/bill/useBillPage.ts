@@ -200,15 +200,20 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
       ? t('bill.blocked.who')
       : labels.length === 0
         ? t('bill.blocked.period')
-        : ticked.size + oneOffs.length === 0
-          ? t('bill.blocked.fees')
+        : ticked.size === 0
+          ? t(oneOffs.length ? 'bill.blocked.oneOffOnly' : 'bill.blocked.fees')
           : who.loading || side.loading
             ? t('bill.blocked.loading')
             : side.checking
               ? t('bill.blocked.checking')
-              : !one && manySide.grades.length > 0 && manySide.grades.every((g) => g.invoices === 0)
-                ? t('bill.blocked.nothingNew', { label: labels.join(', ') })
-                : side.blocked
+              : !one && manySide.failed
+                ? t('bill.blocked.checkFailed')
+                : !one && manySide.grades.length > 0 && manySide.grades.every((g) => g.invoices === 0)
+                  ? t('bill.blocked.nothingNew', { label: labels.join(', ') })
+                  : side.blocked
+
+  /** Nothing is counted yet for the grades picked: an empty sum would read as nobody to bill. */
+  const awaitingCheck = !one && !manySide.priced && (manySide.unanswered || who.loading || feesQuery.isLoading || yearsQuery.isLoading)
 
   return {
     calendar,
@@ -244,6 +249,7 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
     setOneOffs,
     oneSide,
     manySide,
+    awaitingCheck,
     side,
     repeats,
     drafts,

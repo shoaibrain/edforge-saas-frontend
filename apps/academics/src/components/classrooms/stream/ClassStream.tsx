@@ -28,14 +28,13 @@ import {
 import type { StreamPostDto } from '@aibrains/shared-types'
 import type { RoleContext } from '@edforge/api-client'
 import { useFamilyScoreCards, type ScoreReader, type StreamExtra } from './useFamilyScoreCards'
+import { postTitle } from './postTitle'
 
 const weekday = (day: string, language: string) => weekdayName(new Date(`${day}T00:00:00Z`).getUTCDay(), language)
 /** "Wednesday, Feb 10": the drawn day, in the school's calendar. */
 const dayWords = (day: string, language: string) => `${weekday(day, language)}, ${formatSchoolDate(day, 'monthDay')}`
 
 export interface ClassTeacher {
-  /** The classroom's teacher, named on homework and diary notes. */
-  teacherName?: string
   courseName: string
 }
 
@@ -93,14 +92,16 @@ function Post({ post, schoolId, sectionId, teacher, role }: { post: StreamPostDt
   const kind = notice
     ? t('classroom.notice')
     : t(`classroom.${post.kind === 'diary' ? 'diary' : post.classwork?.type === 'material' ? 'material' : 'homework'}${teacher.courseName ? '' : 'Alone'}`, { course: teacher.courseName })
-  const name = notice ? t('classroom.school') : teacher.teacherName || teacher.courseName
+  // The server's name for who wrote it (edforge#2775). Never the class teacher's: someone else may have posted.
+  const name = notice ? t('classroom.school') : (post as { authorName?: string }).authorName || teacher.courseName || kind
   const due = post.classwork?.dueDate
   return (
     <StreamEvent timeLabel={time}>
       <StreamCard
-        author={{ name, role: kind }}
+        author={{ name, role: name === kind ? '' : kind }}
         timeLabel={time}
-        title={post.title}
+        /* A post made from one message is named by its first words: they are not said twice. */
+        title={post.title && post.text && postTitle(post.text) === post.title ? undefined : post.title}
         footer={post.commentsOpen && (post.commentCount > 0 || post.canComment) ? <Comments post={post} schoolId={schoolId} sectionId={sectionId} role={role} /> : undefined}
       >
         {post.text && <StreamBody className="whitespace-pre-line">{post.text}</StreamBody>}

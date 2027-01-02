@@ -3,13 +3,12 @@
  * stands, the days themselves by month, what is ahead and what is over. The
  * school keeps no allowance, so no days left are shown.
  */
-import { useEffect, useState, type MouseEvent, type ReactNode } from 'react'
+import { Fragment, useState, type MouseEvent, type ReactNode } from 'react'
 import { Check, Hourglass, Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolTime, localDigits, schoolDayOf, useSchoolDate } from '@edforge/date-utils'
-import { useAcadFlag } from '@edforge/abac'
+import { useFeature } from '@edforge/api-client/features'
 import { rowPhotoPath, useApiImage } from '@edforge/api-client/photos'
-import { getPhoneChrome, publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { useDockPlace } from '@edforge/config/dock-place'
 import { Avatar, EmptyState, ErrorState, OfflineLine, QueueListSkeleton, StatusWord, cn, focusRingInset, useIsPhone, useOnlineStatus, useQueueDevice } from '@edforge/ui'
 import { usePrincipalName } from '../../hooks/usePeopleData'
@@ -19,6 +18,7 @@ import { usePush } from '../../routes/phone/push'
 import { AskForLeave } from './ask/AskForLeave'
 import { LeaveFrame, type WhoseChoice } from './LeaveFrame'
 import { useLeaveWords } from './leave-words'
+import { TakeBackLeave } from './TakeBackLeave'
 
 const LOOK: Record<OwnDayState, string> = {
   taken: 'bg-[rgb(var(--text-primary))] text-[rgb(var(--background-secondary))]',
@@ -73,46 +73,55 @@ function YearDays({ own }: { own: OwnLeave }) {
   )
 }
 
-function Rows({ title, footnote, rows, sub, end, opens }: {
+function Rows({ title, footnote, rows, sub, end, action, opens }: {
   title: string
   footnote?: string
   rows: readonly LeaveRow[]
   sub?: (row: LeaveRow) => string
   end: (row: LeaveRow) => ReactNode
+  /** A quiet action under a row that opens, beside the row's link. */
+  action?: (row: LeaveRow) => ReactNode
   /** The rows open the person's own leave. */
   opens?: boolean
 }) {
   const { type, range } = useLeaveWords()
   const push = usePush()
   if (rows.length === 0) return null
+  const body = (r: LeaveRow) => (
+    <>
+      <span className="min-w-0 flex-1">
+        <span className="block text-phone-subhead leading-5.5 font-medium">{`${type(r)} · ${range(r)}`}</span>
+        {sub && <span className="block text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{sub(r)}</span>}
+      </span>
+      {end(r)}
+    </>
+  )
   return (
     <section aria-label={title} className="mb-6">
       <h2 className="ef-display m-0 mx-1 mb-2 text-lg leading-6.5 font-semibold">{title}</h2>
-      <ul role="list" className={cn('m-0 list-none p-0', GROUP)}>
-        {rows.map((r) => {
-          const body = (
-            <>
-              <span className="min-w-0 flex-1">
-                <span className="block text-phone-subhead leading-5.5 font-medium">{`${type(r)} · ${range(r)}`}</span>
-                {sub && <span className="block text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{sub(r)}</span>}
-              </span>
-              {end(r)}
-            </>
-          )
-          if (!opens) return <li key={r.leave.leaveId} className={ROW}>{body}</li>
-          const { href, onPress } = push({ to: '/staff/$staffId', params: { staffId: r.leave.staffId }, search: { tab: 'leave' } })
-          const click = (e: MouseEvent) => {
-            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
-            e.preventDefault()
-            onPress()
-          }
-          return (
-            <li key={r.leave.leaveId}>
-              <a href={href} onClick={click} className={cn(ROW, 'text-inherit no-underline hover:bg-[rgb(var(--background-tertiary)/0.5)]', focusRingInset)}>{body}</a>
-            </li>
-          )
-        })}
-      </ul>
+      {opens ? (
+        // Not a list: the action sits beside its row, as drawn, and a list may only hold rows.
+        <div className={cn('ef-group', GROUP)}>
+          {rows.map((r) => {
+            const { href, onPress } = push({ to: '/staff/$staffId', params: { staffId: r.leave.staffId }, search: { tab: 'leave' } })
+            const click = (e: MouseEvent) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+              e.preventDefault()
+              onPress()
+            }
+            return (
+              <Fragment key={r.leave.leaveId}>
+                <a data-row-id={r.leave.leaveId} href={href} onClick={click} className={cn(ROW, 'text-inherit no-underline hover:bg-[rgb(var(--background-tertiary)/0.5)]', focusRingInset)}>{body(r)}</a>
+                {action?.(r)}
+              </Fragment>
+            )
+          })}
+        </div>
+      ) : (
+        <ul role="list" className={cn('m-0 list-none p-0', GROUP)}>
+          {rows.map((r) => <li key={r.leave.leaveId} className={ROW}>{body(r)}</li>)}
+        </ul>
+      )}
       {footnote && <p className="m-0 mx-4 mt-1.5 text-xs leading-4 text-[rgb(var(--text-tertiary))]">{footnote}</p>}
     </section>
   )
@@ -124,25 +133,31 @@ export function MyLeave({ schoolId, whose }: { schoolId: string; whose: WhoseCho
   const phone = useIsPhone()
   const device = useQueueDevice()
   const online = useOnlineStatus()
-  const { n, asked } = useLeaveWords()
+  const { n, asked, type, range } = useLeaveWords()
   const read = useOwnLeave(schoolId, today)
   const principal = usePrincipalName(schoolId) ?? t('leaveBoard.my.principal')
   const { own, account, staffId, isError, isLoading } = read
   const [asking, setAsking] = useState(false)
   const photo = useApiImage(account?.avatarUrl ? rowPhotoPath(account.avatarUrl) : null)
   // Leave is asked for on a staff record; a login without one has nothing to ask on.
-  const canAsk = useAcadFlag('acadLeaveAsk')
+  // The school's switch alone: asking is for any school that has it on.
+  const canAsk = useFeature('acadStaffSelfLeave')
   const asks = canAsk && !!staffId
   const nothing = !isError && !isLoading && own.ahead.length + own.past.length === 0
   const action = asks && !nothing
   const offDock = device === 'desktop' || isError
   const ask = () => setAsking(true)
-  useEffect(() => {
-    if (!asking) return
-    const handle = publishPhoneChrome({ ...(getPhoneChrome() ?? { title: '' }), hideTabBar: true })
-    return () => handle.release()
-  }, [asking])
+  const [taking, setTaking] = useState<LeaveRow | null>(null)
   useDockPlace({ shape: 'list', kind: 'Leave', self: true, asks: isError || nothing, jobs: action && !offDock ? { 'Ask for leave': { onPress: ask, icon: Plus } } : {} })
+
+  const takeBackButton = (r: LeaveRow) =>
+    r.state === 'wait' ? (
+      <div className="pb-2">
+        <button type="button" className={cn('ef-btn plain px-4', device !== 'desktop' && 'touch')} aria-label={t('leaveBoard.my.takeItBackNamed', { what: `${type(r)} · ${range(r)}` })} disabled={!online} onClick={() => setTaking(r)}>
+          {t('leaveBoard.my.takeItBack')}
+        </button>
+      </div>
+    ) : null
 
   const askButton = (className: string) => (
     <button type="button" className={cn('ef-btn', className)} onClick={ask}>
@@ -206,6 +221,7 @@ export function MyLeave({ schoolId, whose }: { schoolId: string; whose: WhoseCho
               rows={own.ahead}
               opens
               sub={aheadLine}
+              action={asks ? takeBackButton : undefined}
               end={(r) =>
                 r.state === 'wait' ? (
                   <StatusWord tone="warning" label={t('leaveBoard.state.wait')} glyph={<Hourglass aria-hidden="true" />} />
@@ -232,6 +248,7 @@ export function MyLeave({ schoolId, whose }: { schoolId: string; whose: WhoseCho
       {body()}
       {asking && !online && <span data-page-offline="" hidden />}
       {asks && <AskForLeave open={asking} onClose={() => setAsking(false)} schoolId={schoolId} staffId={staffId} principal={principal} />}
+      {taking && staffId && <TakeBackLeave key={taking.leave.leaveId} row={taking} staffId={staffId} principal={principal} onClose={() => setTaking(null)} />}
     </LeaveFrame>
   )
 }

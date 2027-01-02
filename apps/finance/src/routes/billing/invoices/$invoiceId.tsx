@@ -14,7 +14,7 @@ import { toast } from 'sonner'
 import { showErrorToast } from '../../../lib/requestIdToast'
 import { ErrorState, MobilePageFrame, Skeleton, useOnlineStatus } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
-import { AlertTriangle, ArrowLeft, FileText } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, WifiOff, FileText } from 'lucide-react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import type { Payment } from '@edforge/types'
@@ -46,6 +46,7 @@ import {
 } from '../../../components/billing/invoice-detail'
 import { InvoiceRecord } from '../../../components/billing/invoice-page/InvoiceRecord'
 import { useVoidRequest } from '../../../components/billing/invoice-page/useVoidRequest'
+import { IssueConfirm } from '../../../components/billing/invoice-detail/IssueConfirm'
 import { isPayable } from '../../../components/billing/invoice-detail/invoice-detail-utils'
 import { AuditTrailCard } from '../../../components/billing/audit/AuditTrailCard'
 import type { ActionsMenuItem } from '../../../components/shared'
@@ -91,6 +92,7 @@ export default function InvoiceDetailPage() {
   const applyCredit = useApplyCreditNote(schoolId ?? '')
 
   const [showCancelDialog, setShowCancelDialog] = useState(false)
+  const [confirmingIssue, setConfirmingIssue] = useState(false)
   const [coversDraft, setCoversDraft] = useState<AgreementCoversDraftError | null>(null)
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
   const can = useCanMoney(schoolId)
@@ -192,7 +194,7 @@ export default function InvoiceDetailPage() {
     if (approver) jobs.push({ label: t('invoiceDetail.actions.adjustCharge'), disabled: offline, onClick: () => setAdjustOpen(true) })
     if (canManage) jobs.push({ label: t('invoiceDetail.actions.applyCreditNote'), disabled: offline, onClick: () => setApplyOpen(true) })
   }
-  if (payable && can('void-invoice'))
+  if (payable && (can('void-invoice') || voidRequest.principals) && !voidRequest.checking)
     jobs.push({ label: voidRequest.asks ? t('invoicePage.askVoid') : t('invoices.cancelInvoice'), danger: true, voids: true, disabled: offline || voidRequest.unchecked, onClick: () => setShowCancelDialog(true) })
 
   if (recorded) {
@@ -252,11 +254,21 @@ export default function InvoiceDetailPage() {
 
         <InvoiceStateBanner invoice={invoice} settings={settings} />
 
+        {offline && (
+          <p role="status" className="flex items-start gap-2 text-sm text-text-secondary">
+            <WifiOff aria-hidden="true" className="mt-0.5 h-4 w-4 flex-none" />
+            <span>
+              <b>{t('invoicePage.offline')}</b> {t('invoicePage.offlineDetail')}
+            </span>
+          </p>
+        )}
+
         <InvoiceDetailHeader
           invoice={invoice}
           schoolId={schoolId ?? ''}
-          onIssue={can('bill-students') ? () => handleIssue() : undefined}
+          onIssue={can('bill-students') ? () => setConfirmingIssue(true) : undefined}
           issuePending={issueMutation.isPending}
+          offline={offline}
           onCancel={can(invoice.status === 'draft' ? 'bill-students' : 'void-invoice') ? () => setShowCancelDialog(true) : undefined}
           onAdjustCharge={
             adjustmentsOn && approver && (invoice.amountDue ?? 0) > 0 ? () => setAdjustOpen(true) : undefined
@@ -286,7 +298,7 @@ export default function InvoiceDetailPage() {
               <InvoicePaymentsCard
                 invoice={invoice}
                 payments={paymentsList}
-                onRecordPayment={takePayment}
+                onRecordPayment={offline ? undefined : takePayment}
                 settings={settings}
                 format={format}
               />
@@ -329,6 +341,14 @@ export default function InvoiceDetailPage() {
             />
           )}
         </AnimatePresence>
+
+        <IssueConfirm
+          invoice={confirmingIssue ? invoice : null}
+          format={format}
+          busy={issueMutation.isPending}
+          onConfirm={() => void handleIssue().finally(() => setConfirmingIssue(false))}
+          onCancel={() => setConfirmingIssue(false)}
+        />
 
         <AnimatePresence>
           {coversDraft && schoolId && (

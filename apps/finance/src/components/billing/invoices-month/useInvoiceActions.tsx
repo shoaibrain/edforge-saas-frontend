@@ -16,6 +16,7 @@ import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { parseAgreementCoversDraft, type AgreementCoversDraftError } from '../../../lib/agreement-errors'
 import { extractApiErrorCode } from '../../../lib/api-validation-errors'
 import { AgreementCoversDraftDialog } from '../AgreementCoversDraftDialog'
+import { IssueConfirm } from '../invoice-detail/IssueConfirm'
 import { CancelInvoiceDialog } from '../invoice-detail'
 import { BulkPdfExportDrawer } from '../BulkPdfExportDrawer'
 
@@ -28,6 +29,7 @@ export function useInvoiceActions(schoolId: string, format: (amount: number) => 
   const approver = useIsConcessionApprover(schoolId)
 
   const [coversDraft, setCoversDraft] = useState<(AgreementCoversDraftError & { invoiceId: string }) | null>(null)
+  const [issueTarget, setIssueTarget] = useState<Invoice | null>(null)
   const [cancelTarget, setCancelTarget] = useState<Invoice | null>(null)
   const [bulkIssueIds, setBulkIssueIds] = useState<string[] | null>(null)
   const [pdfTarget, setPdfTarget] = useState<Invoice[] | null>(null)
@@ -88,6 +90,7 @@ export function useInvoiceActions(schoolId: string, format: (amount: number) => 
 
   const dialogs = (
     <>
+      <IssueConfirm invoice={issueTarget} format={format} busy={issueMutation.isPending} onConfirm={() => void issue(issueTarget!.id).finally(() => setIssueTarget(null))} onCancel={() => setIssueTarget(null)} />
       {coversDraft && (
         <AgreementCoversDraftDialog
           schoolId={schoolId}
@@ -131,7 +134,7 @@ export function useInvoiceActions(schoolId: string, format: (amount: number) => 
 
   return {
     dialogs,
-    issue: (inv: Invoice) => void issue(inv.id),
+    issue: (inv: Invoice) => setIssueTarget(inv),
     issuing: issueMutation.isPending,
     cancel: (inv: Invoice) => setCancelTarget(inv),
     issueMany: (ids: string[], done?: () => void) => {

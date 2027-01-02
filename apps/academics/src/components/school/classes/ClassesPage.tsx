@@ -5,7 +5,9 @@
  * its sections. A teacher gets a card per class they teach instead.
  *
  * Search, the preset (`today`), the Grade pill (`grade`), the selection and
- * the open quick look (`sel`) live in the address. A phone row opens the class.
+ * the open quick look (`sel`) live in the address. A phone row opens the class,
+ * except a leader's under To fix: there it opens the quick look in a sheet,
+ * with the ways to fix the class (`fix-look`).
  */
 import { useCallback, useMemo, useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useRouter, useSearch } from '@tanstack/react-router'
@@ -46,9 +48,10 @@ import { useSchoolDays } from '../../../hooks/useSchoolDays'
 import { DAY_IDS } from '../../../lib/classroom-rules'
 import { rosterFileName } from '../../../lib/roster'
 import { downloadCsv } from '../../../lib/school/classrooms'
-import { classGroups, gradeRank, gradeWord, matchesPreset, matchesSearch, type ClassRow, canonicalGrade } from './classes-model'
+import { classGroups, studentsIn, gradeRank, gradeWord, matchesPreset, matchesSearch, type ClassRow, canonicalGrade } from './classes-model'
 import { classesSheet } from './classes-sheet'
 import { gradeChoices } from './add-section/model'
+import { ChooseTeacherDialog } from './ChooseTeacherDialog'
 import { ClassQuickLook } from './ClassQuickLook'
 import { ClassFixDialog, type ClassFix } from './ClassFixDialog'
 import { ClassesEmpty, ClassesError, ClassesLoading, ClassesNoAccess } from './ClassesStates'
@@ -58,7 +61,7 @@ import { useClasses, type Classes } from './useClasses'
 // The kit's plain small button under a filtered-to-nothing list.
 const FILTER_ACT = cn('h-9 rounded-full px-4 text-sm font-semibold leading-[1.3] text-tint hover:underline touch:h-11', focusRing)
 
-const FOOT_LINK = cn('inline-flex min-h-11 items-center rounded-lg text-sm font-semibold leading-5.5 text-tint no-underline', focusRing)
+const FOOT_LINK = cn('inline-flex min-h-11 items-center rounded-lg text-sm font-semibold leading-5.5 text-[rgb(var(--tint-ink))] no-underline', focusRing)
 
 export function ClassesPage() {
   const { t } = useAcademicsI18n()
@@ -69,7 +72,6 @@ export function ClassesPage() {
   const cards = useMemo(() => (persona === 'teacher' ? teacherCards(c) : []), [persona, c])
   const schoolDays = useSchoolDays(data.schoolId, persona === 'teacher')
   const canViewExams = usePermission('view', 'assessments', data.schoolId || undefined)
-  const canViewGrades = usePermission('view', 'grades', data.schoolId || undefined)
   const dayNumbers = useMemo(() => schoolDays.days.map((d) => DAY_IDS.indexOf(d)), [schoolDays.days])
 
   // A link straight to No classwork yet waits for the classwork read, so it never says "none" first.
@@ -118,7 +120,7 @@ export function ClassesPage() {
   ) : (
     <ClassesTable c={c} onFind={setFind} />
   )
-  // The drawing has no way from here to Exams, the Gradebook or Grading policies, which the old Classes tabs led to.
+  // The drawing has no way from here to Exams or Grading policies, which the old Classes tabs led to.
   // Policies move to Settings; the links stay until each has its own way in. A lead has Exams among Academics' places.
   const body = (
     <>
@@ -128,11 +130,6 @@ export function ClassesPage() {
           {persona !== 'lead' && canViewExams && (
             <Link to="/exams" className={FOOT_LINK}>
               {t('classrooms.examsLink')}
-            </Link>
-          )}
-          {canViewGrades && (
-            <Link to="/classrooms" search={{ tab: 'gradebook' } as never} className={FOOT_LINK}>
-              {t('classrooms.tabs.gradebook')}
             </Link>
           )}
           <Link to="/classrooms" search={{ tab: 'policies' } as never} className={FOOT_LINK}>
@@ -260,6 +257,8 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
   const go = useCallback((next: ListSearch) => void navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...next })) as never, replace: true }), [navigate])
   const preset = typeof raw.today === 'string' ? raw.today : undefined
   const mismatchOf = useCallback((r: ClassRow) => (preset === 'tofix' ? mismatches.find((m) => m.classId === r.id) : undefined), [preset, mismatches])
+  // Under To fix a tap on a leader's phone row opens the look in a sheet; the row stays a link, as drawn.
+  const fixesInSheet = phone && persona === 'lead' && preset === 'tofix'
   const viewingNoWork = preset === 'nowork' && persona === 'lead' && !c.noWorkFailed
   const sheet = useMemo(
     () =>
@@ -269,6 +268,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
         counselor,
         grades,
         dayKnown,
+        early: c.early,
         noWork: noWork.size,
         noWorkIn: viewingNoWork ? (r: ClassRow) => noWork.get(r.id) ?? [] : undefined,
         canRemind: remindOn,
@@ -282,7 +282,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
         onPrint: (r) => void print(r),
         onExport: exportRows,
       }),
-    [t, num, counselor, grades, dayKnown, noWork, viewingNoWork, remindOn, remindedAt, mismatchOf, digits, remind, print, exportRows, router],
+    [t, num, counselor, grades, dayKnown, c.early, noWork, viewingNoWork, remindOn, remindedAt, mismatchOf, digits, remind, print, exportRows, router],
   )
 
   const url = useTableUrlState(raw, go, sheet)
@@ -296,22 +296,53 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
     () => ({ '': rows.length, marked: rows.filter((r) => matchesPreset(r, 'marked', mismatched)).length, not: rows.filter((r) => matchesPreset(r, 'not', mismatched)).length, tofix: rows.filter((r) => matchesPreset(r, 'tofix', mismatched)).length, nowork: noWork.size }),
     [rows, mismatched, noWork],
   )
-  const groups = useMemo(() => classGroups(shown, rows, t, num, digits, !counselor), [shown, rows, t, num, digits, counselor])
+  const groups = useMemo(() => classGroups(shown, rows, t, num, digits, !counselor, data.byGrade), [shown, rows, t, num, digits, counselor, data.byGrade])
 
   const selection = useListSelection({ pageIds: shown.map(sheet.rowId), allIds: shown.map(sheet.rowId), resetKey: JSON.stringify(listQueryKey(url.query)) })
   const [view, keepView] = useTableView('academics.classes', raw.view === 'cards' ? 'cards' : undefined)
   const openRow = url.query.sel ? rows.find((r) => r.id === url.query.sel) : undefined
-  const openMismatch = openRow && mismatchOf(openRow)
+  // The phone's sheet: its class stays while the sheet slides away.
+  const [look, setLook] = useState<{ id: string; open: boolean }>()
+  const lookRow = fixesInSheet && look ? rows.find((r) => r.id === look.id) : undefined
+  const closeLook = () => setLook((l) => l && { ...l, open: false })
   const [fix, setFix] = useState<ClassFix | null>(null)
+  const [choosing, setChoosing] = useState<ClassRow | null>(null)
   const fixOn = useAcadFlag('acadClassFix')
   const editsEnrollment = usePermission('edit', 'enrollment', data.schoolId || undefined)
   const canFix = fixOn && editsEnrollment && !!data.yearId
   const moveTargets = (m: ClassFix['mismatch']) => rows.filter((r) => canonicalGrade(r.grade) === canonicalGrade(m.enrolledGrade))
-  const openClass = (r: ClassRow) => void navigate({ to: '/classrooms/$sectionId', params: { sectionId: r.id } })
+  const openClass = (r: ClassRow, replace = false) => void navigate({ to: '/classrooms/$sectionId', params: { sectionId: r.id }, ...(replace && { replace }) })
   const close = () => {
     const id = url.query.sel
     url.select(undefined)
     if (id) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus())
+  }
+
+  // What the look shows and does, the same in the card and in the phone's sheet. A question takes the sheet's place.
+  const lookProps = (row: ClassRow) => {
+    const mismatch = mismatchOf(row)
+    const ask = (then: () => void) => () => {
+      closeLook()
+      then()
+    }
+    return {
+      row,
+      schoolId: data.schoolId,
+      today: data.today,
+      weekday: data.weekday,
+      num,
+      digits,
+      asOf,
+      counselor,
+      canRemind: remindOn,
+      remindedAt: remindedAt.get(row.id),
+      mismatch,
+      onFixGrade: canFix && mismatch ? ask(() => setFix({ kind: 'grade', row, mismatch })) : undefined,
+      onMoveGrade: canFix && mismatch && moveTargets(mismatch).length > 0 ? ask(() => setFix({ kind: 'move', row, mismatch })) : undefined,
+      onChoose: c.adds ? ask(() => setChoosing(row)) : undefined,
+      onRemind: () => remind([row]),
+      onOpenClass: (replace: boolean) => openClass(row, replace),
+    }
   }
 
   const q = url.query.q
@@ -362,7 +393,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
 
   const notMarked = rows.filter((r) => r.today === 'notTaken').length
   const taken = rows.filter((r) => r.today === 'taken').length
-  const students = rows.reduce((s, r) => s + r.students, 0)
+  const students = studentsIn(rows, data.enrolled)
   const gradeCount = new Set(rows.filter((r) => r.grade).map((r) => r.grade)).size
   const n = (count: number) => <b className="font-semibold text-text-primary">{num(count)}</b>
   // A sentence with its number bold, wherever the language puts it.
@@ -385,9 +416,14 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
         </InlineAlert>
       )}
       <p {...(!counselor && dayKnown && figureAttrs('classroomsTaken', `${taken}/${taken + notMarked}`))} className="m-0 text-sm leading-5.5 tabular-nums text-text-secondary">
-        {n(gradeCount)} {t('classes.facts.grades', { count: gradeCount })} · {n(rows.length)} {t('classes.facts.classes', { count: rows.length })} · {n(students)}{' '}
-        {t('classes.facts.students', { count: students })}
-        {!counselor && dayKnown && (
+        {n(gradeCount)} {t('classes.facts.grades', { count: gradeCount })} · {n(rows.length)} {t('classes.facts.classes', { count: rows.length })}
+        {students !== undefined && (
+          <>
+            {' · '}
+            {n(students)} {t('classes.facts.students', { count: students })}
+          </>
+        )}
+        {!counselor && dayKnown && !c.early && (
           <>
             {' · '}
             {n(notMarked)} {t('classes.facts.notMarked')}
@@ -402,30 +438,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
       )}
       <TableBeside
         kind="quick"
-        side={
-          openRow && !phone ? (
-            <ClassQuickLook
-              row={openRow}
-              schoolId={data.schoolId}
-              today={data.today}
-              weekday={data.weekday}
-              timeZone={data.timeZone}
-              num={num}
-              digits={digits}
-              asOf={asOf}
-              counselor={counselor}
-              canRemind={remindOn}
-              remindedAt={remindedAt.get(openRow.id)}
-              mismatch={mismatchOf(openRow)}
-              onFixGrade={canFix && openMismatch ? () => setFix({ kind: 'grade', row: openRow, mismatch: openMismatch }) : undefined}
-              onMoveGrade={canFix && openMismatch && moveTargets(openMismatch).length > 0 ? () => setFix({ kind: 'move', row: openRow, mismatch: openMismatch }) : undefined}
-              onChoose={c.adds ? () => void navigate({ to: '/classrooms/$sectionId/edit', params: { sectionId: openRow.id } }) : undefined}
-              onRemind={() => remind([openRow])}
-              onOpenClass={() => openClass(openRow)}
-              onClose={close}
-            />
-          ) : undefined
-        }
+        side={openRow && !phone ? <ClassQuickLook {...lookProps(openRow)} onClose={close} /> : undefined}
       >
         <DataTable
           sheet={sheet}
@@ -439,6 +452,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
           openId={openRow?.id}
           onOpen={(r) => {
             if (!r) return close()
+            if (fixesInSheet) return setLook({ id: r.id, open: true })
             if (phone) return openClass(r)
             url.toggle(r.id)
           }}
@@ -452,6 +466,19 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
           sortOnDevice={false}
         />
       </TableBeside>
+      {lookRow && <ClassQuickLook {...lookProps(lookRow)} onClose={closeLook} sheet={{ open: look!.open }} />}
+      {choosing && (
+        <ChooseTeacherDialog
+          className={choosing.name}
+          classrooms={data.rows.filter((r) => choosing.classroomIds.includes(r.id))}
+          schoolId={data.schoolId}
+          onClose={() => setChoosing(null)}
+          onDone={() => {
+            setChoosing(null)
+            close()
+          }}
+        />
+      )}
       {fix && (
         <ClassFixDialog
           fix={fix}
