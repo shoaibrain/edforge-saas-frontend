@@ -2715,6 +2715,9 @@
       "staff_photo": "Photo",
       "other": "Other paper"
     },
+    "cardPrint": {
+      "failed": "The ID card couldn't be made. Try again."
+    },
     "card": {
       "heading": "ID card",
       "staffNo": "Staff no.",

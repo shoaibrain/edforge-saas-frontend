@@ -10,6 +10,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useParams, useRouter, useSearch } from '@tanstack/react-router'
 import { CalendarDays, Mail, MessageCircle, Pencil, Phone, Printer, Smartphone } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
+import { toast } from 'sonner'
 import { useAcadFlag } from '@edforge/abac'
 import { DAY_NAMES_EN, DAY_NAMES_NE, addIsoDays, formatSchoolTime, localDigits, periodClockLabel, schoolDayOf, useSchoolDate } from '@edforge/date-utils'
 import { useDockPlace, useFramePage, type DockMoreItem } from '@edforge/config/dock-place'
@@ -34,6 +35,8 @@ import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useStaffProfile } from '../../hooks/useStaffProfile'
 import { GiveLoginDialog } from '../../components/staff/GiveLoginDialog'
+import { saveFile } from '../../lib/download'
+import { staffIdCardPdf } from '../../services/id-card.service'
 import { AskForLeave } from '../../components/leave/ask/AskForLeave'
 import { usePrincipalName } from '../../hooks/usePeopleData'
 import { StaffCard } from '../../components/staff/StaffCard'
@@ -95,13 +98,23 @@ export default function StaffProfilePage() {
   const open = (target: object) => ({ href: router.buildLocation(target as never).publicHref, onPress: () => void navigate(target as never) })
   const go = (state?: ProfilePage) => open(to(state))
 
-  const more = moreItems(viewer, left, page).filter((id) => id !== 'login' || (staff && !isDirectory(staff) && canGiveLogin(staff)))
+  const cardsOn = useAcadFlag('acadIdCards')
+  const printCard = async () => {
+    if (!schoolId) return
+    try {
+      saveFile(await staffIdCardPdf(schoolId, staffId), 'staff-id-card.pdf')
+    } catch {
+      toast.error(t('staffProfile.cardPrint.failed'))
+    }
+  }
+  const more = moreItems(viewer, left, page)
+    .filter((id) => id !== 'login' || (staff && !isDirectory(staff) && canGiveLogin(staff)))
+    .filter((id) => id !== 'card' || cardsOn)
   const onMore: Record<MoreId, () => void> = {
     edit: () => void navigate({ to: '/staff/$staffId/edit', params: { staffId } }),
     record: () => void navigate({ to: '/leave', search: { rec: true, who: staffId } }),
     login: () => setGivingLogin(true),
-    // Inert: staff ID cards wait for design 2.0.3 (ruling 23:16), and no read gives the school's card brand yet.
-    card: () => undefined,
+    card: () => void printCard(),
   }
   const moreLabel = (id: MoreId) => t(`staffProfile.more.${id}`)
   // Offered only where a request can be sent, as on My leave.

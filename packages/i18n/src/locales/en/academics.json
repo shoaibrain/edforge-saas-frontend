@@ -6245,7 +6245,14 @@
     "done": "Done",
     "bulk": {
       "move": "Move class",
+      "cards": "Print ID cards",
       "export": "Export"
+    },
+    "cards": {
+      "noClass": "Give these students a class first",
+      "oneClass": "Choose students from one class",
+      "tooMany": "Choose at most {{max}} students",
+      "failed": "Couldn’t make the ID cards. Try again."
     },
     "move": {
       "title_one": "Move {{n}} student to another class",
