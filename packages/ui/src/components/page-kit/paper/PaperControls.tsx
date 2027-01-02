@@ -21,8 +21,7 @@ export interface PaperSidesProps<V extends string> {
   'aria-label': string
 }
 
-// kit/bundle.css .ef-seg lifts the chosen segment with a 0 1px 2px shadow at 8% black over --shadow-raised; no token carries it
-const CHOSEN = 'bg-background-elevated text-text-primary shadow-[var(--shadow-raised),0_1px_2px_color-mix(in_srgb,black_8%,transparent)]'
+const CHOSEN = 'bg-[rgb(var(--segment-selected))] text-text-primary shadow-chosen'
 const MOVES: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
 
 /** Fronts or Backs: one choice among a few, as radios; the arrows move it. */
