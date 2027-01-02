@@ -506,3 +506,23 @@ describe('DataTable: faint text on a selected or open row', () => {
     expect(screen.getByRole('checkbox', { name: /Aarav Sharma/ })).not.toHaveClass(SECONDARY)
   })
 })
+
+describe('a state under the column head', () => {
+  const empty = (headOnState?: boolean) => <Pupils state="empty" stateView={<p>Nobody this morning</p>} headOnState={headOnState} />
+
+  it('keeps the head only where asked', () => {
+    setDesktop()
+    const first = render(empty())
+    expect(screen.queryByRole('columnheader')).not.toBeInTheDocument()
+    first.unmount()
+    render(empty(true))
+    expect(screen.getAllByRole('columnheader').length).toBeGreaterThan(1)
+    expect(screen.getByText('Nobody this morning')).toBeInTheDocument()
+  })
+
+  it('has no head to keep on a phone', () => {
+    setPhone()
+    render(empty(true))
+    expect(screen.queryByRole('columnheader')).not.toBeInTheDocument()
+  })
+})

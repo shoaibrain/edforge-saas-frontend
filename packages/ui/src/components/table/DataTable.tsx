@@ -105,6 +105,8 @@ export interface DataTableProps<Row> {
   cause?: string;
   /** Draws this in place of the kit's state block, for a page's own words (a refusal it can explain). */
   stateView?: ReactNode;
+  /** A table keeps its column head over the state, where the screen draws it there. A phone has no head to keep. */
+  headOnState?: boolean;
   /** A sum or note in the bulk bar ("NPR 5,600 still owed"). */
   bulkNote?: (rows: readonly Row[]) => ReactNode;
   /** Sort the rows on the device by the column's `sortValue`. Off when the server sorts. @default true */
@@ -171,6 +173,7 @@ export function DataTable<Row>({
   grantedBy,
   cause,
   stateView,
+  headOnState,
   bulkNote,
   sortOnDevice = true,
   foot,
@@ -745,6 +748,29 @@ export function DataTable<Row>({
         {toolbar}
         <Rows wrap={inFrame}>
           {live}
+          {headOnState && !phone && (
+            <table aria-label={sheet.label} className="mb-2 w-full border-separate border-spacing-0 rounded-xl bg-background-secondary text-sm">
+              <thead>
+                <tr>
+                  {selectable && (
+                    <th scope="col" className={cn(HEAD, STILL_HEAD, "w-11 pe-0")}>
+                      {headTick}
+                    </th>
+                  )}
+                  {columns.map((c) => (
+                    <th key={c.id} scope="col" className={cn(HEAD, STILL_HEAD, c.align === "end" && "text-end")}>
+                      {c.label}
+                    </th>
+                  ))}
+                  {sheet.action && (
+                    <th scope="col" className={cn(HEAD, STILL_HEAD, "w-px")}>
+                      <span className="sr-only">{sheet.action.label}</span>
+                    </th>
+                  )}
+                </tr>
+              </thead>
+            </table>
+          )}
           {stateView ?? (
             <ListState
               state={state}
@@ -1340,6 +1366,8 @@ function Spacer({ h, cols }: { h: number; cols: number }) {
 
 const HEAD =
   "sticky top-[calc(var(--ef-table-top,var(--ef-bar-h,0px))+var(--ef-table-bar-h,60px))] z-[2] border-b border-separator bg-background-secondary px-3 py-2.5 text-start text-phone-footnote font-semibold leading-4.5 text-text-secondary first:rounded-ss-xl last:rounded-se-xl";
+/** A head with no rows under it neither sticks nor draws a rule, and rounds all round. */
+const STILL_HEAD = "static border-b-0 first:rounded-es-xl last:rounded-ee-xl";
 const CELL =
   "border-b border-separator px-3 py-2 align-middle leading-5 [tr:last-child>&]:border-b-0";
 
