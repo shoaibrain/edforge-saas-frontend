@@ -90,6 +90,19 @@ function surfaceOf(start: Element | null): Surface {
   return { L: -1, marked: false }
 }
 
+/** What dims the page behind an open box. Its dark layer is a pseudo-element, which the colour probe can't read. */
+const SCRIM = '.ef-sheet-scrim'
+
+/** Whether the first thing with a colour among `stack` is the scrim: the page under this point is dimmed. */
+function dimmed(stack: Element[]): boolean {
+  for (const el of stack) {
+    if (el.matches(SCRIM)) return true
+    const bg = getComputedStyle(el).backgroundColor
+    if (bg && bg !== 'transparent' && !/^rgba\(.*,\s*0\)$/.test(bg)) return false
+  }
+  return false
+}
+
 type Look = { look: ShellLook; frost: boolean }
 
 interface Stuck {
@@ -120,6 +133,9 @@ class ShellScrollStore {
   private probedAt = Number.NEGATIVE_INFINITY
   private settle: ReturnType<typeof setTimeout> | undefined
   private barH = -1
+  private boxes: MutationObserver | null = null
+  private content: ResizeObserver | null = null
+  private swaps: MutationObserver | null = null
   private probed: { band: HTMLElement | null; flat: boolean; top: number; dock: Look; bar: Look; titled: boolean; theme: string } | null = null
 
   get = (): ShellScrollState => this.state
@@ -177,6 +193,19 @@ class ShellScrollStore {
     this.last = pane.scrollTop
     pane.addEventListener('scroll', this.onScroll, { passive: true })
     window.addEventListener('resize', this.schedule)
+    // A box that opens or closes over the page brings or takes its scrim; boxes mount at the end of the body.
+    if (typeof MutationObserver !== 'undefined') {
+      this.boxes = new MutationObserver(this.remeasure)
+      this.boxes.observe(document.body, { childList: true })
+    }
+    // Rows that arrive after the first paint put something else under the dock: measure again when the page's height changes.
+    if (typeof ResizeObserver !== 'undefined' && typeof MutationObserver !== 'undefined') {
+      this.content = new ResizeObserver(this.settleSoon)
+      this.swaps = new MutationObserver(this.watchContent)
+      this.swaps.observe(pane, { childList: true })
+      this.watchContent()
+    }
+    document.addEventListener('transitionend', this.onBoxSettled)
     this.schedule()
   }
 
@@ -184,6 +213,13 @@ class ShellScrollStore {
     if (!this.pane) return
     this.pane.removeEventListener('scroll', this.onScroll)
     window.removeEventListener('resize', this.schedule)
+    document.removeEventListener('transitionend', this.onBoxSettled)
+    this.boxes?.disconnect()
+    this.boxes = null
+    this.content?.disconnect()
+    this.content = null
+    this.swaps?.disconnect()
+    this.swaps = null
     cancelAnimationFrame(this.frame)
     clearTimeout(this.restore)
     clearTimeout(this.settle)
@@ -204,12 +240,28 @@ class ShellScrollStore {
     clearTimeout(this.restore)
     this.restore = setTimeout(() => this.set({ condensed: false }), DOCK_RESTORE_MS)
     // One full frame once the scroll stops, so the band and the looks end exact.
-    clearTimeout(this.settle)
-    this.settle = setTimeout(() => {
-      this.probedAt = Number.NEGATIVE_INFINITY
-      this.schedule()
-    }, PROBE_MS)
+    this.settleSoon()
     this.schedule()
+  }
+
+  private watchContent = () => {
+    this.content?.disconnect()
+    for (const el of this.pane?.children ?? []) this.content?.observe(el)
+  }
+
+  private settleSoon = () => {
+    clearTimeout(this.settle)
+    this.settle = setTimeout(this.remeasure, PROBE_MS)
+  }
+
+  private remeasure = () => {
+    this.probedAt = Number.NEGATIVE_INFINITY
+    this.schedule()
+  }
+
+  /** A sheet that has slid in covers what was measured while it was still below the screen. */
+  private onBoxSettled = (e: TransitionEvent) => {
+    if (e.propertyName === 'transform' && e.target instanceof Element && e.target.closest('[role="dialog"]')) this.remeasure()
   }
 
   private schedule = () => {
@@ -357,7 +409,8 @@ class ShellScrollStore {
    * Like iOS glass, the dock and the bar take the look of what is under them:
    * over a white paper in dark, or a near-black one in light, they turn to the
    * other look so their words stay readable (DK-7). Two of four points decide,
-   * so a passing row does not flicker it. A marked paper always decides, and
+   * so a passing row does not flicker it. A page dimmed behind an open box counts
+   * as near-black. A marked paper always decides, and
    * frosts the glass. Light and dark themes only.
    */
   private lookOf(el: HTMLElement | null, theme: string): { look: ShellLook; frost: boolean } {
@@ -369,8 +422,12 @@ class ShellScrollStore {
     let dark = 0
     let marked = 0
     for (const f of [0.2, 0.5, 0.8, 0.95]) {
-      for (const under of document.elementsFromPoint(r.left + r.width * f, yv)) {
-        if (el.contains(under)) continue
+      const stack = document.elementsFromPoint(r.left + r.width * f, yv).filter((under) => !el.contains(under))
+      if (dimmed(stack)) {
+        dark++
+        continue
+      }
+      for (const under of stack) {
         const s = surfaceOf(under)
         if (s.marked) {
           marked++

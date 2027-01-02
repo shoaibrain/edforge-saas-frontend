@@ -4,12 +4,13 @@ import { initI18n } from '@edforge/i18n'
 import type { SearchRow } from '@edforge/api-client/hooks'
 
 const rows: SearchRow[] = []
+const server = vi.hoisted(() => ({ off: false }))
 vi.mock('@edforge/api-client/hooks', () => ({
   useSchoolSearch: (_school: string, text: string) => ({
     asked: !!text,
     refetch: vi.fn(),
     groups: text
-      ? Object.fromEntries(['students', 'contacts', 'invoices'].map((group) => [group, { state: 'ready', hasMore: false, rows: rows.filter((r) => `${r.kind}s` === group) }]))
+      ? Object.fromEntries(['students', 'contacts', 'invoices'].map((group) => [group, server.off ? { state: 'off' } : { state: 'ready', hasMore: false, rows: rows.filter((r) => `${r.kind}s` === group) }]))
       : {},
   }),
 }))
@@ -75,5 +76,14 @@ describe('a student who isn’t active', () => {
     rows.splice(0, rows.length, row({ id: 's1', kind: 'student', title: 'Ethan Carter', subtitle: '8 B · inactive', open: { studentId: 's1' } }), row({ id: 's2', kind: 'student', title: 'Ethan Sullivan', subtitle: 'pending', open: { studentId: 's2' } }))
     const { result } = renderHook(() => useSchoolRecords({ kind: 'name', term: 'eth' } as never, true))
     expect(result.current.matched.map((h) => h.detail)).toEqual(['8 B · Inactive', 'Pending'])
+  })
+})
+
+describe('the records switch off', () => {
+  it('is told apart from no rows and from a failed read', () => {
+    server.off = true
+    const { result } = renderHook(() => useSchoolRecords({ kind: 'name', term: 'eth' } as never, true))
+    server.off = false
+    expect(result.current).toMatchObject({ off: true, failed: false, loading: false, matched: [] })
   })
 })

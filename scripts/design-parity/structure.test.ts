@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { compareStructure, landmarks, motionDone, readAgain, excusedFigure, figureGap, placeFigure } from './structure.mjs'
+import { flattenFaces, compareStructure, landmarks, motionDone, readAgain, excusedFigure, figureGap, placeFigure } from './structure.mjs'
 import calibration from './calibration.json'
 
 // jsdom lays nothing out: every element gets a visible box, so what is under test is which element is read.
@@ -135,6 +135,28 @@ describe('a backdrop that is still fading in', () => {
     const { animation } = fading(Infinity)
     await motionDone()
     expect(animation.playState).toBe('running')
+  })
+})
+
+describe('a spinner still turning at the capture', () => {
+  afterAll(() => { delete (Document.prototype as { getAnimations?: unknown }).getAnimations })
+
+  it('goes back to its start before its disc is placed; motion that ends is left alone', () => {
+    document.body.innerHTML = '<svg></svg>'
+    const svg = document.querySelector('svg')!
+    svg.style.borderTopLeftRadius = '20px'
+    let turned = true
+    const measured: string[] = []
+    svg.getBoundingClientRect = () => { measured.push(turned ? 'turning' : 'still'); return new DOMRect(10, 10, 20, 20) }
+    let ended = 0
+    Document.prototype.getAnimations = () => [
+      { effect: { getTiming: () => ({ iterations: Infinity }) }, cancel: () => { turned = false } },
+      { effect: { getTiming: () => ({ iterations: 1 }) }, cancel: () => { ended += 1 } },
+    ] as unknown as Animation[]
+    flattenFaces()
+    expect(document.querySelector('[data-parity-face]')).not.toBeNull()
+    expect(measured).toEqual(['still'])
+    expect(ended).toBe(0)
   })
 })
 
