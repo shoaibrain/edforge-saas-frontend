@@ -63,7 +63,7 @@ async function openClassFromToday(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
   await page.getByRole('link', { name: /^Classes/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Your classes' })).toBeVisible()
-  await page.getByRole('link', { name: /^Your class .*3 students/ }).click()
+  await page.getByRole('link', { name: /Mathematics.*3 students/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: /Grade 9 Math/ })).toBeVisible()
   return page.getByRole('main')
 }

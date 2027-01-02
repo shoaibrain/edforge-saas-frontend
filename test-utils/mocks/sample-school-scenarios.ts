@@ -7,6 +7,7 @@
  * Test only: never import this from application code.
  */
 
+import { sampleSupervised } from '../fixtures/sample-school/messages'
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import { GRADE_LEVEL_OPTIONS, type SectionAttendanceResponseDto, type SendStaffMessageDto, type StaffMessageSendDto } from '@aibrains/shared-types'
 import { SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, studentsOf, workspaceSettingsDto, classByKey, userIdOf, academicYearDto, schoolDto, sessionPersona } from '../fixtures/sample-school'
@@ -173,6 +174,16 @@ const NO_CLASSES = [
     return HttpResponse.json({ schoolId: params.schoolId, from, to, items })
   }),
 ]
+/**
+ * The school's day as the server lists it: only lessons that meet. The shared day fills a free
+ * period with a class that has no lesson and no teacher, which reads as a class without one.
+ */
+const LESSONS_ONLY = http.get(`${A}/sections`, ({ request }) => {
+  const q = new URL(request.url).searchParams
+  if (q.get('view') !== 'timetable' || q.get('from') || q.get('teacher')) return undefined
+  const periods = periodsOn(TODAY).filter((p) => p.order < 4 || p.courseName || p.staff.length)
+  return HttpResponse.json({ date: TODAY, schoolId: SAMPLE.school.id, isSchoolDay: true, bell: { bellScheduleId: null, name: null, dayType: null, source: 'class_periods' }, periods })
+})
 const PRINCIPAL_TEACHES = [{ order: 3, section: 'Grade 12 A', course: 'Government' }, { order: 7, section: 'Grade 11 A', course: 'Civics' }]
 /** A principal who also teaches two periods, as drawn: Government in Period 3 and Civics after lunch. */
 const TEACHES = [
@@ -180,7 +191,8 @@ const TEACHES = [
     const q = new URL(request.url).searchParams
     if (q.get('view') !== 'timetable' || q.get('from') || q.get('teacher')) return undefined
     const { staffId, firstName, lastName } = sessionPersona('principal').persona
-    const periods = periodsOn(TODAY).map((p) => {
+    // The same lessons as the ordinary day: a free period filled with a teacherless class is not one.
+    const periods = periodsOn(TODAY).filter((p) => p.order < 4 || p.courseName || p.staff.length).map((p) => {
       const taught = PRINCIPAL_TEACHES.find((t) => t.order === p.order && t.section === p.sectionName)
       return taught && staffId ? { ...p, sectionId: `taught-${p.sectionId}`, courseName: taught.course, staff: [staffRef(staffNamed(`${firstName} ${lastName}`))] } : p
     })
@@ -597,6 +609,17 @@ const homeEmpty = [
   http.get('/api/finance/schools/:schoolId/payments', () => HttpResponse.json({ items: [], hasMore: false })),
 ]
 
+const SUPERVISED = 'pending-messages-supervised'
+const supervisedList = (answer: Parameters<typeof http.get>[1]) => [http.get('/api/messages/conversations/supervised', answer)]
+/** The design's longer list: more conversations than a page holds. */
+function manySupervised(): HttpHandler[] {
+  const all = sampleSupervised().map((t) => t.conversation)
+  const items = Array.from({ length: 27 }, (_, i) => {
+    const c = all[i % all.length]!
+    return i < all.length ? c : { ...c, conversationId: `${c.conversationId.slice(0, -2)}${String(i).padStart(2, '0')}`, lastMessageAt: at('2027-02-05', '15:00') }
+  })
+  return supervisedList(() => HttpResponse.json({ items, cursor: 'older' }))
+}
 const ADMIT = 'academics-students-admit'
 const admissions = (answer: Parameters<typeof http.post>[1]) => http.post(`${A}/schools/:schoolId/years/:yearId/admissions`, answer)
 const seated = http.post(`${A}/sections/:sectionId/students`, () => HttpResponse.json({}))
@@ -774,6 +797,11 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${MESSAGES}:loading`]: inbox(held),
   [`${MESSAGES}:error`]: inbox(() => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 })),
   [`${MESSAGES}:offline`]: [],
+  ...Object.fromEntries(['default', 'thread', 'offline'].map((st) => [`${SUPERVISED}:${st}`, []])),
+  [`${SUPERVISED}:empty`]: supervisedList(() => HttpResponse.json({ items: [] })),
+  [`${SUPERVISED}:loading`]: supervisedList(held),
+  [`${SUPERVISED}:error`]: supervisedList(failed('Conversations')),
+  [`${SUPERVISED}:big`]: manySupervised(),
   [`${FORM}:default`]: fresh,
   [`${FORM}:offline`]: fresh,
   [`${FORM}:save-error`]: [...fresh, http.put(`${FORMS}/:formId/responses/:studentId`, noNetwork)],
@@ -977,6 +1005,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
         ],
       })
     }),
+    LESSONS_ONLY,
   ],
   [`${TODAY_PAGE}:not-taken`]: [
     http.get(`${A}/schools/:schoolId/residential-roll-call-alerts`, ({ request }) => {
@@ -1004,6 +1033,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   ['shell-today-counselor:error']: [http.get(`${A}/attendance/follow-ups`, failed('Follow-ups'))],
   // Bring scores in is opened from Enter scores by its button; it reads the school as it is.
   'academics-classes-marks-bring:default': [],
+  // The class is drawn already; only its posts are still coming.
+  'academics-classes-classroom-stream:loading': [http.get('/api/academics/sections/:sectionId/stream', held)],
   [`${STUDENT_TODAY}:default`]: [],
   // A boarder reads the school as it is: the evening routine has no read yet.
   [`${STUDENT_TODAY}:boarder`]: [],
