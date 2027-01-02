@@ -100,6 +100,19 @@ describe('a new post in a classroom', () => {
     expect(screen.getByText(/classroom\.post\.signed/)).toBeInTheDocument()
   })
 
+  it('offers the admin both kinds, homework and a notice, and no families-only post', () => {
+    state.admin = true
+    state.leads = true
+    page()
+    const kinds = screen.getByRole('radiogroup', { name: 'classroom.post.kind' })
+    expect([...kinds.querySelectorAll('[role=radio]')].map((radio) => radio.textContent)).toEqual([
+      expect.stringMatching(/kinds\.homework/),
+      expect.stringMatching(/kinds\.notice/),
+    ])
+    fireEvent.click(screen.getByRole('radio', { name: /kinds\.notice/ }))
+    expect(screen.getByRole('radio', { name: /kinds\.notice/ })).toHaveAttribute('aria-checked', 'true')
+  })
+
   it('offers a school leader a notice only, sent to this classroom’s families', async () => {
     state.leads = true
     page()
