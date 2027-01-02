@@ -11,7 +11,7 @@ vi.mock('@edforge/abac', async () => {
 })
 vi.mock('../../../../services/staff.service', () => ({ getOwnStaffId: async () => 'me' }))
 vi.mock('../../../../services/academics.service', () => ({
-  getSection: async (sectionId: string) => ({ sectionId, primaryTeacherId: sectionId === 'other' ? 'someone' : 'me', coTeacherIds: [], isActive: sectionId !== 'closed' }),
+  getSection: async (sectionId: string) => ({ sectionId, primaryTeacherId: sectionId === 'other' ? 'someone' : 'me', coTeacherIds: [], isActive: true, status: sectionId === 'closed' ? 'closed' : 'active' }),
 }))
 vi.mock('../../../../hooks/useSectionAttendance', () => ({ useRecordSectionAttendance: () => ({ mutate: save, isPending: false }) }))
 
