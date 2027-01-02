@@ -19,8 +19,10 @@ export interface PaymentsSheetOptions {
   accountant: boolean
   /** The rows on screen, which choose the columns. */
   rows: RowsShown
-  /** The month on offer, by name: this one, or the one a link asks for. */
+  /** This month, by name. */
   month: string
+  /** An earlier month a link asked for; it takes its own chip, at the end. */
+  past?: string
   /** A link asked for every payment. */
   all: boolean
   /** The waiting preset's words; none for someone who may not reverse money. */
@@ -111,7 +113,7 @@ export function paymentsSheet(o: PaymentsSheetOptions): TableSheet<PaymentRow> {
   const preset = (value: PaymentPreset, label: string): SheetChoice => ({ value, label })
   const waits = o.waits ? [preset('waiting', k(o.waits === 'yours' ? 'preset.waitsForYou' : 'preset.waits'))] : []
   const month = preset('month', o.month)
-  const all = o.all ? [preset('all', k('preset.all'))] : []
+  const all = [...(o.all ? [preset('all', k('preset.all'))] : []), ...(o.past ? [{ value: 'past', label: o.past }] : [])]
   const filters: SheetFilter[] = [
     { key: 'method', label: k('paidBy'), all: k('paidByAll'), choices: [...o.methods, { value: NOT_CASH, label: k('notCash') }] },
     ...(o.accountant ? [] : [{ key: 'by', label: k('takenBy'), all: k('takenByAll'), choices: o.takers }]),

@@ -192,7 +192,8 @@ function Payments({ schoolId }: { schoolId: string }) {
     t,
     accountant,
     rows: shown,
-    month: monthChip,
+    month: monthName(thisMonth, calendar, lang),
+    past: linked ? monthChip : undefined,
     all: preset === 'all',
     waits: !askLive && !(seesWaiting && data.waits.failed) ? undefined : decides(refundRight) ? 'yours' : 'theirs',
     unsent: data.unsent.length > 0 || preset === 'unsent',
@@ -213,8 +214,17 @@ function Payments({ schoolId }: { schoolId: string }) {
     online,
   })
   // Another preset leaves a link's month behind.
-  const go = useCallback((next: ListSearch) => void navigate({ to: '/payments', search: ((prev: Record<string, unknown>) => ({ ...prev, ...next, month: next.show === 'month' ? prev.month : undefined })) as never, replace: true }), [navigate])
-  const address = useMemo(() => ({ ...raw, show }) as Record<string, unknown>, [raw, show])
+  // An earlier month is the month preset with the link's month; on the chips it has its own.
+  const go = useCallback(
+    (next: ListSearch) =>
+      void navigate({
+        to: '/payments',
+        search: ((prev: Record<string, unknown>) => ({ ...prev, ...next, show: next.show === 'past' ? 'month' : next.show, month: next.show === 'past' ? prev.month : undefined })) as never,
+        replace: true,
+      }),
+    [navigate],
+  )
+  const address = useMemo(() => ({ ...raw, show: linked && show === 'month' ? 'past' : show }) as Record<string, unknown>, [raw, show, linked])
   const url = useTableUrlState(address, go, sheet)
 
   const reading = data.list.loading && !data.today
@@ -224,8 +234,8 @@ function Payments({ schoolId }: { schoolId: string }) {
   const monthSums = asked ? data.askedMonth : data.thisMonth
   const counts = countOf(
     accountant
-      ? { '': data.todayRead ? data.payments.mine.length : undefined, today: data.today?.count, month: asked ? undefined : monthSums?.count, reversed: data.takenBack?.count, waiting: waits, unsent: data.todayRead ? data.unsent.length : undefined }
-      : { '': data.takenBack?.count, waiting: waits, today: data.today?.count, month: asked ? undefined : monthSums?.count },
+      ? { '': data.todayRead ? data.payments.mine.length : undefined, today: data.today?.count, month: data.thisMonth?.count, reversed: data.takenBack?.count, waiting: waits, unsent: data.todayRead ? data.unsent.length : undefined }
+      : { '': data.takenBack?.count, waiting: waits, today: data.today?.count, month: data.thisMonth?.count },
   )
 
   // Opening the waiting preset on a desktop opens the first request with it, until it is closed.
