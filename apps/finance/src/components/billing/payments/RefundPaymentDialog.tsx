@@ -191,7 +191,8 @@ export function RefundPaymentDialog({
   // With several bills, a choice needs each one's own figure: once part of the payment has gone back, it no longer says what is left on each.
   // The one bill a payment paid says what it was for, as the receipt behind does.
   const one = shares.length === 1 && shares[0]!.kind === 'invoice' ? shares[0]! : undefined
-  const bill = useInvoice(schoolId, one?.invoiceId ?? '').data
+  const billRead = useInvoice(schoolId, one?.invoiceId ?? '')
+  const bill = billRead.data
   const billFor = one
     ? [
         billedFor((paid.data?.lineItems ?? []).map((line) => line.description), i18n?.language?.startsWith('ne') ? 'ne' : 'en'),
@@ -417,6 +418,11 @@ export function RefundPaymentDialog({
               .filter(Boolean)
               .join(' · ')}
           </p>
+          {billRead.isError && !billRead.data && (
+            <p role="status" className="mb-3.5 text-phone-footnote text-text-tertiary">
+              {t('paymentsList.refundSheet.billUnread')}
+            </p>
+          )}
           {paid.isError && !paid.data && (
             <p role="status" className="mb-3.5 text-phone-footnote text-text-tertiary">
               {t('paymentsList.refundSheet.paidUnread')}

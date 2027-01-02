@@ -607,6 +607,7 @@
       "goBack": "Go back",
       "send": "Send to {{name}}",
       "reading": "Reading the receipt",
+      "billUnread": "The bill couldn’t be read.",
       "paidUnread": "The bill’s number couldn’t be read.",
       "unread": "The receipt couldn’t be read again. Close this and try once more.",
       "refundFor": "Refund for",
