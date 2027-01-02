@@ -5,7 +5,7 @@
  */
 import { useMemo, useRef } from 'react'
 import { useAttendanceFollowUps } from '@edforge/api-client/hooks'
-import { Avatar, ErrorState, OfflineBanner, OverviewSection, Skeleton, useOnlineStatus } from '@edforge/ui'
+import { Avatar, ErrorState, OfflineBanner, OverviewSection, useOnlineStatus } from '@edforge/ui'
 import { schoolToday } from '@edforge/date-utils'
 import { useFramePage } from '@edforge/config/dock-place'
 import { useSchoolZone } from '../../../hooks/useSchoolZone'
@@ -19,6 +19,7 @@ import { clock, plural } from './model/words'
 import { useComingUp } from './useComingUp'
 import { useSchoolClock } from './useSchoolClock'
 import { useTermName } from './useTermName'
+import { TodayLoading } from './TodayLoading'
 
 const FOLLOW_UP_TITLE = 'To follow up'
 // Neither lens teaches: what is coming up is what names them, or the whole staff.
@@ -52,10 +53,7 @@ export function StaffLensPage({ lens, schoolId, href }: { lens: 'nurse' | 'couns
         <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} className="mb-5" />
       </div>
       {loading ? (
-        <div aria-busy="true">
-          <p className="sr-only" role="status">Loading today…</p>
-          <Skeleton className="mb-4.5 h-36 rounded-2xl" />
-        </div>
+        <TodayLoading label="Loading today…" jobs={lens === 'nurse'} lists={lens === 'nurse' ? [{ title: 'Needs you', lead: 'tile', rows: 2 }, { title: 'Coming up', lead: 'tile', rows: 3 }] : [{ title: 'Your day', lead: 'tile', rows: 3 }, { lead: 'avatar', rows: 3 }]} />
       ) : (
         <>
           {noList && (

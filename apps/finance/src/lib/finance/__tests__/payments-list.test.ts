@@ -34,7 +34,12 @@ describe('what came in', () => {
 
   it('knows when the pages read go back past a day', () => {
     expect(reachesPast([pay('a')], '2027-02-10', TZ)).toBe(false)
-    expect(reachesPast([pay('a'), pay('b', { createdAt: '2027-01-31T18:00:00.000Z' })], '2027-02-01', TZ)).toBe(true)
+    const jan = '2027-01-31T18:00:00.000Z'
+    expect(reachesPast([pay('a'), pay('b', { createdAt: jan, paidAt: jan })], '2027-02-01', TZ)).toBe(true)
+    // The server orders by the day taken or voided, so any later date keeps the reading going.
+    expect(reachesPast([pay('recorded-earlier', { createdAt: jan })], '2027-02-01', TZ)).toBe(false)
+    expect(reachesPast([pay('paid-earlier', { paidAt: jan })], '2027-02-01', TZ)).toBe(false)
+    expect(reachesPast([pay('voided', { status: 'cancelled', createdAt: jan, paidAt: jan, metadata: { voidedAt: '2027-02-03T18:00:00.000Z' } })], '2027-02-01', TZ)).toBe(false)
     expect(reachesPast([], '2027-02-01', TZ)).toBe(false)
   })
 })
