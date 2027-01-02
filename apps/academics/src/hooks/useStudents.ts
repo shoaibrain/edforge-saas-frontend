@@ -14,6 +14,7 @@ import {
   useMutation,
   useQueryClient,
   type InfiniteData,
+  type QueryClient,
 } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { showErrorToast } from '../lib/requestIdToast'
@@ -315,6 +316,12 @@ export function useStudentProfile({
 // UPDATE STUDENT
 // ============================================================================
 
+/** The copies read under a school (`useStudent`, `useStudentAtSchool`): the save's answer is not theirs, so they are read again. */
+function rereadSchoolCopies(queryClient: QueryClient, studentId: string) {
+  const own = studentKeys.detail(studentId)
+  void queryClient.invalidateQueries({ queryKey: own, predicate: (query) => query.queryKey.length > own.length })
+}
+
 /**
  * Hook to update a student
  */
@@ -335,6 +342,7 @@ export function useUpdateStudent() {
 
       // Update the specific student in cache
       queryClient.setQueryData(studentKeys.detail(variables.studentId), data)
+      rereadSchoolCopies(queryClient, variables.studentId)
 
       // Invalidate profile if it exists
       queryClient.invalidateQueries({
@@ -380,6 +388,7 @@ export function useUpdateStudentDescriptors() {
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: studentKeys.lists() })
       queryClient.setQueryData(studentKeys.detail(variables.studentId), data)
+      rereadSchoolCopies(queryClient, variables.studentId)
       queryClient.invalidateQueries({
         queryKey: studentKeys.profile(variables.studentId),
       })
