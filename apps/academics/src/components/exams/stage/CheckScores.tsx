@@ -373,10 +373,10 @@ function ChangeSheet({ examId, off, onClose, ...props }: ChangeProps & { examId:
           <b className="block text-sm leading-[1.55] font-bold">{c.student}</b>
           <span className="block text-phone-footnote leading-4.5 text-text-secondary">{[c.course, c.section, c.number].filter(Boolean).join(' · ')}</span>
         </span>
-        <span className="text-[22px] leading-[normal] font-semibold tabular-nums"><s className="font-normal text-text-tertiary">{c.from}</s> {c.to}</span>
+        <span className="text-phone-title3 leading-[normal] font-semibold tabular-nums"><s className="font-normal text-text-tertiary">{c.from}</s> {c.to}</span>
       </div>
       {c.retryName ? <ErrorState size="inline" onRetry={c.retryName} /> : null}
-      <p className="text-[13px] leading-[1.4]">{[words('quoted', { reason: request.reason }), [c.who, formatSchoolTime(request.requestedAt, { timeZone })].filter(Boolean).join(', ')].join(' · ')}</p>
+      <p className="text-phone-footnote leading-[1.4] text-text-primary">{[words('quoted', { reason: request.reason }), [c.who, formatSchoolTime(request.requestedAt, { timeZone })].filter(Boolean).join(', ')].join(' · ')}</p>
       {declining ? (
         <label className="mb-3 block text-phone-footnote font-semibold">
           {words('noteToTeacher')}
