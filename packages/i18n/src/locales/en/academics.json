@@ -6414,7 +6414,7 @@
     "errorOf": "{{name}}'s list couldn't load",
     "loading": "Loading attendance",
     "offline": "No internet. Attendance saves on this phone and sends when you're back.",
-    "savedNote": "Saved at {{time}}. You can change it later too.",
+    "savedNote": "Saved at {{time}}. You can change it later.",
     "saveChanges": "Save changes",
     "changing": "Changing the {{time}} save.",
     "absentYesterday": "Absent yesterday",

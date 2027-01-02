@@ -400,7 +400,7 @@ describe('Take attendance', () => {
     search.value = { saved: 1 }
     show()
     await userEvent.click(await screen.findByRole('button', { name: 'Add reason', description: /Simon Myers/ }))
-    expect(screen.getByText('Why is Simon Myers absent?')).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Why is Simon Myers absent?' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('radio', { name: 'Sick' }))
     await userEvent.click(screen.getByRole('button', { name: 'Excused' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save reason' }))
