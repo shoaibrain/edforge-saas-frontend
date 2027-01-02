@@ -40,7 +40,8 @@ export function teacherCards(c: Pick<Classes, 'data' | 'rows'>): TeacherCard[] {
     const row = byOpen.get(s.openId)
     if (!row) continue
     const mine = data.rows.filter((r) => r.mine && s.classroomIds.includes(r.id))
-    const homeroom = s.classTeacherId === staffId
+    // Only a register classroom says so: in a list of their own classrooms, teaching every one of a section proves nothing.
+    const homeroom = data.rows.some((r) => s.classroomIds.includes(r.id) && r.register && r.teacherId === staffId)
     if (mine.length === 0 && !homeroom) continue
     const subjects = [...new Set(mine.filter((r) => !r.register && r.subject).map((r) => r.subject))]
     out.push({ row, mine, homeroom, subjects })
@@ -138,7 +139,7 @@ export function TeacherClasses({ c, schoolDays }: { c: Classes; schoolDays: read
     <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4 max-sm:grid-cols-1">
       {timed.map(({ card: { row, homeroom, subjects, mine }, next }) => {
         const words = next ? nextWords(next, t, i18n.language, num) : null
-        const teachesToday = mine.some((m) => m.meetsToday) || homeroom
+        const teachesToday = mine.some((m) => m.meetsToday || m.due) || homeroom
         const due = canTake && row.today === 'notTaken' && teachesToday
         // The roll is taken in the classroom the teacher is in next today, else their first one here.
         const rollId = (next && (next.when.kind === 'now' || next.when.kind === 'soon' || next.when.kind === 'today') ? next.classroom.id : mine[0]?.id) ?? row.id

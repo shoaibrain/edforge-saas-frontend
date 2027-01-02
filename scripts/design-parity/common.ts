@@ -111,7 +111,7 @@ const SAMPLES = fileURLToPath(new URL('./samples', import.meta.url))
  * judgement, and any other path would hand a file of the judging machine to its app.
  */
 export function sampleFile(name: string): string {
-  if (!/^[a-z0-9][a-z0-9-]*\.(csv|xlsx)$/.test(name)) throw new Error(`not a sample file name: ${name}`)
+  if (!/^[a-z0-9][a-z0-9-]*\.(csv|xlsx|pdf)$/.test(name)) throw new Error(`not a sample file name: ${name}`)
   return join(SAMPLES, name)
 }
 
