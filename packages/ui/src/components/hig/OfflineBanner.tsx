@@ -16,6 +16,8 @@ export interface OfflineBannerProps {
   since?: string
   /** Adds "Some things won’t load or save until you’re back online." after the time, for a page whose buttons go off. */
   limits?: boolean
+  /** Adds "You can’t make changes until you’re back online." after the time, for a page that takes none offline. */
+  locked?: boolean
   /** Override the sentence, e.g. for a page that saves nothing on this device. */
   message?: ReactNode
   /** Show it whatever the browser reports (a page that knows its own connection). */
@@ -23,7 +25,7 @@ export interface OfflineBannerProps {
   className?: string
 }
 
-export function OfflineBanner({ since, limits, message, offline, className }: OfflineBannerProps) {
+export function OfflineBanner({ since, limits, locked, message, offline, className }: OfflineBannerProps) {
   const online = useOnlineStatus()
   const { t } = useTranslation('common')
   if (offline === false || (offline === undefined && online)) return null
@@ -40,6 +42,7 @@ export function OfflineBanner({ since, limits, message, offline, className }: Of
       <WifiOff aria-hidden="true" />
       <span>
         {text}
+        {locked && since && ` ${t('states.offline.locked', { defaultValue: 'You can’t make changes until you’re back online.' })}`}
         {limits && since && ` ${t('states.offline.limits', { defaultValue: 'Some things won’t load or save until you’re back online.' })}`}
       </span>
     </div>

@@ -492,6 +492,7 @@
     "offline": {
       "now": "No internet. Some things won't load or save until you are back online.",
       "since": "No internet. Showing what was here at {{since}}.",
+      "locked": "You can’t make changes until you’re back online.",
       "limits": "Some things won’t load or save until you’re back online."
     },
     "tryAgain": "Try again",

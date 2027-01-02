@@ -6299,7 +6299,7 @@
     "errorBody": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again.",
     "offlineTitle": "You're offline",
     "offlineBody": "This list hasn't been saved on this device yet. It shows once the connection is back.",
-    "offlineLine": "No internet. Showing what was here at {{time}}.",
+    "offlineLine": "No internet. Showing what was here at {{time}}. You can’t make changes until you’re back online.",
     "tryAgain": "Try again",
     "deny": {
       "title": "Students is for school staff",

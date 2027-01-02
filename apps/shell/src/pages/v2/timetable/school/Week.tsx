@@ -48,7 +48,7 @@ export function Week({
   }, [range.data, days, cls, labelOf])
 
   if (isError && (!range.data || hasNextPage))
-    return <ErrorState title="The timetable couldn’t load" onRetry={() => void (hasNextPage ? fetchNextPage() : range.refetch())} />
+    return <ErrorState title="The timetable couldn't load" description="The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again." onRetry={() => void (hasNextPage ? fetchNextPage() : range.refetch())} />
   if (range.isPending || hasNextPage) return <Skeleton className="h-96 rounded-2xl" />
 
   const lessons = byDay.flat()

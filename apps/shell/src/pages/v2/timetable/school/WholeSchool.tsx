@@ -150,7 +150,7 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
 
   const body = () => {
     if (refused) return <NoAccess title="The timetable is for staff" who="Families see their child's day on Today." />
-    if (failed) return <ErrorState title="The timetable couldn’t load" onRetry={retry} />
+    if (failed) return <ErrorState title="The timetable couldn't load" description="The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again." onRetry={retry} />
     if (loading) {
       return (
         <div aria-busy="true">
@@ -304,7 +304,7 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
               </Button>
             )}
           </div>
-          <OfflineBanner since={readAt.current ?? undefined} />
+          <OfflineBanner since={readAt.current ?? undefined} locked />
           {body()}
         </div>
       </MobilePageFrame>
