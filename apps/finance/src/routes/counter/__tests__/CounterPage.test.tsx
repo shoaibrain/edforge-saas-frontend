@@ -325,6 +325,15 @@ describe('the jobs the office could already do', () => {
     expect(h.record.mock.calls[0]![0]).toMatchObject({ invoiceId: 'a', amount: 150, discounts: [{ lineItemId: 'l1', amount: 50 }], discountReason: 'Sibling' })
   })
 
+  it('names a bill by all its fees, on the form and on the receipt', () => {
+    h.payables = {
+      openInvoices: [{ ...bill('a', '2027-01-01', 200), lineItems: [{ description: 'Tuition', total: 150 }, { description: 'Admission fee', total: 50 }] }],
+      previousBalanceRemaining: 0,
+    }
+    show()
+    expect(screen.getAllByText('Tuition and Admission fee').length).toBeGreaterThan(1)
+  })
+
   it('offers no discount to someone who cannot give one', () => {
     show()
     expect(screen.queryByRole('button', { name: 'Discount' })).toBeNull()
