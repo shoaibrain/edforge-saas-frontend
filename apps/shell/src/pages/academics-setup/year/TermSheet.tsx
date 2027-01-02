@@ -76,11 +76,9 @@ export function TermSheet({ schoolId, year, yearName, term, terms, ledger, calen
     const error = save.error ?? (inUse ? null : remove.error)
     if (!error) return null
     const { key, message } = writeErrorKey(error)
+    // A server fault or no status: the write may have landed, and the year is read again on settle.
     if (key === 'failed' && !message) {
-      return {
-        what: t(save.error ? 'year.sheet.couldNotSave' : 'year.sheet.couldNotDelete', { name: inSentence(term?.name ?? draft.name.trim()) }),
-        rest: t('year.sheet.nothingChanged'),
-      }
+      return { what: t('year.sheet.notConfirmed', { name: inSentence(term?.name ?? draft.name.trim()) }), rest: t('year.sheet.checkTerms') }
     }
     return { what: message ?? t(`year.write.${key}`), rest: undefined }
   })()

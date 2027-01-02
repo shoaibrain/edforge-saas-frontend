@@ -123,11 +123,12 @@ describe('the term sheet', () => {
     expect(screen.queryByRole('button', { name: 'Delete this term' })).toBeNull()
   })
 
-  it('says a failed save changed nothing and offers to try again', async () => {
+  it('does not claim a save failed when the server faulted, and offers to try again', async () => {
     svc.updateGradingPeriod.mockRejectedValue({ response: { status: 500, data: {} } })
     renderPage()
     fireEvent.click(await screen.findByRole('button', { name: 'Save' }))
-    expect(await screen.findByText('Nothing was changed.', { exact: false })).toBeInTheDocument()
+    expect(await screen.findByText('Check the terms before trying again.', { exact: false })).toBeInTheDocument()
+    expect(screen.queryByText('Nothing was changed.', { exact: false })).toBeNull()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
   })
 
