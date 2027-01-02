@@ -36,6 +36,9 @@ function download(file: File) {
   }, 100)
 }
 
+/** Saves a PDF already in hand as a file. */
+export const savePdfCopy = (blob: Blob, fileName: string) => download(new File([blob], fileName, { type: 'application/pdf' }))
+
 /** Shares the PDF when the device can, downloads it otherwise. A dismissed share sheet is not an error. */
 export async function shareOrDownloadPdf(blob: Blob, fileName: string, title: string, nav: ShareNavigator = navigator): Promise<ShareOutcome> {
   const file = new File([blob], fileName, { type: 'application/pdf' })
@@ -55,8 +58,9 @@ export async function shareOrDownloadPdf(blob: Blob, fileName: string, title: st
 export function useShareReceipt() {
   const showPdfError = usePdfErrorToast()
   return useMoneyMutation({
-    mutationFn: async (vars: { paymentId: string; schoolId: string; receiptNumber?: string | null; title: string }) => {
-      const blob = await paymentsService.downloadReceiptPdf(vars.paymentId, vars.schoolId)
+    // `kept` is the PDF already in hand: no request, and the phone's share sheet opens from the tap itself.
+    mutationFn: async (vars: { paymentId: string; schoolId: string; receiptNumber?: string | null; title: string; kept?: Blob }) => {
+      const blob = vars.kept ?? (await paymentsService.downloadReceiptPdf(vars.paymentId, vars.schoolId))
       return shareOrDownloadPdf(blob, receiptFileName(vars.paymentId, vars.receiptNumber), vars.title)
     },
     onError: (error) => showPdfError(error, 'receipt'),

@@ -18,6 +18,8 @@ const h = vi.hoisted(() => ({
   audit: [] as unknown[],
   invoice: undefined as unknown,
   online: true,
+  kept: undefined as Blob | undefined,
+  saved: [] as unknown[][],
   calendar: 'gregorian',
 }))
 
@@ -56,7 +58,8 @@ vi.mock('../../../../stores/app.store', () => ({ useAppStore: (pick: (s: { activ
 vi.mock('../../../../layouts/FinanceLayout', () => ({ useFinanceSettings: () => ({ currency: 'USD', timezone: h.zone, calendarSystem: h.calendar }) }))
 vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => h.today, useSchoolTimeZone: () => h.zone }))
 vi.mock('../../../../hooks/useCurrentUserName', () => ({ useCurrentUserName: () => 'Kevin Doyle' }))
-vi.mock('../../../../lib/share-receipt', () => ({ useShareReceipt: () => idle }))
+vi.mock('../../../../lib/share-receipt', () => ({ useShareReceipt: () => idle, savePdfCopy: (...a: unknown[]) => h.saved.push(a), receiptFileName: () => 'R-1131.pdf' }))
+vi.mock('../../../../lib/useKeptReceiptPdf', () => ({ useKeptReceiptPdf: () => ({ data: h.kept, isError: false }) }))
 vi.mock('../../../../components/billing/payments/RefundPaymentDialog', () => ({ RefundPaymentDialog: () => null }))
 vi.mock('../../../../components/billing/payments/VoidReceiptAlert', () => ({ VoidReceiptAlert: () => null }))
 
@@ -90,7 +93,7 @@ const paid = { id: 'p1', invoiceId: 'i1', studentId: 'st1', status: 'completed',
 const has = (name: RegExp) => screen.queryByRole('button', { name }) !== null
 
 beforeEach(() => {
-  Object.assign(h, { personas: ['accountant'], askFlag: false, requestsFailed: false, today: '2027-02-10', zone: 'America/Denver', payment: paid, waiting: [], audit: [], invoice: undefined, online: true, calendar: 'gregorian' })
+  Object.assign(h, { personas: ['accountant'], askFlag: false, requestsFailed: false, today: '2027-02-10', zone: 'America/Denver', payment: paid, waiting: [], audit: [], invoice: undefined, online: true, calendar: 'gregorian', kept: undefined, saved: [] })
 })
 afterEach(cleanup)
 
@@ -296,5 +299,25 @@ describe('receipt paper', () => {
     h.invoice = { id: 'i1', invoiceNumber: 'INV-2026-0398', amountDue: 1250, adjustments: [] }
     render(<FinanceReceiptPage />)
     expect(screen.getByLabelText(/theReceipt$/).textContent).not.toMatch(/owedNow|receiptPage\.balance|1250/)
+  })
+})
+
+describe('receipt with no connection', () => {
+  const buttons = () => screen.getAllByRole('button', { name: /receiptPage\.(print|share)$/ }) as HTMLButtonElement[]
+
+  it('turns share and print off when no copy of the paper was kept', () => {
+    h.online = false
+    render(<FinanceReceiptPage />)
+    expect(buttons().every((b) => b.disabled)).toBe(true)
+  })
+
+  it('shares and prints the kept copy, and says so', () => {
+    h.online = false
+    h.kept = new Blob(['%PDF'], { type: 'application/pdf' })
+    render(<FinanceReceiptPage />)
+    expect(buttons().every((b) => !b.disabled)).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: /receiptPage\.print$/ }))
+    expect(h.saved).toEqual([[h.kept, 'R-1131.pdf']])
+    expect(screen.getByRole('status')).toHaveTextContent('receiptPage.offlineKept')
   })
 })

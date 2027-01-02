@@ -46,7 +46,8 @@ import { useSchoolTimeZone, useSchoolToday } from '../../../hooks/useSchoolToday
 import { calendarKind, dayLabel, refundReason } from '../../../lib/finance'
 import { billedFor } from '../../../lib/billed-for'
 import { moneyRight, decides, type MoneyAction, isFinancePersona, reversalRight } from '../../../lib/money/rights'
-import { useShareReceipt } from '../../../lib/share-receipt'
+import { receiptFileName, savePdfCopy, useShareReceipt } from '../../../lib/share-receipt'
+import { useKeptReceiptPdf } from '../../../lib/useKeptReceiptPdf'
 import { amountInWords, dollarsInWords } from '../../../utils/amount-in-words'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { showErrorToast } from '../../../lib/requestIdToast'
@@ -158,6 +159,9 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
   const askChange = useAskForMoneyChange(schoolId)
   const share = useShareReceipt()
   const download = useDownloadReceiptPdf()
+  const paperRead = useKeptReceiptPdf(schoolId, payment.id, `${payment.status}:${payment.refunds?.length ?? 0}`, online)
+  // A copy that could not be fetched is not used: Share and Print ask the server, as with no copy at all.
+  const kept = paperRead.isError ? undefined : paperRead.data
 
   const [voiding, setVoiding] = useState<'do' | 'ask' | null>(null)
   const [refunding, setRefunding] = useState<'do' | 'ask' | null>(null)
@@ -174,10 +178,13 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
   }, [page])
 
   const fail = (err: unknown, fallback: string) => showErrorToast(financeErrorMessage(err, t) ?? fallback, err)
-  const print = () => download.mutate({ schoolId, paymentId: payment.id, receiptNumber: receipt.receiptNumber })
+  const print = () =>
+    kept ? savePdfCopy(kept, receiptFileName(payment.id, receipt.receiptNumber)) : download.mutate({ schoolId, paymentId: payment.id, receiptNumber: receipt.receiptNumber })
+  // The paper is a PDF the server makes: it needs a connection, or the copy kept from when the page had one.
+  const paperReady = online || !!kept
   const sharePdf = () =>
     share.mutate(
-      { paymentId: payment.id, schoolId, receiptNumber: receipt.receiptNumber, title: k('shareTitle', { number: receipt.receiptNumber, name: receipt.studentName }) },
+      { paymentId: payment.id, schoolId, receiptNumber: receipt.receiptNumber, title: k('shareTitle', { number: receipt.receiptNumber, name: receipt.studentName }), kept },
       { onSuccess: (outcome) => outcome === 'downloaded' && toast.success(k('downloaded')) },
     )
 
@@ -206,8 +213,7 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
         })
       : k('askedOn', { date: shortDate(waiting.createdAt) })
 
-  // The paper is a PDF the server makes, so printing and sharing need a connection too.
-  const printJob: DockJobAction = { onPress: print, icon: PrintGlyph, style: 'quiet', enabled: online }
+  const printJob: DockJobAction = { onPress: print, icon: PrintGlyph, style: 'quiet', enabled: paperReady }
   useDockPlace({
     shape: 'record',
     kind: 'Payment',
@@ -215,8 +221,8 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
     values: deciding ? { amount: money(waiting!.amount) } : undefined,
     jobs: deciding
       ? { [k('decline')]: { onPress: declineWaiting, style: 'quiet', enabled: online }, [k('approveAmount', { amount: money(waiting!.amount) })]: { onPress: approveWaiting, style: 'filled', enabled: online } }
-      : { [k('print')]: printJob, [k('share')]: { onPress: sharePdf, icon: ShareGlyph, style: 'filled', enabled: online } },
-    more: deciding && online ? [{ label: k('printReceipt'), icon: Printer, onPress: print }, { label: k('shareReceipt'), icon: Share, onPress: sharePdf }] : undefined,
+      : { [k('print')]: printJob, [k('share')]: { onPress: sharePdf, icon: ShareGlyph, style: 'filled', enabled: paperReady } },
+    more: deciding && paperReady ? [{ label: k('printReceipt'), icon: Printer, onPress: print }, { label: k('shareReceipt'), icon: Share, onPress: sharePdf }] : undefined,
   })
 
   const status = payment.status
@@ -329,8 +335,8 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
         <div className="rcp-note" role="status" data-page-offline="">
           <WifiOff aria-hidden="true" size={20} strokeWidth={1.75} />
           <span>
-            <b>{k('offline')}</b> {k('offlineDetail')}
-            {readAt && settings.timezone ? ` ${k('offlineAsOf', { time: new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: settings.timezone }).format(new Date(readAt)) })}` : ''}
+            <b>{k('offline')}</b> {kept ? k('offlineKept') : k('offlineDetail')}
+            {!kept && readAt && settings.timezone ? ` ${k('offlineAsOf', { time: new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: settings.timezone }).format(new Date(readAt)) })}` : ''}
           </span>
         </div>
       )}
@@ -456,11 +462,11 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
             <h1 className="rcp-title" data-head-at-rest="">{k('title', { number })}</h1>
             <p>{k('payments')}</p>
           </div>
-          <button type="button" className="rcp-headbtn" disabled={!online} onClick={sharePdf}>
+          <button type="button" className="rcp-headbtn" disabled={!paperReady} onClick={sharePdf}>
             <Share aria-hidden="true" size={18} strokeWidth={1.75} />
             {k('share')}
           </button>
-          <button type="button" className="rcp-headbtn" disabled={!online} onClick={print}>
+          <button type="button" className="rcp-headbtn" disabled={!paperReady} onClick={print}>
             <Printer aria-hidden="true" size={18} strokeWidth={1.75} />
             {k('print')}
           </button>

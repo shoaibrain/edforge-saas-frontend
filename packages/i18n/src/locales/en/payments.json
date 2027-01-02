@@ -4655,6 +4655,7 @@
     "shareTitle": "Receipt {{number}} · {{name}}",
     "downloaded": "This device can't share files, so the receipt PDF was downloaded.",
     "offline": "No internet.",
+    "offlineKept": "You can share and print this receipt. Refunds need a connection.",
     "offlineDetail": "Sharing, printing and refunds need a connection.",
     "offlineAsOf": "Figures as of {{time}}.",
     "undelivered": "The message for this receipt didn’t go",
