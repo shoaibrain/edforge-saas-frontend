@@ -144,7 +144,8 @@ export function LeaderToday({ view, parts, sideRef }: { view: LeaderTodayView; p
           />
         </>
       )}
-      side={view.loading ? (phone ? null : <>{urgent}<LeaderSideLoading /></>) : side}
+      // The mark stays while loading, so what sits below it is read no later than before.
+      side={view.loading && !phone ? <><span ref={sideRef} aria-hidden="true" />{urgent}<LeaderSideLoading /></> : side}
     />
   )
 }
