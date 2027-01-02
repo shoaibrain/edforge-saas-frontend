@@ -48,11 +48,13 @@ export function useExamStage(examId: string) {
     ctx,
     scorer,
     exam: exam.data,
+    /** When the exam was last read from the server. */
+    readAt: exam.dataUpdatedAt,
     papers,
     /** Course names in the order the sheets came, which is the exam's order of papers. */
     sheetOrder: (sheets.data?.items ?? []).map((s) => s.courseName ?? ''),
     on: sheets.state !== 'off',
-    loading: exam.isLoading || sheets.state === 'loading' || (scorer && (ownStaff.isLoading || sections.isLoading)),
+    loading: exam.isLoading || sheets.state === 'loading' || (scorer && (ownStaff.isPending || sections.isPending)),
     error: exam.error ?? (sheets.state === 'failed' ? sheets.error ?? new Error('sheets') : null) ?? (scorer ? (ownStaff.error ?? sections.error) : null),
     denied: !perms.view || sheets.state === 'refused',
     reload: () => {

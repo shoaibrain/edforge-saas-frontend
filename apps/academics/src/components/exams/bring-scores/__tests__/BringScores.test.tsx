@@ -89,7 +89,7 @@ describe('Bring scores in', () => {
     state.unsaved = { e1: 'unsent' }
     render(<BringScores sectionId="sec1" />)
     bring('Name,Score\nAva Brooks,80\n')
-    expect(await screen.findByText('saved 70 · sheet 80')).toBeInTheDocument()
+    expect(await screen.findByText((_, el) => el?.tagName === 'SPAN' && el.textContent === 'saved 70 · sheet 80')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /add/i })).toBeDisabled()
   })
 

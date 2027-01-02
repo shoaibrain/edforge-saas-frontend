@@ -4,14 +4,15 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Download, FileSpreadsheet, RefreshCw } from 'lucide-react'
-import { AddResult, BringSourceList, CheckClear, CheckQuestion, ErrorState, ImportFileFacts, ImportNotice, ImportSteps, Monogram, NoAccess, PageHead, Skeleton, SkeletonRows, TaskCommit, TaskPage, personInitialsOf, useIsPhone, useMediaQuery, useOnlineStatus, useTaskFrame } from '@edforge/ui'
+import { CircleAlert, CircleCheck, Download, RefreshCw, Sheet as SheetIcon } from 'lucide-react'
+import { Button, CheckClear, ErrorState, ImportNotice, ImportSteps, NoAccess, OfflineBanner, PageHead, Skeleton, SkeletonRows, TaskCommit, TaskPage, useIsPhone, useMediaQuery, useOnlineStatus, useTaskFrame } from '@edforge/ui'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { useEnterScores } from '../../../hooks/useEnterScores'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { classroomTitle, publishClassroomCrumb, publishTrail } from '../../../lib/classroom-title'
 import { paperTitle, typedOf } from '../../../lib/exams/enter-scores'
 import { editFromSaved, type MarkEdit } from '../../../lib/exams/marks'
+import { Face, NowOnPaper, Question, SheetGrid, Way, quiet } from './parts'
 import { classSheetCsv, headingRow, readRows, matchColumns, sheetOutcome, sheetQuestions, type SheetAnswer, type SheetRow } from '../../../lib/exams/bring-scores'
 
 const TOUCH = '(hover: none) and (pointer: coarse)'
@@ -87,7 +88,7 @@ export function BringScores({ sectionId, exam: askedExam }: { sectionId: string;
   const [sheet, setSheet] = useState<Sheet | null>(null)
   const [unread, setUnread] = useState<{ why: 'columns' | 'file' } | { why: 'twice'; part: string; columns: string } | null>(null)
   const [answers, setAnswers] = useState<Record<string, SheetAnswer>>({})
-  const [adding, setAdding] = useState<'idle' | 'busy' | 'failed' | 'changed'>('idle')
+  const [adding, setAdding] = useState<'idle' | 'busy' | 'failed' | 'partial' | 'changed'>('idle')
   const [added, setAdded] = useState<Record<string, MarkEdit> | null>(null)
   const picker = useRef<HTMLInputElement>(null)
 
@@ -147,12 +148,11 @@ export function BringScores({ sectionId, exam: askedExam }: { sectionId: string;
   const partName = (code?: string) => parts.find((p) => p.code === code)
 
   const sub = [s.exam?.examName, title].filter(Boolean).join(' · ')
+  const offline = online ? null : <OfflineBanner offline message={k('offline')} className="offline-line [&>svg]:h-4.5 [&>svg]:w-4.5" />
   const frame = (body: ReactNode, foot?: ReactNode) => (
     <TaskPage className="px-0">
-      <div className="flex flex-col gap-4">
-        {desktop ? <PageHead title={k('title')} sub={sub} /> : <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{sub}</p>}
-        {body}
-      </div>
+      {desktop ? <PageHead title={k('title')} sub={sub} /> : <p className="m-0 mb-4 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{sub}</p>}
+      {body}
       {foot}
     </TaskPage>
   )
@@ -160,96 +160,81 @@ export function BringScores({ sectionId, exam: askedExam }: { sectionId: string;
   const cancel = { label: k('cancel'), onPress: toMarks }
   // The dock is hidden here, so a page with nothing to bring in still carries its way out on touch.
   const leaveOnly = desktop ? undefined : <TaskCommit wayOut={cancel} />
-  if (s.denied || (!s.loading && !!s.exam && !s.canEdit))
-    return frame(<NoAccess title={k('denyTitle')} who={k('denyWho')} back={{ label: k('back'), onClick: toMarks }} />, leaveOnly)
+  const refused = frame(<NoAccess title={k('denyTitle')} who={k('denyWho')} back={{ label: k('back'), href: '/home' }} />, leaveOnly)
+  if (s.denied) return refused
   if (s.error || s.missing)
     return frame(
       <ErrorState title={k('errorTitle')} description={k('errorBody')} onRetry={desktop ? s.reload : undefined} size="card" />,
       desktop ? undefined : <TaskCommit wayOut={cancel} commit={{ label: t('common:states.tryAgain'), icon: <RefreshCw aria-hidden="true" className="size-5" />, onPress: s.reload }} />,
     )
+  if (!s.loading && !!s.exam && !s.canEdit) return refused
   if (s.loading || !s.exam || !paper)
     return frame(
-      <div role="status" aria-label={k('loading')}>
-        <Skeleton className="mb-3 h-5 w-3/5" />
-        <SkeletonRows rows={6} />
-      </div>,
+      <>
+        {offline}
+        <div role="status" aria-label={k('loading')}>
+          <Skeleton className="mb-4.5 h-3 w-2/5" />
+          <SkeletonRows rows={5} />
+        </div>
+      </>,
       leaveOnly,
     )
-  const two = phone ? 'flex flex-col gap-4' : 'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-7'
-  const secondary = 'text-[rgb(var(--text-secondary))]'
-  const cellClass = 'border-[0.5px] border-[rgb(var(--separator))] px-2 py-1.5 whitespace-nowrap'
-  const headClass = `${cellClass} bg-[rgb(var(--background-tertiary))] font-semibold ${secondary}`
-  const hit = 'data-[hit]:bg-[rgb(var(--state-warning-bg))] data-[hit]:font-semibold data-[hit]:text-[rgb(var(--state-warning-fg))]'
+  const two = phone ? 'block' : desktop ? 'grid grid-cols-2 items-start gap-7' : 'grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)] items-start gap-5'
+  const steps = (at: string) => (phone ? null : <ImportSteps current={at} className="mb-4.5 [&_[data-state=done]>.rounded-full]:border [&_[data-state=done]>.rounded-full]:border-solid [&_[data-state=done]>.rounded-full]:border-[rgb(var(--text-secondary))]" />)
+  // The sheet's own headings, short where two letters tell the parts apart, as the reader takes them.
+  const short = (p: { label: string }) => {
+    const two = p.label.slice(0, 2).toUpperCase()
+    return parts.length > 1 && parts.filter((x) => x.label.slice(0, 2).toUpperCase() === two).length === 1 ? two : p.label
+  }
   /** The file as it was read, with the cells still in question marked. */
   const grid = (read: Sheet, marked: ReadonlySet<string>) => (
-    <div className={phone ? undefined : 'sticky top-19'}>
-      <div className="overflow-hidden rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))]">
-        <div className="flex items-center gap-2 px-3 py-2.5">
-          <FileSpreadsheet aria-hidden="true" className={`h-4 w-4 shrink-0 ${secondary}`} />
-          <ImportFileFacts fileName={read.fileName} />
-        </div>
-        <div className={phone ? 'max-h-60 overflow-auto' : 'overflow-x-auto'} tabIndex={0} role="group" aria-label={read.fileName}>
-          <table className="w-full border-collapse text-phone-footnote leading-4.5 tabular-nums">
-            <thead>
-              <tr>
-                <td className={headClass}><span className="sr-only">{k('colRow')}</span></td>
-                <th scope="col" className={headClass}>{read.heads.name ?? k('colName')}</th>
-                {read.heads.number && <th scope="col" className={headClass}>{read.heads.number}</th>}
-                {parts.map((p) => (
-                  <th key={p.code} scope="col" className={headClass}>{read.heads.parts[p.code] ?? p.label}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {read.rows.map((r) => (
-                <tr key={r.line}>
-                  <td className={`${cellClass} w-7 bg-[rgb(var(--background-tertiary))] text-end ${secondary}`}>{r.line}</td>
-                  <td role="rowheader" data-hit={marked.has(`${r.line}:name`) || undefined} className={`${cellClass} ${hit} text-start`}>{r.name || r.number}</td>
-                  {read.heads.number && <td data-hit={marked.has(`${r.line}:number`) || undefined} className={`${cellClass} ${hit}`}>{r.number}</td>}
-                  {parts.map((p) => (
-                    <td key={p.code} data-hit={marked.has(`${r.line}:${p.code}`) || undefined} className={`${cellClass} ${hit}`}>{typedOf({ components: r.values, text: r.values[p.code] }, p.code)}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+    <SheetGrid
+      phone={phone}
+      title={read.fileName}
+      rowLabel={k('colRow')}
+      columns={[read.heads.name ?? k('colName'), ...(read.heads.number ? [read.heads.number] : []), ...parts.map((p) => read.heads.parts[p.code] ?? p.label)]}
+      rows={read.rows.map((r) => ({
+        line: r.line,
+        cells: [
+          { key: 'name', text: r.name || r.number, hit: marked.has(`${r.line}:name`) },
+          ...(read.heads.number ? [{ key: 'number', text: r.number, hit: marked.has(`${r.line}:number`) }] : []),
+          ...parts.map((p) => ({ key: p.code, text: typedOf({ components: r.values, text: r.values[p.code] }, p.code), hit: marked.has(`${r.line}:${p.code}`) })),
+        ],
+      }))}
+    />
   )
-  const face = (id: string) => (
-    <Monogram key={id} text={personInitialsOf(nameOf(id))} className={`grid h-7 w-7 place-items-center rounded-full bg-[rgb(var(--background-tertiary))] text-xs font-semibold ${secondary}`} />
-  )
-  const valuesOf = (e: MarkEdit) => parts.map((p) => typedOf(e, p.code)).join(' + ')
+  const valuesOf = (e: MarkEdit) => (e.notTaking ? k('notTaking') : parts.map((p) => typedOf(e, p.code)).filter(Boolean).join(' + '))
 
   if (added !== null && sheet) {
     const ids = Object.keys(added)
-    const result = <AddResult title={k('added', { count: ids.length })} body={k('addedBody')} actions={[{ label: k('openScores'), onSelect: toMarks }]} />
+    const landed = sheet.rows.flatMap((r) => {
+      const id = r.enrollmentId
+      if (!id) return []
+      const there = added[id] ?? savedEdits.get(id)
+      const value = there ? valuesOf(there) : ''
+      return [{ id: `${r.line}`, name: nameOf(id), value: value || k('leftRow'), left: !value }]
+    })
     return frame(
       <>
-        {!phone && <ImportSteps current="add" />}
+        {steps('add')}
         <div className={two}>
-          {!phone && grid(sheet, new Set())}
-          <div className="flex flex-col gap-4">
-            {result}
-            {!phone && (
-              <section className="flex flex-col gap-2">
-                <h2 className="ef-display m-0 px-1 text-lg leading-6.5 font-semibold">{k('nowIn')}</h2>
-                <ul className="m-0 list-none rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] px-4 py-1">
-                  {ids.slice(0, 9).map((id) => (
-                    <li key={id} className="flex min-h-11 items-center gap-3 border-t-[0.5px] border-[rgb(var(--separator))] text-phone-subhead first:border-t-0">
-                      {face(id)}
-                      <span className="min-w-0 flex-1">{nameOf(id)}</span>
-                      <span className="font-semibold tabular-nums">{valuesOf(added[id]!)}</span>
-                    </li>
-                  ))}
-                  {ids.length > 9 && <li className={`flex min-h-11 items-center border-t-[0.5px] border-[rgb(var(--separator))] text-phone-subhead ${secondary}`}>{k('andMore', { count: ids.length - 9 })}</li>}
-                </ul>
-              </section>
-            )}
+          {grid(sheet, new Set())}
+          <div className="flex flex-col gap-5">
+            <div className={`flex flex-col items-center px-4 pt-6 text-center ${desktop ? 'pb-12' : 'pb-14'}`}>
+              <span role="status" className="sr-only">{k('added', { count: ids.length })}</span>
+              {/* The kit's state circle. EmptyState would draw the count as a heading, which this result is not. */}
+              <span aria-hidden="true" className="ef-state-circle mb-4">
+                <CircleCheck />
+              </span>
+              <p className="ef-display m-0 text-lg leading-6.5 font-semibold tracking-normal text-[rgb(var(--text-primary))]">{k('added', { count: ids.length })}</p>
+              <p className={`mb-0 mt-2 text-sm leading-5 ${quiet}`}>{k('addedBody')}</p>
+              {desktop ? <Button variant="filled" className="mt-4" onClick={toMarks}>{k('openScores')}</Button> : null}
+            </div>
+            {phone ? null : <NowOnPaper title={k('nowIn')} rows={landed.slice(0, 9)} more={landed.length > 9 ? k('andMoreRows', { count: landed.length - 9 }) : undefined} />}
           </div>
         </div>
       </>,
+      desktop ? undefined : <TaskCommit wayOut={cancel} commit={{ label: k('openScores'), onPress: toMarks }} />,
     )
   }
 
@@ -258,30 +243,27 @@ export function BringScores({ sectionId, exam: askedExam }: { sectionId: string;
   if (!sheet)
     return frame(
       <>
-        {!phone && <ImportSteps current="bring" />}
+        {offline}
+        {steps('bring')}
         {unread && (
-          <ImportNotice tone="warning">
+          <ImportNotice tone="warning" className="mb-4">
             {unread.why === 'twice'
               ? k('twoColumns', { part: unread.part, columns: unread.columns })
               : k(unread.why === 'columns' ? 'noColumns' : 'unreadable', { parts: parts.map((p) => p.label).join(', ') })}
           </ImportNotice>
         )}
-        {!online && <ImportNotice tone="neutral" icon="waiting">{k('offline')}</ImportNotice>}
         <div className={two}>
           <div
+            className="max-w-160"
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               e.preventDefault()
               if (online) void take([...e.dataTransfer.files])
             }}
           >
-            <BringSourceList
-              sources={[
-                ...(online ? [{ id: 'file', icon: FileSpreadsheet, title: k('dropTitle'), description: k('dropBody'), onSelect: () => picker.current?.click() }] : []),
-                { id: 'template', icon: Download, title: k('templateTitle'), description: k('templateBody', { parts: new Intl.ListFormat(locale, { type: 'conjunction' }).format(parts.map((p) => p.label)) }), onSelect: template },
-              ]}
-              note={k('promise')}
-            />
+            {online ? <Way icon={SheetIcon} title={k('dropTitle')} body={k('dropBody')} onSelect={() => picker.current?.click()} /> : null}
+            <Way icon={Download} title={k('templateTitle')} body={k('templateBody', { parts: new Intl.ListFormat(locale, { type: 'conjunction' }).format(parts.map((p) => p.label)) })} onSelect={template} />
+            <p className={`m-0 text-phone-footnote leading-4.5 ${quiet}`}>{k('promise')}</p>
             <input
               ref={picker}
               type="file"
@@ -295,34 +277,17 @@ export function BringScores({ sectionId, exam: askedExam }: { sectionId: string;
             />
           </div>
           {!phone && (
-            <figure className="m-0 rotate-[0.4deg] rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-5 shadow-raised" aria-label={k('blankSheet')}>
-              <figcaption className={`mb-2 text-phone-footnote font-semibold ${secondary}`}>{k('sheetOf', { paper: title, count: known.length })}</figcaption>
-              <table className="w-full border-collapse text-base leading-5.5">
-                <thead>
-                  <tr className={`text-xs ${secondary}`}>
-                    <th scope="col" className="w-7 py-1 text-start">#</th>
-                    <th scope="col" className="py-1 text-start">{k('colName')}</th>
-                    {parts.map((p) => (
-                      <th key={p.code} scope="col" className="w-20 py-1 text-end">{`${p.label} /${p.full}`}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {known.slice(0, 12).map((r, i) => (
-                    <tr key={r.enrollmentId} className="border-t border-[rgb(var(--separator))]">
-                      <td className="py-1.25">{i + 1}</td>
-                      <td className="py-1.25" colSpan={parts.length + 1}>{r.name}</td>
-                    </tr>
-                  ))}
-                  {known.length > 12 && (
-                    <tr className="border-t border-[rgb(var(--separator))]">
-                      <td />
-                      <td className={`py-1.25 ${secondary}`} colSpan={parts.length + 1}>{k('andMore', { count: known.length - 12 })}</td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </figure>
+            <SheetGrid
+              phone={false}
+              title={k('classSheet')}
+              rowLabel={k('colRow')}
+              columns={[k('colName'), k('colNumber'), ...parts.map(short)]}
+              rows={known.slice(0, 10).map((r, i) => ({
+                line: i + 2,
+                cells: [{ key: 'name', text: r.name }, { key: 'number', text: r.examNumber || r.number || '' }, ...parts.map((p) => ({ key: p.code, text: '' }))],
+              }))}
+              more={known.length > 10 ? k('andMoreStudents', { count: known.length - 10 }) : undefined}
+            />
           )}
         </div>
       </>,
@@ -358,27 +323,22 @@ export function BringScores({ sectionId, exam: askedExam }: { sectionId: string;
     else if (part) detail = q.ids.map((id) => k('cell', { name: nameOf(id), value: rowOf(id)?.values[part.code] })).join(' · ')
     const use = q.kind === 'mismatch' ? k(q.only ? 'q.strangerUse' : 'q.mismatchUse', { student }) : k(`q.${q.kind}Use`, { count: q.ids.length })
     const other = q.kind === 'stranger' || (q.kind === 'mismatch' && q.only) ? null : k(q.kind === 'differ' ? 'q.differSkip' : q.kind === 'mismatch' ? 'q.strangerUse' : 'q.fixSheet')
-    const faces = q.ids.length > 1 ? <div className="mt-2.5 flex flex-wrap gap-0.75">{q.ids.map(face)}</div> : null
+    const faces = q.ids.length > 1 ? <div className="mt-2.5 flex flex-wrap gap-0.75">{q.ids.map((id) => <Face key={id} name={nameOf(id)} />)}</div> : null
     const values = q.changes && (
-      <ul className="m-0 mt-2.5 list-none p-0 text-sm tabular-nums">
+      <ul className="m-0 mt-2.5 list-none p-0 text-sm leading-5 tabular-nums">
         {q.changes.map((c) => (
-          <li key={`${c.id}/${c.part}`} className="flex gap-3 border-t-[0.5px] border-[rgb(var(--separator))] py-1.5">
+          <li key={`${c.id}/${c.part}`} className="flex gap-3 border-t-[0.5px] border-solid border-[rgb(var(--separator))] py-1.5">
             <span className="min-w-0 flex-1">{nameOf(c.id)}</span>
-            <span>{k('change', { saved: c.saved ?? k('notTaking'), sheet: c.sheet })}</span>
+            <span className="whitespace-nowrap">
+              {k('savedWas', { saved: c.saved ?? k('notTaking') })} · {k('sheetSays')} <b className="font-bold">{c.sheet}</b>
+            </span>
           </li>
         ))}
       </ul>
     )
     return {
       id: q.id,
-      lead:
-        q.ids.length === 1 ? (
-          face(q.ids[0]!)
-        ) : (
-          <span aria-hidden="true" className={`grid h-8 w-8 shrink-0 place-items-center rounded-[8px] bg-[rgb(var(--background-tertiary))] ${secondary}`}>
-            <FileSpreadsheet className="h-4 w-4" />
-          </span>
-        ),
+      student: q.ids.length === 1 ? nameOf(q.ids[0]!) : undefined,
       extra: (faces || values) && (
         <>
           {faces}
@@ -417,33 +377,67 @@ export function BringScores({ sectionId, exam: askedExam }: { sectionId: string;
   ].filter(Boolean)
   const open = outcome?.left ?? 0
 
+  const addLabel = k('add', { count })
+  const addFailed = adding === 'failed' || adding === 'partial'
+  const why = adding === 'failed' ? (
+    <>
+      <b className="font-bold">{k('failedLead')}</b> {k('failedNothing')}
+    </>
+  ) : adding === 'partial' ? (
+    k('failed')
+  ) : undefined
+  const ready = count > 0 && open === 0 && online
+
   return frame(
     <>
-      {!phone && <ImportSteps current="check" />}
-      {sheet.left.length > 0 && <ImportNotice tone="neutral">{k('leftOut', { parts: sheet.left.join(', ') })}</ImportNotice>}
-      {sheet.only && <ImportNotice tone="neutral">{k('firstSheet', { sheet: sheet.only })}</ImportNotice>}
-      {already > 0 && <ImportNotice tone="neutral">{k('already', { count: already })}</ImportNotice>}
-      {blank.length > 0 && <ImportNotice tone="neutral">{k('blank', { count: blank.length, names: blank.map(nameOf).join(', ') })}</ImportNotice>}
-      {adding === 'changed' && <ImportNotice tone="warning">{k('changed')}</ImportNotice>}
+      {offline}
+      {steps('check')}
+      {sheet.left.length > 0 && <ImportNotice tone="neutral" className="mb-4">{k('leftOut', { parts: sheet.left.join(', ') })}</ImportNotice>}
+      {sheet.only && <ImportNotice tone="neutral" className="mb-4">{k('firstSheet', { sheet: sheet.only })}</ImportNotice>}
+      {already > 0 && <ImportNotice tone="neutral" className="mb-4">{k('already', { count: already })}</ImportNotice>}
+      {blank.length > 0 && <ImportNotice tone="neutral" className="mb-4">{k('blank', { count: blank.length, names: blank.map(nameOf).join(', ') })}</ImportNotice>}
+      {adding === 'changed' && <ImportNotice tone="warning" className="mb-4">{k('changed')}</ImportNotice>}
       <div className={two}>
         {grid(sheet, marked)}
-        <div className="flex flex-col gap-3">
-          <p role="status" className="m-0 flex flex-wrap items-baseline gap-x-2.5">
-            <span className="ef-display text-phone-title1 leading-8 font-semibold">{k('ofRows', { n: count, count: sheet.rows.length })}</span>
-            <span className={`text-phone-footnote ${secondary}`}>{open ? k('readyOpen', { count: open }) : k('readyAll')}</span>
+        <div>
+          <span role="status" className="sr-only">{k('ofRows', { n: count, count: sheet.rows.length })}</span>
+          <p className="m-0 mb-3.5 flex flex-wrap items-baseline gap-x-2.5">
+            <span className="ef-display text-phone-title1 leading-8 font-[650] text-[rgb(var(--text-primary))]">{k('ofRows', { n: count, count: sheet.rows.length })}</span>
+            <span className={`text-phone-footnote leading-4.5 ${quiet}`}>{open ? k('readyOpen', { count: open }) : k('readyAll')}</span>
           </p>
-          <p className={`m-0 text-phone-footnote leading-4.5 ${secondary}`}>{k('matched.lead', { list: matched.join(', ') })}</p>
-          {data.length ? data.map((q) => <CheckQuestion key={q.id} {...q} onAnswer={answer} />) : <CheckClear title={k('clearTitle')} detail={k('clearDetail')} />}
+          <p className={`-mt-1.5 mb-3.5 text-phone-footnote leading-4.5 ${quiet}`}>{k('matched.lead', { list: matched.join(', ') })}</p>
+          {data.length ? data.map((q) => <Question key={q.id} {...q} onAnswer={answer} />) : <CheckClear title={k('clearTitle')} detail={k('clearDetail')} />}
+          {/* A save that failed in the hand is said on the foot bar alone. */}
+          {addFailed && !desktop ? null : (
+            <div className="mt-4 flex items-center gap-3">
+              {addFailed ? (
+                <p role="alert" className="m-0 flex flex-1 items-center gap-2 text-sm leading-[1.55] text-[rgb(var(--state-danger-fg))]">
+                  <CircleAlert aria-hidden="true" className="h-4.5 w-4.5 flex-none" />
+                  <span>{why}</span>
+                </p>
+              ) : (
+                <span className={`flex-1 text-phone-footnote leading-4.5 ${quiet}`}>{open ? k('stillToAnswer', { count: open }) : k('goesIn')}</span>
+              )}
+              {desktop ? (
+                <Button variant="filled" className="h-11 text-phone-subhead" disabled={adding === 'busy' || (!addFailed && !ready)} onClick={() => void add()}>
+                  {adding === 'busy' ? k('adding') : addFailed ? t('common:states.tryAgain') : addLabel}
+                </Button>
+              ) : null}
+            </div>
+          )}
         </div>
       </div>
     </>,
-    <TaskCommit
-      wayOut={cancel}
-      commit={{ label: k('add', { count }), shortLabel: k('addShort', { count }), onPress: () => void add(), enabled: count > 0 }}
-      outcome={k('goesIn')}
-      blocked={!online ? k('offline') : open > 0 ? k(phone ? 'toAnswer' : 'stillToAnswer', { count: open }) : undefined}
-      busy={adding === 'busy' ? k('adding') : undefined}
-      failed={adding === 'failed' ? k('failed') : undefined}
-    />,
+    desktop ? undefined : (
+      <TaskCommit
+        footnote={!why}
+        wayOut={cancel}
+        commit={{ label: k('addShort', { count }), onPress: () => void add(), enabled: ready }}
+        outcome={k('allAnswered')}
+        blocked={open > 0 ? k('toAnswer', { count: open }) : undefined}
+        busy={adding === 'busy' ? k('adding') : undefined}
+        failed={why}
+      />
+    ),
   )
 }

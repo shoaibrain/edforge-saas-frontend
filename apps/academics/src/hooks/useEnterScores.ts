@@ -412,7 +412,7 @@ export function useEnterScores(sectionId: string, askedExam: string | undefined,
 
   /** Bring scores in: every row at once, one bulk write. The page's rows take the new values only once the server has them. */
   const addMany = useCallback(
-    async (batch: Record<string, MarkEdit>): Promise<'added' | 'changed' | 'failed'> => {
+    async (batch: Record<string, MarkEdit>): Promise<'added' | 'changed' | 'failed' | 'partial'> => {
       if (!exam || !mp) return 'failed'
       const had = new Map([...base.current].filter((e): e is [string, SavedScore] => !!e[1]))
       // Only the parts the reader scores are taken from the sheet; the others stay as saved.
@@ -443,8 +443,15 @@ export function useEnterScores(sectionId: string, askedExam: string | undefined,
           await updateExamScore(exam.examId, schoolId, p.scoreId, { ...markPatchBody(p), ...(read ? { expectedVersion: read } : {}) })
         }
       } catch {
-        await reread()
-        return 'failed'
+        // "Nothing went in" is said only when a fresh read shows every score as it was.
+        try {
+          await queryClient.invalidateQueries({ queryKey: ['exam-scores', exam.examId] }, { throwOnError: true })
+          const now = held()
+          if (now && ids.every((id) => versionOf(now.get(id)) === versionOf(had.get(id)))) return 'failed'
+        } catch {
+          return 'partial'
+        }
+        return 'partial'
       }
       for (const id of ids) own.current.add(id)
       await reread()
