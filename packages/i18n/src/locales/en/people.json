@@ -1962,6 +1962,7 @@
       "unmarked": "Not marked"
     },
     "seen": {
+      "invited": "Invited",
       "now": "On now",
       "minutes_one": "{{n}} min ago",
       "minutes_other": "{{n}} min ago",

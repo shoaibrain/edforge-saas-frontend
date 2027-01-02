@@ -258,6 +258,10 @@ const REFUSALS: Record<string, { key: string; tone: RefusalTone }> = {
   EMAIL_IS_STAFF_RECORD: { key: 'emailIsStaffRecord', tone: 'warning' },
   ACCOUNT_ALREADY_ACTIVE: { key: 'alreadyActive', tone: 'warning' },
   ACCOUNT_DISABLED: { key: 'disabled', tone: 'warning' },
+  USER_ALREADY_SIGNED_IN: { key: 'removeSignedIn', tone: 'warning' },
+  USER_LINKED_TO_STAFF: { key: 'removeStaff', tone: 'warning' },
+  USER_HAS_PORTAL_ACCESS: { key: 'removePortal', tone: 'warning' },
+  USER_CHANGED: { key: 'removeChanged', tone: 'warning' },
 }
 
 /**
