@@ -430,8 +430,10 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get('/api/schools/:schoolId/configuration', () => HttpResponse.json(configuration())),
     http.get('/api/schools/:schoolId/calendar-dates', ({ request }) => {
       const url = new URL(request.url)
-      const from = url.searchParams.get('startDate') ?? SAMPLE.year.startDate
-      return HttpResponse.json(page(daysBetween(from, url.searchParams.get('endDate') ?? SAMPLE.year.endDate).map((d) => calendarDate(d, !family)), url, 100))
+      // The server takes from/to as well as startDate/endDate.
+      const from = url.searchParams.get('startDate') ?? url.searchParams.get('from') ?? SAMPLE.year.startDate
+      const to = url.searchParams.get('endDate') ?? url.searchParams.get('to') ?? SAMPLE.year.endDate
+      return HttpResponse.json(page(daysBetween(from, to).map((d) => calendarDate(d, !family)), url, 100))
     }),
     http.get('/api/schools/:schoolId/calendar-dates/:date', ({ params }) => HttpResponse.json(calendarDate(String(params.date), !family))),
     // edforge PR 2465. How many parents have not seen a message about an event is not in it.
