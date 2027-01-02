@@ -125,6 +125,7 @@
   "apps/academics/src/hooks/useAcademicsToday.ts useGradingPeriods": 1,
   "apps/academics/src/hooks/useAcademicsToday.ts useQuery": 1,
   "apps/academics/src/hooks/useAcademicsToday.ts useYearExams": 1,
+  "apps/academics/src/hooks/useClassroomStaffWrite.ts useQuery": 1,
   "apps/academics/src/hooks/useCourseExams.ts useYearExams": 1,
   "apps/academics/src/hooks/useEnterScores.ts useQuery": 1,
   "apps/academics/src/hooks/useExamDetail.ts useEnrollmentSummary": 1,
