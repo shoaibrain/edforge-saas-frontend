@@ -60,6 +60,9 @@ export const ACAD_UI_FLAGS = {
   acadTransportHandovers: 'internal',
   /** The residence pages' menu entries, on the builds that draw them on trial (nav-v2 TRIAL_ON_UAT). */
   acadResidential: 'internal',
+  // A parent's page for one child, and the Today card link to it: off for real schools until the
+  // record-access release is live.
+  acadChildPage: 'sample',
   // Drawn on the Staff page with nothing behind them yet: Cover a class (#2392) and a staff import.
   // Classes, To fix: moving a student to another grade's class and correcting the enrolled grade.
   // Each needs one all-or-nothing server write that isn't deployed yet.

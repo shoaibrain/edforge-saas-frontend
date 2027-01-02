@@ -1,0 +1,530 @@
+/**
+ * A parent's page for one of their children (route /academics/students/$studentId,
+ * approved screen academics/students/record.html, persona parent). Behind `acadChildPage`.
+ *
+ * Every read is held until the child is one the server lists as this parent's own.
+ * Only what the drawing names is put on screen, and a row with no family read behind it is left out.
+ */
+import { useEffect, type ComponentProps, type ReactNode } from 'react'
+import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
+import type { StudentProfileResponseDto, StudentResponseDto } from '@aibrains/shared-types'
+import { useAcadFlag } from '@edforge/abac'
+import { useRecipients, useStudentLeave } from '@edforge/api-client/hooks'
+import { useFeature } from '@edforge/api-client/features'
+import { useDockPlace } from '@edforge/config/dock-place'
+import { addIsoDays, billingPeriodName, formatSchoolDate, localDigits, useSchoolToday } from '@edforge/date-utils'
+import { useTranslation } from '@edforge/i18n'
+import { useCurrency } from '@edforge/types/use-currency'
+import { Avatar, Button, PageSchoolLine, RecordColumns, RecordGroup, RecordRow, Skeleton, cn, focusRing, useConversationDevice } from '@edforge/ui'
+import { MessageCircle, Wallet } from 'lucide-react'
+import { useAppStore } from '../../stores/app.store'
+import { useAuthStore } from '../../stores/auth.store'
+import { useSettings, useShell } from '../../lib/shell-context'
+import { apiGet } from '../../lib/api'
+import { usePortalRequest } from '../../lib/portal-role'
+import { useStudentSections } from '../../hooks/useStudentSections'
+import { useStudentClasswork } from '../../hooks/useStudentClasswork'
+import { useAllStudentInvoices } from '../../hooks/useAllStudentInvoices'
+import { usePortalStudentAttendance } from '../../hooks/usePortalStudentAttendance'
+import { usePortalCurrentAcademicYear, usePortalGradingPeriods } from '../../hooks/usePortalCurrentAcademicYear'
+import { usePortalCalendarDates } from '../../hooks/usePortalCalendarDates'
+import { usePublishedCards } from '../../hooks/usePortalScores'
+import { useParentChildren, type ChildProfile } from '../../hooks/useParentChildren'
+import { RequirePermission } from '../../components/secure/RequirePermission'
+import { PortalRoleProvider } from '../../lib/portal-role'
+import { PortalAccessError } from '../portal-shared/PortalAccessError'
+import { useChildNotes } from '../../hooks/useChildNotes'
+import { NotesView, useNoteTime, useNotesLine } from './child-notes'
+
+const OPEN = new Set(['issued', 'partially_paid', 'overdue'])
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000)
+const fullName = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`
+
+const dayOf = (day: string, language: string) => formatSchoolDate(day, 'monthDay', { language })
+/** "Thu, Feb 11". */
+const shortDayOf = (day: string, language: string) =>
+  `${new Intl.DateTimeFormat(language === 'ne' ? 'ne-NP' : 'en-US', { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`))}, ${dayOf(day, language)}`
+/** A month paid to in the last year needs no year: "paid through December". */
+const recentPeriod = (period: string, dueDate: string, today: string) => (daysBetween(dueDate.slice(0, 10), today) < 330 ? period.replace(/\s[\d०-९]{4}$/, '') : period)
+
+
+// The drawing's rows (record.js .lgrp .li): one surface, a hairline between rows, 16/22 titles.
+function Group({ className, ...props }: ComponentProps<typeof RecordGroup>) {
+  return <RecordGroup variant="ruled" className={cn('[&>ul]:divide-y-0 [&>ul>li+li]:border-t [&>ul>li+li]:border-separator', className)} {...props} />
+}
+function Row({ title, weight = 'font-medium', ...props }: ComponentProps<typeof RecordRow> & { weight?: string }) {
+  return <RecordRow className="bg-transparent" title={<span className={cn('block text-base leading-5.5', weight)}>{title}</span>} {...props} />
+}
+
+/** Reached only through StudentRecordAddress; on its own it still refuses anyone but a parent with the page on. */
+export default function ParentChildPage() {
+  const { studentId = '' } = useParams({ strict: false }) as { studentId?: string }
+  const on = useAcadFlag('acadChildPage')
+  const parent = useParentChildren()
+
+  if (!on || (!parent.isParent && !parent.isLoading)) {
+    return <RequirePermission action="view" resource="staff">{null}</RequirePermission>
+  }
+  if (parent.isLoading) return <div className="p-5"><Skeleton className="h-64" /></div>
+  if (parent.error) return <PortalAccessError error={parent.error} portal="parent" onRetry={() => void parent.refetch()} />
+  const child = parent.children.find((k) => k.studentId === studentId)
+  return (
+    <PortalRoleProvider value="Parent">
+      {child ? <ChildRecord key={child.studentId} child={child} /> : <NotTheirs />}
+    </PortalRoleProvider>
+  )
+}
+
+/** The trail reads "Today › {child}", then the view (the drawing's), not the address's own words. */
+function useTrail(studentId: string, name: string, view?: string) {
+  const { t } = useTranslation('portal')
+  const today = t('familyToday.title')
+  useEffect(() => {
+    const say = (items: { label: string; path?: string }[]) =>
+      window.dispatchEvent(new CustomEvent('edforge:trail', { detail: { path: `/academics/students/${studentId}`, items } }))
+    say([{ label: today, path: '/home' }, ...(view ? [{ label: name, path: `/academics/students/${studentId}` }, { label: view }] : [{ label: name }])])
+    return () => {
+      say([])
+    }
+  }, [studentId, name, view, today])
+}
+
+function NotTheirs() {
+  const { t } = useTranslation('portal')
+  const navigate = useNavigate()
+  return (
+    <div className="flex flex-col items-start gap-3 p-5">
+      <h1 className="ef-display m-0 text-2xl font-bold text-[rgb(var(--text-primary))]">{t('child.gone')}</h1>
+      <p className="m-0 text-[rgb(var(--text-secondary))]">{t('child.goneHint')}</p>
+      <Button variant="outline" onClick={() => void navigate({ to: '/home' })}>{t('child.backToday')}</Button>
+    </div>
+  )
+}
+
+function ChildRecord({ child }: { child: ChildProfile }) {
+  const { view } = useSearch({ strict: false }) as { view?: string }
+  const schoolId = useAppStore((s) => s.activeSchoolId) ?? child.schoolId
+  const request = usePortalRequest()
+  const { t } = useTranslation('portal')
+  const viewTitle = view === 'notes' ? t('child.notes.title') : view === 'family' || view === 'details' || view === 'health' ? t(`child.${view}`) : undefined
+  useTrail(child.studentId, fullName(child), viewTitle)
+  const record = useQuery({
+    queryKey: ['portal-child', schoolId, child.studentId],
+    queryFn: () => apiGet<StudentResponseDto>(`/academics/students/${child.studentId}`, { schoolId }, request),
+  })
+  if (view === 'notes') return <ChildNotes child={child} schoolId={schoolId} />
+  if (view === 'family' || view === 'details' || view === 'health') {
+    return <RecordView child={child} view={view} data={record.data} failed={record.isError} retry={() => void record.refetch()} />
+  }
+  return <Overview child={child} schoolId={schoolId} data={record.data} failed={record.isError} retry={() => void record.refetch()} />
+}
+
+function useHomeroomTeacher(child: ChildProfile, schoolId: string) {
+  const navigate = useNavigate()
+  const leaveOn = useFeature('acadStudentLeave')
+  const leave = useStudentLeave(schoolId, child.studentId, { role: 'Parent', canRead: leaveOn })
+  const homeroom = (leave.data as { homeroomTeacherName?: string } | undefined)?.homeroomTeacherName
+  const messagesOn = useFeature('acadConversations')
+  const teachers = useRecipients(schoolId, { role: 'Parent', canRead: messagesOn && !!homeroom })
+  const named = teachers.rows.filter((r) => r.party.kind === 'staff' && r.about?.studentId === child.studentId && r.name === homeroom)
+  const teacher = named.length === 1 ? named[0] : undefined
+  const write = teacher
+    ? () => void navigate({ to: '/messages' as never, search: { view: 'teachers', to: teacher.party.id, about: child.studentId } as never })
+    : undefined
+  return { homeroom, teacher, write, leaveOn }
+}
+
+function ChildNotes({ child, schoolId }: { child: ChildProfile; schoolId: string }) {
+  const { teacher, write } = useHomeroomTeacher(child, schoolId)
+  return <NotesView child={child} teacher={teacher?.name} write={write} />
+}
+
+interface ReadState {
+  data?: StudentResponseDto
+  failed: boolean
+  retry: () => void
+}
+
+function Failed({ name, retry }: { name: string; retry: () => void }) {
+  const { t } = useTranslation('portal')
+  return (
+    <div role="alert" className="flex flex-col items-start gap-3 p-5">
+      <p className="m-0 font-semibold text-[rgb(var(--text-primary))]" data-clarity-mask="true">{t('child.failed', { name })}</p>
+      <Button onClick={retry}>{t('child.retry')}</Button>
+    </div>
+  )
+}
+
+function Overview({ child, schoolId, data, failed, retry }: ReadState & { child: ChildProfile; schoolId: string }) {
+  const { t, i18n } = useTranslation('portal')
+  const language = i18n.language
+  const n = (v: number) => localDigits(String(v), language)
+  const navigate = useNavigate()
+  const settings = useSettings()
+  const { formatWhole: format } = useCurrency(settings)
+  const { activeSchoolYear } = useShell()
+  const today = useSchoolToday()
+  const device = useConversationDevice()
+  const desktop = device === 'desktop'
+  const me = useAuthStore((s) => s.user?.email?.toLowerCase())
+
+  const year = usePortalCurrentAcademicYear(schoolId)
+  const yearId = activeSchoolYear?.id ?? year.data?.id ?? ''
+  const periods = usePortalGradingPeriods(schoolId, yearId)
+  const term = periods.data?.find((p) => p.startDate.slice(0, 10) <= today && today <= p.endDate.slice(0, 10))
+  const attendance = usePortalStudentAttendance(child.studentId, schoolId, term?.startDate.slice(0, 10) ?? '', today)
+  const sections = useStudentSections(child.studentId, schoolId, { academicYearId: yearId || undefined })
+  const classwork = useStudentClasswork(sections.data?.map((s) => s.sectionId) ?? [], schoolId)
+  const invoices = useAllStudentInvoices(schoolId, child.studentId)
+  const cards = usePublishedCards(child.studentId, schoolId)
+  const termStart = term?.startDate.slice(0, 10) ?? ''
+  const calendar = usePortalCalendarDates(schoolId, termStart ? yearId : '', { from: termStart, to: today })
+
+  const { homeroom, teacher, write, leaveOn } = useHomeroomTeacher(child, schoolId)
+  const notes = useChildNotes(child.studentId)
+  const notesLine = useNotesLine(notes)
+  const noteTime = useNoteTime()
+
+  // A read that failed is said, or its line would just be missing.
+  const reads = [
+    year,
+    periods,
+    attendance,
+    sections,
+    cards,
+    calendar,
+    { isError: classwork.isError, refetch: () => classwork.queries.filter((q) => q.isError).forEach((q) => void q.refetch()) },
+    { isError: !!invoices.error, refetch: () => invoices.refetch() },
+  ].filter((r) => r.isError)
+  const retryAll = () => {
+    if (failed) retry()
+    reads.forEach((r) => void r.refetch())
+  }
+
+  const open = (invoices.data?.items ?? []).filter((inv) => OPEN.has(inv.status) && (inv.amountDue ?? 0) > 0)
+  const feesKnown = !invoices.isLoading && !invoices.error && !invoices.isPartialError
+  const owed = feesKnown ? open.reduce((sum, inv) => sum + (inv.amountDue ?? 0), 0) : 0
+  const oldest = [...open].sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0]
+  const late = feesKnown && oldest ? daysBetween(oldest.dueDate.slice(0, 10), today) : 0
+  const amount = format(owed)
+  // A one-line bill is named by what it is for ("January tuition"), any other by its period.
+  const billName = (inv: (typeof open)[number]) =>
+    (inv.lineItems?.length === 1 ? inv.lineItems[0].description : billingPeriodName(inv, language)) || t('familyToday.fees')
+  const paid = oldest && (invoices.data?.items ?? [])
+    .filter((inv) => inv.status === 'paid' && inv.dueDate < oldest.dueDate)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+    .at(-1)
+  const paidName = paid && billingPeriodName(paid, language)
+  const paidTo = paid && paidName ? recentPeriod(paidName, paid.dueDate, today) : undefined
+  const fees = () => void navigate({ to: '/parent-portal/fees' as never, search: { child: child.studentId } as never })
+
+  useDockPlace({
+    shape: 'record',
+    kind: 'Student',
+    state: owed > 0 ? 'owes' : undefined,
+    values: { amount },
+    jobs: owed > 0 ? { 'Pay {amount}': { label: t('child.pay', { amount }), icon: Wallet, onPress: fees, style: 'filled' } } : {},
+    back: { label: t('familyToday.title'), href: '/home' },
+  })
+
+  const marks = attendance.data
+  const absent = (marks ?? []).filter((r) => r.status === 'absent').sort((a, b) => a.date.localeCompare(b.date))
+  const attendanceLine = !term || !marks
+    ? undefined
+    : absent.length > 0
+      ? t('child.absent', { count: absent.length, n: n(absent.length), day: formatSchoolDate(absent[absent.length - 1].date.slice(0, 10), 'monthDay', { language }) })
+      : marks.length > 0 ? t('child.noAbsences') : undefined
+
+  // Part of a term would read as the whole of it, so a page cut short draws no strip.
+  const calendarPage = calendar.data as { items?: { date: string; isInstructionalDay: boolean }[]; hasMore?: boolean } | undefined
+  const schoolDays = calendarPage?.items && !calendarPage.hasMore
+    ? calendarPage.items.filter((d) => d.isInstructionalDay).map((d) => d.date.slice(0, 10)).filter((d) => d >= termStart && d <= today).sort()
+    : []
+  const away = new Set(absent.map((r) => r.date.slice(0, 10)))
+  const card = [...(cards.data?.items ?? [])].filter((c) => c.publishedAt).sort((a, b) => a.publishedAt!.localeCompare(b.publishedAt!)).at(-1)
+  const cardTerm = periods.data?.find((p) => p.id === card?.termId)?.name
+
+  const due = (classwork.data ?? [])
+    .filter((c) => c.dueDate && c.dueDate.slice(0, 10) >= today && c.dueDate.slice(0, 10) <= addIsoDays(today, 13))
+    .slice(0, 3)
+  const courseOf = (sectionId: string) => sections.data?.find((s) => s.sectionId === sectionId)?.courseName
+
+  const grade = child.gradeLevel ?? data?.currentGradeLevel
+  const guardians = data?.guardians ?? []
+  const mine = guardians.filter((g) => !!me && g.email?.toLowerCase() === me)
+  const others = guardians.filter((g) => !mine.includes(g)).map(fullName)
+  const familyLine = !data
+    ? undefined
+    : mine.length > 0
+      ? others.length > 0 ? t('child.youAnd', { names: others.join(t('familyToday.and')) }) : t('child.you')
+      : others.join(t('familyToday.and'))
+  const health = [...(data?.medicalInfo?.conditions ?? []), ...(data?.medicalInfo?.allergies ?? [])].join(' · ')
+
+  const toView = (next: 'family' | 'details' | 'health' | 'notes') => ({
+    href: `/academics/students/${child.studentId}?view=${next}`,
+    onPress: () => void navigate({ to: '/academics/students/$studentId' as never, params: { studentId: child.studentId } as never, search: { view: next } as never }),
+  })
+  const toPage = (to: string) => ({ href: `${to}?child=${child.studentId}`, onPress: () => void navigate({ to: to as never, search: { child: child.studentId } as never }) })
+  const message = write && teacher && (
+    <a
+      href={`/messages?view=teachers&to=${encodeURIComponent(teacher.party.id)}&about=${child.studentId}`}
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return
+        e.preventDefault()
+        write()
+      }}
+      className={cn('inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[rgb(var(--background-secondary))] px-5 py-2.5 text-xs font-semibold leading-[1.35] text-[rgb(var(--tint-ink))] no-underline', focusRing, device === 'phone' ? 'self-stretch' : !desktop && 'mb-6')}
+    >
+      <MessageCircle className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+      <span data-clarity-mask="true">{t('classroom.message', { name: teacher.name })}</span>
+    </a>
+  )
+  const feesRow = { href: `/parent-portal/fees?child=${child.studentId}`, onPress: fees }
+
+  return (
+    <div data-page="family-child" className="flex flex-col gap-5 px-4 pb-4 pt-2 sm:px-6 lg:px-8 phone:pt-7">
+      <header className="mb-1 flex phone:mb-3 flex-col items-center gap-2 text-center sm:flex-row sm:items-start sm:gap-4 sm:text-left">
+        <Avatar name={fullName(child)} personId={child.studentId} personKind="student" size="2xl" decorative className="h-22 w-22 sm:h-18 sm:w-18" />
+        <div className="flex min-w-0 flex-col items-center sm:flex-1 sm:items-start">
+          <h1 className={/* allow-arbitrary-spacing: the record drawing's sizes (record.js .subl, .rh-n, .ctx) */ "ef-display m-0 self-stretch text-[30px] font-bold leading-9 tracking-[-0.02em] text-[rgb(var(--text-primary))] phone:text-[28px] phone:leading-8.5"} data-clarity-mask="true">{fullName(child)}</h1>
+          <p className={cn('m-0 text-sm text-[rgb(var(--text-secondary))]', desktop ? 'leading-[1.45]' : 'leading-5')} data-clarity-mask="true">
+            {[grade && t('familyToday.grade', { grade: localDigits(grade, language) }), homeroom && t('child.homeroom', { name: homeroom })].filter(Boolean).join(' · ')}
+          </p>
+          {device !== 'phone' && message}
+        </div>
+        {device === 'phone' && message}
+        {desktop && owed > 0 && (
+          <Button onClick={fees}>
+            <Wallet className="h-4.5 w-4.5" aria-hidden="true" />
+            {t('child.pay', { amount })}
+          </Button>
+        )}
+      </header>
+
+      {(failed || reads.length > 0) && <Failed name={child.firstName} retry={retryAll} />}
+
+      <RecordColumns
+        start={
+          <>
+            {(notes.unread.length > 0 || (late > 0 && oldest)) && (
+              <Group tone="now" heading={t('child.needsAttention')}>
+                {notes.unread.length > 0 && (
+                  <Row
+                    weight="font-semibold"
+                    title={masked(t('child.notes.card', { count: notes.unread.length, n: n(notes.unread.length), name: child.firstName }))}
+                    sub={t('child.notes.sent', { when: noteTime(notes.unread.map((x) => x.toldAt).sort().reverse()[0]) })}
+                    subTone="warn"
+                    {...toView('notes')}
+                  />
+                )}
+                {late > 0 && oldest && (
+                  <Row
+                    weight="font-semibold"
+                    title={t('child.lateTitle', { what: billName(oldest), count: late, n: n(late) })}
+                    sub={t('child.lateLine', { amount, day: formatSchoolDate(oldest.dueDate, 'monthDay', { language }) })}
+                    subTone="warn"
+                    {...feesRow}
+                  />
+                )}
+              </Group>
+            )}
+            <Group heading={t('child.thisTerm')}>
+              <Row
+                title={t('child.attendance')}
+                sub={attendanceLine}
+                after={
+                  attendanceLine && schoolDays.length > 0 && (
+                    <span aria-hidden="true" className="mt-1.5 flex h-3 max-w-65 items-end gap-0.5">
+                      {schoolDays.map((day) => (
+                        <i key={day} className={cn('flex-1 rounded-full', away.has(day) ? 'h-3 bg-[rgb(var(--state-danger-mark))]' : 'h-1.5 bg-separator')} />
+                      ))}
+                    </span>
+                  )
+                }
+                {...toPage('/parent-portal/attendance')}
+              />
+              <Row
+                title={t('child.grades')}
+                sub={card && cardTerm ? t('child.published', { term: cardTerm, day: formatSchoolDate(card.publishedAt!.slice(0, 10), 'monthDay', { language }) }) : term?.name}
+                {...toPage('/parent-portal/grades')}
+              />
+              <Row
+                title={t('child.fees')}
+                sub={!feesKnown ? undefined : owed > 0 ? [t('child.owing', { amount }), paidTo && t('child.paidThrough', { period: paidTo })].filter(Boolean).join(' · ') : t('familyToday.paidUp')}
+                {...feesRow}
+              />
+              {leaveOn && (
+                <Row
+                  title={t('child.leave')}
+                  sub={t('child.leaveLine')}
+                  href={`/home?leave=${child.studentId}`}
+                  onPress={() => void navigate({ to: '/home' as never, search: { leave: child.studentId } as never })}
+                />
+              )}
+            </Group>
+            {due.length > 0 && (
+              <Group heading={t('familyToday.comingUp')}>
+                {due.map((c) => (
+                  <Row
+                    key={c.id}
+                    title={c.title}
+                    sub={c.description || courseOf(c.sectionId)}
+                    value={shortDayOf(c.dueDate!.slice(0, 10), language)}
+                    href={`/academics/classrooms/${c.sectionId}`}
+                    onPress={() => void navigate({ to: '/academics/classrooms/$sectionId' as never, params: { sectionId: c.sectionId } as never })}
+                  />
+                ))}
+              </Group>
+            )}
+          </>
+        }
+        end={
+          <>
+            {(data || !notes.off) && (
+              <Group heading={t(health ? 'child.familyAndHealth' : 'child.family')}>
+                {data && <Row title={t('child.family')} sub={familyLine && masked(familyLine)} {...toView('family')} />}
+                {health && <Row title={t('child.health')} sub={masked(health)} {...toView('health')} />}
+                {!notes.off && <Row title={t('child.notes.title')} sub={notesLine} {...toView('notes')} />}
+              </Group>
+            )}
+            {data && (
+              <Group tone="quiet" heading={t('child.record')}>
+                <Row
+                  weight="font-normal"
+                  title={t('child.details')}
+                  sub={data.studentNumber && masked(t('child.studentId', { id: data.studentNumber }))}
+                  {...toView('details')}
+                />
+              </Group>
+            )}
+            {!data && !failed && <Skeleton className="h-40" />}
+          </>
+        }
+      />
+    </div>
+  )
+}
+
+function RecordView({ child, view, data, failed, retry }: ReadState & { child: ChildProfile; view: 'family' | 'details' | 'health' }) {
+  const { t } = useTranslation('portal')
+  const back = { label: fullName(child), href: `/academics/students/${child.studentId}` as const }
+  useDockPlace({ shape: 'record', kind: 'Student', back })
+
+  return (
+    <div data-page={`family-child-${view}`} className="flex flex-col gap-5 px-4 pb-4 pt-2 sm:px-6 lg:px-8">
+      <header>
+        <h1 className="ef-display m-0 text-3xl font-[650] leading-9 text-[rgb(var(--text-primary))] touch:text-2xl touch:leading-7.5 phone:text-3xl phone:leading-9">{t(`child.${view}`)}</h1>
+        <PageSchoolLine className="phone:mt-4" />
+      </header>
+      {failed && <Failed name={child.firstName} retry={retry} />}
+      {!data && !failed && <Skeleton className="h-40" />}
+      {data && view === 'family' && <FamilyView data={data} />}
+      {data && view === 'health' && <HealthView data={data} />}
+      {data && view === 'details' && <DetailsView child={child} data={data} />}
+    </div>
+  )
+}
+
+const masked = (text: ReactNode) => <span data-clarity-mask="true">{text}</span>
+const fact = (label: string, value: ReactNode) => <Row key={label} title={label} sub={masked(value)} light />
+const COLUMNS = 'grid items-start gap-x-6 sm:grid-cols-2'
+
+function FamilyView({ data }: { data: StudentResponseDto }) {
+  const { t } = useTranslation('portal')
+  const address = data.contactInfo?.address
+  const home = address ? [address.street1, address.city].filter(Boolean).join(', ') : ''
+  return (
+    <div className={COLUMNS}>
+      <Group heading={t('child.parents')}>
+        {(data.guardians ?? []).map((g) => (
+          <Row
+            key={g.guardianId}
+            lead={<Avatar name={fullName(g)} size="sm" decorative />}
+            title={masked(fullName(g))}
+            sub={masked([t(`child.relation.${g.relationship}`, { defaultValue: g.relationship }), g.phone].filter(Boolean).join(' · '))}
+          />
+        ))}
+      </Group>
+      {home && (
+        <Group heading={t('child.home')}>
+          <Row title={masked(home)} light />
+        </Group>
+      )}
+    </div>
+  )
+}
+
+function HealthView({ data }: { data: StudentResponseDto }) {
+  const { t } = useTranslation('portal')
+  // Left out of this copy is not the same as nothing on record.
+  if ((data as { withheldFields?: string[] }).withheldFields?.includes('medicalInfo')) return null
+  const conditions = data.medicalInfo?.conditions ?? []
+  const allergies = data.medicalInfo?.allergies ?? []
+  const notes = data.medicalInfo?.notes
+  return (
+    <Group aria-label={t('child.health')} footer={t('child.healthReaders')}>
+      {conditions.length > 0 && <Row title={masked(conditions.join(', '))} sub={notes && masked(notes)} />}
+      {conditions.length === 0 && notes && fact(t('child.healthNotes'), notes)}
+      {fact(t('child.allergies'), allergies.join(', ') || t('child.noneOnRecord'))}
+    </Group>
+  )
+}
+
+function DetailsView({ child, data }: { child: ChildProfile; data: StudentResponseDto }) {
+  const { t, i18n } = useTranslation('portal')
+  const language = i18n.language
+  const schoolId = useAppStore((s) => s.activeSchoolId) ?? child.schoolId
+  const request = usePortalRequest()
+  const school = useShell().activeSchool?.name
+  const { homeroom } = useHomeroomTeacher(child, schoolId)
+  const profile = useQuery({
+    queryKey: ['portal-child-profile', schoolId, child.studentId],
+    queryFn: () => apiGet<StudentProfileResponseDto>(`/academics/students/${child.studentId}/profile`, { schoolId }, request),
+  })
+  const long = (day: string) => formatSchoolDate(day.slice(0, 10), 'long', { language })
+  const sex = data.gender && data.gender !== 'prefer_not_to_say' ? t(`child.sexes.${data.gender}`) : undefined
+  const residency = data.residency ? t(`child.residency.${data.residency}`) : undefined
+  const grade = data.currentGradeLevel && localDigits(data.currentGradeLevel, language)
+  const entered = profile.data?.currentEnrollment?.enrollmentDate
+  const phone = useConversationDevice() === 'phone'
+  const profileGroup = (
+    <Group heading={t('child.profile')}>
+      {fact(t('child.name'), fullName(data))}
+      {data.dateOfBirth && fact(t('child.born'), long(data.dateOfBirth))}
+      {sex && fact(t('child.sex'), sex)}
+      {data.studentNumber && fact(t('child.studentIdLabel'), data.studentNumber)}
+    </Group>
+  )
+  const enrollmentGroup = (
+    <Group heading={t('child.enrollment')}>
+      {school && fact(t('child.school'), [school, residency].filter(Boolean).join(' · '))}
+      {grade && fact(t('child.gradeLabel'), [grade, homeroom && t('child.homeroom', { name: homeroom })].filter(Boolean).join(' · '))}
+      {entered && fact(t('child.thisYear'), t('child.enteredOn', { day: long(entered) }))}
+    </Group>
+  )
+  const demographicsGroup = data.homeLanguage && (
+    <Group heading={t('child.demographics')}>{fact(t('child.homeLanguage'), data.homeLanguage)}</Group>
+  )
+  return (
+    <>
+      {profile.isError && <Failed name={child.firstName} retry={() => void profile.refetch()} />}
+      {phone ? (
+        <div className={COLUMNS}>
+          {profileGroup}
+          {enrollmentGroup}
+          {demographicsGroup}
+        </div>
+      ) : (
+        // The drawing's two columns, in its reading order.
+        <div className={COLUMNS}>
+          <div>
+            {profileGroup}
+            {demographicsGroup}
+          </div>
+          <div>{enrollmentGroup}</div>
+        </div>
+      )}
+    </>
+  )
+}

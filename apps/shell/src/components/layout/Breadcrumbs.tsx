@@ -328,6 +328,26 @@ function v2Trail(trail: BreadcrumbItem[], pathname: string, role: V2Role, t: (ke
     })
 }
 
+/** A family's trail, Today first; the last step is the page being read. */
+function TodayTrail({ items }: { items: { label: string; path?: string }[] }) {
+  return (
+    <nav aria-label="Breadcrumb navigation" className="min-w-0 text-[0.8125rem] leading-5.5 text-[rgb(var(--text-secondary))]">
+      <ol className="m-0 flex min-w-0 list-none items-center gap-1 p-0">
+        {items.map((item, index) => (
+          <li key={index} className="flex min-w-0 items-center gap-1">
+            {index > 0 && <span aria-hidden="true">›</span>}
+            {index === items.length - 1 ? (
+              <span aria-current="page" className="truncate font-semibold text-[rgb(var(--text-primary))]" data-clarity-mask="true">{item.label}</span>
+            ) : (
+              <Link to={item.path ?? '/home'} className="truncate rounded-sm font-medium text-tint-ink no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tint" data-clarity-mask="true">{item.label}</Link>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}
+
 export function Breadcrumbs() {
   const matches = useMatches()
   const { t: tNav } = useTranslation('nav')
@@ -494,25 +514,19 @@ export function Breadcrumbs() {
   }, [trail, pathname, role, persona, tNav, formView, named, sent])
 
   // A family reads a record or a class from Today, and has no staff list to go back to.
+  const portal = portalPersona(user, activeSchoolId)
   const familyPage =
-    portalPersona(user, activeSchoolId) !== null &&
+    portal !== null &&
     (pathname.startsWith('/academics/students/') || /^\/academics\/classrooms\/[^/]+$/.test(pathname))
 
   // A student's scores hang off Today, as drawn: the exams list above the address is for staff.
-  if (portalPersona(user, activeSchoolId) === 'student' && /^\/academics\/exams\/[^/]+$/.test(pathname)) {
-    return (
-      <nav aria-label="Breadcrumb navigation" className="min-w-0 text-[0.8125rem] leading-5.5 text-[rgb(var(--text-secondary))]">
-        <ol className="m-0 flex min-w-0 list-none items-center gap-1 p-0">
-          <li className="flex items-center gap-1">
-            <Link to="/home" className="rounded-sm font-medium text-tint-ink no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tint">{String(tPortal('myScores.back'))}</Link>
-          </li>
-          <li className="flex items-center gap-1">
-            <span aria-hidden="true">›</span>
-            <span aria-current="page" className="font-semibold text-[rgb(var(--text-primary))]">{String(tPortal('myScores.title'))}</span>
-          </li>
-        </ol>
-      </nav>
-    )
+  if (portal === 'student' && /^\/academics\/exams\/[^/]+$/.test(pathname)) {
+    return <TodayTrail items={[{ label: String(tPortal('myScores.back')), path: '/home' }, { label: String(tPortal('myScores.title')) }]} />
+  }
+
+  // A parent's page for one child sends its own trail, which reads the same way.
+  if (portal === 'parent' && sent && pathname === sent.path && pathname.startsWith('/academics/students/')) {
+    return <TodayTrail items={sent.items} />
   }
 
   // A trail of the page alone says nothing the title does not.
