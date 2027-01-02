@@ -159,7 +159,10 @@ function ClassroomDetail() {
     if (!canClose && search.mode === 'close') navigate({ search: { tab: search.tab ?? 'overview' } as never, replace: true })
   }, [canClose, search.mode, search.tab, navigate])
   const rawTab = search?.tab || 'overview'
-  const activeTab: ClassroomDetailTab = VALID_TABS.has(rawTab) ? (rawTab as ClassroomDetailTab) : 'overview'
+  // Progress is the register over the term: a reader the server refuses it has the stream alone.
+  const canSeeProgress = usePermission('view', 'attendance', schoolId)
+  const asked: ClassroomDetailTab = VALID_TABS.has(rawTab) ? (rawTab as ClassroomDetailTab) : 'overview'
+  const activeTab: ClassroomDetailTab = asked === 'progress' && streamOn && !canSeeProgress ? 'overview' : asked
   useClassEntry(sectionId, activeTab === 'overview' && !search.mode)
 
   // Old Progress links (?view=, ?tab=grades|attendance) are mapped by
@@ -460,7 +463,7 @@ function ClassroomDetail() {
       {streamOn && !showClose && (activeTab === 'overview' || activeTab === 'progress') && <ClassSchedule section={section} schoolId={schoolId} />}
 
       {/* With the stream on there are two views; the class list and classwork open from beside the stream. */}
-      {streamOn && !showClose && (activeTab === 'overview' || activeTab === 'progress') && (
+      {streamOn && canSeeProgress && !showClose && (activeTab === 'overview' || activeTab === 'progress') && (
         <Tabs
           variant="segmented"
           aria-label={t('portal:classroom.view')}

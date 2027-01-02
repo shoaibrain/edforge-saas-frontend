@@ -9,6 +9,7 @@ import { schoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, ErrorState, cn } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
+import { usePermission } from '@edforge/abac'
 import { useFeature } from '@edforge/api-client/features'
 import { useSectionRoster } from '../../../hooks/useSections'
 import { useSectionAttendanceRecords } from '../../../hooks/useSectionAttendance'
@@ -20,13 +21,16 @@ const PHONE_FACES = 5
 export function useClassDay(section: SectionResponseDto, schoolId: string) {
   const on = useFeature('acadClassroomStream')
   const roster = useSectionRoster({ sectionId: section.sectionId, schoolId, enabled: on })
-  const register = section.keepsDailyRegister === true
+  // The server refuses the register to a reader without it (the counselor).
+  const mayRead = usePermission('view', 'attendance', schoolId)
+  const register = section.keepsDailyRegister === true && mayRead
   const marks = useSectionAttendanceRecords({ sectionId: section.sectionId, schoolId, date: schoolToday(), enabled: on && register })
   const students = roster.data?.students ?? []
   const records = marks.data ?? []
   const away = new Set(records.filter((r) => AWAY.has(r.status)).map((r) => r.studentId))
   return {
     students,
+    register,
     records,
     away,
     // Counted from marks: a student nobody has marked is neither here nor away.

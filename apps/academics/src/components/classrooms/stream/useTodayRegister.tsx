@@ -25,10 +25,10 @@ const seat = (status: string | undefined): Status => (!status ? 'unmarked' : AWA
 export function useTodayRegister(section: SectionResponseDto, schoolId: string): StreamExtra[] {
   const { t, i18n } = useTranslation('portal')
   const navigate = useNavigate()
-  const { students, records, away, here, state } = useClassDay(section, schoolId)
+  const { students, register, records, away, here, state } = useClassDay(section, schoolId)
   const on = useFeature('acadClassroomStream')
   const today = schoolToday()
-  const range = useSectionDays(schoolId, section.sectionId, { from: addIsoDays(today, -14), to: addIsoDays(today, -1) }, { canRead: on && section.keepsDailyRegister === true })
+  const range = useSectionDays(schoolId, section.sectionId, { from: addIsoDays(today, -14), to: addIsoDays(today, -1) }, { canRead: on && register })
   if (students.length === 0) return []
 
   const names = new Intl.ListFormat(i18n.language, { type: 'conjunction' })

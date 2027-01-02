@@ -7,6 +7,8 @@ const marks = { data: [] as { studentId: string; status: string }[], isSuccess: 
 
 vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (key: string, o?: object) => `${key} ${JSON.stringify(o ?? {})}`, i18n: { language: 'en' } }) }))
 vi.mock('@edforge/api-client/features', () => ({ useFeature: () => true }))
+const rights = { attendance: true }
+vi.mock('@edforge/abac', () => ({ usePermission: () => rights.attendance }))
 vi.mock('../../../../hooks/useSections', () => ({
   useSectionRoster: () => ({ data: { students: [{ studentId: 'a', studentName: 'Ana Diaz' }, { studentId: 'b', studentName: 'Ben Cole' }, { studentId: 'c', studentName: 'Cy Ford' }] } }),
 }))
@@ -19,6 +21,7 @@ describe("today's attendance beside the stream", () => {
   beforeEach(() => {
     marks.data = []
     marks.isSuccess = true
+    rights.attendance = true
   })
 
   it('names who is away', () => {
@@ -40,6 +43,13 @@ describe("today's attendance beside the stream", () => {
 
   it('says nothing when the marks could not be read', () => {
     marks.isSuccess = false
+    side()
+    expect(screen.queryByText(/day\./)).not.toBeInTheDocument()
+  })
+
+  it('says nothing to a reader the server refuses the register', () => {
+    rights.attendance = false
+    marks.data = [{ studentId: 'b', status: 'absent' }]
     side()
     expect(screen.queryByText(/day\./)).not.toBeInTheDocument()
   })

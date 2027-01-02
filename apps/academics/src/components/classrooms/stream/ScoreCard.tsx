@@ -78,8 +78,9 @@ export function ScoreCard({ sectionId, card, time, author, course, sectionName, 
         author={{ name: author, role: course ? t('classroom.scores.role', { course, name: card.name }) : t('classroom.scores.roleAlone', { name: card.name }) }}
         tag={{ kind: 'scores', label: t('classroom.tag.scores') }}
         timeLabel={time}
+        // The drawing's scores foot sits tighter than a card's (.st-mf).
         footer={
-          <StreamFooter>
+          <StreamFooter className="-mb-1.5 pt-2">
             <span>{who()}</span>
             <span className="flex-1" />
             <a
@@ -88,14 +89,14 @@ export function ScoreCard({ sectionId, card, time, author, course, sectionName, 
                 e.preventDefault()
                 void navigate({ to: '/classrooms/$sectionId', params: { sectionId }, search: { tab: 'progress', mode: 'marks', assessment: card.assignmentId } as never })
               }}
-              className="inline-flex min-h-11 items-center gap-2 rounded-[12px] px-4 text-sm leading-4.5 font-semibold whitespace-nowrap text-[rgb(var(--tint))] no-underline lg:min-h-8"
+              className="inline-flex min-h-11 items-center gap-2 rounded-[12px] px-4 text-sm leading-4.5 font-semibold whitespace-nowrap text-[rgb(var(--tint))] no-underline"
             >
               {t('classroom.scores.open')}
               <ChevronRight className="size-4.5" aria-hidden="true" />
             </a>
             {share && own && online && (
               // A failed write is asked again in the same direction: share what is unshared, stop what is still shared.
-              <Button variant={share.kind === 'shared' ? 'plain' : 'secondary'} size="sm" className="min-h-11 rounded-[12px] px-4 text-sm leading-4.5 font-semibold lg:min-h-8" onClick={() => onShare(share.kind === 'staff')}>
+              <Button variant={share.kind === 'shared' ? 'plain' : 'secondary'} size="sm" className="min-h-11 rounded-[12px] px-4 text-sm leading-4.5 font-semibold" onClick={() => onShare(share.kind === 'staff')}>
                 {share.failed ? t('classroom.scores.retry') : share.kind === 'shared' ? t('classroom.scores.stop') : t('classroom.scores.share', { name: sectionName })}
               </Button>
             )}
