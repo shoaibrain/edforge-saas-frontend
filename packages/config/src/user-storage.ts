@@ -75,6 +75,9 @@ export function searchRecentKey(schoolId: string): string {
   return `${SEARCH_RECENT_PREFIX}${schoolId}`
 }
 
+/** Which staff papers a new one takes the place of, by document id, until the old ones are off the file (localStorage). */
+export const PAPER_RENEWALS_KEY = 'edforge-paper-renewals'
+
 /** Whose school context this tab resolved (sessionStorage). */
 export const SCHOOL_SESSION_KEY = 'edforge-school-session'
 
@@ -90,6 +93,7 @@ export const USER_SCOPED_KEY_PREFIXES: readonly string[] = [
   WIZARD_DRAFT_PREFIX,
   ACTIVE_SCHOOL_PREFIX,
   SEARCH_RECENT_PREFIX,
+  PAPER_RENEWALS_KEY,
   SCHOOL_SESSION_KEY,
 ]
 

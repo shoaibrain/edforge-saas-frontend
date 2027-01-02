@@ -80,7 +80,7 @@ for (const device of Object.keys(DEVICES) as Device[]) {
         await open(page, device, 'admin', `/people/staff/${CLAIRE}`)
         await expect(region(page, 'Work')).toContainText('5 classes')
         await page.context().setOffline(true)
-        await expect(page.getByText(/As of .* · offline · changes save on this phone/)).toBeVisible()
+        await expect(page.getByText(/^No internet · as of .* · you can’t make changes until you’re back online$/)).toBeVisible()
         await expect(page.getByRole('heading', { level: 1, name: 'Claire Greene' })).toBeVisible()
         await page.context().setOffline(false)
       })

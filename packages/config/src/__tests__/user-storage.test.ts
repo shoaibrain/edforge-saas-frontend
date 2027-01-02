@@ -15,6 +15,7 @@ import {
   sendUnsentDrafts,
   setStorageOwnerSource,
   unsentRollCallKeys,
+  PAPER_RENEWALS_KEY,
   SCHOOL_SESSION_KEY,
   wizardDraftKey,
   searchRecentKey,
@@ -49,6 +50,7 @@ describe('user-scoped storage registry (H5, S1-09)', () => {
       wizardDraftKey('enrol'),
       activeSchoolKey('u-1'),
       searchRecentKey('sch-1'),
+      PAPER_RENEWALS_KEY,
     ]
     const session = [onboardingSessionKey('ten-1'), paymentCallbackKey('cs_1'), SCHOOL_SESSION_KEY]
     for (const k of local) localStorage.setItem(k, 'x')

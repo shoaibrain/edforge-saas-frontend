@@ -1,1 +1,4 @@
-[]
+[
+  { "page": "final-whatsapp-absence-notes", "checker": "Check money, messages and settings pages", "pr": 2634, "verdict": "PR-2634-90d36ff37.md", "from": "2027-01-02", "until": "2027-01-09" },
+  { "page": "final-whatsapp-queue", "checker": "Check money, messages and settings pages", "pr": 2634, "verdict": "PR-2634-90d36ff37.md", "from": "2027-01-02", "until": "2027-01-09" }
+]

@@ -181,10 +181,43 @@
   },
   {
     "pr": 2603,
-    "head": "2ad90610c699da48b0d97934850a605b29bfed07",
-    "verdict": "PR-2603-2ad90610c.md",
+    "head": "8d2e608c0212a2ccb8a0d867b25c45660b8789af",
+    "verdict": "PR-2603-8d2e608c0.md",
     "pages": [
       "people-staff-give-login"
+    ]
+  },
+  {
+    "pr": 2665,
+    "head": "219903951f074c6f78b7c4da24acf64376cd492a",
+    "verdict": "PR-2665-219903951.md",
+    "pages": [
+      "pending-cheques-cheques"
+    ]
+  },
+  {
+    "pr": 2668,
+    "head": "f0760b83457c4f9d034ed1cfdbdee8f6ecb29d7a",
+    "verdict": "PR-2668-f0760b834.md",
+    "pages": [
+      "pending-student-leave-ask",
+      "pending-today-needs-you",
+      "people-residence-child-residence",
+      "people-residence-student-room",
+      "shell-navigation-account",
+      "shell-navigation-dock",
+      "shell-navigation-install",
+      "shell-navigation-sidebar",
+      "shell-schools-all-schools",
+      "shell-schools-switcher",
+      "shell-today-approvals",
+      "shell-today-counts",
+      "shell-today-driver",
+      "shell-today-helper",
+      "shell-today-librarian",
+      "shell-today-new-school",
+      "shell-today-staff",
+      "shell-today-warden"
     ]
   },
   {
