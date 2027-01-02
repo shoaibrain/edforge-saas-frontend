@@ -112,6 +112,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /people/$
 /people/access  → /settings/organization/access
 /people/attendance
+/people/documents
 /people/leave
 /people/new  → /academics/students/new
 /people/residence
