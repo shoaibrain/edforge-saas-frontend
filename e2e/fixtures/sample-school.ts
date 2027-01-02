@@ -72,6 +72,7 @@ const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<str
   ['people-staff-staff-profile--driver', () => ({ staffId: staffNamed('Robert Turner').id })],
   ['people-staff-staff-profile--as-driver', () => ({ staffId: staffNamed('Robert Turner').id })],
   ['final-documents-staff-papers--claire', () => ({})],
+  ['final-documents-staff-papers--as-teacher', () => ({})],
   ['final-documents-staff-papers', () => ({ staffId: staffNamed('Robert Turner').id })],
   ['final-hostel-part-month', () => ({ familyId: studentNamed('Ava Hernandez').familyId })],
   // Grade 6 A Art in Period 2, waiting for Paige Lawson.
@@ -138,11 +139,11 @@ function importDryRun(students: Record<string, string>[], classes: ReadonlySet<s
   return { dryRun: true, imported: 0, enrolled: 0, skipped: count('skip'), errors: [], rows, counts: { new: count('new'), update: 0, fix: count('fix'), skip: count('skip') } }
 }
 
-export async function mockSampleSchool(page: Page, opts: { persona: string; /** Another moment than the school's `now` (ISO): a state the design draws on another day. */ now?: string }): Promise<void> {
+export async function mockSampleSchool(page: Page, opts: { persona: string; /** Another moment than the school's `now` (ISO): a state the design draws on another day. */ now?: string; studentLeave?: boolean }): Promise<void> {
   const school = SAMPLE.school
 
   await fixDate(page, opts.now ?? SAMPLE.now.iso)
-  await serveHandlers(page, sampleSchoolHandlers({ persona: opts.persona, drawn: true, now: opts.now }), { skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/[^/]+$|schools$)/.test(url.pathname) })
+  await serveHandlers(page, sampleSchoolHandlers({ persona: opts.persona, drawn: true, now: opts.now, studentLeave: opts.studentLeave }), { skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/[^/]+$|schools$)/.test(url.pathname) })
 
   if (opts.persona === 'visitor') {
     // Signed out: the seeded session is taken away before the app reads it.
