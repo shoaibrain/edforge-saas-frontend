@@ -69,10 +69,13 @@ export function ClassroomStreamView({ section, schoolId, closed }: { section: Se
         }
       />
       </div>
-      <aside className="flex flex-col gap-7" aria-label={t('classroom.about')}>
-        <ClassStudents section={section} schoolId={schoolId} onOpen={() => open('people')} />
-        <ClassTeachers section={section} />
-      </aside>
+      {/* A phone has the class card above the stream and no rail; its teachers are in the week sheet. */}
+      {!isPhone && (
+        <aside className="flex flex-col gap-7" aria-label={t('classroom.about')}>
+          <ClassStudents section={section} schoolId={schoolId} onOpen={() => open('people')} />
+          <ClassTeachers section={section} />
+        </aside>
+      )}
     </div>
   )
 }
