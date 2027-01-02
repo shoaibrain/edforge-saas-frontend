@@ -113,7 +113,7 @@ const SAMPLES = fileURLToPath(new URL('./samples', import.meta.url))
  * judgement, and any other path would hand a file of the judging machine to its app.
  */
 export function sampleFile(name: string): string {
-  if (!/^[a-z0-9][a-z0-9-]*\.(csv|xlsx|pdf)$/.test(name)) throw new Error(`not a sample file name: ${name}`)
+  if (!/^[A-Za-z0-9][A-Za-z0-9-]*( [A-Za-z0-9-]+)*\.(csv|xlsx|pdf|jpg|png|doc)$/.test(name)) throw new Error(`not a sample file name: ${name}`)
   return join(SAMPLES, name)
 }
 
@@ -418,6 +418,17 @@ export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
   // The absence notes are drawn from attendance read at 9:10 AM.
   'final-whatsapp-absence-notes:default': '2027-02-10T16:10:00.000Z',
   'final-whatsapp-absence-notes:empty': '2027-02-10T16:10:00.000Z',
+  // absence-notes.html draws its offline line at 9:16, its queued line at 9:12, and the other states from the 9:10 read.
+  'final-whatsapp-absence-notes:offline': '2027-02-10T16:16:00.000Z',
+  'final-whatsapp-absence-notes:queued': '2027-02-10T16:12:00.000Z',
+  'final-whatsapp-absence-notes:changed': '2027-02-10T16:10:00.000Z',
+  'final-whatsapp-absence-notes:not-final': '2027-02-10T16:10:00.000Z',
+  'final-whatsapp-absence-notes:no-template': '2027-02-10T16:10:00.000Z',
+  // queue.html is drawn at 9:16, and its arriving state at 9:13.
+  'final-whatsapp-queue:default': '2027-02-10T16:16:00.000Z',
+  'final-whatsapp-queue:big': '2027-02-10T16:16:00.000Z',
+  'final-whatsapp-queue:offline': '2027-02-10T16:16:00.000Z',
+  'final-whatsapp-queue:arriving': '2027-02-10T16:13:00.000Z',
   'pending-forms-compose:default': '2027-02-10T17:48:00.000Z',
   // Classes is drawn as of 10:20 AM, and at 10:48 AM only once the late classes are asked for (not-marked, reminded). A teacher's cards count to 11:00 AM from 10:48.
   ...Object.fromEntries(['default', 'big', 'empty', 'error', 'loading', 'offline', 'no-access', 'to-fix', 'fix-confirm', 'fix-move', 'searched', 'no-match', 'grade-menu', 'grade-picked', 'no-classwork'].map((state) => [`academics-classes-list:${state}`, '2027-02-10T17:20:00.000Z'])),
@@ -483,7 +494,7 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   await page.context().route((url) => url.origin !== APP_ORIGIN, (route) => route.abort('blockedbyclient'))
   if (opts.mock !== false && s.school === 'review') {
     const screen = s.id.replace(/@.*$/, '').replace(/--.*$/, '')
-    await mockSampleSchool(page, { persona: s.route === '/login' ? 'visitor' : SEEN_AS[screen] ?? SAMPLE_PERSONA[s.persona] ?? s.persona, now: sampleDay(screen, s.state, s.persona) })
+    await mockSampleSchool(page, { persona: s.route === '/login' ? 'visitor' : SEEN_AS[screen] ?? SAMPLE_PERSONA[s.persona] ?? s.persona, now: sampleDay(screen, s.state, s.persona), studentLeave: screen !== 'shell-today-today' })
     // A state's own handlers (an error, a hold, an empty list) answer first; the school answers the rest.
     const own = (s.state ?? 'default') === 'default' && !s.scenario ? [] : (reviewScenario(s.scenario ?? `${screen}:${s.state}`) ?? [])
     if (own.length) await serveHandlers(page, own, { skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/[^/]+$|schools$)/.test(url.pathname) })
