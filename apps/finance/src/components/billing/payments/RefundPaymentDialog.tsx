@@ -36,6 +36,7 @@ import { useIsConcessionApprover } from '@edforge/abac'
 import { canReducePrice } from './refund-mode'
 import { paymentShareRows } from '../receipt/receipt-shares'
 import { FinanceSheet } from '../../shared/FinanceSheet'
+import { ReadFailed } from '../../shared/ReadFailed'
 import { keepSentRefunds, sentRefunds } from './refund-sent'
 
 const REFUSAL_KEYS: Record<string, string> = {
@@ -193,6 +194,9 @@ export function RefundPaymentDialog({
   const one = shares.length === 1 && shares[0]!.kind === 'invoice' ? shares[0]! : undefined
   const billRead = useInvoice(schoolId, one?.invoiceId ?? '')
   const bill = billRead.data
+  // The money waits for the bill it paid: its state is what the person giving money back has to see.
+  const billUnread = !!one?.invoiceId && !bill && billRead.isError
+  const billReading = !!one?.invoiceId && !bill && !billRead.isError
   const billFor = one
     ? [
         billedFor((paid.data?.lineItems ?? []).map((line) => line.description), i18n?.language?.startsWith('ne') ? 'ne' : 'en'),
@@ -231,6 +235,8 @@ export function RefundPaymentDialog({
         ? t(checking === 'reading' ? 'paymentsList.refundSheet.checking' : 'paymentsList.refundSheet.unread')
         : fresh.isError
           ? t('paymentsList.refundSheet.unread')
+          : billUnread || billReading
+            ? t(billUnread ? 'paymentsList.refundSheet.billUnread' : 'paymentsList.refundSheet.billReading')
           : maxRefundable <= 0
             ? t('paymentsList.refundBlocked.nothingLeft')
             : billChoice.length && !picked.length
@@ -418,11 +424,7 @@ export function RefundPaymentDialog({
               .filter(Boolean)
               .join(' · ')}
           </p>
-          {billRead.isError && !billRead.data && (
-            <p role="status" className="mb-3.5 text-phone-footnote text-text-tertiary">
-              {t('paymentsList.refundSheet.billUnread')}
-            </p>
-          )}
+          {billUnread && <ReadFailed title={t('paymentsList.refundSheet.billUnread')} reads={[billRead]} />}
           {paid.isError && !paid.data && (
             <p role="status" className="mb-3.5 text-phone-footnote text-text-tertiary">
               {t('paymentsList.refundSheet.paidUnread')}
@@ -561,7 +563,7 @@ export function RefundPaymentDialog({
               {t('paymentsList.refundSheet.lastRecorded', { amount: format(landed) })}
             </p>
           )}
-          {blocker && online && <p className="text-phone-footnote text-text-tertiary">{blocker}</p>}
+          {blocker && online && !billUnread && <p className="text-phone-footnote text-text-tertiary">{blocker}</p>}
         </>
       )}
     </FinanceSheet>

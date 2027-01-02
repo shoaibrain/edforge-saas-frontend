@@ -8,6 +8,7 @@ import { render, screen, fireEvent, cleanup, act, within } from '@testing-librar
 import type { CreateRefundDto, Payment } from '@edforge/types'
 
 const h = vi.hoisted(() => ({
+  bill: {} as { data?: unknown; isError: boolean; refetch: () => void },
   fresh: undefined as unknown,
   receipt: undefined as unknown,
   refetch: vi.fn(),
@@ -15,7 +16,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock('@edforge/finance-services', () => ({
   usePaymentReceipt: () => ({ data: h.receipt }),
-  useInvoice: () => ({ data: undefined }),
+  useInvoice: () => h.bill,
   usePayment: () => ({ data: h.fresh, refetch: h.refetch }),
 }))
 vi.mock('../../../../layouts/FinanceLayout', () => ({
@@ -62,6 +63,7 @@ function renderDialog(onConfirm = vi.fn(async (_d: CreateRefundDto) => {})) {
 }
 
 beforeEach(() => {
+  h.bill = { data: { amountDue: 0, status: 'paid' }, isError: false, refetch: vi.fn() }
   h.fresh = undefined
   h.receipt = undefined
   h.refetch.mockReset()
@@ -455,5 +457,30 @@ describe('RefundPaymentDialog after a lost answer', () => {
     expect(keys).toHaveLength(2)
     expect(keys[1]).toBe(keys[0])
     blocked.mockRestore()
+  })
+})
+
+describe('RefundPaymentDialog and the bill it paid', () => {
+  const oneBill = () => payment({ id: 'pay-bill', status: 'completed', refunds: [], invoiceId: 'inv-7' })
+  const open = () => {
+    render(<RefundPaymentDialog approver="Head" payment={oneBill()} schoolId="school-1" isPending={false} onConfirm={vi.fn()} onCancel={vi.fn()} />)
+    fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
+  }
+
+  it('holds the refund while the bill is read', () => {
+    h.bill = { isError: false, refetch: vi.fn() }
+    open()
+    expect(refundButton().disabled).toBe(true)
+    expect(screen.getByText('paymentsList.refundSheet.billReading')).toBeTruthy()
+  })
+
+  it('says a failed read of the bill, holds the refund and reads again', () => {
+    const refetch = vi.fn()
+    h.bill = { isError: true, refetch }
+    open()
+    expect(refundButton().disabled).toBe(true)
+    expect(screen.getByText('paymentsList.refundSheet.billUnread')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /retry|try again/i }))
+    expect(refetch).toHaveBeenCalled()
   })
 })
