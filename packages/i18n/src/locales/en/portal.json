@@ -566,6 +566,14 @@
     }
   },
   "studentToday": {
+    "scoreOf": "{{score}} of {{max}}",
+    "sharedThisWeek": "Shared by your teachers this week.",
+    "newestFirst": "The newest first.",
+    "noShared": "No scores yet this term. A test shows here once the teacher shares it.",
+    "examsBegin": "Exams begin {{day}}.",
+    "events_one": "{{n}} event in the next 7 days",
+    "events_other": "{{n}} events in the next 7 days",
+    "seeCalendar": "See the calendar",
     "allDay": "All day",
     "loading": "Loading today…",
     "yourDay": "Your day",

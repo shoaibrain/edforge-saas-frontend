@@ -20,7 +20,7 @@ import { PHOTO_FORM, TRIP_FORM, sentResponse } from '../fixtures/sample-school/f
 import { SAMPLE_OCCUPANCY, passesAt, sheetFor } from '../fixtures/sample-school/residence'
 import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
 import { timetableHandlers, winterPaperHandlers } from './sample-school-timetable'
-import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked, switchesOn, configuration } from './sample-school'
+import { SWITCHES_ON, cashTodayOf, ownSections, moneyDashboard, paymentsSummaryOf, scoresAsked, switchesOn, configuration } from './sample-school'
 import { LESSONS, MONEY_BIG } from '../fixtures/sample-school/drawn'
 import { DRAWN_INVOICE, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, askedVoid, expectedNotes } from '../fixtures/sample-school/money'
 import { coverHandlers, drawnOffer } from './sample-school-cover'
@@ -474,6 +474,38 @@ const sixNotTaken = overviewDay(() => {
   const sections = day.sectionCompletion.sections.map((x) => (late.has(x.sectionId) ? { ...x, isComplete: false, recordedCount: 0, presentCount: undefined, takenAt: undefined } : x))
   return HttpResponse.json({ ...day, sectionCompletion: { ...day.sectionCompletion, sections } })
 })
+/** The two scores a student's Today draws as shared this week, each by its class's teacher. */
+const STUDENT_SHARED = [['Math quiz, ratios', 'Claire Greene', '2027-02-08', 18], ['Spanish listening test', 'Brenda Shepherd', '2027-02-05', 16]] as const
+const sharedScores = (drawn: readonly (readonly [string, string, string, number])[]) => http.get(`${A}/grades/shared-scores`, () => HttpResponse.json({
+  items: drawn.map(([name, teacher, date, earnedPoints], i) => {
+    const section = ownSections().find((x) => x.teacherName === teacher)!
+    return { sectionId: section.sectionId, assignmentId: `shared-${i}`, sharedAt: `2027-02-0${9 - i}T15:00:00Z`, name, date, earnedPoints, possiblePoints: 20 }
+  }),
+}))
+
+/** Score sharing on, for the views that draw shared scores. */
+const sharingOn = http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { ...SWITCHES_ON, acadScoreSharing: true } }))
+
+/** The boarder's day as the drawing has it: a different timetable from the day student's, in the same periods. */
+const BOARDER_DAY = [
+  ['Science', 'Walter Lawson', 'Science lab'], ['Math', 'George Kim', 'Room 301'], ['English', 'Monica Jenkins', 'Room 205'], ['History', 'Paul Rivera', 'Room 205'],
+  ['Spanish', 'Brenda Shepherd', 'Room 207'], ['Computing', 'Dominic Cooper', 'Room 203'], ['Music', 'Kyle Lindgren', 'Room 203'], ['Art', 'Paige Lawson', 'Room 203'],
+] as const
+const boarderDay = [
+  http.get(`${A}/sections`, ({ request }) => {
+    const q = new URL(request.url).searchParams
+    if (q.get('view') !== 'timetable') return undefined
+    const from = q.get('from') ?? TODAY
+    const own = ownSections()
+    const items = periodsOn(from).filter((p) => p.sectionName === 'Grade 8 B' && BOARDER_DAY[p.order - 1]).map((p) => {
+      const [courseName, , room] = BOARDER_DAY[p.order - 1]!
+      return { ...p, date: from, sectionId: own[p.order - 1]!.sectionId, courseName, room, staff: [], cover: null }
+    })
+    return HttpResponse.json({ schoolId: SAMPLE.school.id, from, to: q.get('to') ?? from, scope: q.get('scope') ?? 'me', items, nonSchoolDates: [] })
+  }),
+  http.get(`${A}/students/:studentId/sections`, () => HttpResponse.json(ownSections().map((x, i) => ({ ...x, courseName: BOARDER_DAY[i]![0], teacherName: BOARDER_DAY[i]![1] })))),
+]
+
 const PHOTOS = 'pending-settings-student-photos'
 const photoConfig = '/api/schools/:schoolId/configuration'
 /** The school with students' own photos switched on. */
@@ -1003,10 +1035,12 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   ['shell-today-counselor:error']: [http.get(`${A}/attendance/follow-ups`, failed('Follow-ups'))],
   // Bring scores in is opened from Enter scores by its button; it reads the school as it is.
   'academics-classes-marks-bring:default': [],
-  [`${STUDENT_TODAY}:default`]: [],
-  // A boarder reads the school as it is: the evening routine has no read yet.
-  [`${STUDENT_TODAY}:boarder`]: [],
+  [`${STUDENT_TODAY}:default`]: [sharingOn, sharedScores(STUDENT_SHARED)],
+  // A boarder's own day; the evening routine has no read yet.
+  [`${STUDENT_TODAY}:boarder`]: boarderDay,
   [`${STUDENT_TODAY}:closed`]: [
+    sharingOn,
+    sharedScores(STUDENT_SHARED),
     http.get(`${A}/sections`, ({ request }) => {
       const q = new URL(request.url).searchParams
       if (q.get('view') !== 'timetable') return undefined
@@ -1023,10 +1057,10 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
       }),
     ),
   ],
-  [`${STUDENT_TODAY}:offline`]: [],
-  [`${STUDENT_TODAY}:empty`]: [http.get(`${A}/classwork`, () => HttpResponse.json({ topics: [], items: [] }))],
+  [`${STUDENT_TODAY}:offline`]: [sharingOn, sharedScores(STUDENT_SHARED)],
+  [`${STUDENT_TODAY}:empty`]: [http.get(`${A}/classwork`, () => HttpResponse.json({ topics: [], items: [] })), sharingOn, sharedScores([]), http.get(`${A}/result-cards`, () => HttpResponse.json({ items: [] })), http.get(`${A}/students/:studentId/grades`, ({ params }) => HttpResponse.json({ studentId: params.studentId, academicYearId: SAMPLE.year.id, gpa: null, grades: [] }))],
   [`${STUDENT_TODAY}:loading`]: [http.get(`${A}/sections`, held)],
-  [`${STUDENT_TODAY}:error`]: [http.get(`${A}/sections`, ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? failed('Timetable')() : undefined))],
+  [`${STUDENT_TODAY}:error`]: [sharingOn, sharedScores(STUDENT_SHARED), http.get(`${A}/sections`, ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? failed('Timetable')() : undefined))],
   // Reached by opening a panel, coming back or going offline; the sample school has no larger twin for `big`.
   ...Object.fromEntries(['big', 'offline', 'panel', 'returned'].map((s) => [`${TODAY_PAGE}:${s}`, []])),
   // The office's Today can't read the payments; a leader's Staff away can't read the staff summary, and the day keeps the names and marks.

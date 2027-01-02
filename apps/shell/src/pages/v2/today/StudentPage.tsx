@@ -1,13 +1,14 @@
 /**
- * A student's Today (design: shell/today/student). Latest scores shows final
- * marks only; the design's test scores and a boarder's evening have no read
- * yet.
+ * A student's Today (design: shell/today/student). Latest scores shows the
+ * scores teachers shared, or final marks where sharing is off. Coming up takes
+ * the exam day from the school calendar: a student reads no exam list, so no
+ * first paper or last day is said. A boarder's evening has no read yet.
  */
 import { formatSchoolDate } from '@edforge/date-utils'
 import { useAcadFlag } from '@edforge/abac'
-import { useMemo, useState } from 'react'
-import { FileText, House, Presentation } from 'lucide-react'
-import { ErrorState, OfflineBanner, OverviewBell, OverviewPair, OverviewSection, OverviewTask, Skeleton, SkeletonRow } from '@edforge/ui'
+import { useMemo, useRef, useState } from 'react'
+import { CircleCheck, FileText, House, Presentation } from 'lucide-react'
+import { ErrorState, OfflineBanner, OverviewBell, OverviewPair, OverviewSection, OverviewTask, Skeleton, SkeletonRow, useOnlineStatus } from '@edforge/ui'
 import { useFeatureSwitches } from '@edforge/api-client/features'
 import { useFramePage } from '@edforge/config/dock-place'
 import { addIsoDays, localDigits, schoolToday } from '@edforge/date-utils'
@@ -54,7 +55,7 @@ function Loading() {
   )
 }
 
-function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
+function Day({ schoolId, studentId, grade, href }: Props & { studentId: string; grade?: string }) {
   const { zone, unread } = useSchoolZone()
   const today = schoolToday(zone)
   const now = useSchoolClock(zone)
@@ -67,7 +68,12 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
   const seeAll = { label: t('studentToday.seeAll'), href: sharing ? SEE_SCORES_HREF : SEE_ALL_HREF }
   // With no marks to list, the published report card is what there is to see.
   const seeCard = { ...seeAll, href: SEE_SCORES_HREF }
-  const { day, due, scores } = useStudentToday(schoolId, studentId, today, now, words, zone, unread)
+  const { day, due, scores } = useStudentToday(schoolId, studentId, today, now, words, zone, grade, language, unread)
+  const term = useTermName(schoolId, today)
+  // The time the page's figures are from: the last moment it was read while online.
+  const online = useOnlineStatus()
+  const readAt = useRef<string | null>(null)
+  if (online && day.state === 'ready') readAt.current = now
   // The student's Calendar lists no classes of their own, so the rest of the day opens here.
   const [wholeDay, setWholeDay] = useState(false)
   const seeDay = href('calendar/day')
@@ -76,13 +82,22 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
   // That page lists this week's work, Sunday to Saturday (AssignmentList), so only those rows lead to it.
   const nextWeek = addIsoDays(today, 7 - new Date(`${today}T00:00:00Z`).getUTCDay())
 
+  const weekdayOf = (date: string) => dateText(date, language, { weekday: 'long' })
+  const calendar = href('calendar/week') ?? href('calendar/day')
+  const coming = due.state === 'ready'
+    ? [
+        ...due.days.map((d) => ({ key: d.date, on: d.date, date: { day: t('studentToday.allDay'), date: weekdayOf(d.date) }, title: d.title, sub: d.sub as string | undefined, href: d.date < nextWeek ? SEE_ALL_HREF : undefined })),
+        ...(due.exam ? [{ key: 'exam', on: due.exam.date, date: { day: due.exam.start ? words.time(due.exam.start) : t('studentToday.allDay'), date: weekdayOf(due.exam.date) }, title: due.exam.title, sub: undefined, href: calendar ?? undefined }] : []),
+      ].sort((a, b) => a.on.localeCompare(b.on)).slice(0, 3)
+    : []
+
   return (
     <>
+      <div data-page-offline="" className="contents">
+        <OfflineBanner since={readAt.current ? words.time(readAt.current) : undefined} limits className="mb-5" />
+      </div>
       {day.state === 'loading' && <Loading />}
       {day.state === 'no-school' && <NoSchool schoolId={schoolId} today={today} />}
-      {day.state === 'failed' && (
-        <OverviewSection title={t('studentToday.yourDay')} rows={[]} error={<ErrorState size="inline" title={t('studentToday.timetableError')} onRetry={day.retry} />} />
-      )}
       {view?.card && (
         <OverviewTask
           eyebrow={<><span aria-hidden="true" className={EYEBROW_TILE}><Presentation /></span>{view.card.eyebrow}</>}
@@ -93,6 +108,9 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
         />
       )}
       <OverviewPair>
+        {day.state === 'failed' && (
+          <OverviewSection title={t('studentToday.yourDay')} rows={[]} error={<ErrorState size="inline" title={t('studentToday.timetableError')} onRetry={day.retry} />} />
+        )}
         {view?.day && (
           <OverviewSection
             title={t('studentToday.yourDay')}
@@ -122,23 +140,27 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
         )}
         {/* "No final marks yet" only once the report cards were read and there are none. */}
         {scores.state === 'ready' && scores.rows.length === 0 && !cards.isError && cards.data && !card && (
-          <OverviewSection title={t('studentToday.scores')} link={seeAll}>
-            <p className="m-0 text-sm leading-5.5 text-text-secondary">{t('studentToday.noScores')}</p>
+          <OverviewSection title={t('studentToday.scores')} link={scores.shared ? undefined : seeAll}>
+            <p data-scores-none="" className="m-0 flex items-center gap-2.5 rounded-2xl border-[0.5px] border-dashed border-separator px-4 py-3.5 text-sm leading-5 text-text-secondary">
+              <CircleCheck aria-hidden="true" strokeWidth={1.75} className="h-5 w-5 flex-none text-[rgb(var(--state-success-fg))]" />
+              {t(scores.shared ? 'studentToday.noShared' : 'studentToday.noScores')}
+            </p>
           </OverviewSection>
         )}
         {scores.state === 'ready' && scores.rows.length > 0 && (
           <OverviewSection
             title={t('studentToday.scores')}
+            summary={scores.shared ? t(scores.shared.thisWeek && day.state !== 'no-school' ? 'studentToday.sharedThisWeek' : 'studentToday.newestFirst') : undefined}
             rows={scores.rows.map((r) => ({
               key: r.key,
               lead: <FileText aria-hidden="true" className="h-4.5 w-4.5" />,
               title: r.title,
-              sub: [terms?.find((t) => t.id === r.termId)?.name, r.day && formatSchoolDate(r.day, 'monthDay', { language })].filter(Boolean).join(' · ') || undefined,
+              sub: r.sub ?? ([terms?.find((t) => t.id === r.termId)?.name, r.day && formatSchoolDate(r.day, 'monthDay', { language })].filter(Boolean).join(' · ') || undefined),
               value: r.value,
               strong: true,
               href: seeAll.href,
             }))}
-            foot={{ text: t('studentToday.thisYear'), ...seeAll }}
+            foot={{ text: scores.shared && term ? t('myScores.soFar', { term }) : t('studentToday.thisYear'), ...seeAll }}
           />
         )}
       </OverviewPair>
@@ -148,8 +170,9 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
       {due.state === 'ready' && (
         <OverviewSection
           title={t('familyToday.comingUp')}
-          summary={due.days.length ? undefined : t('studentToday.nothingDue')}
-          rows={due.days.map((d) => ({ key: d.date, date: { day: t('studentToday.allDay'), date: dateText(d.date, language, { weekday: 'long' }) }, title: d.title, sub: d.sub, href: d.date < nextWeek ? SEE_ALL_HREF : undefined }))}
+          summary={!due.days.length ? t('studentToday.nothingDue') : due.exam ? t('studentToday.examsBegin', { day: weekdayOf(due.exam.date) }) : undefined}
+          rows={coming.map(({ on: _on, ...row }) => row)}
+          foot={due.count > 0 && calendar ? { text: t('studentToday.events', { count: due.count, n: words.n(due.count) }), label: t('studentToday.seeCalendar'), href: calendar } : undefined}
         />
       )}
     </>
@@ -177,18 +200,20 @@ function Student({ schoolId, href }: Props) {
   const { zone } = useSchoolZone()
   const today = schoolToday(zone)
   const term = useTermName(schoolId, today)
-  const { studentId, isLoading, error, refetch } = useStudentIdentity()
+  const { studentId, studentProfile, isLoading, error, refetch } = useStudentIdentity()
 
   return (
     <>
       <PageTitle today title={t('familyToday.title')} line={term ? <>{date} <span className="text-text-tertiary">· {term}</span></> : date} />
-      <div data-page-offline="" className="contents">
-        <OfflineBanner className="mb-5" />
-      </div>
+      {!studentId && (
+        <div data-page-offline="" className="contents">
+          <OfflineBanner className="mb-5" />
+        </div>
+      )}
       {isLoading && <Loading />}
       {!!error && <ErrorState size="page" title={t('studentToday.recordError')} onRetry={() => void refetch()} />}
       {!isLoading && !error && !studentId && <ErrorState size="page" title={t('noStudent.title')} description={t('noStudent.body')} />}
-      {studentId && <Day schoolId={schoolId} studentId={studentId} href={href} />}
+      {studentId && <Day schoolId={schoolId} studentId={studentId} grade={(studentProfile?.currentGradeLevel as string | undefined) ?? studentProfile?.gradeLevel} href={href} />}
       {studentId && <MyRoomLink schoolId={schoolId} studentId={studentId} />}
     </>
   )
