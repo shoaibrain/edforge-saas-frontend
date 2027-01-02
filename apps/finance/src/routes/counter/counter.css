@@ -25,7 +25,7 @@ a.ct-row { text-decoration: none; }
 .ct-late-warning { color: rgb(var(--state-warning-fg)); }
 .ct-late-danger { color: rgb(var(--state-danger-fg)); }
 
-.ct-search { display: flex; height: 48px; margin: 4px 0 6px; padding: 0 12px; align-items: center; gap: 8px; border-radius: 14px; background: rgb(var(--background-tertiary)); color: rgb(var(--text-secondary)); }
+.ct-search { display: flex; height: 48px; margin: -4px 0 6px; padding: 0 12px; align-items: center; gap: 8px; border-radius: 14px; background: rgb(var(--background-tertiary)); color: rgb(var(--text-secondary)); }
 .ct-search:focus-within { outline: 2px solid rgb(var(--border-focus)); outline-offset: 1px; }
 .ct-search svg { width: 20px; height: 20px; flex: none; stroke-width: 1.75; }
 .ct-search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font: inherit; font-size: 16px; color: rgb(var(--text-primary)); }
