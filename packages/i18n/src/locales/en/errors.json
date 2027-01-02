@@ -72,6 +72,11 @@
         "title": "Only leaders record a student leaving",
         "who": "Ask the principal, the vice principal or a school admin. The record stays open to you as before.",
         "page": "Leaving the school"
+      },
+      "grading": {
+        "title": "Grading policies are for teachers and school leaders",
+        "who": "Your principal can tell you how grades are worked out.",
+        "page": "Grading policies"
       }
     }
   },

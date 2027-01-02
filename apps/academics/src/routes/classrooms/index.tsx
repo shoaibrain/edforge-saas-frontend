@@ -16,7 +16,7 @@
 
 import { useCallback } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { usePermission, useResourcePermissions } from '@edforge/abac'
+import { usePermission, usePersonas, useResourcePermissions } from '@edforge/abac'
 import { School, BookCheck, Settings, Plus } from 'lucide-react'
 import { Button, ListState, PageHero, Tabs } from '@edforge/ui'
 import { schoolToday, useSchoolDate } from '@edforge/date-utils'
@@ -25,6 +25,7 @@ import { useActiveSchoolId } from '../../stores/app.store'
 import { useAllSchoolSections } from '../../hooks/useSections'
 import { useCurrentAcademicYear } from '../../hooks'
 import { PoliciesTab } from '../../components/school/policies/PoliciesTab'
+import { GradingPoliciesRead } from '../../components/school/policies/GradingPoliciesRead'
 import { ClassroomsTab } from '../../components/school/classrooms/ClassroomsTab'
 import { ClassesPage } from '../../components/school/classes/ClassesPage'
 import { GradebookTab } from '../../components/school/gradebook/GradebookTab'
@@ -61,6 +62,13 @@ export function ClassroomsModule() {
   const canViewCourses = usePermission('view', 'courses', schoolId)
   const search = useSearch({ strict: false }) as { tab?: string }
   const tab = search.tab || 'classrooms'
+  const canSetPolicies = useResourcePermissions('settings').manage
+  const personas = usePersonas(undefined, schoolId)
+  const leads = personas.includes('admin') || personas.includes('principal')
+  // Teachers and the vice principal read the policies (`classes/grading-policies`). A principal keeps the tab until Settings, Grading is built.
+  if (tab === 'policies' && !canSetPolicies && !leads) {
+    return <GradingPoliciesRead refused={!personas.includes('teacher') && !personas.includes('vice-principal')} />
+  }
   if (!canViewClassrooms) return <ScreenNoAccess screen="classes" />
   // The old Attendance tab: the overview, or its monthly report.
   if (tab === 'attendance') return <AttendanceTab />

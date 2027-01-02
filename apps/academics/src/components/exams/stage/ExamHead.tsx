@@ -22,7 +22,8 @@ export function ExamDock({ back, jobs, more }: Pick<DockPlace, 'back' | 'jobs' |
   return null
 }
 
-export function Title({ title, sub }: { title: string; sub: string }) {
+/** `held` sizes the head for an iPad as the design draws it: the smaller title, the school right under it. */
+export function Title({ title, sub, held }: { title: string; sub: string; held?: boolean }) {
   const phone = useIsPhone()
   // A pushed screen on a phone: the shell draws no section line above the title.
   useEffect(() => {
@@ -32,9 +33,9 @@ export function Title({ title, sub }: { title: string; sub: string }) {
   }, [phone, title])
   return (
     <div className={phone ? 'mb-4 pt-[calc(var(--safe-top)+8px)]' : 'mb-4'}>
-      <h1 className="large-title m-0 text-text-primary">{title}</h1>
-      <PageSchoolLine className="[&>button]:mt-2.75" />
-      {sub ? <p className="mb-0 mt-2 text-phone-subhead text-text-secondary">{sub}</p> : null}
+      <h1 className={`large-title m-0 text-text-primary${held ? ' md:touch:text-2xl md:touch:leading-7.5' : ''}`}>{title}</h1>
+      <PageSchoolLine className={`[&>button]:mt-2.75${held ? ' md:touch:[&>button]:mt-0' : ''}`} />
+      {sub ? <p className={`mb-0 mt-2 text-phone-subhead text-text-secondary${held ? ' leading-5.5' : ''}`}>{sub}</p> : null}
     </div>
   )
 }
