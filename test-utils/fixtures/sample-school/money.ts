@@ -177,7 +177,7 @@ export const FAMILY_BILLS_PAID: readonly { invoice: Invoice; payment: Payment }[
 /** The bill the invoice page is drawn with, and the three times it went to the family. */
 export const DRAWN_INVOICE = LATE_INVOICES.find((i) => i.invoiceNumber === 'INV-2026-0412')!
 /** `settled` leaves out the late reminder: a bill paid or voided before it was due to go. */
-export const invoiceDelivery = (settled = false) => {
+export const invoiceDelivery = () => {
   const s = studentNamed('Ethan Carter')
   const to = name(sampleFamily(sampleStudent(s.id).familyId).guardians[0])
   return {
@@ -185,8 +185,8 @@ export const invoiceDelivery = (settled = false) => {
     id: DRAWN_INVOICE.id,
     state: 'delivered' as const,
     deliveryKnown: true,
-    messages: [['2027-02-01', '09:00'], ['2027-01-27', '09:00'], ['2027-01-10', '10:02']].slice(settled ? 1 : 0).map(([day, time], i) => ({
-      messageId: relatedId(DRAWN_INVOICE.id, `e${i + (settled ? 1 : 0)}000000`), sentAt: at(day, time), sentBy: 'system', state: 'delivered' as const, at: at(day, time),
+    messages: [['2027-01-27', '09:00'], ['2027-01-10', '10:02']].map(([day, time], i) => ({
+      messageId: relatedId(DRAWN_INVOICE.id, `e${i}000000`), sentAt: at(day, time), sentBy: 'system', state: 'delivered' as const, at: at(day, time),
       people: [{ name: to, state: 'delivered' as const, channels: {} }],
     })),
   }
@@ -199,7 +199,10 @@ export const paidInvoicePayment = () => ({
   amount: DRAWN_INVOICE.grandTotal, currency: DRAWN_INVOICE.currency, gateway: 'stripe' as const, status: 'completed' as const, paidAt: at(TODAY, '10:30'), paidBy: 'system',
   receiptNumber: 'R-1215', metadata: {}, refunds: [], studentId: DRAWN_INVOICE.studentId, createdAt: at(TODAY, '10:30'), updatedAt: at(TODAY, '10:30'),
 })
-export const voidedInvoice = (): Invoice => ({ ...DRAWN_INVOICE, status: 'cancelled', amountDue: 0, updatedAt: at(TODAY, '10:30') })
+export const voidedInvoice = (): Invoice => ({
+  ...DRAWN_INVOICE, status: 'cancelled', amountDue: 0, updatedAt: at(TODAY, '10:30'),
+  statusHistory: [{ from: DRAWN_INVOICE.status, to: 'cancelled', changedAt: at(TODAY, '10:30'), changedBy: SAMPLE.personas.find((p) => p.id === 'admin')!.userId, reason: 'Billed at the wrong grade’s tuition' }],
+})
 
 /** The same bill with a void the cashier asked for that morning, waiting for the principal. */
 export const askedVoid = () => ({

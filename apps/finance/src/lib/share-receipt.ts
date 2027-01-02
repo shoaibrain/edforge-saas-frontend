@@ -71,8 +71,12 @@ export function useShareReceipt() {
 export function useShareInvoice() {
   const showPdfError = usePdfErrorToast()
   return useMoneyMutation({
-    mutationFn: async (vars: { schoolId: string; invoiceId: string; invoiceNumber: string; title: string }) =>
-      shareOrDownloadPdf(await downloadInvoicePdf(vars.schoolId, vars.invoiceId), `${vars.invoiceNumber || 'invoice'}.pdf`, vars.title),
+    // `kept` is the PDF already in hand: no request, and the phone's share sheet opens from the tap itself.
+    mutationFn: async (vars: { schoolId: string; invoiceId: string; invoiceNumber: string; title: string; kept?: Blob; onFresh?: (blob: Blob) => void }) => {
+      const blob = vars.kept ?? (await downloadInvoicePdf(vars.schoolId, vars.invoiceId))
+      if (!vars.kept) vars.onFresh?.(blob)
+      return shareOrDownloadPdf(blob, `${vars.invoiceNumber || 'invoice'}.pdf`, vars.title)
+    },
     onError: (error) => showPdfError(error, 'invoice'),
   })
 }

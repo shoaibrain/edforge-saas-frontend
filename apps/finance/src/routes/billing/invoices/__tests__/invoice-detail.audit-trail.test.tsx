@@ -31,6 +31,7 @@ vi.mock('../../../../components/billing/invoice-page/useVoidRequest', () => ({
   useVoidRequest: () => h.voidRequest,
 }))
 vi.mock('../../../../lib/share-receipt', () => ({ useShareInvoice: () => ({ mutate: vi.fn() }) }))
+vi.mock('../../../../lib/useKeptInvoicePdf', () => ({ useKeptInvoicePdf: () => ({ data: undefined, isError: false, keep: vi.fn() }) }))
 vi.mock('@edforge/finance-services', () => ({
   useInvoice: () =>
     h.offline
@@ -38,6 +39,7 @@ vi.mock('@edforge/finance-services', () => ({
       : { data: h.invoice, isLoading: false, isPending: false, error: null, refetch: vi.fn() },
   useInvoicePayments: () => ({ data: h.payments }),
   useIssueInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useFinanceSwitches: () => ({ data: undefined }),
   useCancelInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useAdjustInvoiceCharge: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useApplyCreditNote: () => ({ mutateAsync: vi.fn(), isPending: false }),
