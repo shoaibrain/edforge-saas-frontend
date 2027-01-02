@@ -13,7 +13,7 @@ import { schoolToday } from '@edforge/date-utils'
 import { useLateBills } from '@edforge/finance-services'
 import type { V2Role } from '../../config/nav-v2'
 import { useAttendanceMode } from '../../hooks/useAttendanceMode'
-import { useClassesNotMarkedCount } from '../../hooks/useHomeData'
+import { useClassesNotMarkedCount, useHomeAcademicYear, useTodayAttendance } from '../../hooks/useHomeData'
 import { useSettings } from '../../lib/shell-context'
 import { useAppStore } from '../../stores/app.store'
 import { dayIn, useReceiptsToday } from '../../pages/v2/today/useReceiptsToday'
@@ -30,6 +30,7 @@ function namesLine(names: readonly string[], and: (rest: number) => string, join
 export function useNeedsYou(role: V2Role | null, enabled: boolean): { needs: SearchHit[]; jobs: SearchHit[] } {
   const { t } = useTranslation('nav')
   const { t: portal } = useTranslation('portal')
+  const { t: today } = useTranslation('dashboard')
   const check = usePermissionCheck()
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const settings = useSettings()
@@ -40,6 +41,10 @@ export function useNeedsYou(role: V2Role | null, enabled: boolean): { needs: Sea
   const canBills = office && check({ action: 'view', resource: 'billing', schoolId: schoolId ?? undefined })
   const waiting = useApprovalsWaiting(schoolId, { money: false, canRead: on && leaders })
   // The count is the dock's and Today's; the summary only names the classes, and only when it names the same ones.
+  // The count only reads what is already loaded, and not every page behind search loads it (Today's doesn't).
+  const year = useHomeAcademicYear(on && leaders ? schoolId : null)
+  const attendance = useTodayAttendance(on && leaders ? schoolId : null, year.data?.yearId)
+  const unread = on && leaders && (year.isError || attendance.status === 'failed')
   const notMarked = useClassesNotMarkedCount(on && leaders ? schoolId : null, 'school', useAttendanceMode())
   const classes = useSectionsSummary(schoolId, { date: schoolToday(settings.timezone) }, { canRead: on && leaders && !!notMarked })
   const late = useLateBills(schoolId, { canRead: on && canBills })
@@ -74,6 +79,8 @@ export function useNeedsYou(role: V2Role | null, enabled: boolean): { needs: Sea
         href: '/academics/classrooms',
         icon: ClipboardCheck,
       })
+    } else if (unread) {
+      out.push({ key: 'need:attendanceUnread', kind: 'page', title: today('phoneToday.attendanceUnavailable'), href: '/academics/classrooms', icon: ClipboardCheck })
     }
     if (role === 'accountant' && unsent) {
       const n = unsent.ids.length
@@ -101,5 +108,5 @@ export function useNeedsYou(role: V2Role | null, enabled: boolean): { needs: Sea
       })
     }
     return { needs: out, jobs }
-  }, [on, waiting.groups, notMarked, classes.state, classes.data, late.count, late.amount, role, money, t, portal, unsent])
+  }, [on, waiting.groups, notMarked, unread, classes.state, classes.data, late.count, late.amount, role, money, t, portal, today, unsent])
 }
