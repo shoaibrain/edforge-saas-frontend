@@ -175,7 +175,7 @@ function comingUp(scene: Scene, to: string): ComingUpRow[] {
         title: item.title,
         ...(detail && { detail }),
         when: timed ? clockWords(item.startMinute!) : date === place.day ? dayName(date, today) : weekday,
-        under: timed ? (near ? weekday : dates.shortDay(date)) : date === place.day ? (item.dayWord ?? kind?.word) : dates.shortDay(date),
+        under: timed ? (near ? weekday : dates.shortDay(date)) : (item.dayWord ?? (date === place.day ? kind?.word : dates.shortDay(date))),
       })
     }
   }

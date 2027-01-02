@@ -9,7 +9,7 @@
 
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import { SAMPLE, sampleStudent, studentDto, workspaceSettingsDto } from '../fixtures/sample-school'
-import { calendarBlockDtos, calendarDateDtos, calendarEventDtos, familyInvoices, gradingPeriodDtos, holidaySeedDto, leaveDto, schoolCalendarDto, shiftProfileDto, timetableDto, timetableRangeDto } from '../fixtures/sample-school/calendar'
+import { calendarBlockDtos, calendarDateDtos, calendarEventDtos, familyDueDtos, familyInvoices, gradingPeriodDtos, holidaySeedDto, leaveDto, schoolCalendarDto, shiftProfileDto, timetableDto, timetableRangeDto } from '../fixtures/sample-school/calendar'
 
 const A = '/api/academics'
 const S = '/api/schools/:schoolId'
@@ -76,7 +76,8 @@ export function sampleCalendarHandlers(persona?: string, state: CalendarState = 
       const q = query(request)
       if (q.get('view') !== 'timetable') return undefined
       const from = q.get('from')
-      if (from) return HttpResponse.json(timetableRangeDto(from, q.get('to') ?? from, persona))
+      // Unnamed, the only person with lessons of their own is the student: a parent's sign-in never asks.
+      if (from) return HttpResponse.json(timetableRangeDto(from, q.get('to') ?? from, persona ?? 'student'))
       const day = timetableDto(q.get('date') ?? SAMPLE.now.date, q.get('scope') === 'school' ? 'school' : 'me', persona)
       return HttpResponse.json(state === 'cover' ? { ...day, coverUnavailable: true, periods: day.periods.map((period) => ({ ...period, cover: null, coverNeeded: null })) } : day)
     }),
@@ -86,11 +87,19 @@ export function sampleCalendarHandlers(persona?: string, state: CalendarState = 
       const own = persona === 'student' ? [me!.studentId!] : persona === 'parent' ? SAMPLE.families.find((family) => family.guardians.some((guardian) => guardian.id === me!.guardianId))!.studentIds : undefined
       return own ? all(own.map((studentId) => studentDto(sampleStudent(studentId)))) : undefined
     }),
-    // Only a parent's sign-in is answered with a family's own bills.
-    http.get('/api/finance/schools/:schoolId/invoices', () => {
+    // Only a student or a guardian is answered with work due; a guardian's Calendar draws none.
+    http.get(`${A}/classwork/due`, ({ request }) => {
+      if (persona && persona !== 'student') return all([])
+      const q = query(request)
+      return all(empty ? [] : familyDueDtos().filter((item) => item.dueDate >= q.get('from')! && item.dueDate <= q.get('to')!))
+    }),
+    // Only a parent asks for a family's own bills; unnamed, the sign-in is a family's.
+    http.get('/api/finance/schools/:schoolId/invoices', ({ request }) => {
+      // One child's bills are the frame's figure on Fees, which the school's own records answer.
+      if (query(request).has('studentId')) return undefined
       if (state === 'error') return HttpResponse.json({ message: 'Unavailable' }, { status: 503 })
       if (empty) return all([])
-      return persona === 'parent' ? all(familyInvoices()) : undefined
+      return !persona || persona === 'parent' ? all(familyInvoices()) : undefined
     }),
   ]
 }
