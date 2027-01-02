@@ -142,9 +142,12 @@ export default function StaffProfilePage() {
 
   // The frame's trail names the person, and the page one level down.
   const crumbPage = page ? t(`staffProfile.pages.${page}`) : undefined
+  // A profile that didn't load has no name: the trail ends on the word for what this is.
+  const unread = !staff && p.detail.isError ? t('staffProfile.error.crumb') : ''
   useEffect(() => {
     if (name) window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: staffId, label: name, page: crumbPage, record: page !== 'papers', alone } }))
-  }, [staffId, name, crumbPage, page, alone])
+    else if (unread) window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: staffId, label: unread, record: true } }))
+  }, [staffId, name, unread, crumbPage, page, alone])
 
   if (p.detail.isPending) {
     return <RecordLoading name={name} label={t('staffProfile.loading')} />
@@ -376,7 +379,10 @@ export default function StaffProfilePage() {
   }
 
   const work: ReactNode[] = []
-  // Left: whom their classes went to is no read yet (no handover), so the row is left out.
+  // Left: where their classes went, as the classes' dated staff records it.
+  if (left && p.wentTo) {
+    work.push(<RecordRow key="teaches" title={t('staffProfile.work.teaches')} sub={t('staffProfile.work.wentTo', { ...pronoun, who: listWords(p.wentTo.names, t('staffProfile.and')), date: md(p.wentTo.date) })} />)
+  }
   if (classes.length > 0 && !left) {
     const counts = t('staffProfile.work.classes', { count: classes.length, n: n(classes.length) })
     const sub = homerooms.length > 0 ? t('staffProfile.work.homeroom', { classes: counts, cls: listWords(homerooms, t('staffProfile.and')) }) : counts
@@ -405,7 +411,7 @@ export default function StaffProfilePage() {
   )
 
   const record: ReactNode[] = []
-  // The papers open from the papers kit's own row: a button between the record's rows, on the same surface.
+  // The papers sit in the papers kit's own row between the record's rows, on the same surface. It opens them, except for someone who left.
   let papersRow: ReactNode
   const signIn: ReactNode[] = []
   if (full) {
@@ -422,11 +428,11 @@ export default function StaffProfilePage() {
           ? t(viewer.self ? 'staffPapers.empty.mine' : 'staffPapers.empty.title', { first })
           : t('staffProfile.record.papersSub', { count: papers.length - 1, n: n(papers.length - 1), first: papers[0].name })
       // With nothing on file it is an ordinary row of the record, still the way to the first paper.
-      if (papers.length > 0 && p.papersKept && !left) {
+      if (papers.length > 0 && p.papersKept) {
         papersRow = (
-          <div className="relative border-t border-separator pl-4 pr-10 [&_.ed-cap_b]:font-normal!">
-            <Row kind="form" face={{ is: 'ready', pages: [] }} name={title} line={sub} onOpen={() => void navigate(to('papers'))} />
-            <ChevronRight aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 size-5 -translate-y-1/2 text-text-tertiary" />
+          <div className="relative border-t border-separator pl-4 pr-10 [&_.ed-cap_b]:font-normal! [&_.ed-line:disabled]:cursor-default">
+            <Row kind="form" face={{ is: 'ready', pages: [] }} name={title} line={sub} {...(left ? { still: true } : { onOpen: () => void navigate(to('papers')) })} />
+            {!left && <ChevronRight aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 size-5 -translate-y-1/2 text-text-tertiary" />}
           </div>
         )
       } else record.push(<RecordRow key="papers" title={title} sub={sub} {...(p.papersKept && !left ? toPapers : { className: '[li+li>&]:border-t [li+li>&]:border-solid [li+li>&]:border-separator' })} />)
@@ -540,7 +546,7 @@ export default function StaffProfilePage() {
             )}
           </>
         )
-        // Nothing for the first column (a person who left: whom the classes went to has no read) leaves no empty half.
+        // Nothing for the first column (a person who left and taught no class) leaves no empty half.
         return start ? <RecordColumns start={start} end={end} /> : end
       })()}
     </>

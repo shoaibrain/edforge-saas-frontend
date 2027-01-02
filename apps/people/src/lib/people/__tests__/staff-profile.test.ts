@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CredentialResponseDto, LeaveRequestResponseDto } from '@aibrains/shared-types'
-import { classesTaught, hasAskForLeave, leaveBuckets, maskedPhone, moreItems, pageOf, paperRunningOut, schoolYearLabel, schoolYearOf, type ProfileViewer } from '../staff-profile'
+import { classesTaught, classesWentTo, hasAskForLeave, leaveBuckets, maskedPhone, moreItems, pageOf, paperRunningOut, schoolYearLabel, schoolYearOf, type ProfileViewer } from '../staff-profile'
 
 const viewer = (over: Partial<ProfileViewer> = {}): ProfileViewer => ({ self: false, full: false, edit: false, decide: false, login: false, ...over })
 
@@ -70,5 +70,22 @@ describe('words', () => {
     expect(maskedPhone('2079460958')).toBe('••• 0958')
     expect(maskedPhone('+44 20 7946 0958')).toBe('••• 0958')
     expect(maskedPhone('123')).toBeUndefined()
+  })
+})
+
+describe('who took the classes of someone who left', () => {
+  const record = (staffId: string, beginDate: string, endDate?: string) => ({ staffId, classroomPosition: 'TeacherOfRecord', beginDate, ...(endDate ? { endDate } : {}) })
+  const section = (staff: ReturnType<typeof record>[], staffHistory: ReturnType<typeof record>[]) => ({ staff, staffHistory }) as unknown as Parameters<typeof classesWentTo>[0][number]
+  const handed = (to: string, on: string) => section([record(to, on)], [record('left', '2019-08-01', '2026-12-31')])
+
+  it('names the next teachers of record when every class moved on one day', () => {
+    expect(classesWentTo([handed('a', '2027-01-01'), handed('b', '2027-01-01'), handed('a', '2027-01-01')], 'left')).toEqual({ staffIds: ['a', 'b'], date: '2027-01-01' })
+  })
+
+  it('says nothing while they are still on a class, when a class has no one after them, or when the days differ', () => {
+    expect(classesWentTo([handed('a', '2027-01-01'), section([record('left', '2019-08-01')], [])], 'left')).toBeUndefined()
+    expect(classesWentTo([handed('a', '2027-01-01'), section([], [record('left', '2019-08-01', '2026-12-31')])], 'left')).toBeUndefined()
+    expect(classesWentTo([handed('a', '2027-01-01'), handed('b', '2027-01-08')], 'left')).toBeUndefined()
+    expect(classesWentTo([], 'left')).toBeUndefined()
   })
 })

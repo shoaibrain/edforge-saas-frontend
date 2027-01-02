@@ -106,6 +106,31 @@ export function classesTaught(sections: readonly SectionLite[], staffId: string)
   return [...by.values()].sort((a, b) => gradeRank(a.gradeLevel) - gradeRank(b.gradeLevel) || a.section.localeCompare(b.section))
 }
 
+/**
+ * Who the classes someone taught went to, and from which day, as the classes'
+ * dated staff record it. Answered only where they are on no class now and every
+ * class they last taught got its next teacher of record on one same day.
+ */
+export function classesWentTo(sections: readonly SectionLite[], staffId: string): { staffIds: string[]; date: string } | undefined {
+  if (sections.some((s) => s.primaryTeacherId === staffId || s.staff?.some((m) => m.staffId === staffId))) return undefined
+  const ofRecord = (m: { classroomPosition?: string }) => m.classroomPosition === 'TeacherOfRecord'
+  const taught = sections.flatMap((section) => {
+    const end = (section.staffHistory ?? []).filter((m) => m.staffId === staffId && ofRecord(m)).map((m) => m.endDate).sort().at(-1)
+    return end ? [{ section, end }] : []
+  })
+  const last = taught.map((c) => c.end).sort().at(-1)
+  const next = taught
+    .filter((c) => c.end === last)
+    .map(({ section, end }) =>
+      [...(section.staff ?? []), ...(section.staffHistory ?? [])]
+        .filter((m) => ofRecord(m) && !!m.beginDate && m.beginDate > end)
+        .sort((a, b) => a.beginDate!.localeCompare(b.beginDate!))[0],
+    )
+  const date = next[0]?.beginDate
+  if (!date || next.some((m) => m?.beginDate !== date)) return undefined
+  return { staffIds: [...new Set(next.map((m) => m!.staffId))], date }
+}
+
 export interface LeaveBuckets {
   waiting: LeaveRequestResponseDto[]
   coming: LeaveRequestResponseDto[]

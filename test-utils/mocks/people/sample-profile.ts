@@ -11,12 +11,31 @@ import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import type { RecordDocumentResponseDto } from '@aibrains/shared-types'
 import { SAMPLE, samplePersona, staffDto, staffNamed } from '../../fixtures/sample-school'
 import { staffPapers } from '../../fixtures/sample-school/papers'
-import { STAFF_LEAVE, STAFF_LEAVE_HISTORY } from '../../fixtures/sample-school/day'
+import { SECTIONS, STAFF_LEAVE, STAFF_LEAVE_HISTORY } from '../../fixtures/sample-school/day'
 
 const CLAIRE = staffNamed('Claire Greene')
 export const CLAIRE_LEFT_ON = '2027-01-01'
 
 const staffRead = '/api/staff/:staffId'
+const PAIGE = staffNamed('Paige Young')
+/** The classes as the server keeps them once Paige Young took Claire's: a new teacher of record from the day she left, and her own assignment in the history. */
+const handedOn = SECTIONS.map(({ dto }) =>
+  dto.primaryTeacherId !== CLAIRE.id
+    ? dto
+    : {
+        ...dto,
+        primaryTeacherId: PAIGE.id,
+        primaryTeacherName: 'Paige Young',
+        staff: [{ staffId: PAIGE.id, classroomPosition: 'TeacherOfRecord', beginDate: CLAIRE_LEFT_ON }],
+        staffHistory: [{ staffId: CLAIRE.id, classroomPosition: 'TeacherOfRecord', beginDate: SAMPLE.year.startDate, endDate: '2026-12-31' }],
+      },
+)
+const handedOnRead = http.get('/api/academics/sections', ({ request }) => {
+  const q = new URL(request.url).searchParams
+  if (q.get('view')) return undefined
+  const teacher = q.get('teacherId')
+  return HttpResponse.json({ items: handedOn.filter((s) => !teacher || s.primaryTeacherId === teacher), hasMore: false })
+})
 const GRACE = staffNamed('Grace Holloway')
 /** The pages that are the sample school as it is; the capture only needs the page's own address. */
 const AS_IS = ['default', 'office', 'driver', 'teaches', 'leave', 'contact', 'details']
@@ -74,6 +93,7 @@ export const sampleProfileScenarios: Record<string, HttpHandler[]> = {
   ...papersScenarios,
   'people-staff-staff-profile:left': [
     drawnLeave,
+    handedOnRead,
     http.get(staffRead, ({ params }) =>
       params.staffId === CLAIRE.id
         ? HttpResponse.json({ ...staffDto(CLAIRE), employmentStatus: 'resigned', status: 'inactive', accessStatus: 'disabled', terminationDate: CLAIRE_LEFT_ON })

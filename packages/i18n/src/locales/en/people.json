@@ -2604,7 +2604,8 @@
     },
     "error": {
       "title": "Couldn't load this profile",
-      "description": "Check your connection and try again. Nothing you saved is lost."
+      "description": "Check your connection and try again. Nothing you saved is lost.",
+      "crumb": "Profile"
     },
     "head": {
       "inToday": "In today, {{time}}",
@@ -2652,7 +2653,10 @@
       "leave": "Leave",
       "leaveSub": "{{taken}} taken · {{next}} next",
       "leaveNone": "{{taken}} taken · nothing coming up",
-      "homeroom": "{{classes}} · homeroom teacher of {{cls}}"
+      "homeroom": "{{classes}} · homeroom teacher of {{cls}}",
+      "wentTo": "Their classes went to {{who}} on {{date}}",
+      "wentTo_female": "Her classes went to {{who}} on {{date}}",
+      "wentTo_male": "His classes went to {{who}} on {{date}}"
     },
     "reach": {
       "phoneHome": "Phone and home"
