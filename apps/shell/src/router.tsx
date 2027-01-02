@@ -853,6 +853,13 @@ const calendarRoute = createRoute({
   validateSearch: validateCalendarSearch,
 })
 
+// Who answered (design place who-answered): one family form's answers.
+const messagesSentOneRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/messages/sent/$sendId',
+  component: placePage('who-answered', NotFound),
+})
+
 // Messages (design v2): every role writes and reads here.
 const messagesRoute = createRoute({
   getParentRoute: () => protectedRoute,
@@ -1117,6 +1124,7 @@ const routeTree = rootRoute.addChildren([
     absenceNotesRoute,
     academicsRoute,
     calendarRoute,
+    messagesSentOneRoute,
     messagesRoute,
     feesRoute,
     financeRoute,
