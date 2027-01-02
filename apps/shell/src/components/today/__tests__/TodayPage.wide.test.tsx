@@ -398,7 +398,7 @@ describe('the teacher', () => {
 })
 
 describe('a role with none of the jobs', () => {
-  it("office staff keep the school's Today", () => {
+  it('office staff see none of the school figures', () => {
     data.user = { id: 'u-staff', globalRole: 'User', assignments: { [SCHOOL]: 'Staff' }, schoolRoles: { [SCHOOL]: ['Staff'] } }
     data.denied = new Set(['billing'])
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -407,7 +407,8 @@ describe('a role with none of the jobs', () => {
         <TodayPage schoolId={SCHOOL} />
       </QueryClientProvider>,
     )
-    expect(within(band()).getByText('of 272 marked')).toBeInTheDocument()
+    expect(screen.queryByText('of 272 marked')).not.toBeInTheDocument()
+    expect(screen.queryByText(/272|\d+ (students|classrooms)/i)).not.toBeInTheDocument()
   })
 })
 
