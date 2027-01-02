@@ -29,17 +29,17 @@ const drawnLeave = http.get('/api/staff/:staffId/leave', ({ params }) =>
 /** The sample school's moment: 10:48 AM, Mountain time. */
 const NOW = '2027-02-10T17:48:00.000Z'
 const papersRead = '/api/academics/staff/:staffId/documents'
-/** Robert Turner's renewed license on its way in, over the papers on file. */
+/** Robert Turner's renewed license on its way in, over the papers on file. Only a ready paper has an address to open. */
 const withRenewed = (renewed: Pick<RecordDocumentResponseDto, 'status'>, minutesAgo: number) =>
   http.get(papersRead, ({ params }) => {
     const held = staffPapers(String(params.staffId))!.items
     const license = held.find((d) => d.documentType === 'licence')!
-    return HttpResponse.json({ items: [{ ...license, documentId: license.documentId.replace(/.$/, 'f'), expiresOn: '2032-02-23', uploadedAt: new Date(Date.parse(NOW) - minutesAgo * 60_000).toISOString(), uploadedBy: samplePersona('admin').userId, ...renewed }, ...held] })
+    return HttpResponse.json({ items: [{ ...license, downloadUrl: undefined, documentId: license.documentId.replace(/.$/, 'f'), expiresOn: '2032-02-23', uploadedAt: new Date(Date.parse(NOW) - minutesAgo * 60_000).toISOString(), uploadedBy: samplePersona('admin').userId, ...renewed }, ...held] })
   })
 /** The file goes through the announce and then the address itself: held, or lost. */
 const announced = http.post(papersRead, async ({ params, request }) => {
   const body = (await request.json()) as Record<string, string>
-  return HttpResponse.json({ uploadUrl: '/api/upload-held', uploadExpiresIn: 300, document: { ...staffPapers(String(params.staffId))!.items[0], ...body, documentId: '00000000-0000-4000-8000-0000000000f0', status: 'pending' } })
+  return HttpResponse.json({ uploadUrl: '/api/upload-held', uploadExpiresIn: 300, document: { ...staffPapers(String(params.staffId))!.items[0], ...body, downloadUrl: undefined, documentId: '00000000-0000-4000-8000-0000000000f0', status: 'pending' } })
 })
 
 const held = [
@@ -55,7 +55,7 @@ const papersScenarios: Record<string, HttpHandler[]> = {
   ...Object.fromEntries(['default', 'claire', 'drop', 'add', 'offline'].map((state) => [`${PAPERS}:${state}`, []])),
   [`${PAPERS}:empty`]: [http.get(papersRead, () => HttpResponse.json({ items: [] }))],
   [`${PAPERS}:error`]: [http.get(papersRead, () => HttpResponse.json({ statusCode: 500, message: 'Internal server error' }, { status: 500 }))],
-  [`${PAPERS}:off`]: [http.get(papersRead, () => HttpResponse.json({ statusCode: 404, code: 'RECORD_DOCUMENTS_DISABLED' }, { status: 404 }))],
+  [`${PAPERS}:off`]: [http.get(papersRead, () => HttpResponse.json({ statusCode: 409, code: 'RECORD_DOCUMENTS_DISABLED' }, { status: 409 }))],
   [`${PAPERS}:loading`]: [
     http.get(papersRead, async () => {
       await delay('infinite')
