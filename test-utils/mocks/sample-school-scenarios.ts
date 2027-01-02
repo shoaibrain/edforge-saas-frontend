@@ -1422,6 +1422,11 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   'academics-exams-check-marks:error': [checkSheets(() => HttpResponse.json({ message: 'Score sheets could not be read' }, { status: 500 }))],
   'academics-exams-check-marks:loading': [checkSheets(held)],
   'academics-exams-check-marks:offline': [],
+  // One paper, the send-back box and the change sheet are the usual day, reached by a press.
+  'academics-exams-check-marks:paper': [],
+  'academics-exams-check-marks:sendback': [],
+  'academics-exams-check-marks:request': [],
+  'academics-exams-check-marks:no-access': [checkSheets(() => HttpResponse.json({ code: 'FORBIDDEN', message: 'Only those who check scores can open this' }, { status: 403 }))],
   'academics-exams-results:offline': [],
   'academics-exams-results:ready': [],
   'academics-exams-results:scoring': [],
