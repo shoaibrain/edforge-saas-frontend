@@ -64,6 +64,13 @@ const refundOf = (status: Refund['status'], amount: number, refundedAt: string |
 export const refundedPayment = (): Payment => ({ ...PAID_RECEIPT.payment, status: 'refunded', refunds: [refundOf('completed', PAID_RECEIPT.payment.amount, at('2027-02-10', '09:30'))] })
 export const voidedPayment = (): Payment => ({ ...PAID_RECEIPT.payment, status: 'cancelled' })
 
+/** Voided 25 minutes after it was taken: the trail's entry, and the bill it opened again. */
+export const voidedAudit = () => ({
+  id: relatedId(PAID_RECEIPT.payment.id, 'c9000000'), action: 'payment.voided', subjectType: 'PAYMENT', subjectId: PAID_RECEIPT.payment.id, schoolId: SCHOOL, studentId: PAID_RECEIPT.payment.studentId,
+  actorId: cashier().userId, reason: 'Wrong student chosen, taken again on the right one', amount: PAID_RECEIPT.payment.amount, occurredAt: at('2027-01-28', '16:40'),
+})
+export const reopenedBill = () => ({ ...PAID_RECEIPT.invoice, amountDue: PAID_RECEIPT.payment.amount })
+
 /** The refund that waits on Blake's receipt, asked by the cashier the day before. */
 export const waitingRefund = () => ({
   id: relatedId(WAITING_RECEIPT.payment.id, 'c3000000'), schoolId: SCHOOL, paymentId: WAITING_RECEIPT.payment.id, invoiceId: WAITING_RECEIPT.payment.invoiceId, studentId: WAITING_RECEIPT.payment.studentId, amount: WAITING_RECEIPT.payment.amount,
