@@ -19,9 +19,16 @@ import { useSchoolChoices } from '../../../../hooks/useSchoolChoices'
 import { PageTitle } from '../../PageTitle'
 import { answerText, dayWords, headline, leadLine, placeChildren, tally, word, type Answer, type Child, type Question } from './model'
 import { useRooms } from './useRooms'
+import { useParents } from './useParents'
+import { register } from './register'
+import { Register } from './Register'
 import { useFormsCrumb } from './useFormsCrumb'
 
 const card = 'rounded-2xl bg-background-secondary'
+/** The roles the server lists a school's families for. */
+const LISTS_FAMILIES = new Set(['admin', 'principal', 'vice-principal', 'staff'])
+/** Past this many classrooms the faces give way to the register. */
+const FACES_FOR = 4
 const READERS = new Set(['admin', 'principal', 'vice-principal', 'staff', 'teacher'])
 type Show = 'all' | 'answered' | 'missing'
 
@@ -45,10 +52,10 @@ export function Answers({ formId }: { formId: string }) {
     return () => handle.release()
   }, [covered])
   if (!schoolId || !role) return null
-  return <Body key={`${schoolId} ${formId}`} schoolId={schoolId} formId={formId} reads={READERS.has(role)} mine={role === 'teacher'} device={device} open={open} setOpen={setOpen} />
+  return <Body key={`${schoolId} ${formId}`} schoolId={schoolId} formId={formId} reads={READERS.has(role)} mine={role === 'teacher'} lists={LISTS_FAMILIES.has(role)} device={device} open={open} setOpen={setOpen} />
 }
 
-function Body({ schoolId, formId, reads, mine, device, open, setOpen }: { schoolId: string; formId: string; reads: boolean; mine: boolean; device: ReturnType<typeof useConversationDevice>; open: Child | null; setOpen: (child: Child | null) => void }) {
+function Body({ schoolId, formId, reads, mine, lists, device, open, setOpen }: { schoolId: string; formId: string; reads: boolean; mine: boolean; lists: boolean; device: ReturnType<typeof useConversationDevice>; open: Child | null; setOpen: (child: Child | null) => void }) {
   const phone = device === 'phone'
   const zone = useSettings().timezone
   const schoolName = useSchoolChoices().activeSchool?.name
@@ -57,7 +64,9 @@ function Body({ schoolId, formId, reads, mine, device, open, setOpen }: { school
   const unanswered = useFormUnanswered(schoolId, formId, { canRead: reads })
   const rooms = useRooms(schoolId, form.data, mine)
   const [show, setShow] = useState<Show>('all')
+  const [room, setRoom] = useState<string | null>(null)
   const online = useOnlineStatus()
+  const family = useParents(schoolId, lists && show === 'missing')
   const [readAt, setReadAt] = useState(() => new Date())
   useEffect(() => {
     if (online) setReadAt(new Date())
@@ -129,9 +138,12 @@ function Body({ schoolId, formId, reads, mine, device, open, setOpen }: { school
   const due = dayWords(f.dueDate)
   const answeredCount = answered.rows.length
   const rooms8 = placed.groups.map((g) => g.name).join(' and ')
-  const line = `${closed ? `Closed ${due} · ${answeredCount} of ${answeredCount + missingCount} answered` : `Answers until ${due}`}${mine && rooms8 ? ` · your classes, ${rooms8}` : ''}`
+  const line = `${closed ? `Closed ${due} · ${answeredCount} of ${answeredCount + missingCount} answered` : `${!f.sectionIds?.length && !f.gradeLevels?.length ? 'Whole school · answers' : 'Answers'} until ${due}`}${mine && rooms8 ? ` · your classes, ${rooms8}` : ''}`
   const lead = headline(f.questions)
+  const big = placed.groups.length > FACES_FOR
+  const table = big && !room
   const groups = placed.groups
+    .filter((g) => !room || g.sectionId === room)
     .map((g) => ({ ...g, total: g.children.length, done: g.children.filter((c) => c.answer).length, children: g.children.filter((c) => show === 'all' || (show === 'answered' ? !!c.answer : !c.answer)) }))
     .filter((g) => g.children.length > 0)
 
@@ -140,12 +152,20 @@ function Body({ schoolId, formId, reads, mine, device, open, setOpen }: { school
     line,
     <>
       {(answered.stale || unanswered.stale) && <p role="status" className="mb-3 text-sm text-state-warning-fg">Couldn’t refresh. These answers may be out of date.</p>}
+      {table ? (
+        <Register data={register(placed.groups)} mine={mine} onOpen={setRoom} fresh={online ? <p className="ef-fresh mt-[13px] mb-0">{`As of ${formatSchoolTime(readAt, { timeZone: zone })}`}</p> : null} />
+      ) : (
       <div className="grid items-start gap-2 md:grid-cols-[minmax(0,1fr)_330px] md:gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
         <div className="min-w-0">
           <p
             className={/* allow-arbitrary-spacing: the answer sentence, 28px off the phone (forms/responses .fmr-lead) */ 'ef-display m-0 mt-1 text-2xl leading-7.5 font-[650] text-text-primary md:text-[28px] md:leading-8'}>{leadLine(f.questions, answered.rows, missingCount, closed, mine ? rooms8 : undefined)}</p>
           {!closed && <p className="mt-1.5 mb-1 text-phone-subhead leading-5.5 text-text-secondary">{`Answers can change until ${due}.`}</p>}
           {online && <p className="ef-fresh mt-[13px] mb-0">{`As of ${formatSchoolTime(readAt, { timeZone: zone })}`}</p>}
+          {big && (
+            <button type="button" onClick={() => setRoom(null)} className="mt-3 min-h-9 border-0 bg-transparent p-0 text-sm font-medium text-[rgb(var(--tint-ink))]">
+              All classes
+            </button>
+          )}
           <div className="mt-3.5 mb-4.5">
             <SegmentedControl
               aria-label="Show"
@@ -173,12 +193,19 @@ function Body({ schoolId, formId, reads, mine, device, open, setOpen }: { school
               </ul>
             </section>
           ))}
+          {show === 'missing' && device === 'phone' && <Parents groups={groups} family={family} lists={lists} onOpen={setOpen} />}
           {placed.unplaced > 0 && (
             <p className="mt-3 text-sm text-text-secondary">{`${placed.unplaced} more ${placed.unplaced === 1 ? 'child isn’t' : 'children aren’t'} in a classroom, so ${placed.unplaced === 1 ? 'isn’t' : 'aren’t'} shown.`}</p>
           )}
         </div>
         {show !== 'missing' && <Said first={mine ? 2 : 3} questions={f.questions} answers={answered.rows} names={new Map(placed.groups.flatMap((g) => g.children.map((c) => [c.studentId, c.name] as const)))} />}
+        {show === 'missing' && device !== 'phone' && (
+          <aside className="min-w-0">
+            <Parents groups={groups} family={family} lists={lists} onOpen={setOpen} />
+          </aside>
+        )}
       </div>
+      )}
       <Drawer open={!!open} onClose={() => setOpen(null)} title="A family’s answers" presentation="auto" sheetHeight="auto" scrim={device !== 'desktop'} closeLabel="Close">
         {open && (
           <>
@@ -194,6 +221,47 @@ function Body({ schoolId, formId, reads, mine, device, open, setOpen }: { school
         )}
       </Drawer>
     </>,
+  )
+}
+
+/** Who to reach about each child still to answer (design forms/responses, missing). */
+function Parents({ groups, family, lists, onOpen }: { groups: ReadonlyArray<{ sectionId: string; name: string; children: readonly Child[] }>; family: ReturnType<typeof useParents>; lists: boolean; onOpen: (child: Child) => void }) {
+  if (!lists || !groups.length) return null
+  if (family.failed) return <ErrorState title="Couldn't load their parents" onRetry={family.retry} />
+  if (!family.parents) return <Skeleton className="h-40 rounded-2xl" />
+  return (
+    <section aria-labelledby="their-parents" className="mb-5.5">
+      <h2 id="their-parents" className="mx-4 mt-0 mb-1.5 text-phone-footnote leading-4.5 font-semibold text-text-secondary">
+        Their parents
+      </h2>
+      <div className="overflow-hidden rounded-[var(--radius-md)] bg-background-secondary">
+        {groups.flatMap((g) =>
+          g.children.map((c) => {
+            const names = family.parents?.get(c.studentId) ?? []
+            return (
+              <a
+                key={c.studentId}
+                href={`#${c.studentId}`}
+                onClick={(e) => {
+                  e.preventDefault()
+                  onOpen(c)
+                }}
+                data-clarity-mask="true"
+                className="flex min-h-12 items-center gap-3 bg-background-secondary px-4 py-2 text-inherit no-underline"
+              >
+                <Avatar decorative name={c.name} personKind="student" className="h-7 w-7 flex-none" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base leading-5.5 font-medium text-text-primary">
+                    {c.name} <span className="text-sm leading-[1.55] font-normal text-text-secondary">{g.name}</span>
+                  </span>
+                  <span className="block text-phone-footnote leading-4.5 text-text-secondary">{names.length ? `${names.length > 1 ? 'Parents' : 'Parent'} ${names.join(' and ')} · no answer yet` : 'No answer yet'}</span>
+                </span>
+              </a>
+            )
+          }),
+        )}
+      </div>
+    </section>
   )
 }
 

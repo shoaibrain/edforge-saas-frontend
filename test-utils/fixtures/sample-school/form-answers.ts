@@ -4,7 +4,7 @@
  * application code.
  */
 import type { GuardianFormResponseDto, GuardianFormResponsesListDto } from '@aibrains/shared-types'
-import { SAMPLE, name, relatedId, sampleFamily, staffNamed, studentNamed } from '.'
+import { SAMPLE, familyListItem, name, relatedId, sampleFamily, staffNamed, studentNamed } from '.'
 import { SECTIONS, rosterDto } from './day'
 
 const SCHOOL = SAMPLE.school.id
@@ -97,5 +97,50 @@ export function tripResponses(state: string): GuardianFormResponsesListDto {
         submittedBy: k.studentId, submittedAt: '2027-02-10T02:42:00.000Z', version: 1,
       }
     }),
+  }
+}
+
+/** The families with their adults, as `?include=members` sends them. */
+export function familiesWithGuardians() {
+  return SAMPLE.families.map((f) => {
+    const [g] = f.guardians
+    return {
+      ...familyListItem(f),
+      guardians: [{ key: f.id, firstName: g.firstName, lastName: g.lastName, linkStatus: 'linked', contactMasked: false, students: f.studentIds.map((studentId) => ({ studentId, relationship: g.relation })) }],
+    }
+  })
+}
+
+// The whole school on the end-of-term survey, as a register of answered over families in each class: 6 B is furthest behind.
+const REGISTER: ReadonlyArray<readonly [string, ReadonlyArray<readonly [number, number]>]> = [
+  ['Kindergarten', [[38, 41], [36, 40]]], ['1', [[52, 60], [49, 58], [44, 57]]], ['2', [[51, 59], [47, 58], [50, 60]]],
+  ['3', [[46, 57], [41, 56], [48, 55]]], ['4', [[47, 58], [39, 57], [45, 56]]], ['5', [[44, 55], [40, 56], [46, 54]]],
+  ['6', [[43, 52], [27, 51], [41, 50]]], ['7', [[33, 36], [31, 35], [39, 48]]], ['8', [[38, 49], [35, 48], [37, 47]]],
+  ['9', [[32, 36], [29, 37], [34, 45]]], ['10', [[31, 34], [30, 34], [28, 33]]],
+]
+const ROOMS = REGISTER.flatMap(([grade, rooms]) => rooms.map(([done, total], i) => ({
+  sectionId: `register-${grade}-${'ABC'[i]}`,
+  sectionName: `${grade === 'Kindergarten' ? grade : `Grade ${grade}`} ${'ABC'[i]}`,
+  gradeLevel: grade,
+  done,
+  students: Array.from({ length: total }, (_, n) => ({ studentId: `register-${grade}-${i}-${n}`, studentName: `Student ${n + 1}` })),
+})))
+
+export const schoolSurveyForm = (): GuardianFormResponseDto => ({ ...surveyForm(), sectionIds: undefined, gradeLevels: undefined })
+export const schoolSurveySections = () => ({ items: ROOMS.map(({ sectionId, sectionName, gradeLevel }) => ({ sectionId, sectionName, gradeLevel })) })
+export const schoolSurveyRoster = (sectionId: string) => ({ students: ROOMS.find((r) => r.sectionId === sectionId)?.students ?? [] })
+
+export function schoolSurveyResponses(state: string): GuardianFormResponsesListDto {
+  if (state === 'missing') {
+    const missing = ROOMS.flatMap((r) => r.students.slice(r.done))
+    return { state: 'missing', missingStudentIds: missing.map((k) => k.studentId), missingTotal: missing.length }
+  }
+  return {
+    state: 'answered',
+    items: ROOMS.flatMap((r) => r.students.slice(0, r.done)).map((k) => ({
+      formId: SURVEY_FORM, studentId: k.studentId, answers: { way: 'school bus', stop: true },
+      signature: { name: 'A parent', signedAt: '2027-02-10T02:42:00.000Z', signedBy: k.studentId },
+      submittedBy: k.studentId, submittedAt: '2027-02-10T02:42:00.000Z', version: 1,
+    })),
   }
 }
