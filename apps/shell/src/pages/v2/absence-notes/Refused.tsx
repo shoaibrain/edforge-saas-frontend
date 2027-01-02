@@ -10,6 +10,8 @@ export function Refused({ title, who }: { title: string; who: string }) {
   const navigate = useNavigate()
   return (
     <EmptyState
+      // A refusal draws no offline notice, so the shell adds none over it.
+      data-page-offline=""
       icon={<Lock />}
       title={title}
       description={who}

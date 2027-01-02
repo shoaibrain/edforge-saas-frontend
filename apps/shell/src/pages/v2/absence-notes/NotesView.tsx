@@ -221,7 +221,7 @@ export function NotesView({ schoolId, date, sends, mine, onOpenQueue, onRefused,
           {`so ${here.length === 1 ? 'that family is' : 'those families are'} left out.${sends && counted ? ` ${families(plan.reachable)} ${plan.reachable === 1 ? 'goes' : 'go'} on the text queue.` : ''}`}
         </Note>
       )}
-      {unfinished.size > 0 && (
+      {sends && unfinished.size > 0 && (
         <Note>
           <b className="font-semibold">{`${classList(waitingNames) || 'Some classes'} ${waitingNames.length === 1 ? 'hasn’t' : 'haven’t'} finished attendance yet,`}</b>{' '}
           so their children aren’t here. They join when the homeroom teacher saves. A child marked late never gets a note.
@@ -243,8 +243,8 @@ export function NotesView({ schoolId, date, sends, mine, onOpenQueue, onRefused,
           </button>
         </Note>
       )}
-      <div className={cn('grid items-start gap-7 phone:gap-5 lg:gap-6 xl:gap-7', (showNote || noTemplate) && 'lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_400px]')}>
-        {noTemplate && <div className="lg:order-first"><NotePanel schoolId={schoolId} template={null} sends={sends} sample={sample} date={previewDay(date)} /></div>}
+      <div className={cn('grid items-start gap-7 phone:gap-5 lg:gap-6 xl:gap-7', (showNote || (noTemplate && sends)) && 'lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_400px]')}>
+        {noTemplate && sends && <div className="lg:order-first"><NotePanel schoolId={schoolId} template={null} sends={sends} sample={sample} date={previewDay(date)} /></div>}
         <AbsentRegister
           groups={groups}
           leftOut={leftOut}
