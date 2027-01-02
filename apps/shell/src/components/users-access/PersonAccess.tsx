@@ -50,7 +50,7 @@ export function PersonAccess({
   isSelf: boolean
   /** The last active organization admin: their global role stays as it is. */
   isLastAdmin?: boolean
-  /** The server keeps a disabled account's global role as it is. */
+  /** A disabled account's global role can be lowered, never raised. */
   disabled: boolean
   schools: readonly { id: string; name: string }[]
   schoolName: SchoolNameOf
@@ -138,7 +138,7 @@ export function PersonAccess({
           <Button
             variant="outline"
             size="sm"
-            disabled={isSelf || disabled || isLastAdmin}
+            disabled={isSelf || isLastAdmin || (disabled && person.globalRole !== 'TenantAdmin')}
             onClick={() => setDialog({ kind: 'global' })}
             aria-label={t('usersAccess.drawer.changeGlobalRole')}
           >
