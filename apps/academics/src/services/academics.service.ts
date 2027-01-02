@@ -2908,6 +2908,7 @@ export async function dismissSiblingSuggestion(schoolId: string, studentIds: str
 
 import type { PromotionRuleResponseDto, CreatePromotionRuleDto, UpdatePromotionRuleDto } from '@aibrains/shared-types'
 import type { SectionsSummaryQueryDto, SectionsSummaryResponseDto } from '@aibrains/shared-types'
+import type { SectionAttendanceRangeResponseDto } from '@aibrains/shared-types'
 
 export type PromotionRule = PromotionRuleResponseDto
 
@@ -2973,4 +2974,17 @@ export interface StudentSchoolAssociation {
 export async function getStudentSchoolAssociations(studentId: string, schoolId: string): Promise<StudentSchoolAssociation[]> {
   const response = await apiGet<{ items: StudentSchoolAssociation[] }>(`/academics/students/${studentId}/student-school-associations`, { schoolId })
   return response.items ?? []
+}
+
+/**
+ * One classroom's marks from `from` to `to`, by date; only days with marks are listed.
+ * GET /academics/section-attendance?sectionId&schoolId&from&to (at most 62 days).
+ */
+export async function getSectionAttendanceRange(
+  sectionId: string,
+  schoolId: string,
+  from: string,
+  to: string,
+): Promise<SectionAttendanceRangeResponseDto> {
+  return apiGet<SectionAttendanceRangeResponseDto>('/academics/section-attendance', { sectionId, schoolId, from, to })
 }

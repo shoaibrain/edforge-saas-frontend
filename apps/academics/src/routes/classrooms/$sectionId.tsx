@@ -62,6 +62,7 @@ import { OverviewTab } from '../../components/classrooms/overview/OverviewTab'
 
 // --- Classwork ---
 import { ProgressTab } from '../../components/classrooms/progress/ProgressTab'
+import { ProgressView } from '../../components/classrooms/progress/ProgressView'
 import { useAcademicsI18n } from '../../lib/i18n'
 import { PhoneClassroom, type PhoneClassroomTab } from '../../components/classrooms/classroom-page/PhoneClassroom'
 import { PushedClassroomLoading } from '../../components/classrooms/classroom-page/PushedClassroom'
@@ -361,7 +362,7 @@ function ClassroomDetail() {
       <TabErrorBoundary tabName={t(`classrooms.tabs.${activeTab}`)}>
         <Suspense fallback={<TabLoading />}>
           {activeTab === 'people' && <PeopleTab section={section} closed={closed} />}
-          {activeTab === 'progress' && <ProgressTab section={section} closed={closed} />}
+          {activeTab === 'progress' && (streamOn ? <ProgressView section={section} schoolId={schoolId} closed={closed} /> : <ProgressTab section={section} closed={closed} />)}
           {activeTab === 'classwork' && <ClassworkTab section={section} />}
         </Suspense>
       </TabErrorBoundary>
@@ -541,7 +542,7 @@ function ClassroomDetail() {
 
               {activeTab === 'progress' && (
                 <TabErrorBoundary tabName={t('classrooms.tabs.progress')}>
-                  <ProgressTab section={section} closed={closed} />
+                  {streamOn ? <ProgressView section={section} schoolId={schoolId} closed={closed} /> : <ProgressTab section={section} closed={closed} />}
                 </TabErrorBoundary>
               )}
           </div>
