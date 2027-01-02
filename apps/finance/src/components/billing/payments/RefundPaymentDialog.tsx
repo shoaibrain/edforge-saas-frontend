@@ -427,7 +427,7 @@ export function RefundPaymentDialog({
                 setAmount(sanitizeAmountInput(e.target.value, amount))
               }}
             />
-            <p className="text-phone-footnote leading-[1.55]">
+            <p className="text-phone-footnote leading-5.5">
               {totalRefunded > 0
                 ? `${t('paymentsList.refundSheet.upTo', { amount: format(maxRefundable) })} ${t('paymentsList.refundSheet.already', { amount: format(totalRefunded) })}`
                 : t('paymentsList.refundSheet.upToAll', { amount: format(maxRefundable) })}
