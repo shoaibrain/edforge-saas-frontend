@@ -23,12 +23,13 @@ import CreateAgreementPage, { type CreateAgreementSearch } from './routes/billin
 
 // One chunk per area (named below), not one for the whole module: a phone on a slow
 // link fetches the area it opens. Finer than this, the extra chunks cost more than they save.
+// The counter stands alone: it is opened all day and uses little of the payment pages.
 const InvoicesPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-invoices" */ './routes/billing/invoices/index'))
 const InvoiceDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-invoices" */ './routes/billing/invoices/$invoiceId'))
 const GenerateInvoicesPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-invoices" */ './routes/billing/invoices/generate'))
 const RepeatsPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-invoices" */ './routes/billing/invoices/repeats'))
 const PaymentsPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-payments" */ './routes/billing/payments/index'))
-const CounterPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-payments" */ './routes/counter/CounterPage'))
+const CounterPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-counter" */ './routes/counter/CounterPage'))
 const FinanceReceiptPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-payments" */ './routes/billing/payments/receipt'))
 const StudentAccountsPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-payments" */ './routes/billing/accounts/index'))
 const StudentAccountPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-payments" */ './routes/billing/accounts/$studentId'))
