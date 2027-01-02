@@ -268,6 +268,8 @@ const savedDay = (day: string, others: Readonly<Record<string, Mark>>, savedAt: 
     }))
     return HttpResponse.json({ items, hasMore: false })
   })
+/** February 10 as the saved page draws it. */
+const drawnDay = savedDay(TODAY, { 'Zoe Morris': { status: 'absent' }, 'Owen Wright': { status: 'late', checkInTime: '09:36' }, 'Simon Myers': { status: 'absent' } }, '09:41')
 /** February 9 as the design draws it: Damian Russell late, Naomi Thompson out sick, saved by the class's teacher. */
 const dayBefore = () => savedDay(YESTERDAY, { 'Damian Russell': { status: 'late', checkInTime: '09:41' }, 'Naomi Thompson': { status: 'excused', excuseReason: 'sick' } }, '09:44', staffDto(staffNamed('Claire Greene')).userId)
 /** A classroom closed on November 24: its days are read, never changed. */
@@ -1480,13 +1482,16 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   // Grade 8 B at 9:41 AM or later: the school's own marks are the saved roll (Owen Wright late at 9:36 AM, Simon Myers absent).
   [`${ROLL}:default`]: [],
   [`${ROLL}:alert`]: [nursesLine],
-  [`${ROLL}:saved`]: [],
-  [`${ROLL}:reason`]: [savedDay(TODAY, { 'Owen Wright': { status: 'late', checkInTime: '09:36' }, 'Simon Myers': { status: 'excused', excuseReason: 'sick' } }, '09:41')],
+  [`${ROLL}:saved`]: [drawnDay],
+  [`${ROLL}:reason`]: [savedDay(TODAY, { 'Zoe Morris': { status: 'absent' }, 'Owen Wright': { status: 'late', checkInTime: '09:36' }, 'Simon Myers': { status: 'excused', excuseReason: 'sick' } }, '09:41')],
+  // The absence sheet: the drawn day, with Zoe Morris away as well.
+  [`${ROLL}:reason-absent`]: [drawnDay],
   [`${ROLL}:changing`]: [],
   // The day before, reached from the saved page's date button.
   ...Object.fromEntries(['past', 'past-changing', 'past-menu', 'past-clear-ask', 'past-cleared'].map((state) => [`${ROLL}:${state}`, [dayBefore()]])),
-  [`${ROLL}:pick`]: [],
-  [`${ROLL}:clear-ask`]: [],
+  [`${ROLL}:pick`]: [drawnDay],
+  // The drawing behind the clear-mark question has no sick-leave line, unlike the page's main drawing (#2718).
+  [`${ROLL}:clear-ask`]: [http.get(`${A}/leave-requests`, () => HttpResponse.json({ items: [] }))],
   // February 8: nothing was saved.
   [`${ROLL}:past-blank`]: [],
   [`${ROLL}:past-blank-marked`]: [],
