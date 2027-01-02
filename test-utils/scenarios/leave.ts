@@ -9,6 +9,7 @@ import { delay, http, HttpResponse, type RequestHandler } from 'msw'
 import { createLeaveRequestWithValidationSchema, rejectLeaveSchema, type LeaveRequestResponseDto, type SchoolLeaveListResponse } from '@aibrains/shared-types'
 import { SAMPLE, name, relatedId, sampleStaff, staffNamed } from '../fixtures/sample-school'
 import { STAFF_LEAVE, at, daysBetween, isSchoolDay } from '../fixtures/sample-school/day'
+import { takeBackScenario } from './ask-leave'
 
 const leave = (answer: Parameters<typeof http.get>[1]) => http.get('/api/schools/:schoolId/leave', answer)
 
@@ -159,4 +160,8 @@ export const leaveScenarios: Record<string, RequestHandler[]> = {
   ],
   'people-leave-leave:error': [leave(() => HttpResponse.json({ statusCode: 500, message: 'Internal server error' }, { status: 500 }))],
   'people-leave-leave:big': [listed(BIG)],
+  get 'people-leave-leave:take-back'() { return takeBackScenario('take-back') },
+  get 'people-leave-leave:taken-back'() { return takeBackScenario('taken-back') },
+  get 'people-leave-leave:take-back-error'() { return takeBackScenario('take-back-error') },
+  get 'people-leave-leave:take-back-late'() { return takeBackScenario('take-back-late') },
 }

@@ -28,7 +28,7 @@ const route = vi.hoisted(() => ({ params: {} as Record<string, string>, search: 
 const world = vi.hoisted(() => ({ handlers: [] as unknown[], reads: [] as [string, Record<string, unknown> | undefined][] }))
 /** Whether asking for leave is switched on for the school. */
 const asking = vi.hoisted(() => ({ on: true }))
-vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<object>()), useAcadFlag: (flag: string) => flag === 'acadLeaveAsk' && asking.on }))
+vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<object>()), useFeature: (key: string) => key === 'acadStaffSelfLeave' && asking.on }))
 
 /** A read answered by the sample school, for the app's reads and the kind hooks' alike. */
 const sampleGet = vi.hoisted(() => async (url: string, params?: Record<string, unknown>) => {
