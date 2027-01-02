@@ -14,8 +14,9 @@
  * monthly report (`&mode=report`) is still a page here.
  */
 
-import { useCallback } from 'react'
-import { Navigate, useNavigate, useSearch } from '@tanstack/react-router'
+import { navigateApp } from '@edforge/config/school-context-channel'
+import { useCallback, useEffect } from 'react'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { usePermission, usePersonas, useResourcePermissions } from '@edforge/abac'
 import { School, BookCheck, Settings, Plus } from 'lucide-react'
 import { Button, ListState, PageHero, Tabs } from '@edforge/ui'
@@ -51,6 +52,12 @@ const TAB_SIGNATURE: Partial<Record<ClassroomTabId, IconName>> = {
   policies: 'settings',
 }
 
+/** The Settings page is the shell's, so the address is taken from the root. */
+function ToGradingSettings() {
+  useEffect(() => navigateApp('/settings?view=grading', { replace: true }), [])
+  return null
+}
+
 // ============================================================================
 // CLASSROOMS MODULE (main export)
 // ============================================================================
@@ -67,7 +74,7 @@ export function ClassroomsModule() {
   const leads = personas.includes('admin') || personas.includes('principal')
   // Teachers and the vice principal read the policies (`classes/grading-policies`); the principal reads them in Settings.
   if (tab === 'policies' && !canSetPolicies) {
-    if (leads) return <Navigate to="/grading" replace />
+    if (leads) return <ToGradingSettings />
     return <GradingPoliciesRead refused={!personas.includes('teacher') && !personas.includes('vice-principal')} />
   }
   if (!canViewClassrooms) return <ScreenNoAccess screen="classes" />

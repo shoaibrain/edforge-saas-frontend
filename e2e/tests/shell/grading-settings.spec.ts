@@ -1,4 +1,4 @@
-// Grading at /academics/grading: the default policy and the promotion rule as
+// Grading at /settings?view=grading: the default policy and the promotion rule as
 // sentences; a value opens today's policy editor, and leaving it comes back.
 import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
@@ -24,7 +24,7 @@ const POLICY = {
 async function openGrading(page: Page) {
   await page.route('**/api/academics/grading-policies**', (route) => route.fulfill({ json: { items: [POLICY] } }))
   await page.route('**/api/academics/promotion-rules**', (route) => route.fulfill({ json: [] }))
-  await page.goto('/academics/grading')
+  await page.goto('/settings?view=grading')
   await expect(page.getByRole('heading', { level: 1, name: 'Grading' })).toBeVisible()
 }
 

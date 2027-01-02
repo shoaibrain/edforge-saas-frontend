@@ -1,14 +1,13 @@
 /**
- * The drawn Grading settings page (shell-settings-grading): how a term grade
+ * The drawn Grading settings page (shell-settings-grading), at /settings?view=grading: how a term grade
  * is worked out and what it takes to move up, in sentences. Every value opens
  * the editor that holds it until the settings editors are drawn. The drawn rules the server holds no value for and the scope lines
  * are left out.
  */
 import { Fragment, useMemo, type ReactNode } from 'react'
-import { Link, useNavigate } from '@tanstack/react-router'
 import { ArrowUp, BadgeCheck, ChevronRight, ListChecks, Lock, Pencil } from 'lucide-react'
 import { formatSchoolTime, useSchoolDate } from '@edforge/date-utils'
-import { navigateApp } from '@edforge/config/school-context-channel'
+import { appLinkClick, navigateApp } from '@edforge/config/school-context-channel'
 import { useTranslation } from '@edforge/i18n'
 import { usePersonas, useResourcePermissions } from '@edforge/abac'
 import { useSchoolEnabledGradeOptions } from '@edforge/api-client/school-reads'
@@ -31,7 +30,6 @@ import {
   useBreakpoint,
   useMediaQuery,
 } from '@edforge/ui'
-import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { useCurrentAcademicYear } from '../../../hooks'
 import { useGradingPolicies } from '../../../hooks/useGrades'
@@ -48,17 +46,16 @@ function sentence(text: string, parts: Record<string, ReactNode>): ReactNode {
   return text.split(/\[\[(\w+)\]\]/).map((piece, i) => <Fragment key={i}>{i % 2 ? parts[piece] : piece}</Fragment>)
 }
 
-const editor = (search: Record<string, unknown>) => ({ to: '/classrooms', search: { tab: 'policies', ...search } as never })
+/** The policies editor, on the Classes tab: another app's page, so addressed from the root. */
+const editor = (search: Record<string, string> = {}) => `/academics/classrooms?${new URLSearchParams({ tab: 'policies', ...search })}`
 
 /** Someone who doesn't lead the school gets the page saying whose it is, with nothing read. */
-export function DrawnGrading() {
+export function DrawnGrading({ schoolId }: { schoolId: string }) {
   const { t, i18n } = useAcademicsI18n()
   const { t: tErrors } = useTranslation('errors')
   const { format } = useSchoolDate()
   const online = useOnlineStatus()
   const k = (key: string, values?: Record<string, unknown>) => t(`school.policies.drawn.${key}`, values)
-  const navigate = useNavigate()
-  const schoolId = useActiveSchoolId() || ''
   const personas = usePersonas(undefined, schoolId)
   const refused = !personas.includes('admin') && !personas.includes('principal')
   const canManage = useResourcePermissions('settings').manage
@@ -78,7 +75,7 @@ export function DrawnGrading() {
   const others = sorted.filter((p) => p !== def)
   const list = new Intl.ListFormat(i18n.language, { type: 'conjunction' })
 
-  const openPolicy = (policy: string) => void navigate(editor({ mode: 'edit', policy, from: 'settings' }))
+  const openPolicy = (policy: string) => navigateApp(editor({ mode: 'edit', policy, from: 'settings' }))
   const value = (text: string, onPress: () => void) => (
     <SettingValue readOnly={!canManage} onPress={onPress}>
       {text}
@@ -151,9 +148,9 @@ export function DrawnGrading() {
             <div className="flex flex-col items-start gap-2 rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-4">
               <b>{k(sorted.length ? 'noDefault' : 'empty')}</b>
               {canManage && !sorted.length && (
-                <Link {...editor({ mode: 'new', from: 'settings' })} className="ef-btn filled touch">
+                <a href={editor({ mode: 'new', from: 'settings' })} onClick={appLinkClick(editor({ mode: 'new', from: 'settings' }))} className="ef-btn filled touch">
                   {t('school.policies.newPolicy')}
-                </Link>
+                </a>
               )}
             </div>
           )}
@@ -163,13 +160,14 @@ export function DrawnGrading() {
             <ul role="list" className="m-0 list-none overflow-hidden rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-0">
               {others.map((p) => (
                 <li key={p.policyId} className="border-t border-[rgb(var(--separator))] first:border-t-0">
-                  <Link
-                    {...editor(canManage ? { mode: 'edit', policy: p.policyId, from: 'settings' } : {})}
+                  <a
+                    href={editor(canManage ? { mode: 'edit', policy: p.policyId, from: 'settings' } : {})}
+                    onClick={appLinkClick(editor(canManage ? { mode: 'edit', policy: p.policyId, from: 'settings' } : {}))}
                     className={`flex min-h-14 items-center gap-3 px-4 py-2 text-[rgb(var(--text-primary))] no-underline ${focusRingInset}`}
                   >
                     <b className="min-w-0 flex-1 text-base leading-5.5 font-medium">{p.policyName}</b>
                     <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-[rgb(var(--text-tertiary))]" />
-                  </Link>
+                  </a>
                 </li>
               ))}
             </ul>
@@ -192,8 +190,8 @@ export function DrawnGrading() {
                   {sentence(
                     t(`school.gradingRead.${promotionKey(g, moving.length === 1)}`, { pass: '[[pass]]', attendance: '[[attendance]]', grades: list.format(g.grades.map((code) => gradeWord(code, t, String))) }),
                     {
-                      pass: value(k('percent', { n: g.pass }), () => void navigate(editor({}))),
-                      attendance: value(k('percent', { n: g.attendance }), () => void navigate(editor({}))),
+                      pass: value(k('percent', { n: g.pass }), () => navigateApp(editor())),
+                      attendance: value(k('percent', { n: g.attendance }), () => navigateApp(editor())),
                     },
                   )}
                 </SettingsRule>

@@ -8,7 +8,8 @@
       "types": "./module.d.ts",
       "default": "./src/bootstrap.tsx"
     },
-    "./class-stream": "./src/components/classrooms/stream/ClassStream.tsx"
+    "./class-stream": "./src/components/classrooms/stream/ClassStream.tsx",
+    "./grading": "./src/components/school/policies/DrawnGrading.tsx"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

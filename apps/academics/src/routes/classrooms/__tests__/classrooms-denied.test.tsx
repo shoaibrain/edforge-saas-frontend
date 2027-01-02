@@ -11,7 +11,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 const search = vi.hoisted(() => ({ value: {} as Record<string, string> }))
 const allowed = vi.hoisted(() => new Set<string>())
 const persona = vi.hoisted(() => ({ value: [] as string[] }))
-vi.mock('@tanstack/react-router', () => ({ Navigate: ({ to }: { to: string }) => <div>goes-to-{to}</div>, useNavigate: () => vi.fn(), useSearch: () => search.value }))
+const navigate = vi.hoisted(() => vi.fn())
+vi.mock('@edforge/config/school-context-channel', async (original) => ({ ...(await original<object>()), navigateApp: navigate }))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useSearch: () => search.value }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('@edforge/abac', () => ({
   usePersonas: () => persona.value,
@@ -85,7 +87,7 @@ describe('Classrooms without access', () => {
     persona.value = ['principal', 'teacher']
     search.value = { tab: 'policies' }
     renderModule()
-    expect(screen.getByText('goes-to-/grading')).toBeInTheDocument()
+    expect(navigate).toHaveBeenCalledWith('/settings?view=grading', { replace: true })
   })
 
   it('refuses the policies to anyone else', () => {

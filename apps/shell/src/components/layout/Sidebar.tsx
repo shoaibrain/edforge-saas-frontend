@@ -198,6 +198,7 @@ function useV2Side(): { side: V2Side; items: ReadonlyMap<string, NavItem>; needs
 
 export function Sidebar({ folded = false }: SidebarProps) {
   const nav = useShellNav()
+  const settingsView = useRouterState({ select: (s) => (s.location.search as { view?: string }).view })
   const v2 = useV2Side()
   // The v2 frame draws its own figures (useV2Needs), so the old places' badges are asked for no one.
   const oldPersona = v2 ? null : nav.persona
@@ -226,7 +227,8 @@ export function Sidebar({ folded = false }: SidebarProps) {
       return id && items.has(id) ? [{ ...items.get(id)!, id: inModule(id) }] : []
     }) }]
     // A page with no drawing keeps the sections under Settings: nothing else lists them on a computer.
-    const settings = side.lit === 'settings' && nav.moduleId === 'settings' && !DRAWN_WITHOUT_SECTIONS.has(nav.activeId ?? '')
+    // Grading has no row in the section list, so its address names it.
+    const settings = side.lit === 'settings' && nav.moduleId === 'settings' && settingsView !== 'grading' && !DRAWN_WITHOUT_SECTIONS.has(nav.activeId ?? '')
     const v2Row = (id: string) => {
       const item = items.get(id)
       if (!item) return null

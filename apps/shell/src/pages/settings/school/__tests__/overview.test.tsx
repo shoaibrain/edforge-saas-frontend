@@ -48,8 +48,8 @@ vi.mock('@edforge/identity-services', async (original) => ({
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ to, children, className }: { to: string; children: ReactNode; className?: string }) => (
-    <a href={to} className={className}>
+  Link: ({ to, search, children, className }: { to: string; search?: { view?: string }; children: ReactNode; className?: string }) => (
+    <a href={search?.view ? `${to}?view=${search.view}` : to} className={className}>
       {children}
     </a>
   ),
@@ -269,7 +269,7 @@ describe('School overview', () => {
   it('links the school year, grades and rooms to Academics, naming the year from the cache (S2-12, S2-13)', async () => {
     renderPage(PERSONAS.orgAdmin, { yearId: 'y1', name: '2083-academic-year', startDate: '2026-04-14', endDate: '2027-04-13' })
     const setUp = await screen.findByRole('region', { name: 'Set up in Academics' })
-    expect(within(setUp).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/academics/setup/year', '/academics/setup/classes', '/academics/setup/rooms', '/academics/grading'])
+    expect(within(setUp).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/academics/setup/year', '/academics/setup/classes', '/academics/setup/rooms', '/settings?view=grading'])
     expect(within(setUp).getByText('2083 · opens the year planner')).toBeInTheDocument()
     expect(within(setUp).queryByText(/academic-year/)).not.toBeInTheDocument()
     expect(document.querySelector('a[href^="/settings/school/year"]')).toBeNull()

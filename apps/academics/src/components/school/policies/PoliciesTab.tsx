@@ -8,6 +8,7 @@
  *
  * Replaces GradingPolicyList and its modal form.
  */
+import { navigateApp } from '@edforge/config/school-context-channel'
 import { policyErrorMessage, isPolicyDefaultConflict } from '../../../lib/school/policy-errors'
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -68,7 +69,7 @@ export function PoliciesTab() {
         policy={editing}
         policies={policies}
         classrooms={classrooms}
-        onDone={() => (search.from === 'settings' ? void navigate({ to: '/grading' }) : setSearch({ mode: undefined, policy: undefined }))}
+        onDone={() => (search.from === 'settings' ? navigateApp('/settings?view=grading') : setSearch({ mode: undefined, policy: undefined }))}
       />
     )
   }
