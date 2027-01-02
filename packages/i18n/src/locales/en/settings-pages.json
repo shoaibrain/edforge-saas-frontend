@@ -363,6 +363,7 @@
         "subjects_other": "Below {{pass}}% in {{count}} subjects",
         "attendance": "Attendance {{pct}}%, needs {{min}}%",
         "required": "Missing a required subject",
+        "belowPassMark": "Below {{pass}}% overall",
         "noResult": "No results yet",
         "noAttendance": "No attendance recorded"
       },

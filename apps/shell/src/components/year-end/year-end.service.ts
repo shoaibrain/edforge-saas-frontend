@@ -9,7 +9,7 @@ import { apiGet, apiPost } from '@/lib/api'
 // The wire shapes as the deployed academics service sends them; the
 // published shared-types this app pins predates `endedEnrollments` and
 // `attendance_unavailable`.
-export type RetentionReason = 'subject_failure' | 'attendance_failure' | 'subjects_required_missing' | 'no_terminal_card' | 'attendance_unavailable'
+export type RetentionReason = 'subject_failure' | 'attendance_failure' | 'subjects_required_missing' | 'below_pass_mark' | 'no_terminal_card' | 'attendance_unavailable'
 
 export interface EvaluationResult {
   enrollmentId: string

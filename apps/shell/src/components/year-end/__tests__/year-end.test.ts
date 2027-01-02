@@ -30,3 +30,9 @@ describe('reasonLines, attendance', () => {
     expect(reasonLines(result(0, ['no_terminal_card']), t)).toEqual(['yearEnd.promote.reason.noResult', 'yearEnd.promote.reason.attendanceOnly {"pct":0}'])
   })
 })
+
+describe('reasonLines, overall pass mark', () => {
+  it('names the pass mark a student held back is under', () => {
+    expect(reasonLines(result(90, ['below_pass_mark']), t)).toEqual(['yearEnd.promote.reason.belowPassMark {"pass":35}'])
+  })
+})

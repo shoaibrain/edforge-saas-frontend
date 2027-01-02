@@ -90,6 +90,8 @@ export function reasonLines(result: EvaluationResult, t: Translate): string[] {
           : t('yearEnd.promote.reason.noAttendance')
       case 'subjects_required_missing':
         return t('yearEnd.promote.reason.required')
+      case 'below_pass_mark':
+        return t('yearEnd.promote.reason.belowPassMark', { pass: result.details.passingThresholdPct })
       case 'no_terminal_card':
         return t('yearEnd.promote.reason.noResult')
       case 'attendance_unavailable':
