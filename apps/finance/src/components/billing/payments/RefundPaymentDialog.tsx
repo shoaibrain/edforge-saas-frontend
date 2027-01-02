@@ -23,8 +23,9 @@ import { Check, WifiOff } from 'lucide-react'
 import { RadioGroup, Segmented, Skeleton, cn, useOnlineStatus } from '@edforge/ui'
 import { Input } from '@edforge/ui/forms'
 import { useTranslation } from '@edforge/i18n'
+import { billedFor } from '../../../lib/billed-for'
 import type { CreateRefundDto, Payment, RefundMode } from '@edforge/types'
-import { usePayment, usePaymentReceipt } from '@edforge/finance-services'
+import { useInvoice, usePayment, usePaymentReceipt } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { amountInputValue, parseAmountInput, roundMoney, sanitizeAmountInput } from '../../../utils/amount'
@@ -109,7 +110,7 @@ export function RefundPaymentDialog({
   onConfirm: (data: RefundSend) => Promise<void>
   onCancel: () => void
 }) {
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
   const settings = useFinanceSettings()
   const money = useCurrency(settings)
   // Whole amounts read without cents, as the drawing has them.
@@ -188,6 +189,17 @@ export function RefundPaymentDialog({
           .filter(Boolean)
           .join(' · ')
   // With several bills, a choice needs each one's own figure: once part of the payment has gone back, it no longer says what is left on each.
+  // The one bill a payment paid says what it was for, as the receipt behind does.
+  const one = shares.length === 1 && shares[0]!.kind === 'invoice' ? shares[0]! : undefined
+  const bill = useInvoice(schoolId, one?.invoiceId ?? '').data
+  const billFor = one
+    ? [
+        billedFor((paid.data?.lineItems ?? []).map((line) => line.description), i18n?.language?.startsWith('ne') ? 'ne' : 'en'),
+        bill?.amountDue === 0 && bill.status !== 'cancelled' && bill.status !== 'written_off' ? t('receiptPage.nowPaid') : null,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : ''
   const billChoice =
     rules && mode === 'return_money' && (shares.length === 1 || totalRefunded === 0) && shares.every((share) => share.kind === 'invoice' && share.invoiceId)
       ? shares
@@ -433,7 +445,10 @@ export function RefundPaymentDialog({
                     >
                       <Check aria-hidden="true" size={15} strokeWidth={2.6} />
                     </button>
-                    <span className="min-w-0 flex-1">{billName(share, i)}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className={billFor ? 'block text-base font-medium leading-[1.4]' : undefined}>{billName(share, i)}</span>
+                      {billFor && <span className="block text-phone-footnote leading-[1.4] text-text-secondary">{billFor}</span>}
+                    </span>
                     <span className={ROW_VALUE}>{format(share.amount).replace(/^\D+/, '')}</span>
                   </label>
                 ))}

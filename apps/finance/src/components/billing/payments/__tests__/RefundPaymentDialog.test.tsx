@@ -15,6 +15,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock('@edforge/finance-services', () => ({
   usePaymentReceipt: () => ({ data: h.receipt }),
+  useInvoice: () => ({ data: undefined }),
   usePayment: () => ({ data: h.fresh, refetch: h.refetch }),
 }))
 vi.mock('../../../../layouts/FinanceLayout', () => ({

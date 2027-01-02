@@ -10,6 +10,7 @@ import type { CreateRefundDto, Payment } from '@edforge/types'
 
 vi.mock('@edforge/finance-services', () => ({
   usePaymentReceipt: () => ({ data: undefined }),
+  useInvoice: () => ({ data: undefined }),
   usePayment: () => ({ data: undefined, refetch: vi.fn() }),
 }))
 vi.mock('../../../../layouts/FinanceLayout', () => ({
