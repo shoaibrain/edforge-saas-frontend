@@ -362,7 +362,7 @@ export function useAbsenceNotes(schoolId: Id, sendId: Id, { canRead }: Access = 
 export function useAbsenceNoteQueue(schoolId: Id, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: messageKeys.textQueue(schoolId),
-    fetch: () => apiGet<WhatsappQueueDto>('/messages/whatsapp/queue', { schoolId }, asStaff),
+    fetch: () => apiGet<WhatsappQueueDto>('/messages/whatsapp/queue', { schoolId, limit: 25 }, asStaff),
     ready: !!schoolId, feature: 'acadWhatsappQueue', canRead,
   })
 }
