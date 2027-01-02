@@ -19,6 +19,10 @@
   .ef-btn svg { width: 20px; height: 20px; flex: none; stroke-width: 1.75; }
   .ef-btn.filled { background: rgb(var(--tint)); color: rgb(var(--on-tint)); }
   .ef-btn.filled:hover:not(:where([disabled], [aria-disabled="true"])) { background: rgb(var(--tint-pressed)); }
+  .ef-btn.gray { background: rgb(var(--background-tertiary)); color: rgb(var(--text-primary)); }
+  .ef-btn.gray:hover:not(:where([disabled], [aria-disabled="true"])) { filter: brightness(.97); }
+  /* The red button that confirms a removal: white on it in light and dark (kit .ef-btn.danger-fill). */
+  .ef-btn.danger-fill { background: rgb(var(--action-danger-bg)); color: rgb(255 255 255); }
   .ef-btn:active { transform: scale(.96); }
   .ef-btn.plain { background: transparent; color: rgb(var(--tint)); }
   .ef-btn.plain:hover { background: rgb(var(--tint-soft)); color: rgb(var(--tint-ink)); }

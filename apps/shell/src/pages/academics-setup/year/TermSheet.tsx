@@ -8,7 +8,7 @@ import { CircleAlert, Info, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
-import { cn, DateInput, Drawer } from '@edforge/ui'
+import { cn, DateInput, Drawer, FootError } from '@edforge/ui'
 import { PlainInput } from '@edforge/ui/forms'
 import { EditableValue, Group, Row } from '@/pages/v2/calendar/new-event/Row'
 import { monthDayText, weekdayDay } from './dayText'
@@ -77,13 +77,12 @@ export function TermSheet({ schoolId, year, yearName, term, terms, ledger, calen
     if (!error) return null
     const { key, message } = writeErrorKey(error)
     if (key === 'failed' && !message) {
-      return (
-        <>
-          <b className="font-semibold">{t(save.error ? 'year.sheet.couldNotSave' : 'year.sheet.couldNotDelete', { name: inSentence(term?.name ?? draft.name.trim()) })}</b> {t('year.sheet.nothingChanged')}
-        </>
-      )
+      return {
+        what: t(save.error ? 'year.sheet.couldNotSave' : 'year.sheet.couldNotDelete', { name: inSentence(term?.name ?? draft.name.trim()) }),
+        rest: t('year.sheet.nothingChanged'),
+      }
     }
-    return message ?? t(`year.write.${key}`)
+    return { what: message ?? t(`year.write.${key}`), rest: undefined }
   })()
 
   const submit = () => {
@@ -109,12 +108,7 @@ export function TermSheet({ schoolId, year, yearName, term, terms, ledger, calen
     })
   }
 
-  const alert = failure && (
-    <p role="alert" className="m-0 flex items-start gap-1.5 text-sm leading-5 text-state-danger-fg">
-      <CircleAlert aria-hidden="true" className="mt-px h-4.5 w-4.5 flex-none" strokeWidth={1.75} />
-      <span>{failure}</span>
-    </p>
-  )
+  const alert = failure && <FootError what={failure.what} rest={failure.rest} />
 
   const days = ledger && draft.start && draft.end && draft.start <= draft.end ? schoolDaysBetween(ledger, draft.start, draft.end) : null
   const subtitle = term
@@ -153,7 +147,7 @@ export function TermSheet({ schoolId, year, yearName, term, terms, ledger, calen
           {alert}
           {deleting ? (
             <>
-              <button type="button" className="ef-btn touch bg-action-danger-bg text-on-tint" aria-busy={remove.isPending || undefined} onClick={del}>
+              <button type="button" className="ef-btn danger-fill touch" aria-busy={remove.isPending || undefined} onClick={del}>
                 {remove.isPending && <Loader2 aria-hidden="true" className="animate-spin" />}
                 {t('year.term.deleteConfirm')}
               </button>
@@ -170,6 +164,7 @@ export function TermSheet({ schoolId, year, yearName, term, terms, ledger, calen
         </div>
       }
     >
+      <span data-dock-away hidden />
       {deleting ? (
         <p className="m-0 text-base leading-6 text-text-primary">{t('year.sheet.deleteText', { from: monthDayText(term.start, said), to: monthDayText(term.end, said) })}</p>
       ) : (
