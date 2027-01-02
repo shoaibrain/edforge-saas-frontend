@@ -7,9 +7,10 @@
  */
 import { CircleCheck } from 'lucide-react'
 import type { ComponentType, ReactNode } from 'react'
-import { DaySpine, DaySpineSkeleton, ErrorState, JobChip, OverviewColumns, OverviewLead, OverviewLeadSkeleton, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, SkeletonRows, SkeletonStatus, useIsPhone, type LeadFigure, type NeedRow, type OverviewRow } from '@edforge/ui'
+import { Skeleton, DaySpine, DaySpineSkeleton, ErrorState, JobChip, OverviewColumns, OverviewLead, OverviewLeadSkeleton, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, SkeletonRows, SkeletonStatus, useIsPhone, type LeadFigure, type NeedRow, type OverviewRow } from '@edforge/ui'
 import type { ItemAction, LeaderRowView } from './model/leader-view'
 import { useSaid } from './said'
+import { LeaderSideLoading } from './TodayLoading'
 
 export interface TodayParts {
   /** The page's one filled button. */
@@ -123,7 +124,11 @@ export function LeaderToday({ view, parts, sideRef }: { view: LeaderTodayView; p
         <div aria-busy="true">
           <p className="sr-only" role="status">Loading today…</p>
           <OverviewLeadSkeleton />
-          {phone && jobs}
+          {phone && (
+            <div className="-mx-4 mb-3.5 flex gap-2 overflow-hidden px-4">
+              {[0, 1, 2].map((i) => <Skeleton key={i} className="h-9 w-37.5 flex-none" />)}
+            </div>
+          )}
           <DaySpineSkeleton />
         </div>
       ) : (
@@ -139,7 +144,7 @@ export function LeaderToday({ view, parts, sideRef }: { view: LeaderTodayView; p
           />
         </>
       )}
-      side={side}
+      side={view.loading ? (phone ? null : <>{urgent}<LeaderSideLoading /></>) : side}
     />
   )
 }

@@ -9,7 +9,7 @@ import { CalendarDays, BookOpen, CircleCheck, CircleX, Clock, FileText, Wallet, 
 import { isSampleCapture, useFinanceFlag } from '@edforge/abac'
 import { readApiError } from '@edforge/api-client/errors'
 import { useFeatureSwitches } from '@edforge/api-client/features'
-import { Avatar, ErrorState, OfflineBanner, OverviewSection, Skeleton, SkeletonRow, buttonVariants, cn, focusRing } from '@edforge/ui'
+import { Avatar, ErrorState, OfflineBanner, OverviewSection, Skeleton, buttonVariants, cn, focusRing } from '@edforge/ui'
 import { useFramePage } from '@edforge/config/dock-place'
 import { useStudentBus } from '@edforge/api-client/hooks'
 import { formatSchoolDate, localDigits, schoolToday, weekdayName } from '@edforge/date-utils'
@@ -34,6 +34,7 @@ import { comingUpFor, dueSoonOf, examDayOf, markOf, owedOf, type Booking, type U
 import { useFamilyDays, useMyChildren, useParentMeeting, type ChildOfMine } from './useParentToday'
 import { useSchoolClock } from './useSchoolClock'
 import { useTermName } from './useTermName'
+import { TodayLoading } from './TodayLoading'
 
 type Href = (target: string, params?: Readonly<Record<string, string>>) => string | null
 
@@ -312,18 +313,7 @@ function Cards({ schoolId, list, days, term, href }: { schoolId: string; list: C
 
 function Loading() {
   const { t } = useTranslation('portal')
-  return (
-    <div aria-busy="true">
-      <p className="sr-only" role="status">{t('parentToday.loading')}</p>
-      <div className="mb-5.5 grid gap-4.5 [grid-template-columns:repeat(auto-fill,minmax(320px,1fr))] phone:grid-cols-1">
-        <CardSkeleton />
-        <CardSkeleton />
-      </div>
-      <div className="overflow-hidden rounded-2xl border-[0.5px] border-separator bg-background-secondary">
-        {[0, 1, 2].map((i) => <SkeletonRow key={i} index={i} kind="today" lead="tile" />)}
-      </div>
-    </div>
-  )
+  return <TodayLoading label={t('parentToday.loading')} lists={[{ title: 'Needs you', lead: 'tile', rows: 2 }, { title: 'Coming up', lead: 'tile', rows: 3 }]} />
 }
 
 function Parent({ schoolId, href }: Props) {
