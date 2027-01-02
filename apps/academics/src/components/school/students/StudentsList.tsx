@@ -1,5 +1,5 @@
 import { formatSchoolTime } from '@edforge/date-utils'
-import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { Fragment, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { CircleCheck, Clock, Upload, UserPlus, Users, WifiOff } from 'lucide-react'
 import {
@@ -48,6 +48,8 @@ import { useAbsentToday } from './useAbsentToday'
 import { useAttendanceDue } from '../../../hooks/useAttendanceDue'
 import { useStudentsList, type StudentPair, type StudentRow } from './useStudentsList'
 
+/** The line opens on its count, drawn strong; a language that puts the number elsewhere reads plain. */
+const leadingFigure = (text: string, n: string) => (text.startsWith(n) ? <><b className="font-semibold text-text-primary">{n}</b>{text.slice(n.length)}</> : text)
 const presetRow = (r: StudentRow): PresetRow => ({ status: r.student.status, review: r.review, leftThisYear: r.leftThisYear, attendance: r.attendance, joined: r.joined, duplicate: !!r.pair })
 
 /** A To fix pair's head in the approved screen's words; reasons it draws no sentence for are listed. */
@@ -134,6 +136,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
         classOf,
         classNameOf,
         wide: !phone && wide,
+        phone,
         attendanceOn: data.attendanceOn,
         toFix,
         grades,
@@ -303,18 +306,19 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   const waitingNames = waiting.flatMap((id) => { const s = data.sections.get(id); return s ? [nameOfSection(s)] : [] })
   const absentLine =
     absentView && preset === 'today' && out.byStudent && (rows.length > 0 || waiting.length > 0 || out.lateOnSheets > 0) && !nobody ? (
-      <p className="mb-3 text-sm text-text-secondary max-md:text-phone-footnote" aria-live="polite">
+      <p className="mb-3 text-sm leading-5.5 tabular-nums text-text-secondary" aria-live="polite">
         {[
-          quiet > 0 && t(rows.some((r) => out.byStudent!.get(r.id)?.unsure) ? 'studentsList.out.noReasonCount' : 'studentsList.out.noWord', { count: quiet, n: formatNumber(quiet) }),
+          quiet > 0 && leadingFigure(t(rows.some((r) => out.byStudent!.get(r.id)?.unsure) ? 'studentsList.out.noReasonCount' : 'studentsList.out.noWord', { count: quiet, n: formatNumber(quiet) }), formatNumber(quiet)),
           out.lateOnSheets > 0 && t('studentsList.out.sheetLate', { count: out.lateOnSheets, n: formatNumber(out.lateOnSheets) }),
           waiting.length > 0 &&
             (waitingNames.length === waiting.length && waiting.length <= 3
               ? t('studentsList.out.waiting', { count: waiting.length, classes: new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(waitingNames) })
               : t('studentsList.out.waitingMany', { count: waiting.length, n: formatNumber(waiting.length) })),
-          out.readAt && t('studentsList.out.asOf', { time: formatSchoolTime(new Date(out.readAt), { language: i18n.language }) }),
         ]
           .filter(Boolean)
-          .join(' · ')}
+          .flatMap((part, i) => (i ? [' · ', part] : [part]))
+          .map((part, i) => <Fragment key={i}>{part}</Fragment>)}
+        {out.readAt && <span className="text-phone-footnote leading-[1.4]"> · {t('studentsList.out.asOf', { time: formatSchoolTime(new Date(out.readAt), { language: i18n.language }) })}</span>}
       </p>
     ) : null
   const morning = !out.taken || out.taken.due === 0 ? 'unread' : unmarked.length === out.taken.due && !out.taken.started ? 'early' : unmarked.length === 0 ? 'allIn' : 'soFar'
@@ -322,7 +326,6 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   const emptyCount = emptyKind === 'late' ? out.lateOnSheets : out.taken?.due ?? 0
   const nobodyView = nobody ? (
     <EmptyState
-      size="inline"
       icon={emptyKind === 'allIn' ? <CircleCheck /> : <Clock />}
       title={t(`studentsList.out.empty.${emptyKind}.title`, { count: emptyCount, n: formatNumber(emptyCount) })}
       description={t(`studentsList.out.empty.${emptyKind}.body`, { count: emptyCount, n: formatNumber(emptyCount) })}

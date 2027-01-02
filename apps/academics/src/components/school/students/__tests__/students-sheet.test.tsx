@@ -37,6 +37,7 @@ const ctx: StudentsSheetContext = {
   classOf: () => '8 B',
   classNameOf: () => 'Grade 8 B',
   wide: true,
+  phone: false,
   attendanceOn: true,
   toFix: 0,
   grades: [],
