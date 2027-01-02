@@ -3,6 +3,9 @@ import { useNavigate } from '@tanstack/react-router'
 import { ChevronLeft, Lock } from 'lucide-react'
 import { Button, EmptyState } from '@edforge/ui'
 
+/** The notes page's refusal, as its drawing words it. */
+export const NOTES_REFUSED = { title: "You can't open this page", who: 'The school office sends absence notes each morning, and leaders and teachers can read them.' }
+
 export function Refused({ title, who }: { title: string; who: string }) {
   const navigate = useNavigate()
   return (

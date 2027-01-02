@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as Hooks from '@edforge/api-client/hooks'
@@ -23,6 +23,7 @@ vi.mock('@edforge/api-client/hooks', async (orig) => ({
   useAbsenceNoteQueue: () => ({ state: 'ready', stale: state.stale, data: { items: state.queue, readOnly: state.readOnly }, refetch: vi.fn() }),
   useMarkAbsenceNote: () => ({ mutate, isPending: false }),
 }))
+vi.mock('../../../../hooks/useSchoolChoices', () => ({ useSchoolChoices: () => ({ schools: [], activeSchool: { name: 'Alder Ridge School' } }) }))
 vi.mock('../../../../hooks/useHomeData', () => ({ useHomeAcademicYear: () => ({ data: { yearId: 'y' }, isLoading: false }) }))
 
 const notes = (sends: boolean) => render(<NotesView schoolId="sc" date="2027-02-10" sends={sends} mine={false} onOpenQueue={() => {}} />)
@@ -58,6 +59,18 @@ describe('today’s absence notes', () => {
     expect(screen.getByText('No children in your classes need a note')).toBeTruthy()
   })
 
+  it('leaves out a child whose class the dry run finds unfinished', () => {
+    state.items = [
+      { studentId: 'a', studentName: 'Zoe Lee', status: 'absent', classroomName: 'Grade 1' },
+      { studentId: 'b', studentName: 'Theo Hunt', status: 'absent', classroomName: 'Grade 2' },
+    ]
+    mutate.mockImplementationOnce((_body, options) => options.onSuccess({ recipients: [{ studentId: 'b', reason: 'register_not_final' }] }))
+    notes(true)
+    expect(screen.getByText('Zoe Lee')).toBeTruthy()
+    expect(screen.queryByText('Theo Hunt')).toBeNull()
+    expect(screen.getByText('1 child absent so far,')).toBeTruthy()
+  })
+
   it('does not say everyone is in when the absences could not be read', () => {
     state.absences = 'failed'
     notes(true)
@@ -88,6 +101,16 @@ describe('the text queue', () => {
     render(<QueueView schoolId="sc" sends onSendNotes={() => {}} />)
     expect(screen.getByRole('link').getAttribute('href')).toBe('https://wa.me/19705550101')
     expect(mutate).not.toHaveBeenCalled()
+  })
+
+  it('says a skip did not happen when there is no internet, and records nothing', () => {
+    state.queue = [item('2', { link: 'https://wa.me/19705550101' })]
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    render(<QueueView schoolId="sc" sends onSendNotes={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Skip this family' }))
+    expect(screen.getByRole('alert').textContent).toContain('Couldn’t skip this family.')
+    expect(mutate).not.toHaveBeenCalled()
+    vi.restoreAllMocks()
   })
 
   it('is closed to everyone who does not send', () => {

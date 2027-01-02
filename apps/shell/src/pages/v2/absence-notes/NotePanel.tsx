@@ -2,14 +2,16 @@
  * The school's absence note as families read it, and the one place it is
  * written. Saving the note approves it for the whole school.
  */
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { AbsenceTemplateDto } from '@aibrains/shared-types'
 import { useRecipients, useSaveAbsenceNoteTemplate } from '@edforge/api-client/hooks'
-import { Button, Textarea, cn } from '@edforge/ui'
-import { Bubble, card, heading, quiet } from './parts'
+import { Check } from 'lucide-react'
+import { Button, cn, focusRing } from '@edforge/ui'
+import { useSchoolChoices } from '../../../hooks/useSchoolChoices'
+import { Bubble, card, heading, mainButton, quiet } from './parts'
 import { DATE_SLOT, NAME_SLOT, fromEditable, renderNote, toEditable } from './model'
 
-const STARTER = `${NAME_SLOT} was marked absent from school on ${DATE_SLOT}. If this is wrong, please call the school office.`
+const starter = (school: string) => `${NAME_SLOT} was marked absent at ${school} on ${DATE_SLOT}. If this is wrong, please call the school office.`
 
 export function NotePanel({ schoolId, template, sends, sample, date }: {
   schoolId: string
@@ -22,13 +24,14 @@ export function NotePanel({ schoolId, template, sends, sample, date }: {
   date: string
 }) {
   const save = useSaveAbsenceNoteTemplate(schoolId)
+  const school = useSchoolChoices().activeSchool?.name ?? 'school'
   // Who approved it, by name where the directory can be read.
   const staff = useRecipients(schoolId, { canRead: !!template })
   const by = staff.rows?.find((r) => r.party.id === template?.approvedBy)?.name
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState('')
   const writing = sends && (editing || !template)
-  const value = editing ? text : template ? toEditable(template.body) : text || STARTER
+  const value = editing ? text : template ? toEditable(template.body) : text || starter(school)
 
   if (writing) {
     const complete = value.includes(NAME_SLOT) && value.includes(DATE_SLOT)
@@ -36,27 +39,30 @@ export function NotePanel({ schoolId, template, sends, sample, date }: {
       <section aria-label="The school’s absence note" className={cn(card, 'p-5')}>
         <h2 className={heading}>{template ? 'Change the school’s absence note' : 'Write the school’s absence note first'}</h2>
         <p className={cn('mb-3 mt-1', quiet)}>Every absent child’s family gets these same words. Saving the note approves it for the whole school.</p>
-        <label htmlFor="absence-note" className="mb-1.5 block text-phone-footnote font-semibold text-text-secondary">The note</label>
-        <Textarea
-          id="absence-note"
-          rows={5}
-          value={value}
-          onChange={(e) => {
-            setText(e.target.value)
-            setEditing(true)
-          }}
-        />
-        <p className={cn('mt-2', quiet)}>{`${NAME_SLOT} and ${DATE_SLOT} fill in for each family.`}</p>
+        <label className="block">
+          <span id="absence-note-label" className="mb-2.5 block text-phone-footnote font-semibold leading-4.5 text-text-secondary">The note</span>
+          <NoteField
+            key={editing ? 'editing' : school}
+            value={value}
+            onChange={(next) => {
+              setText(next)
+              setEditing(true)
+            }}
+          />
+        </label>
+        <p className="m-0 mt-3.5 text-phone-footnote leading-[1.7] text-text-secondary">The child’s first name and the date fill in for each family.</p>
         {!complete && <p role="alert" className="mt-2 text-sm leading-5 text-state-danger-fg">{`Keep both ${NAME_SLOT} and ${DATE_SLOT} in the note.`}</p>}
         {save.isError && <p role="alert" className="mt-2 text-sm leading-5 text-state-danger-fg">Couldn’t save the note. Nothing changed.</p>}
         <div className="mt-3.5 flex flex-wrap gap-2">
           <Button
             variant="filled"
+            className={mainButton}
             disabled={!complete || save.isPending}
             onClick={() =>
               save.mutate({ language: template?.language ?? 'en', body: fromEditable(value) }, { onSuccess: () => setEditing(false) })
             }
           >
+            <Check aria-hidden="true" />
             Approve this note
           </Button>
           {template && (
@@ -97,5 +103,40 @@ export function NotePanel({ schoolId, template, sends, sample, date }: {
         </>
       )}
     </section>
+  )
+}
+
+const TOKENS: Record<string, string> = { [NAME_SLOT]: 'first name', [DATE_SLOT]: 'date' }
+
+/** The note's text, with each filled-in part drawn as a token that is typed around, never into. */
+function NoteField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const box = useRef<HTMLDivElement>(null)
+  // Written once for this field: React must not redraw what the person is typing.
+  const first = useRef(value)
+  useLayoutEffect(() => {
+    box.current?.replaceChildren(
+      ...first.current.split(/(\[first name\]|\[date\])/).filter(Boolean).map((part) => {
+        if (!TOKENS[part]) return document.createTextNode(part)
+        const token = document.createElement('span')
+        token.className = 'inline-block rounded-full bg-[rgb(var(--tint-soft))] px-2 text-sm leading-5.5 text-[rgb(var(--tint-ink))]'
+        token.contentEditable = 'false'
+        token.dataset.slot = part
+        token.textContent = TOKENS[part]
+        return token
+      }),
+    )
+  }, [])
+  return (
+    <div
+      ref={box}
+      role="textbox"
+      aria-multiline="true"
+      aria-labelledby="absence-note-label"
+      contentEditable="plaintext-only"
+      suppressContentEditableWarning
+      tabIndex={0}
+      onInput={() => onChange([...box.current!.childNodes].map((n) => (n instanceof HTMLElement && n.dataset.slot) || n.textContent).join(''))}
+      className={cn('min-h-30 lg:min-h-0 lg:text-sm lg:leading-[1.7] lg:touch:min-h-30 lg:touch:text-base lg:touch:leading-6 whitespace-pre-wrap rounded-[var(--radius-sm)] border border-solid border-[rgb(var(--border-primary))] bg-background-secondary px-3 py-2.5 text-base leading-6 text-text-primary', focusRing)}
+    />
   )
 }

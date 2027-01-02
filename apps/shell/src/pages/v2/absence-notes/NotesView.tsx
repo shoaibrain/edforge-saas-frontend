@@ -6,30 +6,34 @@
 import { createPortal } from 'react-dom'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { CircleCheck, Clock, Info, ListPlus, ChevronLeft } from 'lucide-react'
+import { Check, CircleCheck, Clock, Info, ListPlus, ChevronLeft, MessageCircle } from 'lucide-react'
 import type { AbsenceTextSendDto } from '@aibrains/shared-types'
 import { useAbsenceNoteTemplate, useCheckAbsenceNotes, useTextConsents, useQueueAbsenceNotes } from '@edforge/api-client/hooks'
 import { readApiError } from '@edforge/api-client/errors'
 import { Avatar, Button, EmptyState, ErrorState, OfflineLine, SaveBar, SaveBarRoom, Skeleton, useOnlineStatus, useConversationDevice, cn } from '@edforge/ui'
 import { formatSchoolTime } from '@edforge/date-utils'
-import { Refused } from './Refused'
+import { NOTES_REFUSED, Refused } from './Refused'
 import { AbsentRegister } from './AbsentRegister'
 import { NotePanel } from './NotePanel'
-import { Calm, card, quiet } from './parts'
+import { Calm, card, mainButton, quiet } from './parts'
+import { useSchoolChoices } from '../../../hooks/useSchoolChoices'
 import { useAbsenceDay } from './useAbsenceDay'
-import { children, classGroups, excusedCount, noteDay, previewDay, families, firstName, consentHold, holdsOf, sendPlan } from './model'
+import { children, classGroups, excusedCount, noteDay, previewDay, families, firstName, consentHold, holdsOf, notFinalOf, classList, theirFamilies, sendPlan } from './model'
 
-export function NotesView({ schoolId, date, sends, mine, onOpenQueue, back = { label: 'Today', href: '/home' } }: {
+export function NotesView({ schoolId, date, sends, mine, onOpenQueue, onRefused, back = { label: 'Today', href: '/home' } }: {
   schoolId: string
   date: string
   /** The office puts families on the queue; leaders and teachers read. */
   sends: boolean
   mine: boolean
   onOpenQueue: () => void
+  /** The server refused the reader, so the frame draws this as a page of its own. */
+  onRefused?: (refused: boolean) => void
   /** Where Back goes on phone and iPad, where the bar stands in the dock's place. */
   back?: { label: string; href: string }
 }) {
   const online = useOnlineStatus()
+  const school = useSchoolChoices().activeSchool?.name
   const day = useAbsenceDay(schoolId, date, { mine })
   const note = useAbsenceNoteTemplate(schoolId)
   // A teacher who isn't given the school's note still reads who is absent.
@@ -38,7 +42,7 @@ export function NotesView({ schoolId, date, sends, mine, onOpenQueue, back = { l
   const phone = device === 'phone'
   const navigate = useNavigate()
   const [leftOut, setLeftOut] = useState<ReadonlySet<string>>(new Set())
-  const [queued, setQueued] = useState<{ n: number; names: string[]; at: number; waiting: string[] } | null>(null)
+  const [queued, setQueued] = useState<{ n: number; call: string[]; other: string[]; at: number; waiting: string[] } | null>(null)
   const check = useCheckAbsenceNotes(schoolId)
   const [dry, setDry] = useState<AbsenceTextSendDto>()
   const request = useRef<{ key: string; id: string } | null>(null)
@@ -79,19 +83,28 @@ export function NotesView({ schoolId, date, sends, mine, onOpenQueue, back = { l
   }, [dry, dryHolds, consents.byStudent])
   // Who goes by text and who needs a call is only counted once both are known.
   const counted = !!dry && askIds.every((id) => consents.byStudent.has(id))
-  const groups = useMemo(() => classGroups(records, day.classes ?? [], waiting, holds), [records, day.classes, waiting, holds])
+  // A class the dry run finds unfinished waits with the rest. The check itself still asks about its children.
+  const unfinished = useMemo(() => {
+    const ids = notFinalOf(dry)
+    return new Set([...waiting, ...records.flatMap((r) => (ids.has(r.studentId) ? [r.ownerSectionId ?? r.sectionId ?? ''] : []))])
+  }, [dry, records, waiting])
+  const groups = useMemo(() => {
+    const ids = notFinalOf(dry)
+    return classGroups(records.filter((r) => !ids.has(r.studentId)), day.classes ?? [], unfinished, holds)
+  }, [dry, records, day.classes, unfinished, holds])
   const plan = useMemo(() => sendPlan(groups, leftOut), [groups, leftOut])
   const all = groups.flatMap((g) => g.children)
-  const waitingNames = (day.classes ?? []).filter((c) => waiting.has(c.sectionId)).map((c) => c.sectionName ?? 'A class')
+  const waitingNames = (day.classes ?? []).filter((c) => unfinished.has(c.sectionId)).map((c) => c.sectionName ?? 'A class')
   const asOf = day.readAt ? formatSchoolTime(new Date(day.readAt)) : undefined
 
-  if (template.state === 'off') {
-    return <Calm title="This school doesn’t send absence notes from EdForge." detail="Homeroom teachers still take attendance, and families see it in the app. An organization admin can turn absence notes on in Settings." />
-  }
   const refusedCode = readApiError(check.error).code
-  if (day.refused || template.state === 'refused' || refusedCode === 'ABSENCE_NOTE_NOT_ALLOWED') {
-    return <Refused title="You can’t open absence notes" who="The school office sends them each morning, and leaders and teachers can read them." />
+  const refused = template.state !== 'off' && (day.refused || template.state === 'refused' || refusedCode === 'ABSENCE_NOTE_NOT_ALLOWED')
+  useEffect(() => onRefused?.(refused), [refused, onRefused])
+
+  if (template.state === 'off') {
+    return <Calm title={`${school ?? 'This school'} doesn’t send absence notes from EdForge.`} detail="Homeroom teachers still take attendance, and families see it in the app. An organization admin can turn absence notes on in Settings." />
   }
+  if (refused) return <Refused {...NOTES_REFUSED} />
   if (day.failed || template.state === 'failed') {
     return <ErrorState title="Couldn't load today’s absences" onRetry={() => { day.retry(); template.refetch() }} />
   }
@@ -111,23 +124,29 @@ export function NotesView({ schoolId, date, sends, mine, onOpenQueue, back = { l
   if (queued) {
     return (
       <div role="status" className={cn(card, 'flex max-w-190 items-start gap-3.5 p-5')}>
-        <CircleCheck aria-hidden="true" className="h-6.5 w-6.5 flex-none text-state-success-fg" />
-        <div className="min-w-0 flex-1">
-          <p className="m-0 mb-2.5 text-base leading-6">
+        <Check aria-hidden="true" strokeWidth={2.5} className="h-6.5 w-6.5 flex-none text-state-success-fg" />
+        <div className="min-w-0 flex-1 text-base leading-6 text-text-primary">
+          <p className="m-0 mb-2.5 text-text-primary">
             <b className="font-semibold">{`${families(queued.n)} ${queued.n === 1 ? 'is' : 'are'} going on your text queue.`}</b>{' '}
             {`Put there at ${formatSchoolTime(new Date(queued.at))}; they show up in about two minutes. Nothing has been sent yet: you send each note from your phone.`}
           </p>
-          {queued.names.length > 0 && (
-            <p data-clarity-mask="true" className={cn('mb-2.5', quiet)}>{`Can’t be reached by text: ${queued.names.join(', ')}.`}</p>
+          {queued.call.length > 0 && (
+            <p data-clarity-mask="true" className="mb-2.5 text-text-secondary">{`${theirFamilies(queued.call)} can’t be reached by text. Call them.`}</p>
           )}
-          <ul aria-label="On the way to the queue" className="my-1 flex list-none flex-wrap gap-1.5 p-0">
+          {queued.other.length > 0 && (
+            <p data-clarity-mask="true" className="mb-2.5 text-text-secondary">{`Can’t be reached by text: ${queued.other.join(', ')}.`}</p>
+          )}
+          <ul aria-label={`${families(queued.waiting.length)} on the way to the queue`} className="my-1 flex list-none flex-wrap gap-1.5 p-0">
             {queued.waiting.map((n, i) => (
               <li key={`${n}-${i}`} title={n} data-clarity-mask="true">
                 <Avatar decorative name={n} personKind="student" className="h-9 w-9 text-sm" />
               </li>
             ))}
           </ul>
-          <Button variant="filled" className="mt-3" onClick={onOpenQueue}>Open the text queue</Button>
+          <Button variant="filled" className={cn('mt-3.5', mainButton)} onClick={onOpenQueue}>
+            <MessageCircle aria-hidden="true" />
+            Open the text queue
+          </Button>
         </div>
       </div>
     )
@@ -140,7 +159,7 @@ export function NotesView({ schoolId, date, sends, mine, onOpenQueue, back = { l
     if (day.stale || (!mine && day.waiting === null)) {
       return <ErrorState title="Couldn’t check today’s attendance, so this page can’t say who is absent" onRetry={day.retry} />
     }
-    if (waiting.size > 0) {
+    if (unfinished.size > 0) {
       return <EmptyState icon={<Clock />} title="No absent children so far" description={`${waitingNames.join(', ') || 'Some classes'} ${waitingNames.length === 1 ? 'hasn’t' : 'haven’t'} finished attendance yet.${excusedLine}`} />
     }
     return (
@@ -173,15 +192,16 @@ export function NotesView({ schoolId, date, sends, mine, onOpenQueue, back = { l
           setQueued({
             n: plan.reachable,
             at: Date.now(),
-            names: plan.unreachable.map((c) => c.name),
+            // A parent the school mustn't contact, or with no parent on file, is never offered a call.
+            call: plan.unreachable.filter(canCall).map((c) => c.name),
+            other: plan.unreachable.filter((c) => !canCall(c)).map((c) => c.name),
             waiting: all.filter((c) => !c.hold && !leftOut.has(c.studentId)).map((c) => c.name),
           }),
       },
     )
   }
   const action = phone ? `Queue ${families(plan.reachable)}` : `Put ${families(plan.reachable)} on the text queue`
-  // A contact-restricted parent is never offered a call.
-  const toCall = plan.unreachable.filter((c) => c.hold === 'no_phone' || c.hold === 'no_consent' || c.hold === 'phone_changed').length
+  const toCall = plan.unreachable.filter(canCall).length
   const noContact = plan.unreachable.length - toCall
   const templateMissing = readApiError(queue.error).code === 'ABSENCE_TEMPLATE_REQUIRED'
 
@@ -189,20 +209,22 @@ export function NotesView({ schoolId, date, sends, mine, onOpenQueue, back = { l
     <>
       {!online && <OfflineLine offline savesHere={false} asOf={asOf ?? ''} note="nothing can be sent until you’re back online" className="mb-2" />}
       <p className="m-0 mb-4 text-phone-body leading-6.25 text-text-primary">
-        <b className="font-semibold">{`${children(absentNow)}${mine ? ' in your classes' : ''} ${absentNow === 1 ? 'is' : 'are'} absent ${waiting.size ? 'so far' : 'today'},`}</b> {noteDay(date)}.{excusedLine}
+        <b className="font-semibold">{unfinished.size
+          ? `${children(absentNow)}${mine ? ' in your classes' : ''} absent so far,`
+          : `${children(absentNow)}${mine ? ' in your classes' : ''} ${absentNow === 1 ? 'is' : 'are'} absent today,`}</b> {noteDay(date)}.{excusedLine}
       </p>
       {day.stale && <p role="status" className="mb-4 text-sm leading-5 text-state-warning-fg">{`Couldn’t refresh. This is attendance as of ${asOf}.`}</p>}
       {!sends && <p className={cn('-mt-2 mb-5', quiet)}>The school office sends these notes each morning from its text queue.</p>}
       {here.length > 0 && (
         <Note>
           <b className="font-semibold">{`${here.map((c) => c.name).join(', ')} ${here.length === 1 ? 'is' : 'are'} no longer marked absent,`}</b>{' '}
-          {`so ${here.length === 1 ? 'that family is' : 'those families are'} left out.`}
+          {`so ${here.length === 1 ? 'that family is' : 'those families are'} left out.${sends && counted ? ` ${families(plan.reachable)} ${plan.reachable === 1 ? 'goes' : 'go'} on the text queue.` : ''}`}
         </Note>
       )}
-      {waiting.size > 0 && (
+      {unfinished.size > 0 && (
         <Note>
-          <b className="font-semibold">{`${waitingNames.join(', ') || 'Some classes'} ${waitingNames.length === 1 ? 'hasn’t' : 'haven’t'} finished attendance yet,`}</b>{' '}
-          so their children aren’t here. They join when attendance is saved. A child marked late never gets a note.
+          <b className="font-semibold">{`${classList(waitingNames) || 'Some classes'} ${waitingNames.length === 1 ? 'hasn’t' : 'haven’t'} finished attendance yet,`}</b>{' '}
+          so their children aren’t here. They join when the homeroom teacher saves. A child marked late never gets a note.
         </Note>
       )}
       {sends && check.isError && (
@@ -227,7 +249,7 @@ export function NotesView({ schoolId, date, sends, mine, onOpenQueue, back = { l
           groups={groups}
           leftOut={leftOut}
           asOf={asOf}
-          onToggle={mayQueue ? (id) => setLeftOut((s) => { const next = new Set(s); if (!next.delete(id)) next.add(id); return next }) : undefined}
+          onToggle={sends ? (id) => setLeftOut((s) => { const next = new Set(s); if (!next.delete(id)) next.add(id); return next }) : undefined}
         />
         {showNote && <NotePanel schoolId={schoolId} template={template.data!} sends={sends} sample={sample} date={previewDay(date)} />}
       </div>
@@ -254,7 +276,7 @@ export function NotesView({ schoolId, date, sends, mine, onOpenQueue, back = { l
             action={action}
             busyLabel="Putting them on the queue"
             error={{ what: 'Couldn’t put the families on the queue.', rest: templateMissing ? 'The school has no approved note yet.' : 'Nothing was added.' }}
-            blocked={!online ? 'Needs the internet' : !dry ? 'Checking who is still absent' : !counted && !consents.failed ? 'Checking who has agreed to texts' : plan.studentIds.length === 0 ? 'No family is chosen' : undefined}
+            blocked={!online ? (phone ? '' : 'Needs the internet') : !dry ? 'Checking who is still absent' : !counted && !consents.failed ? 'Checking who has agreed to texts' : plan.studentIds.length === 0 ? 'No family is chosen' : undefined}
             onAction={send}
           />, document.body)}
         </>
@@ -262,6 +284,8 @@ export function NotesView({ schoolId, date, sends, mine, onOpenQueue, back = { l
     </>
   )
 }
+
+const canCall = (c: { hold: string | null }) => c.hold === 'no_phone' || c.hold === 'no_consent' || c.hold === 'phone_changed'
 
 function Note({ children: content }: { children: ReactNode }) {
   return (

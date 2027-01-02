@@ -3,7 +3,7 @@
  * by a person's own tap. EdForge records only opened or skipped, never that a
  * message arrived.
  */
-import { useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Check, CircleCheck, Clock, ExternalLink, ListPlus, MessageSquare, Minus } from 'lucide-react'
 import type { WhatsappQueueItemDto } from '@aibrains/shared-types'
 import { useAbsenceNoteQueue, useMarkAbsenceNote } from '@edforge/api-client/hooks'
@@ -11,6 +11,7 @@ import { Avatar, Button, EmptyState, ErrorState, OfflineLine, Skeleton, useOnlin
 import { formatSchoolTime } from '@edforge/date-utils'
 import { Refused } from './Refused'
 import { Bubble, Calm, card, quiet } from './parts'
+import { useSchoolChoices } from '../../../hooks/useSchoolChoices'
 import { BLOCKED, families, firstName, maskedNumber, queueKey, queueView, type Done } from './model'
 
 const PAGE = 25
@@ -47,11 +48,21 @@ export function QueueView({ schoolId, sends, onSendNotes }: { schoolId: string; 
   const mark = useMarkAbsenceNote(schoolId)
   const [done, setDone] = useState<Done[]>([])
   const [failed, setFailed] = useState<{ item: WhatsappQueueItemDto; status: Done['status'] } | null>(null)
+  const school = useSchoolChoices().activeSchool?.name
+  // Notes still on the way arrive in about two minutes, so the queue asks again until they are here.
+  const readAt = useMemo(() => (queue.data ? Date.now() : 0), [queue.data])
+  const arriving = !!queue.data?.pending && queue.data.items.length === 0
+  const { refetch } = queue
+  useEffect(() => {
+    if (!arriving || !online) return
+    const timer = setInterval(() => void refetch(), 30_000)
+    return () => clearInterval(timer)
+  }, [arriving, online, refetch])
 
   if (!sends || queue.state === 'refused' || queue.data?.readOnly) {
     return <Refused title="You can’t open the text queue" who="The school office texts families from it: an organization admin or office staff." />
   }
-  if (queue.state === 'off') return <Calm title="This school doesn’t text families from EdForge." detail="Families still get the school’s notes in Messages. An organization admin can turn the text queue on in Settings." />
+  if (queue.state === 'off') return <Calm title={`${school ?? 'This school'} doesn’t text families from EdForge.`} detail="Families still get the school’s notes in Messages. An organization admin can turn the text queue on in Settings." />
   if (queue.state === 'failed' || queue.state === 'missing') return <ErrorState title="Couldn't load the text queue" onRetry={queue.refetch} />
   if (queue.state === 'loading' || !queue.data) {
     return (
@@ -68,6 +79,8 @@ export function QueueView({ schoolId, sends, onSendNotes }: { schoolId: string; 
   const pending = queue.data.pending ?? 0
   const view = queueView(items, done)
   const record = (item: WhatsappQueueItemDto, status: Done['status']) => {
+    // Nothing is kept offline, so a tap there says it didn't happen instead of waiting to send.
+    if (!online) return setFailed({ item, status })
     setFailed(null)
     mark.mutate(
       { sendId: item.sendId, party: item.party, queuedAt: item.queuedAt, status },
@@ -83,13 +96,20 @@ export function QueueView({ schoolId, sends, onSendNotes }: { schoolId: string; 
     if (queue.stale) return <ErrorState title="Couldn’t refresh the text queue" onRetry={queue.refetch} />
     if (pending > 0) {
       return (
-        <div role="status" className="flex items-start gap-3 rounded-xl bg-background-secondary px-4 py-3.5 text-phone-subhead leading-5.5">
-          <Clock aria-hidden="true" className="h-5 w-5 flex-none text-text-secondary" />
-          <span>
-            <b className="font-semibold">{`Absence notes for ${families(pending)} are on the way.`}</b> They appear here in about two minutes.{' '}
-            <button type="button" onClick={queue.refetch} className="border-0 bg-transparent p-0 font-semibold text-[rgb(var(--tint-ink))]">Look again</button>
-          </span>
-        </div>
+        <>
+          <div role="status" className="mb-4 flex items-start gap-3 rounded-xl bg-background-secondary px-4 py-3.5 text-phone-subhead leading-5.5 text-text-primary">
+            <Clock aria-hidden="true" className="mt-px h-5 w-5 flex-none text-text-secondary" />
+            <span>
+              <b className="font-semibold">{`Absence notes for ${families(pending)} are on the way.`}</b> They appear here in about two minutes, one row for each family.
+            </span>
+          </div>
+          <ol aria-label={`${families(pending)} on the way`} className="mb-4.5 mt-2.5 flex list-none flex-wrap gap-1.5 p-0">
+            {Array.from({ length: Math.min(pending, PAGE) }, (_, i) => (
+              <li key={i} className="h-9 w-9 rounded-full border-[1.5px] border-dashed border-[rgb(var(--border-primary))]" />
+            ))}
+          </ol>
+          <p className="ef-fresh">{`As of ${formatSchoolTime(new Date(readAt))}`}</p>
+        </>
       )
     }
     return (
@@ -121,7 +141,7 @@ export function QueueView({ schoolId, sends, onSendNotes }: { schoolId: string; 
 
   return (
     <>
-      {!online && <OfflineLine offline savesHere={false} asOf={formatSchoolTime(new Date())} note="texts can’t be opened until you’re back online" className="mb-2" />}
+      {!online && <OfflineLine offline savesHere={false} asOf={formatSchoolTime(new Date(readAt))} note="texts can’t be opened until you’re back online" className="mb-2" />}
       <p className="m-0 mb-1.5 text-base leading-6 text-text-primary">
         <b className="font-semibold">{finished ? `All ${families(done.length)} done.` : `${opened} of ${families(view.openable)} opened.`}</b>{' '}
         {finished
@@ -143,7 +163,7 @@ export function QueueView({ schoolId, sends, onSendNotes }: { schoolId: string; 
       </ol>
       <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_380px]">
         {current && (
-          <section aria-label="Family to message now" className={cn(card, 'p-5 lg:sticky lg:top-18')}>
+          <section aria-label="Family to message now" className={cn(card, 'px-5 pb-5 pt-4.5 lg:sticky lg:top-18')}>
             {done.at(-1)?.status === 'opened' && (
               <div role="status" data-clarity-mask="true" className="mb-4 mt-3.5 flex items-start gap-2.5 rounded-xl bg-background-tertiary px-3.5 py-3 text-sm leading-5">
                 <CircleCheck aria-hidden="true" strokeWidth={2.5} className="h-5 w-5 flex-none" />
@@ -167,7 +187,7 @@ export function QueueView({ schoolId, sends, onSendNotes }: { schoolId: string; 
             {message && (
               <>
                 <p className="mb-1.5 mt-4.5 text-phone-footnote font-semibold leading-4.5 text-text-secondary">The message, ready in your texts</p>
-                <Bubble title={message.title} body={message.body} foot="You press send there" />
+                <Bubble title={message.title} body={message.body} foot="You press send there" className="mb-1 ms-5.5 mt-0 pb-2" />
               </>
             )}
             {failed && queueKey(failed.item) === queueKey(current) && (
@@ -194,9 +214,9 @@ export function QueueView({ schoolId, sends, onSendNotes }: { schoolId: string; 
                   {openLabel}
                 </Button>
               )}
-              <Button variant="plain" className="touch:text-base touch:leading-5.5" disabled={!online || mark.isPending} onClick={() => record(current, 'skipped')}>Skip this family</Button>
+              <Button variant="plain" className="touch:text-base touch:leading-5.5" disabled={mark.isPending} onClick={() => record(current, 'skipped')}>Skip this family</Button>
             </div>
-            {!online && <p className={cn('mt-2', quiet)}>Opening a text needs the internet.</p>}
+            {!online && <p className="m-0 mt-2 text-phone-footnote leading-4.5 text-text-secondary">{`Opening a text needs the internet. The queue below is as of ${formatSchoolTime(new Date(readAt))}.`}</p>}
           </section>
         )}
         {(waiting.length > 0 || blocked.length > 0 || done.length > 0) && (
@@ -217,7 +237,7 @@ export function QueueView({ schoolId, sends, onSendNotes }: { schoolId: string; 
                       key={queueKey(i)}
                       item={i}
                       sub={[i.blockedReason && BLOCKED[i.blockedReason], i.studentName && `for ${firstName(i.studentName)}`].filter(Boolean).join(' · ')}
-                      end={<Button variant="plain" className="touch:text-base touch:leading-5.5" aria-label={`Skip ${i.guardianName ?? i.studentName}`} disabled={!online || mark.isPending} onClick={() => record(i, 'skipped')}>Skip</Button>}
+                      end={<Button variant="plain" className="touch:text-base touch:leading-5.5" aria-label={`Skip ${i.guardianName ?? i.studentName}`} disabled={mark.isPending} onClick={() => record(i, 'skipped')}>Skip</Button>}
                     />
                   ))}
                 </ul>
