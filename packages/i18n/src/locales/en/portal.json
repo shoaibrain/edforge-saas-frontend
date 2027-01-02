@@ -164,7 +164,6 @@
     "born": "Born",
     "studentIdLabel": "Student ID",
     "gradeLabel": "Grade",
-    "entered": "Entered",
     "notes": {
       "title": "Notes from school",
       "card_one": "A note from school about {{name}}",
@@ -196,7 +195,27 @@
       "other": "Other"
     },
     "published": "{{term}} · published {{day}}",
-    "paidThrough": "paid through {{period}}"
+    "paidThrough": "paid through {{period}}",
+    "sex": "Sex",
+    "sexes": {
+      "male": "Male",
+      "female": "Female",
+      "other": "Other"
+    },
+    "enrollment": "Enrollment",
+    "school": "School",
+    "residency": {
+      "day_scholar": "day student",
+      "boarder": "boarding student"
+    },
+    "thisYear": "This year",
+    "enteredOn": "Entered {{day}}",
+    "demographics": "Demographics",
+    "homeLanguage": "Home language",
+    "allergies": "Allergies",
+    "noneOnRecord": "None on record",
+    "healthNotes": "Notes",
+    "healthReaders": "Only the nurse, the principal, the school admin and the family can read this."
   },
   "familyToday": {
     "title": "Today",

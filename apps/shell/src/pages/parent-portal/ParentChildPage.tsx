@@ -8,7 +8,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import type { StudentResponseDto } from '@aibrains/shared-types'
+import type { StudentProfileResponseDto, StudentResponseDto } from '@aibrains/shared-types'
 import { useAcadFlag } from '@edforge/abac'
 import { useRecipients, useStudentLeave } from '@edforge/api-client/hooks'
 import { useFeature } from '@edforge/api-client/features'
@@ -16,7 +16,7 @@ import { useDockPlace } from '@edforge/config/dock-place'
 import { addIsoDays, billingPeriodName, formatSchoolDate, localDigits, useSchoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { useCurrency } from '@edforge/types/use-currency'
-import { Avatar, Button, GroupedList, ListRow, Skeleton, cn, focusRing, useConversationDevice } from '@edforge/ui'
+import { Avatar, Button, GroupedList, ListRow, PageSchoolLine, Skeleton, cn, focusRing, useConversationDevice } from '@edforge/ui'
 import { MessageCircle, Wallet } from 'lucide-react'
 import { useAppStore } from '../../stores/app.store'
 import { useAuthStore } from '../../stores/auth.store'
@@ -40,6 +40,13 @@ import { NotesView, useNoteTime, useNotesLine } from './child-notes'
 const OPEN = new Set(['issued', 'partially_paid', 'overdue'])
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000)
 const fullName = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`
+
+const dayOf = (day: string, language: string) => formatSchoolDate(day, 'monthDay', { language })
+/** "Thu, Feb 11". */
+const shortDayOf = (day: string, language: string) =>
+  `${new Intl.DateTimeFormat(language === 'ne' ? 'ne-NP' : 'en-US', { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`))}, ${dayOf(day, language)}`
+/** A month paid to in the last year needs no year: "paid through December". */
+const recentPeriod = (period: string, dueDate: string, today: string) => (daysBetween(dueDate.slice(0, 10), today) < 330 ? period.replace(/\s[\d०-९]{4}$/, '') : period)
 
 // The record drawing's groups and row text (record.js .rsec, .li .tline, .subl).
 const GROUP = '[&>h2]:mx-4 [&>h2]:px-0 [&>ul]:divide-y-0 [&>ul>li+li]:border-t [&>ul>li+li]:border-separator'
@@ -66,18 +73,18 @@ export default function ParentChildPage() {
   )
 }
 
-/** The trail reads "Today › {child}" (the drawing's), not the address's own words. */
-function useTrail(studentId: string, name: string) {
+/** The trail reads "Today › {child}", then the view (the drawing's), not the address's own words. */
+function useTrail(studentId: string, name: string, view?: string) {
   const { t } = useTranslation('portal')
   const today = t('familyToday.title')
   useEffect(() => {
     const say = (items: { label: string; path?: string }[]) =>
       window.dispatchEvent(new CustomEvent('edforge:trail', { detail: { path: `/academics/students/${studentId}`, items } }))
-    say([{ label: today, path: '/home' }, { label: name }])
+    say([{ label: today, path: '/home' }, ...(view ? [{ label: name, path: `/academics/students/${studentId}` }, { label: view }] : [{ label: name }])])
     return () => {
       say([])
     }
-  }, [studentId, name, today])
+  }, [studentId, name, view, today])
 }
 
 function NotTheirs() {
@@ -96,7 +103,9 @@ function ChildRecord({ child }: { child: ChildProfile }) {
   const { view } = useSearch({ strict: false }) as { view?: string }
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? child.schoolId
   const request = usePortalRequest()
-  useTrail(child.studentId, fullName(child))
+  const { t } = useTranslation('portal')
+  const viewTitle = view === 'notes' ? t('child.notes.title') : view === 'family' || view === 'details' || view === 'health' ? t(`child.${view}`) : undefined
+  useTrail(child.studentId, fullName(child), viewTitle)
   const record = useQuery({
     queryKey: ['portal-child', schoolId, child.studentId],
     queryFn: () => apiGet<StudentResponseDto>(`/academics/students/${child.studentId}`, { schoolId }, request),
@@ -175,7 +184,16 @@ function Overview({ child, schoolId, data, failed, retry }: ReadState & { child:
   const noteTime = useNoteTime()
 
   // A read that failed is said, or its line would just be missing.
-  const reads = [year, periods, attendance, sections, cards, calendar].filter((r) => r.isError)
+  const reads = [
+    year,
+    periods,
+    attendance,
+    sections,
+    cards,
+    calendar,
+    { isError: classwork.isError, refetch: () => classwork.queries.filter((q) => q.isError).forEach((q) => void q.refetch()) },
+    { isError: !!invoices.error, refetch: () => invoices.refetch() },
+  ].filter((r) => r.isError)
   const retryAll = () => {
     if (failed) retry()
     reads.forEach((r) => void r.refetch())
@@ -194,7 +212,8 @@ function Overview({ child, schoolId, data, failed, retry }: ReadState & { child:
     .filter((inv) => inv.status === 'paid' && inv.dueDate < oldest.dueDate)
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
     .at(-1)
-  const paidTo = paid ? billingPeriodName(paid, language) : undefined
+  const paidName = paid && billingPeriodName(paid, language)
+  const paidTo = paid && paidName ? recentPeriod(paidName, paid.dueDate, today) : undefined
   const fees = () => void navigate({ to: '/parent-portal/fees' as never, search: { child: child.studentId } as never })
 
   useDockPlace({
@@ -202,7 +221,7 @@ function Overview({ child, schoolId, data, failed, retry }: ReadState & { child:
     kind: 'Student',
     state: owed > 0 ? 'owes' : undefined,
     values: { amount },
-    jobs: owed > 0 ? { 'Pay {amount}': { label: t('child.pay', { amount }), onPress: fees, style: 'filled' } } : {},
+    jobs: owed > 0 ? { 'Pay {amount}': { label: t('child.pay', { amount }), icon: Wallet, onPress: fees, style: 'filled' } } : {},
     back: { label: t('familyToday.title'), href: '/home' },
   })
 
@@ -348,7 +367,7 @@ function Overview({ child, schoolId, data, failed, retry }: ReadState & { child:
                   key={c.id}
                   title={rowTitle(c.title)}
                   subtitle={rowLine(c.description || courseOf(c.sectionId))}
-                  value={rowLine(formatSchoolDate(c.dueDate!.slice(0, 10), 'monthDay', { language }))}
+                  value={rowLine(shortDayOf(c.dueDate!.slice(0, 10), language))}
                   href={`/academics/classrooms/${c.sectionId}`}
                   onPress={() => void navigate({ to: '/academics/classrooms/$sectionId' as never, params: { sectionId: c.sectionId } as never })}
                 />
@@ -381,61 +400,107 @@ function Overview({ child, schoolId, data, failed, retry }: ReadState & { child:
 }
 
 function RecordView({ child, view, data, failed, retry }: ReadState & { child: ChildProfile; view: 'family' | 'details' | 'health' }) {
-  const { t, i18n } = useTranslation('portal')
-  const language = i18n.language
-  const masked = (text: string) => <span data-clarity-mask="true">{text}</span>
-  const back = { label: child.firstName, href: `/academics/students/${child.studentId}` as const }
+  const { t } = useTranslation('portal')
+  const back = { label: fullName(child), href: `/academics/students/${child.studentId}` as const }
   useDockPlace({ shape: 'record', kind: 'Student', back })
-  const address = data?.contactInfo?.address
-  const home = address ? [address.street1, address.city].filter(Boolean).join(', ') : ''
-  const facts: [string, string | undefined][] = data
-    ? [
-        [t('child.name'), fullName(data)],
-        [t('child.born'), data.dateOfBirth && formatSchoolDate(data.dateOfBirth.slice(0, 10), 'long', { language })],
-        [t('child.studentIdLabel'), data.studentNumber],
-        [t('child.gradeLabel'), data.currentGradeLevel && localDigits(data.currentGradeLevel, language)],
-        [t('child.entered'), data.enrollmentDate && formatSchoolDate(data.enrollmentDate.slice(0, 10), 'long', { language })],
-      ]
-    : []
 
   return (
-    <div data-page={`family-child-${view}`} className="flex flex-col gap-5 px-4 pb-4 pt-2 lg:px-5">
-      <h1 className="ef-display m-0 text-3xl font-bold leading-9 text-[rgb(var(--text-primary))]">{t(`child.${view}`)}</h1>
+    <div data-page={`family-child-${view}`} className="flex flex-col gap-5 px-4 pb-4 pt-2 sm:px-6 lg:px-8">
+      <header>
+        <h1 className="ef-display m-0 text-3xl font-[650] leading-9 text-[rgb(var(--text-primary))] touch:text-2xl touch:leading-7.5 phone:text-3xl phone:leading-9">{t(`child.${view}`)}</h1>
+        <PageSchoolLine className="phone:mt-4" />
+      </header>
       {failed && <Failed name={child.firstName} retry={retry} />}
       {!data && !failed && <Skeleton className="h-40" />}
-      {data && view === 'family' && (
-        <div className="grid items-start gap-5 lg:grid-cols-2">
-          <GroupedList header={t('child.parents')}>
-            {(data.guardians ?? []).map((g) => (
-              <ListRow
-                key={g.guardianId}
-                initials={fullName(g)}
-                title={masked(fullName(g))}
-                subtitle={masked([t(`child.relation.${g.relationship}`, { defaultValue: g.relationship }), g.phone].filter(Boolean).join(' · '))}
-              />
-            ))}
-          </GroupedList>
-          {home && (
-            <GroupedList header={t('child.home')}>
-              <ListRow title={masked(home)} />
-            </GroupedList>
-          )}
-        </div>
-      )}
-      {data && view === 'health' && (
-        <GroupedList header={t('child.health')}>
-          {[...(data.medicalInfo?.conditions ?? []), ...(data.medicalInfo?.allergies ?? [])].map((item) => (
-            <ListRow key={item} title={masked(item)} />
-          ))}
-        </GroupedList>
-      )}
-      {data && view === 'details' && (
-        <GroupedList header={t('child.profile')}>
-          {facts.filter(([, value]) => !!value).map(([label, value]) => (
-            <ListRow key={label} title={label} value={masked(value!)} />
-          ))}
+      {data && view === 'family' && <FamilyView data={data} />}
+      {data && view === 'health' && <HealthView data={data} />}
+      {data && view === 'details' && <DetailsView child={child} data={data} />}
+    </div>
+  )
+}
+
+const masked = (text: ReactNode) => <span data-clarity-mask="true">{text}</span>
+const fact = (label: string, value: ReactNode) => <ListRow key={label} wrapSubtitle title={rowTitle(label)} subtitle={rowLine(masked(value))} />
+const COLUMNS = 'grid items-start gap-6 sm:grid-cols-2'
+
+function FamilyView({ data }: { data: StudentResponseDto }) {
+  const { t } = useTranslation('portal')
+  const address = data.contactInfo?.address
+  const home = address ? [address.street1, address.city].filter(Boolean).join(', ') : ''
+  return (
+    <div className={COLUMNS}>
+      <GroupedList className={GROUP} header={t('child.parents')}>
+        {(data.guardians ?? []).map((g) => (
+          <ListRow
+            key={g.guardianId}
+            initials={fullName(g)}
+            title={rowTitle(masked(fullName(g)))}
+            subtitle={rowLine(masked([t(`child.relation.${g.relationship}`, { defaultValue: g.relationship }), g.phone].filter(Boolean).join(' · ')))}
+          />
+        ))}
+      </GroupedList>
+      {home && (
+        <GroupedList className={GROUP} header={t('child.home')}>
+          <ListRow title={rowTitle(masked(home))} />
         </GroupedList>
       )}
     </div>
+  )
+}
+
+function HealthView({ data }: { data: StudentResponseDto }) {
+  const { t } = useTranslation('portal')
+  // Left out of this copy is not the same as nothing on record.
+  if ((data as { withheldFields?: string[] }).withheldFields?.includes('medicalInfo')) return null
+  const conditions = data.medicalInfo?.conditions ?? []
+  const allergies = data.medicalInfo?.allergies ?? []
+  const notes = data.medicalInfo?.notes
+  return (
+    <GroupedList className={GROUP} footer={t('child.healthReaders')}>
+      {conditions.length > 0 && <ListRow wrapSubtitle title={rowTitle(masked(conditions.join(', ')))} subtitle={notes && rowLine(masked(notes))} />}
+      {conditions.length === 0 && notes && fact(t('child.healthNotes'), notes)}
+      {fact(t('child.allergies'), allergies.join(', ') || t('child.noneOnRecord'))}
+    </GroupedList>
+  )
+}
+
+function DetailsView({ child, data }: { child: ChildProfile; data: StudentResponseDto }) {
+  const { t, i18n } = useTranslation('portal')
+  const language = i18n.language
+  const schoolId = useAppStore((s) => s.activeSchoolId) ?? child.schoolId
+  const request = usePortalRequest()
+  const school = useShell().activeSchool?.name
+  const { homeroom } = useHomeroomTeacher(child, schoolId)
+  const profile = useQuery({
+    queryKey: ['portal-child-profile', schoolId, child.studentId],
+    queryFn: () => apiGet<StudentProfileResponseDto>(`/academics/students/${child.studentId}/profile`, { schoolId }, request),
+  })
+  const long = (day: string) => formatSchoolDate(day.slice(0, 10), 'long', { language })
+  const sex = data.gender && data.gender !== 'prefer_not_to_say' ? t(`child.sexes.${data.gender}`) : undefined
+  const residency = data.residency ? t(`child.residency.${data.residency}`) : undefined
+  const grade = data.currentGradeLevel && localDigits(data.currentGradeLevel, language)
+  const entered = profile.data?.currentEnrollment?.enrollmentDate
+  return (
+    <>
+      {profile.isError && <Failed name={child.firstName} retry={() => void profile.refetch()} />}
+      <div className={COLUMNS}>
+        <GroupedList className={cn(GROUP, 'sm:col-start-1 sm:row-start-1')} header={t('child.profile')}>
+          {fact(t('child.name'), fullName(data))}
+          {data.dateOfBirth && fact(t('child.born'), long(data.dateOfBirth))}
+          {sex && fact(t('child.sex'), sex)}
+          {data.studentNumber && fact(t('child.studentIdLabel'), data.studentNumber)}
+        </GroupedList>
+        <GroupedList className={cn(GROUP, 'sm:col-start-2 sm:row-span-2 sm:row-start-1')} header={t('child.enrollment')}>
+          {school && fact(t('child.school'), [school, residency].filter(Boolean).join(' · '))}
+          {grade && fact(t('child.gradeLabel'), [grade, homeroom && t('child.homeroom', { name: homeroom })].filter(Boolean).join(' · '))}
+          {entered && fact(t('child.thisYear'), t('child.enteredOn', { day: long(entered) }))}
+        </GroupedList>
+        {data.homeLanguage && (
+          <GroupedList className={cn(GROUP, 'sm:col-start-1 sm:row-start-2')} header={t('child.demographics')}>
+            {fact(t('child.homeLanguage'), data.homeLanguage)}
+          </GroupedList>
+        )}
+      </div>
+    </>
   )
 }

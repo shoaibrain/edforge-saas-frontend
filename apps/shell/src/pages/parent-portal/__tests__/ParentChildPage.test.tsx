@@ -163,6 +163,54 @@ describe('ParentChildPage', () => {
     expect(screen.getByText('child.details')).toBeInTheDocument()
   })
 
+  it('says so when the fees cannot be read, and reads them again on Try again', async () => {
+    const refetch = vi.fn()
+    useInvoices.mockReturnValue({ data: undefined, isLoading: false, error: new Error('down'), refetch })
+    renderPage()
+    expect(await screen.findByRole('alert')).toHaveTextContent('child.failed')
+    expect(screen.queryByText('child.lateTitle')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'child.retry' }))
+    expect(refetch).toHaveBeenCalled()
+  })
+
+  it('says so when classwork cannot be read, rather than dropping Coming up', async () => {
+    const answer = mockedGet.getMockImplementation()!
+    mockedGet.mockImplementation((url: string) => {
+      if (url.endsWith('/sections')) return Promise.resolve([{ sectionId: 'sec-1', courseName: 'Science' }])
+      if (url === '/academics/classwork') return Promise.reject(new Error('down'))
+      return answer(url)
+    })
+    renderPage()
+    expect(await screen.findByRole('alert')).toHaveTextContent('child.failed')
+    const before = mockedGet.mock.calls.filter(([url]) => url === '/academics/classwork').length
+    fireEvent.click(screen.getByRole('button', { name: 'child.retry' }))
+    await waitFor(() => expect(mockedGet.mock.calls.filter(([url]) => url === '/academics/classwork').length).toBeGreaterThan(before))
+  })
+
+  it("draws the family's details: sex, this year's entry and the home language", async () => {
+    at.view = 'details'
+    const answer = mockedGet.getMockImplementation()!
+    mockedGet.mockImplementation((url: string) => {
+      if (url === '/academics/students/stu-1') return Promise.resolve({ ...record, gender: 'female', residency: 'day_scholar', homeLanguage: 'English' })
+      if (url === '/academics/students/stu-1/profile') return Promise.resolve({ currentEnrollment: { enrollmentDate: '2026-02-24' } })
+      return answer(url)
+    })
+    renderPage()
+    expect(await screen.findByText('child.enteredOn')).toBeInTheDocument()
+    expect(screen.getByText('child.sexes.female')).toBeInTheDocument()
+    expect(screen.getByText('English')).toBeInTheDocument()
+  })
+
+  it("never says there is nothing on record when the health record was left out", async () => {
+    at.view = 'health'
+    const answer = mockedGet.getMockImplementation()!
+    mockedGet.mockImplementation((url: string) => (url === '/academics/students/stu-1' ? Promise.resolve({ ...record, withheldFields: ['medicalInfo'] }) : answer(url)))
+    renderPage()
+    expect(await screen.findByRole('heading', { name: 'child.health' })).toBeInTheDocument()
+    await waitFor(() => expect(mockedGet).toHaveBeenCalled())
+    expect(screen.queryByText('child.noneOnRecord')).not.toBeInTheDocument()
+  })
+
   describe('notes from school', () => {
     beforeEach(() => {
       at.online = true

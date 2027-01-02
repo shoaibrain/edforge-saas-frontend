@@ -164,7 +164,6 @@
     "born": "जन्म",
     "studentIdLabel": "विद्यार्थी आईडी",
     "gradeLabel": "कक्षा",
-    "entered": "भर्ना मिति",
     "notes": {
       "title": "विद्यालयबाट आएका सूचना",
       "card_one": "{{name}} बारे विद्यालयबाट एउटा सूचना",
@@ -196,7 +195,27 @@
       "other": "अन्य"
     },
     "published": "{{term}} · {{day}} मा प्रकाशित",
-    "paidThrough": "{{period}} सम्म तिरिएको"
+    "paidThrough": "{{period}} सम्म तिरिएको",
+    "sex": "लिङ्ग",
+    "sexes": {
+      "male": "पुरुष",
+      "female": "महिला",
+      "other": "अन्य"
+    },
+    "enrollment": "भर्ना",
+    "school": "विद्यालय",
+    "residency": {
+      "day_scholar": "दिवा विद्यार्थी",
+      "boarder": "आवासीय विद्यार्थी"
+    },
+    "thisYear": "यो वर्ष",
+    "enteredOn": "{{day}} मा भर्ना",
+    "demographics": "जनसांख्यिकी",
+    "homeLanguage": "घरको भाषा",
+    "allergies": "एलर्जी",
+    "noneOnRecord": "अभिलेखमा केही छैन",
+    "healthNotes": "टिप्पणी",
+    "healthReaders": "नर्स, प्रधानाध्यापक, विद्यालय प्रशासक र परिवारले मात्र यो पढ्न सक्छन्।"
   },
   "familyToday": {
     "title": "आज",
