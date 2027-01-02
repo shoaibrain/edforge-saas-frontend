@@ -449,7 +449,6 @@ function staffAllIn(): HttpHandler[] {
     http.get('/api/staff/summary', () => HttpResponse.json({ ...summary, byAccessStatus: { none: 0, invited: 0, active: summary.total - off.size, disabled: off.size }, awayToday: 0, notSignedInToday: 0 })),
     http.get('/api/schools/:schoolId/staff-attendance', () => HttpResponse.json({ enabled: true, days: [{ ...day, entries: SAMPLE.staff.map((p) => ({ staffId: p.id, status: 'present', checkIn: '08:30' })) }] })),
     http.get('/api/schools/:schoolId/leave', () => HttpResponse.json({ items: [], truncated: false })),
-    http.get('/api/staff/:staffId/leave', () => HttpResponse.json({ items: [], hasMore: false })),
   ]
 }
 /** 160 people as the frame counts them: the 48, and 112 more made from the sample's own first and last names. */
