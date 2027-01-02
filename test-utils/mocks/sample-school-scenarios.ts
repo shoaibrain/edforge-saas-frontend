@@ -1035,6 +1035,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   ['shell-today-counselor:error']: [http.get(`${A}/attendance/follow-ups`, failed('Follow-ups'))],
   // Bring scores in is opened from Enter scores by its button; it reads the school as it is.
   'academics-classes-marks-bring:default': [],
+  // The class is drawn already; only its posts are still coming.
+  'academics-classes-classroom-stream:loading': [http.get('/api/academics/sections/:sectionId/stream', held)],
   [`${STUDENT_TODAY}:default`]: [sharingOn, sharedScores(STUDENT_SHARED)],
   // A boarder's own day; the evening routine has no read yet.
   [`${STUDENT_TODAY}:boarder`]: boarderDay,
