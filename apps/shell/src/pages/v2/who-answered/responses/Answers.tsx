@@ -187,7 +187,7 @@ function Body({ schoolId, formId, reads, mine, lists, device, open, setOpen }: {
               <ul className="m-0 mt-2 grid list-none grid-cols-4 gap-x-1 gap-y-1.5 p-0 md:grid-cols-[repeat(auto-fill,minmax(84px,1fr))]">
                 {g.children.map((c) => (
                   <li key={c.studentId}>
-                    <Face child={c} lead={lead} closed={closed} current={open?.studentId === c.studentId} onOpen={() => setOpen(c)} />
+                      <Face child={c} lead={lead} closed={closed} current={open?.studentId === c.studentId} onOpen={() => setOpen(c)} />
                   </li>
                 ))}
               </ul>
@@ -234,13 +234,13 @@ function Parents({ groups, family, lists, onOpen }: { groups: ReadonlyArray<{ se
       <h2 id="their-parents" className="mx-4 mt-0 mb-1.5 text-phone-footnote leading-4.5 font-semibold text-text-secondary">
         Their parents
       </h2>
-      <div className="overflow-hidden rounded-[var(--radius-md)] bg-background-secondary">
+      <ul className="m-0 list-none overflow-hidden rounded-[var(--radius-md)] bg-background-secondary p-0">
         {groups.flatMap((g) =>
           g.children.map((c) => {
             const names = family.parents?.get(c.studentId) ?? []
             return (
+              <li key={c.studentId}>
               <a
-                key={c.studentId}
                 href={`#${c.studentId}`}
                 onClick={(e) => {
                   e.preventDefault()
@@ -257,10 +257,11 @@ function Parents({ groups, family, lists, onOpen }: { groups: ReadonlyArray<{ se
                   <span className="block text-phone-footnote leading-4.5 text-text-secondary">{names.length ? `${names.length > 1 ? 'Parents' : 'Parent'} ${names.join(' and ')} · no answer yet` : 'No answer yet'}</span>
                 </span>
               </a>
+              </li>
             )
           }),
         )}
-      </div>
+      </ul>
     </section>
   )
 }
