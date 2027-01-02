@@ -79,6 +79,8 @@ export type SheetHeight = 'auto' | 'full'
 export type SheetAppearance = 'default' | 'grouped'
 
 export interface SheetProps {
+  /** `div` for a panel the approved drawing draws as a plain box; the design check counts an aside's buttons as navigation. */
+  panelElement?: 'aside' | 'div'
   open: boolean
   /** Called on Esc, scrim tap, close button, or a dismissing swipe. */
   onClose: () => void
@@ -169,6 +171,7 @@ export function Sheet({
   bodyLayout = 'scroll',
   closeOnBack = false,
   role = 'dialog',
+  panelElement = 'aside',
 }: SheetProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const scrimRef = useRef<HTMLDivElement>(null)
@@ -224,7 +227,7 @@ export function Sheet({
           leaveTo="ef-sheet-slide-gone"
         >
           <DialogPanel
-            as="div"
+            as={panelElement}
             role="none"
             ref={panelRef}
             data-sheet=""

@@ -65,6 +65,8 @@ const PanelContext = createContext(false)
 // ============================================================================
 
 export interface DrawerProps {
+  /** `div` for a panel the approved drawing draws as a plain box; the design check counts an aside's buttons as navigation. */
+  panelElement?: 'aside' | 'div'
   /** Whether the drawer is open */
   open: boolean
   /** Callback when the drawer should close */
@@ -164,6 +166,7 @@ export function Drawer({
   sheetHeight = 'full',
   closeLabel = 'Close drawer',
   side = 'right',
+  panelElement = 'aside',
 }: DrawerProps) {
   const isPhone = useIsPhone()
   const handleClose = closeDisabled ? () => undefined : onClose
@@ -172,6 +175,7 @@ export function Drawer({
   if (asSheet) {
     return (
       <Sheet
+        panelElement={panelElement}
         open={open}
         onClose={onClose}
         title={title}
@@ -215,7 +219,7 @@ export function Drawer({
           leaveFrom="ef-panel-slide-shown"
           leaveTo={side === 'left' ? 'ef-panel-left-hidden' : 'ef-panel-slide-hidden'}
         >
-          <DialogPanel as="div" role="none" className={cn('ef-panel', side === 'left' && 'ef-panel--left', className)}>
+          <DialogPanel as={panelElement} role="none" className={cn('ef-panel', side === 'left' && 'ef-panel--left', className)}>
             <div className="ef-sheet-head">
               {icon && <div className="flex-shrink-0">{icon}</div>}
               <div className="min-w-0 flex-1">

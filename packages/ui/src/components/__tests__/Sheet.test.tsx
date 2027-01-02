@@ -423,3 +423,21 @@ describe('Drawer presentation', () => {
     await act(async () => {})
   })
 })
+
+describe('panel element', () => {
+  it('is an aside unless the screen asks for a plain box', () => {
+    const { unmount } = render(
+      <Sheet open onClose={() => {}} title="Panel">
+        Body
+      </Sheet>
+    )
+    expect(document.querySelector('[data-sheet]')?.tagName).toBe('ASIDE')
+    unmount()
+    render(
+      <Sheet open onClose={() => {}} title="Panel" panelElement="div">
+        Body
+      </Sheet>
+    )
+    expect(document.querySelector('[data-sheet]')?.tagName).toBe('DIV')
+  })
+})
