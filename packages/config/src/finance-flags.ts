@@ -23,6 +23,8 @@
  * - `finOverviewPage`: the new Finance overview. 'sample' until edforge#2676 (dashboard summary
  *   include=overview, finPageReads) is live and on, so /finance stays within its request budget,
  *   and the page passes its design checks. Today's overview stays until then.
+ * - `finCounterCard`: a card payment recorded by hand. The server refuses `card` until its own
+ *   switch of this name is on.
  *
  * Each flag is 'off', 'internal' (tenants in VITE_INTERNAL_TENANT_IDS, shipped as hashes), 'sample' (mocked capture build
  * only) or 'all'. An 'internal' flag with a server switch also waits for the server to say it is on.
@@ -38,6 +40,7 @@ export const FINANCE_UI_FLAGS = {
   finS5Contracts: 'internal',
   finS6Contracts: 'internal',
   finCheques: 'internal',
+  finCounterCard: 'internal',
   finMoneyApprovals: 'sample',
   finDeliveryReason: 'sample',
   finWalletNames: 'sample',

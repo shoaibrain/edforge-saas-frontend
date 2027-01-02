@@ -4,7 +4,7 @@ import { hasFraction, normalizeCurrencyLocale, useCurrency } from '@edforge/type
 import { formatCurrency } from '@aibrains/shared-types/utils/currency'
 import { useFinanceSettings } from '../../layouts/FinanceLayout'
 import { useSchoolTimeZone } from '../../hooks/useSchoolToday'
-import { adShort, calendarKind, dayLabel, manualMethodLabel, paymentMethodLabel, type ManualMethod } from '../../lib/finance'
+import { adShort, calendarKind, dayLabel, manualMethodLabel, paymentMethodLabel, type CounterChoice } from '../../lib/finance'
 
 export function useCounterWords() {
   const { t, i18n } = useTranslation('payments')
@@ -25,7 +25,7 @@ export function useCounterWords() {
     /** "Feb 26": the year is the screen's own, so it is left out. */
     day: (iso: string) =>
       calendarKind(settings.calendarSystem) === 'ad' ? adShort(iso, lang) : dayLabel(iso, 'bs', lang).replace(/,? [\d\u0966-\u096f]{4}$/, ''),
-    method: (m: ManualMethod) => manualMethodLabel(t, m),
+    method: (m: CounterChoice) => manualMethodLabel(t, m),
     /** A recorded payment's method, which may be one the counter doesn't take (an online gateway). */
     gateway: (g: string) => paymentMethodLabel(t, g),
     currency: settings.currency,

@@ -77,3 +77,7 @@ export function justPaid(payments: readonly Payment[], invoiceIds: ReadonlySet<s
   )
 }
 
+
+/** "Grade 8 B": the section letter only where the server sent one (its finPageReads). */
+export const gradeAndSection = (grade: string | undefined, account: object | undefined): string | undefined =>
+  grade ? [grade, (account as { classSection?: string } | undefined)?.classSection].filter(Boolean).join(' ') : undefined

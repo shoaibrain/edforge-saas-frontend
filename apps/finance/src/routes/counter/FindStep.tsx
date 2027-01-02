@@ -11,11 +11,13 @@ import { personPicture } from '@edforge/ui/avatar'
 import {
   useCollectionNotes,
   useSearchStudents,
+  useCurrentAcademicYear,
   useStudentAccountsInfinite,
 } from '@edforge/finance-services'
 import { useContactList } from '@edforge/api-client/hooks'
 import type { StudentAccount } from '@edforge/types'
 import { useCounterWords, useReadTime } from './words'
+import { gradeAndSection } from './model'
 import { gradeLabelOf } from '../../components/billing/generate-invoice/labels'
 import { Group, ReadFailed, Row, SectionHead } from './parts'
 import { Drawer } from './Drawer'
@@ -38,7 +40,10 @@ export function FindStep({ schoolId, today, ownsDrawer, onPick }: FindStepProps)
   const phone = useIsPhone()
   const [query, setQuery] = useState('')
   const found = useSearchStudents(schoolId, query.trim())
-  const owing = useStudentAccountsInfinite(schoolId, { hasOutstandingBalance: true, enrollment: 'active', sort: 'daysLate', include: 'payerContact' })
+  const year = useCurrentAcademicYear(schoolId)
+  // The year is read first, so the list is asked for once, with its sections.
+  const filters = { hasOutstandingBalance: true, enrollment: 'active', sort: 'daysLate', include: 'payerContact', classSectionYear: year.data?.yearId } as const
+  const owing = useStudentAccountsInfinite(year.isLoading ? '' : schoolId, filters)
   const expected = useMemo(
     () => owing.items.filter((a) => a.promise?.state === 'pending' && a.promise.promisedDate.slice(0, 10) === today),
     [owing.items, today],
@@ -62,7 +67,7 @@ export function FindStep({ schoolId, today, ownsDrawer, onPick }: FindStepProps)
       key={a.studentId}
       lead={<Avatar name={a.studentFullName ?? a.studentName} src={personPicture('student', a.studentId)} size="md" decorative />}
       title={a.studentFullName ?? a.studentName}
-      sub={a.gradeLevel ? gradeLabelOf(a.gradeLevel, t) : undefined}
+      sub={gradeAndSection(a.gradeLevel ? gradeLabelOf(a.gradeLevel, t) : undefined, a)}
       trailing={
         <>
           {money(a.balance)}
@@ -83,6 +88,7 @@ export function FindStep({ schoolId, today, ownsDrawer, onPick }: FindStepProps)
   const list = (
     <div>
       <OfflineBanner since={owing.updatedAt ? readTime(owing.updatedAt) : undefined} />
+      {year.isError && <ReadFailed message={k('sectionsFailed')} onRetry={year.refetch} />}
       {/* The drawn search is one filled box: the icon and the words together. */}
       <label className="ct-search">
         <Search aria-hidden="true" />
@@ -132,7 +138,7 @@ export function FindStep({ schoolId, today, ownsDrawer, onPick }: FindStepProps)
         )
       ) : owing.error ? (
         <ReadFailed message={k('owingFailed')} onRetry={() => void owing.refetch()} />
-      ) : owing.isLoading ? (
+      ) : (year.isLoading || owing.isLoading) ? (
         <Skeleton className="mt-4 h-60 w-full" />
       ) : (
         <>
@@ -171,7 +177,7 @@ function ExpectedRow({ schoolId, account: a, onPick }: { schoolId: string; accou
     <Row
       lead={<Avatar name={a.studentFullName ?? a.studentName} src={personPicture('student', a.studentId)} size="md" decorative />}
       title={a.studentFullName ?? a.studentName}
-      sub={sub || (a.gradeLevel ? gradeLabelOf(a.gradeLevel, t) : undefined)}
+      sub={sub || gradeAndSection(a.gradeLevel ? gradeLabelOf(a.gradeLevel, t) : undefined, a)}
       trailing={money(a.balance)}
       onPress={() => onPick(a.studentId)}
     />

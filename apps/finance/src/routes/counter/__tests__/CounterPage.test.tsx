@@ -43,6 +43,8 @@ vi.mock('@edforge/finance-services', async (importOriginal) => ({
   useSearchStudents: () => ({ data: [], isError: false, isLoading: false, refetch: vi.fn() }),
   useStudentAccountsInfinite: () => ({ items: h.owing, isLoading: false, error: h.owingError ? new Error('down') : null, refetch: vi.fn() }),
   useSchoolPaymentsInfinite: () => ({ items: [], isLoading: false, error: null, refetch: vi.fn() }),
+  useCurrentAcademicYear: () => ({ data: undefined, isLoading: false }),
+  useStudentAccounts: () => ({ data: [] }),
   usePayerPayments: () => ({ data: h.history, refetch: vi.fn(async () => ({ data: h.history, isError: false })) }),
   useCollectionNotes: () => ({ data: [{ id: 'p1', text: 'coming in today' }] }),
   useCounterMethods: () => ({ data: undefined }),

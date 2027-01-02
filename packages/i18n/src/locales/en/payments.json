@@ -4503,7 +4503,8 @@
       "connectips": "connectIPS",
       "bank": "Bank transfer",
       "cheque": "Check",
-      "card": "Card"
+      "card": "Card",
+      "phoneWallet": "Apple Pay"
     },
     "notLate": "Not late",
     "daysLate_one": "{{count}} day late",
@@ -4812,6 +4813,7 @@
     }
   },
   "counterPage": {
+    "sectionsFailed": "The class sections didn’t load.",
     "receiptDay": "The receipt shows this day.",
     "receiptDayCash": "The receipt shows this day, and the cash counts for {{date}}.",
     "moreExpected_one": "{{amount}} more expected today from {{count}} family",

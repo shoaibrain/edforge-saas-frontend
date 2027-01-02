@@ -60,6 +60,7 @@ import {
 import { currencyRefusal, paidDateRefusal } from '../../../lib/finance-error-messages'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { useSchoolArchetype } from '../../../hooks/useSchoolArchetype'
+import { useFinanceFlag } from '@edforge/abac'
 import { isManualMethod, isWalletMethod, manualMethodsFor } from '../../../lib/finance/manual-methods'
 import { methodName } from '../../../lib/finance-words'
 
@@ -112,7 +113,7 @@ export function RecordPaymentDrawer({
 
   const [amountText, setAmountText] = useState('')
   // FIT-6: the wallets only on PABSON schools.
-  const gateways = manualMethodsFor(useSchoolArchetype())
+  const gateways = manualMethodsFor(useSchoolArchetype(), useFinanceFlag('finCounterCard'))
   const [gateway, setGateway] = useState<ManualPaymentGateway>('cash')
   const wallet = isWalletMethod(gateway)
   const [reference, setReference] = useState('')

@@ -48,6 +48,7 @@ const METHOD_LABEL: Record<PaymentMethod, string> = { cash: 'cash', bank_transfe
 export function phoneMethodLabel(t: T, gateway: string): string {
   const g = gateway.toLowerCase()
   if (isWalletMethod(g)) return t(`gateway.${g}`)
+  if (g === 'card') return t('words.method.card')
   return t(`phoneLists.payments.${METHOD_LABEL[paymentMethod(gateway)]}`)
 }
 

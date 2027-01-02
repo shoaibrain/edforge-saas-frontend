@@ -4503,7 +4503,8 @@
       "connectips": "connectIPS",
       "bank": "बैंक ट्रान्सफर",
       "cheque": "चेक",
-      "card": "कार्ड"
+      "card": "कार्ड",
+      "phoneWallet": "Apple Pay"
     },
     "notLate": "ढिलो छैन",
     "daysLate_one": "{{count}} दिन ढिलो",
@@ -4812,6 +4813,7 @@
     }
   },
   "counterPage": {
+    "sectionsFailed": "कक्षाका सेक्सन लोड भएनन्।",
     "receiptDay": "रसिदमा यही दिन देखिन्छ।",
     "receiptDayCash": "रसिदमा यही दिन देखिन्छ, र नगद {{date}} को हिसाबमा गनिन्छ।",
     "moreExpected_one": "आज {{count}} परिवारबाट थप {{amount}} आउने अपेक्षा छ",

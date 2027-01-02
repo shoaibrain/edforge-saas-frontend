@@ -28,7 +28,7 @@ import { heldPayments, holdPayment, mayHaveRecorded, releasePayment, useHeldPaym
 import { heldFor } from '../../components/shared/HeldPaymentNotice'
 import { financeErrorMessage, paidDateRefusal } from '../../lib/finance-error-messages'
 import { billedFor } from '../../lib/billed-for'
-import { manualMethodsFor, referenceRequired, spreadOldestFirst, type ManualMethod } from '../../lib/finance'
+import { manualMethodsFor, referenceRequired, spreadOldestFirst, wireMethod, type CounterChoice } from '../../lib/finance'
 import { counterSums, readAmount, type CounterMethod } from '../../lib/money/counter'
 import { extraMoneyChoices, isFinancePersona, moneyRight, type ExtraMoneyChoice } from '../../lib/money/rights'
 import { owedLines, paidByLine, requestsFor, type Child } from '../../components/billing/take-payment/pay-model'
@@ -50,7 +50,7 @@ type CounterStep = 'find' | 'pay' | 'paid'
 export type TakeState = 'idle' | 'busy' | 'unsure' | 'checking'
 
 /** The counter's words for a method, as the money rule names them. */
-const RULE_METHOD: Partial<Record<ManualMethod, CounterMethod>> = {
+const RULE_METHOD: Partial<Record<CounterChoice, CounterMethod>> = {
   cash: 'cash',
   cheque: 'check',
   bank_transfer: 'bank-transfer',
@@ -127,12 +127,15 @@ export function useCounter(schoolId: string, search: CounterSearch) {
 
   const counterMethods = useCounterMethods(studentId ? schoolId : null)
   const archetype = useSchoolArchetype()
-  const methods = manualMethodsFor(archetype).filter((m) => {
-    const set = counterMethods.data
-    return !set?.switchOn || !(m in set.methods) || set.methods[m as keyof typeof set.methods]
-  })
-  const [chosenMethod, setMethodState] = useState<ManualMethod>('cash')
-  const method: ManualMethod = methods.includes(chosenMethod) ? chosenMethod : (methods[0] ?? 'cash')
+  const takesCards = useFinanceFlag('finCounterCard')
+  const methods = manualMethodsFor(archetype, takesCards)
+    .filter((m) => {
+      const set = counterMethods.data
+      return !set?.switchOn || !(m in set.methods) || set.methods[m as keyof typeof set.methods]
+    })
+    .flatMap((m): CounterChoice[] => (m === 'card' ? [m, 'phone_wallet'] : [m]))
+  const [chosenMethod, setMethodState] = useState<CounterChoice>('cash')
+  const method: CounterChoice = methods.includes(chosenMethod) ? chosenMethod : (methods[0] ?? 'cash')
   const ruleMethod: CounterMethod = RULE_METHOD[method] ?? 'bank-transfer'
 
   const [amountText, setAmountText] = useState<string | null>(search.amount ?? null)
@@ -180,7 +183,7 @@ export function useCounter(schoolId: string, search: CounterSearch) {
   const [partRecorded, setPartRecorded] = useState(0)
   const [taken, setTaken] = useState<Payment[] | null>(null)
   /** What was on screen when the money was taken: the paid view must not move when the bills re-read. */
-  const [settled, setSettled] = useState<{ lines: typeof lines; sums: typeof sums; method: ManualMethod; date: string; paid: ReadonlyMap<string, number>; notRecorded: number; cashBefore?: number } | null>(null)
+  const [settled, setSettled] = useState<{ lines: typeof lines; sums: typeof sums; method: CounterChoice; date: string; paid: ReadonlyMap<string, number>; notRecorded: number; cashBefore?: number } | null>(null)
   const sentAt = useRef(0)
 
   const online = useOnlineStatus()
@@ -220,7 +223,7 @@ export function useCounter(schoolId: string, search: CounterSearch) {
     const recorded: Payment[] = []
     const dtos = requests.map((req): RecordManualPaymentDto => ({
       ...req,
-      gateway: method,
+      ...wireMethod(method),
       paidDate: date,
       ...(notes.trim() ? { notes: notes.trim() } : {}),
       ...(reference.trim() ? { referenceNumber: reference.trim() } : {}),
@@ -289,8 +292,9 @@ export function useCounter(schoolId: string, search: CounterSearch) {
       setState('unsure')
       return
     }
+    const wire = wireMethod(method)
     const found = (answer.data ?? []).filter(
-      (p) => p.status === 'completed' && p.gateway === method && Date.parse(p.createdAt) >= sentAt.current - 60_000 && p.amount <= sums.taken,
+      (p) => p.status === 'completed' && p.gateway === wire.gateway && ((p as { paidWith?: string }).paidWith ?? wire.paidWith) === wire.paidWith && Date.parse(p.createdAt) >= sentAt.current - 60_000 && p.amount <= sums.taken,
     )
     const total = roundMoney(found.reduce((n, p) => n + p.amount, 0))
     setState('idle')
@@ -362,7 +366,7 @@ export function useCounter(schoolId: string, search: CounterSearch) {
     reread,
     methods,
     method,
-    setMethod: (next: ManualMethod) => {
+    setMethod: (next: CounterChoice) => {
       setMethodState(next)
       setPlaced((p) => (p === 'credit' ? p : null))
     },

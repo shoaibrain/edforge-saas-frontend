@@ -5,7 +5,7 @@
 import { Link } from '@tanstack/react-router'
 import { AlertCircle, CalendarClock, CheckCircle2 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { dayLabel, paymentMethod, type CalendarKind } from '../../../lib/finance'
+import { dayLabel, paymentMethodLabel, type CalendarKind } from '../../../lib/finance'
 import type { AgreementPayment, NextStep } from './page-model'
 
 const CARD = 'overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]'
@@ -44,7 +44,7 @@ export function AgreementPayments({ payments, read, money, calendar, lang }: {
               </span>
               <span className="text-right">
                 <b className="block tabular-nums text-[rgb(var(--text-primary))]">{money(p.amount)}</b>
-                <span className="text-xs text-[rgb(var(--text-secondary))]">{t(`paymentsMonth.methods.${paymentMethod(p.method)}`)}</span>
+                <span className="text-xs text-[rgb(var(--text-secondary))]">{paymentMethodLabel(t, p.method)}</span>
               </span>
             </li>
           ))}

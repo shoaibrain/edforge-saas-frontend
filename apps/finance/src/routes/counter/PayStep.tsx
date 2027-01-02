@@ -12,9 +12,11 @@ import { useTranslation } from '@edforge/i18n'
 import { DiscountEditor } from '../../components/billing/take-payment/DiscountEditor'
 import { discountTotal } from '../../components/billing/take-payment/counter-discount'
 import { gradeLabelOf } from '../../components/billing/generate-invoice/labels'
+import { useCurrentAcademicYear, useStudentAccounts } from '@edforge/finance-services'
 import { referenceRequired } from '../../lib/finance'
+import { useAppStore } from '../../stores/app.store'
 import type { Counter } from './useCounter'
-import { momentOf } from './model'
+import { gradeAndSection, momentOf } from './model'
 import { useClockTime, useCounterWords } from './words'
 import { CounterReceipt } from './CounterReceipt'
 import { TakeCard } from './Take'
@@ -31,6 +33,12 @@ export function PayStep({ c, commits }: { c: Counter; commits: boolean }) {
   const contact = c.family?.primaryContact.name
   const first = name.split(' ')[0] ?? name
   const grade = (c.student as { currentGradeLevel?: string } | undefined)?.currentGradeLevel
+  const studentId = c.student?.studentId
+  const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
+  const year = useCurrentAcademicYear(studentId ? schoolId : '')
+  const filters = { studentId, include: 'payerContact', classSectionYear: year.data?.yearId } as const
+  const account = useStudentAccounts(studentId && !year.isLoading ? schoolId : '', filters).data[0]
+  const guardian = account?.payerContact
   const [discounting, setDiscounting] = useState<string | null>(null)
 
   if (c.loading) {
@@ -302,7 +310,9 @@ export function PayStep({ c, commits }: { c: Counter; commits: boolean }) {
   )
 
   const who = (
-    <div className="ct-who">
+    <>
+      {year.isError && <ReadFailed message={k('sectionsFailed')} onRetry={year.refetch} />}
+      <div className="ct-who">
       {phone ? null : (
         <span aria-hidden="true" className="ct-n ct-done-n">
           <Check />
@@ -311,12 +321,13 @@ export function PayStep({ c, commits }: { c: Counter; commits: boolean }) {
       <Avatar name={name} src={personPicture('student', c.student?.studentId)} size="lg" className={phone ? 'size-14' : 'size-11'} decorative />
       <div className="ct-who-text" data-clarity-mask="true">
         <b data-testid="counter-payer">{name}</b>
-        <span>{[grade ? gradeLabelOf(grade, t) : null, contact].filter(Boolean).join(' · ')}</span>
+        <span>{[gradeAndSection(grade ? gradeLabelOf(grade, t) : undefined, account), guardian ? [guardian.name, guardian.relationship].filter(Boolean).join(', ') : contact].filter(Boolean).join(' · ')}</span>
       </div>
       <button type="button" onClick={() => c.pick(null)} disabled={held} className="ef-press ct-link ml-auto">
         {k('change')}
       </button>
-    </div>
+      </div>
+    </>
   )
 
   const familyPays = contact ? <span>{k('paysForBoth', { name: contact })}</span> : null
