@@ -118,7 +118,7 @@ export function AddSchoolPapers({ files, kinds, onClose, onAdd }: { files: reado
                       aria-label={t('schoolPapers.adding.what', { name: line.file.name })}
                       placeholder={t('schoolPapers.adding.choose')}
                       value={line.kind ?? null}
-                      options={kinds.map((k) => ({ value: k, label: t(`schoolPapers.kinds.${k}`) }))}
+                      options={kinds.map((k) => ({ value: k, label: t(`schoolPapers.kinds.${k === 'school_other' ? 'other' : k}`) }))}
                       onChange={(kind) => change(line.id, { kind: (kind ?? undefined) as SchoolKind | undefined })}
                     />
                     {line.kind && DOCUMENT_TYPE_CATALOG[line.kind].expires && (

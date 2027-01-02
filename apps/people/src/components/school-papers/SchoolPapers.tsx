@@ -236,7 +236,7 @@ export function SchoolPapers({ schoolId, roles }: { schoolId: string; roles: rea
   }
 
   const kindName = (type: string, title?: string) =>
-    title ?? (type in SCHOOL_LABELS ? t(`schoolPapers.kinds.${type}`) : t(`staffProfile.paperKinds.${type === 'staff_other' ? 'other' : type}`, { defaultValue: t('staffProfile.paperKinds.other') }))
+    title ?? (type in SCHOOL_LABELS ? t(`schoolPapers.kinds.${type === 'school_other' ? 'other' : type}`) : t(`staffProfile.paperKinds.${type === 'staff_other' ? 'other' : type}`, { defaultValue: t('staffProfile.paperKinds.other') }))
   const paperName = (p: SchoolPaper) => kindName(p.documentType, p.documentTitle)
   const staffName = (r: DuePaper) => {
     const person = data.staff.get(r.staffId!)

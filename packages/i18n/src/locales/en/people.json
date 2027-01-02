@@ -3414,7 +3414,7 @@
       "fire_safety": "Fire safety certificate",
       "building_permit": "Building permit",
       "agreement": "Agreement",
-      "school_other": "Other school paper"
+      "other": "Other school paper"
     },
     "usual": {
       "school_registration": "Registration certificate",
