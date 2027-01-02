@@ -606,7 +606,9 @@
       "askBody": "Nothing goes back yet. Receipt {{number}} shows “Refund waits for {{name}}” until they decide.",
       "goBack": "Go back",
       "send": "Send to {{name}}",
-      "reading": "Reading the receipt"
+      "reading": "Reading the receipt",
+      "paidFor": "What this receipt paid",
+      "paidUnread": "What this receipt paid couldn’t be read."
     },
     "refundPayment": "Refund payment",
     "refundPartial": "Refund part",

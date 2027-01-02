@@ -21,7 +21,7 @@ import { RadioGroup, Skeleton, cn, useOnlineStatus } from '@edforge/ui'
 import { Input } from '@edforge/ui/forms'
 import { useTranslation } from '@edforge/i18n'
 import type { CreateRefundDto, Payment, RefundMode } from '@edforge/types'
-import { usePayment } from '@edforge/finance-services'
+import { usePayment, usePaymentReceipt } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { amountInputValue, parseAmountInput, roundMoney, sanitizeAmountInput } from '../../../utils/amount'
@@ -87,6 +87,10 @@ export function RefundPaymentDialog({
   const currencySign = money.formatWhole(0).replace(/\s*[0-9०-९].*$/, '')
   const fresh = usePayment(listed.id, schoolId)
   const payment = fresh.data ?? listed
+  // The lines the money paid, shown only when they add up to it: the server takes one amount, not a choice of lines.
+  const paid = usePaymentReceipt(listed.id, schoolId)
+  const lines = paid.data?.lineItems ?? []
+  const paidLines = roundMoney(lines.reduce((sum, l) => sum + l.total, 0)) === payment.amount ? lines : []
   // The money is read again as the sheet opens; until it answers, no figure is offered.
   const reread = fresh.refetch
   useEffect(() => {
@@ -288,6 +292,26 @@ export function RefundPaymentDialog({
               .filter(Boolean)
               .join(' · ')}
           </p>
+          {paid.isError && !paid.data && (
+            <p role="status" className="mb-3.5 text-phone-footnote text-text-tertiary">
+              {t('paymentsList.refundSheet.paidUnread')}
+            </p>
+          )}
+          {paidLines.length > 0 && (
+            <div className="mb-3.5 flex flex-col gap-1.5">
+              <span id="refund-paid-label" className={LABEL}>
+                {t('paymentsList.refundSheet.paidFor')}
+              </span>
+              <ul aria-labelledby="refund-paid-label" className="overflow-hidden rounded-xl bg-[rgb(var(--background-tertiary))] text-sm leading-[1.55] text-text-primary">
+                {paidLines.map((line, i) => (
+                  <li key={i} className="flex min-h-12 items-center justify-between gap-3 px-4">
+                    <span className="min-w-0 flex-1">{line.description}</span>
+                    <span className="flex-none text-phone-footnote leading-[1.4] text-text-secondary tabular-nums">{format(line.total).replace(/^\D+/, '')}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className="mb-3.5 flex flex-col gap-1.5">
             <span className={LABEL} aria-hidden="true">
               {t('paymentsList.refundSheet.amount')}

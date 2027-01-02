@@ -9,10 +9,12 @@ import type { CreateRefundDto, Payment } from '@edforge/types'
 
 const h = vi.hoisted(() => ({
   fresh: undefined as unknown,
+  receipt: undefined as unknown,
   refetch: vi.fn(),
 }))
 
 vi.mock('@edforge/finance-services', () => ({
+  usePaymentReceipt: () => ({ data: h.receipt }),
   usePayment: () => ({ data: h.fresh, refetch: h.refetch }),
 }))
 vi.mock('../../../../layouts/FinanceLayout', () => ({
@@ -60,6 +62,7 @@ function renderDialog(onConfirm = vi.fn(async (_d: CreateRefundDto) => {})) {
 
 beforeEach(() => {
   h.fresh = undefined
+  h.receipt = undefined
   h.refetch.mockReset()
 })
 afterEach(cleanup)
@@ -164,6 +167,16 @@ describe('RefundPaymentDialog', () => {
       fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'paymentsList.refundSheet.dont' })),
     )
     expect(onConfirm).not.toHaveBeenCalled()
+  })
+
+  it('lists the lines the receipt paid only when they add up to the payment', () => {
+    h.receipt = { lineItems: [{ description: 'Tuition', total: 300 }, { description: 'Bus', total: 200 }] }
+    renderDialog()
+    expect(screen.getByRole('list').textContent).toContain('Tuition')
+    cleanup()
+    h.receipt = { lineItems: [{ description: 'Tuition', total: 900 }] }
+    renderDialog()
+    expect(screen.queryByRole('list')).toBeNull()
   })
 
   it('asks the named person only after saying it back', async () => {
