@@ -60,6 +60,7 @@
   "someone": "Someone",
   "office": "School office",
   "you": "You",
+  "forOffice": "for the office",
   "writtenBy": "written by {{name}}",
   "writtenByYou": "written by you",
   "startedOffice": "{{name}} wrote to the office on {{date}}. Office staff and the school’s leaders see this; teachers don’t. Messages are kept for 400 days.",

@@ -6,8 +6,9 @@ import type { Conversation } from '@edforge/api-client/hooks'
 import { viewerIn } from '../conversation-model'
 import { ThreadPane } from '../ThreadPane'
 
-const seen = vi.hoisted(() => ({ mark: vi.fn(), readSeq: 0, restricted: false, writer: true, familyRead: false }))
+const seen = vi.hoisted(() => ({ mark: vi.fn(), readSeq: 0, restricted: false, writer: true, familyRead: false, device: 'phone' }))
 
+vi.mock('@edforge/ui', async (orig) => ({ ...(await orig<object>()), useConversationDevice: () => seen.device }))
 vi.mock('@edforge/api-client/hooks', async (orig) => ({
   ...(await orig<typeof Hooks>()),
   useConversationMessages: (_s: string, id: string | null) =>
@@ -66,6 +67,7 @@ beforeEach(() => {
   seen.restricted = false
   seen.writer = true
   seen.familyRead = false
+  seen.device = 'phone'
 })
 
 describe('an office conversation', () => {
@@ -85,6 +87,26 @@ describe('an office conversation', () => {
     expect(screen.queryByText(/written by/)).toBeNull()
     expect(screen.queryByText(/never your name/)).toBeNull()
     expect(screen.queryByText('Daniel Okafor')).toBeNull()
+  })
+
+  it.each(['ipad', 'desktop'])('beside the list (%s) keeps the writer’s own name, for the office', (device) => {
+    seen.device = device
+    open(true, 'staff:s14')
+    expect(screen.getAllByText('for the office')).toHaveLength(2)
+    expect(screen.getByText('conversation.you')).toBeTruthy()
+    expect(screen.getByText('Daniel Okafor')).toBeTruthy()
+    expect(screen.queryByText(/never your name/)).toBeNull()
+    expect(screen.queryByText(/wrote to the office on/)).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'Reply as the school office' })).toBeNull()
+  })
+
+  it.each(['phone', 'ipad', 'desktop'])('never shows a parent or a student who wrote, on a %s', (device) => {
+    seen.device = device
+    for (const [role, me] of [['Parent', 'guardian:g1'], ['Student', 'student:st1']] as const) {
+      render(<ThreadPane officeFace={school} schoolId="sc" conversation={conversation} segment="office" role={role} me={me} staff={false} when={when} onBack={() => {}} />)
+      expect(screen.queryByText(/Daniel|Okafor|written by|for the office/)).toBeNull()
+      cleanup()
+    }
   })
 
   it('names no writer for a reply the server sends without one', () => {
