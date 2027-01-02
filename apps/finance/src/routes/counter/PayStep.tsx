@@ -6,7 +6,7 @@
 import { Fragment, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { AlertTriangle, Banknote, Check, RefreshCw } from 'lucide-react'
-import { Avatar, SegmentedControl, Skeleton, TaskStepSkeleton, useIsPhone, OfflineBanner } from '@edforge/ui'
+import { Avatar, SegmentedControl, Skeleton, useIsPhone, OfflineBanner } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
 import { useTranslation } from '@edforge/i18n'
 import { DiscountEditor } from '../../components/billing/take-payment/DiscountEditor'
@@ -22,6 +22,33 @@ import { CounterReceipt } from './CounterReceipt'
 import { TakeCard } from './Take'
 import { Group, ReadFailed } from './parts'
 import { PaidOn } from './PaidOn'
+
+/** The drawn wait: who is paying, then the rows that will be their bills. */
+function PayStepSkeleton({ rows }: { rows: number }) {
+  return (
+    <div aria-busy="true" className="ct">
+      <div className="mb-4.5 flex items-center gap-3.5">
+        <Skeleton className="size-14 flex-none" />
+        <div className="min-w-0 flex-1">
+          <Skeleton className="h-4.5 w-3/5" />
+          <Skeleton className="mt-2 h-3 w-2/5" />
+        </div>
+      </div>
+      <div aria-hidden="true" className="h-10 w-1/2 rounded-lg bg-[rgb(var(--background-tertiary))]" />
+      <ul className="ct-group m-0 mt-4 list-none p-0">
+        {Array.from({ length: rows }, (_, i) => (
+          <li key={i} className="ct-row bg-[rgb(var(--background-secondary))]">
+            <span className="ct-main">
+              <Skeleton className="my-1 h-3.5 w-[52%]" />
+              <Skeleton className="h-[11px] w-[34%]" />
+            </span>
+            <Skeleton className="h-3.5 w-18 flex-none" />
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
 
 export function PayStep({ c, commits }: { c: Counter; commits: boolean }) {
   const { k, money, figure, symbol, day } = useCounterWords()
@@ -41,17 +68,7 @@ export function PayStep({ c, commits }: { c: Counter; commits: boolean }) {
   const guardian = account?.payerContact
   const [discounting, setDiscounting] = useState<string | null>(null)
 
-  if (c.loading) {
-    return (
-      <div className={phone ? 'ct' : 'ct ct-wide'}>
-        <div>
-          <TaskStepSkeleton />
-          <TaskStepSkeleton />
-        </div>
-        {phone ? null : <Skeleton className="h-100 w-full" />}
-      </div>
-    )
-  }
+  if (c.loading) return <PayStepSkeleton rows={phone ? 4 : 7} />
   if (c.failedToLoad) return <ReadFailed message={k('billsFailed')} onRetry={c.reread} />
 
   const own = c.lines.filter((l) => !l.sibling)
