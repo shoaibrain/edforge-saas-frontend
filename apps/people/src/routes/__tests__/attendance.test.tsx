@@ -124,7 +124,7 @@ describe('People › Attendance', () => {
     const save = await saveButton()
     const bar = save.closest('[data-save-bar]')
     expect(bar).not.toBeNull()
-    expect(bar?.className).toContain('ef-glass')
+    expect(bar).toHaveClass('ef-savebar')
     expect(document.querySelector('.fixed.inset-x-0.bottom-0')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Mark everyone else present' }))
     expect(within(bar as HTMLElement).getByRole('status')).toHaveTextContent('Changes not saved yet')

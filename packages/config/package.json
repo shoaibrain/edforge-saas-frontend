@@ -12,6 +12,7 @@
     "./tsconfig-base": "./tsconfig-base.json",
     "./tsconfig-react": "./tsconfig-react.json",
     "./school-context-channel": "./src/school-context-channel.ts",
+    "./back": "./src/back.ts",
     "./remote-router": "./src/remote-router.ts",
     "./phone-chrome": "./src/phone-chrome.ts",
     "./search-channel": "./src/search-channel.ts",

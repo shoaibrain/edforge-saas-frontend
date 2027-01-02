@@ -23,17 +23,17 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          'font-medium transition-all duration-200 bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))] active:bg-[rgb(var(--action-primary-bg-active))] shadow-sm',
+          'font-semibold transition-all duration-200 bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))] active:bg-[rgb(var(--action-primary-bg-active))]',
         secondary:
-          'font-medium transition-all duration-200 bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-elevated))] active:opacity-80',
+          'font-semibold transition-all duration-200 bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-elevated))] active:opacity-80',
         outline:
-          'font-medium transition-all duration-200 border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))] active:opacity-80',
+          'font-semibold transition-all duration-200 border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))] active:opacity-80',
         ghost:
-          'font-medium transition-all duration-200 text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))] active:opacity-80',
+          'font-semibold transition-all duration-200 text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))] active:opacity-80',
         tonal:
-          'font-medium transition-all duration-200 border border-[rgb(var(--state-info-border)/0.35)] bg-[rgb(var(--state-info-bg)/0.35)] text-[rgb(var(--state-info-fg))] hover:bg-[rgb(var(--state-info-bg)/0.55)] active:opacity-80',
+          'font-semibold transition-all duration-200 border border-[rgb(var(--state-info-border)/0.35)] bg-[rgb(var(--state-info-bg)/0.35)] text-[rgb(var(--state-info-fg))] hover:bg-[rgb(var(--state-info-bg)/0.55)] active:opacity-80',
         danger:
-          'font-medium transition-all duration-200 bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-danger-fg))] hover:brightness-95 active:brightness-90 shadow-sm',
+          'font-semibold transition-all duration-200 bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-danger-fg))] hover:brightness-95 active:brightness-90',
         link: 'font-medium transition-all duration-200 text-[rgb(var(--action-secondary-fg))] underline-offset-4 hover:underline',
         // The kit's tinted plain button (.ef-btn.plain), as on "Import students": tint text, a
         // tint-soft wash on hover, a .96 press, 12px corners; 44px high on touch, text stays 14/22 (ruling f on #1548).
@@ -63,6 +63,9 @@ const buttonVariants = cva(
     compoundVariants: [
       { variant: ['plain', 'filled', 'plain-ink', 'gray', 'danger-text', 'danger-fill'], class: 'rounded-xl leading-5.5' },
       { variant: ['primary', 'secondary', 'outline', 'ghost', 'tonal', 'danger'], size: ['sm', 'md', 'icon'], class: HIT },
+      // The kit has one button (.ef-btn): 14/22 semibold, 12px corners, an 18px glyph, no shadow. The older names wear it too.
+      { variant: ['primary', 'secondary', 'outline', 'ghost', 'tonal', 'danger'], class: 'rounded-xl' },
+      { variant: ['primary', 'secondary', 'outline', 'ghost', 'tonal', 'danger'], size: ['sm', 'md'], class: 'leading-5.5 [&_svg]:size-[18px]' },
     ],
     defaultVariants: {
       variant: 'primary',
@@ -138,8 +141,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
             className={cn(
               'ef-btn-spinner animate-spin',
               iconSlot ? 'ef-btn-spinner--slot h-4 w-4 shrink-0' : 'absolute start-0.5 top-1/2',
-              // sm has 12px of padding, so its mark is 8px to stay clear of the label.
-              !iconSlot && (size === 'sm' ? '-mt-1 h-2 w-2' : '-mt-1.5 h-3 w-3'),
+              // sm has 12px of padding, so its mark is 8px to stay clear of the label. Important, because the
+              // button's own 18px icon rule would otherwise stretch it over the words.
+              !iconSlot && (size === 'sm' ? '-mt-1 h-2! w-2!' : '-mt-1.5 h-3! w-3!'),
             )}
             xmlns="http://www.w3.org/2000/svg"
             fill="none"

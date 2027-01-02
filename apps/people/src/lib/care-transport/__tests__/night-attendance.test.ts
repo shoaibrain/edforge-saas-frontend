@@ -94,3 +94,21 @@ describe('tonightState', () => {
     expect(tonightState({ version: 2 }, { ...zero, counted: 3, toCount: 0 })).toBe('accounted')
   })
 })
+
+describe('a student saved as missing and then found', () => {
+  const rooms = nightRooms(sheet, [pass]).map((r) => ({
+    ...r,
+    seats: r.seats.map((s) => (s.awayUntil === undefined ? { ...s, mark: 'in' as const } : s)),
+  }))
+
+  it('gets the line on their mark', () => {
+    const body = nightSaveBody(1, rooms, { ids: new Set(['zoe']), note: 'Marked missing 8:12 PM, recorded in 10:48 AM' })
+    expect(body.marks.find((m) => m.studentId === 'zoe')).toEqual({ studentId: 'zoe', mark: 'present', note: 'Marked missing 8:12 PM, recorded in 10:48 AM' })
+    expect(body.marks.find((m) => m.studentId === 'ava')).not.toHaveProperty('note')
+  })
+
+  it('keeps a saved note on the next save', () => {
+    const kept = nightRooms({ ...sheet, residents: [resident('zoe', 'g2', 'G-2', '1', { mark: 'present', note: 'kept' })] } as RollCallSheetResponseDto)
+    expect(nightSaveBody(2, kept).marks).toEqual([{ studentId: 'zoe', mark: 'present', note: 'kept' }])
+  })
+})

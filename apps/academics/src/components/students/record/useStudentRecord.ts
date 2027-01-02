@@ -8,6 +8,7 @@ import { useInvoices } from '@edforge/finance-services'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { useCurrentAcademicYear, useGradingPeriods } from '../../../hooks'
 import { useStudentAttendance } from '../../../hooks/useAttendance'
+import { useStudentClassAttendance } from '../../../hooks/useStudentClassAttendance'
 import { useResultCards } from '../../../hooks/useResultCards'
 import { useYearExams } from '../../../hooks/useExams'
 import { getHealthAlert } from '../../../services/health-alert.service'
@@ -36,6 +37,8 @@ export function useStudentRecord(student: StudentProfileResponseDto, schoolId: s
     // Without the year's first day the read would take in years the page does not speak of.
     enabled: sees.attendance && !!year?.startDate,
   })
+  // The server hands a family the registers' staff notes too, so only staff read them.
+  const periodMarks = useStudentClassAttendance({ studentId, schoolId, startDate: year?.startDate?.slice(0, 10), endDate: today, enabled: sees.attendance && !sees.family })
   // Anything but the list of marks is a read that failed, not a term without marks.
   const days = Array.isArray(marks.data) ? marks.data : undefined
   const cards = useResultCards({ studentId, schoolId, status: 'published' }, sees.grades)
@@ -70,11 +73,13 @@ export function useStudentRecord(student: StudentProfileResponseDto, schoolId: s
     persona,
     sees: open,
     today,
-    term: days ? term(days) : null,
+    term: days ? term(days, Array.isArray(periodMarks.data) ? periodMarks.data : []) : null,
     marksFailed: marks.isError || (marks.data !== undefined && !days),
+    lateFailed: periodMarks.isError && !periodMarks.data && !isRefusal(periodMarks.error),
     // Oldest first, so the last one is the latest.
     cards: [...(cards.data?.items ?? [])].sort((a, b) => (a.publishedAt ?? a.updatedAt).localeCompare(b.publishedAt ?? b.updatedAt)),
     cardsFailed: open.grades && cards.isError && !cards.data,
+    cardsPending: open.grades && cards.isLoading,
     /** The first day of the grading period today is in, where the reader can be told. */
     periodStart: period?.startDate.slice(0, 10),
     /** The exam the latest results are for: a card carries no name of its own. */

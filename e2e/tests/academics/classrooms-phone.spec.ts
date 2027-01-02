@@ -29,7 +29,7 @@ test.describe('Classrooms on a phone', () => {
     await expect(page.getByRole('tablist', { name: /classroom/i })).toHaveCount(0)
     await expect(page.locator('img')).toHaveCount(0)
     await page.goto(`/academics/classrooms/${SECTION}?tab=progress&mode=attendance`)
-    await expect(page.getByRole('radiogroup').first()).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Aarav Sharma, here' })).toBeVisible()
     await expect(page.getByRole('tablist', { name: /classroom/i })).toHaveCount(0)
     await expectNoHorizontalOverflow(page)
   })

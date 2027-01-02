@@ -22,7 +22,6 @@ export const ACAD_UI_FLAGS = {
   acadPrePrimaryUnjudged: 'internal',
   acadCourseArchive: 'off',
   acadSectionClosedLock: 'internal',
-  acadSectionStaffWrite: 'internal',
   acadRederiveLetters: 'off',
   acadRollNumbers: 'internal',
   acadTestRecords: 'off',
@@ -61,11 +60,6 @@ export const ACAD_UI_FLAGS = {
   acadTransportHandovers: 'internal',
   /** The residence pages' menu entries, on the builds that draw them on trial (nav-v2 TRIAL_ON_UAT). */
   acadResidential: 'internal',
-  /**
-   * Asking for your own leave: the test workspace, where the school's `acadStaffSelfLeave` is on. The answer reaches
-   * no notification yet, and a request can be taken back only from the toast.
-   */
-  acadLeaveAsk: 'internal',
   // Drawn on the Staff page with nothing behind them yet: Cover a class (#2392) and a staff import.
   // Classes, To fix: moving a student to another grade's class and correcting the enrolled grade.
   // Each needs one all-or-nothing server write that isn't deployed yet.
@@ -77,9 +71,8 @@ export const ACAD_UI_FLAGS = {
   acadTodayAssignWriters: 'sample',
   acadTodayEnterScores: 'sample',
   acadTodayAddPaper: 'sample',
-  // The v2 Take attendance page: drawn only for the captures until design 2.0.4 is pinned and its
-  // waiting states pass; the classroom's attendance step stays for everyone until then.
-  acadTakeAttendancePage: 'sample',
+  // The v2 Take attendance page, for every school. 'internal' brings back the classroom's attendance step.
+  acadTakeAttendancePage: 'all',
   // The v2 bus pages (Drive mode, My child's bus): the internal test school only, until the school-wide release.
   acadBusPages: 'internal',
   // Ways into Cover a class (edforge#2766): waits for the server's `acadCoverAssign`.
@@ -128,10 +121,11 @@ export const NO_SERVER_SWITCH: readonly AcadFlag[] = [
   'acadPhoneReads',
   'acadSectionsSetup',
   'acadCalendarBlockPatch',
+  'acadTakeAttendancePage',
 ]
 
 /** Flags whose part sends through another switch's feature. Every other flag's switch has the flag's own name. */
-const SWITCH_NAMED: Partial<Record<AcadFlag, string>> = { acadStaffReminders: 'acadStaffMessages', acadLeaveAsk: 'acadStaffSelfLeave', acadBusPages: 'acadTransport', acadTodayFindCover: 'acadCoverAssign' }
+const SWITCH_NAMED: Partial<Record<AcadFlag, string>> = { acadStaffReminders: 'acadStaffMessages', acadBusPages: 'acadTransport', acadTodayFindCover: 'acadCoverAssign' }
 
 /** The server switch an 'internal' flag waits for, or null where the backend has none. A new flag waits for one. */
 export function serverSwitchFor(flag: AcadFlag): string | null {

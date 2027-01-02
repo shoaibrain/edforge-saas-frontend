@@ -30,19 +30,21 @@ import { useAcademicsI18n } from '../../../lib/i18n'
 import { createExam, createExamCourse, parseApiError, transitionExamStatus } from '../../../services/academics.service'
 
 const TYPES = ['terminal', 'unit_test', 'final'] as const
+/** The kit's card (`.ef-card`): the large radius and the raised shadow, a hairline in the dark. */
+const CARD = 'rounded-2xl bg-background-secondary shadow-raised dark:shadow-none dark:ring-[0.5px] dark:ring-separator'
 const addDays = (day: string, n: number) => (day ? new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10) : '')
 const isWeekend = (day: string) => [0, 6].includes(new Date(`${day}T00:00:00Z`).getUTCDay())
 
 /** A step of the plan: its number while it waits, a check once answered, the answer beside its name. */
 function Step({ n, title, done, answer, children }: { n: number; title: string; done: boolean; answer?: ReactNode; children?: ReactNode }) {
   return (
-    <section className="rounded-2xl bg-background-secondary p-5" aria-label={title}>
+    <section className={`${CARD} p-5 phone:p-4`} aria-label={title}>
       <div className="flex items-center gap-3">
-        <span aria-hidden="true" className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-[rgb(var(--text-primary))] text-phone-footnote font-semibold text-[rgb(var(--background-primary))]">
-          {done ? <Check className="h-4 w-4" /> : n}
+        <span aria-hidden="true" className={`flex h-7 w-7 flex-none items-center justify-center rounded-full text-phone-footnote font-bold text-background-secondary ${done ? 'bg-[rgb(var(--text-secondary))]' : 'bg-[rgb(var(--text-primary))]'}`}>
+          {done ? <Check className="h-4.5 w-4.5" strokeWidth={2.5} /> : n}
         </span>
-        <h2 className="m-0 flex-1 text-phone-body font-semibold">{title}</h2>
-        {answer ? <div className="flex items-center gap-1 text-right text-phone-footnote text-text-secondary">{answer}</div> : null}
+        <h2 className="m-0 flex-1 text-base leading-6 font-semibold">{title}</h2>
+        {answer ? <div className="flex items-center gap-1 text-right text-phone-footnote leading-4.5 text-text-secondary">{answer}</div> : null}
       </div>
       {children ? <div className="mt-4">{children}</div> : null}
     </section>
@@ -205,7 +207,6 @@ export function PlanExam({ ctx, yearExams }: { ctx: ExamsContext; yearExams: rea
       <Input type="time" aria-label={`${label}: ${k('to')}`} value={value.endTime} onChange={(e) => { setEditingDates(true); set({ ...value, endTime: e.target.value }) }} />
     </fieldset>
   )
-  const card = 'rounded-2xl bg-background-secondary p-5'
   const commitLabel = k('schedule', { count: plan.papers.length, value: formatNumber(plan.papers.length) })
   const examOpen = editingExam || !term || !name.trim()
   const starts = sittings.map((x) => x.at.startTime).sort().map(clock)
@@ -253,7 +254,7 @@ export function PlanExam({ ctx, yearExams }: { ctx: ExamsContext; yearExams: rea
               {ctx.gradeOrder.map((g) => {
                 const on = grades.includes(g)
                 return (
-                  <Button key={g} variant="gray" className={on ? 'min-w-11 rounded-full bg-[rgb(var(--tint)/0.12)] text-[rgb(var(--tint-ink))]' : 'min-w-11 rounded-full'} aria-label={ctx.gradeLabel(g)} aria-pressed={on} onClick={() => setGrades(on ? grades.filter((x) => x !== g) : [...grades, g])}>
+                  <Button key={g} variant="gray" className={`min-w-11 gap-1.5 rounded-full ps-3.5 pe-3 font-medium [&_svg]:size-4 ${on ? 'bg-tint-soft text-tint-ink' : ''}`} aria-label={ctx.gradeLabel(g)} aria-pressed={on} onClick={() => setGrades(on ? grades.filter((x) => x !== g) : [...grades, g])}>
                     {on ? <Check aria-hidden="true" /> : null}
                     {/^\d+$/.test(g) ? g : ctx.gradeLabel(g)}
                   </Button>
@@ -306,9 +307,9 @@ export function PlanExam({ ctx, yearExams }: { ctx: ExamsContext; yearExams: rea
           )}
         </div>
         <aside aria-label={k('preview')}>
-          <h2 className="text-phone-subhead font-semibold text-text-secondary">{k('preview')}</h2>
+          <h2 className="text-phone-footnote leading-4.5 font-semibold text-text-secondary">{k('preview')}</h2>
           {plan.startDate && plan.papers.length ? (
-            <div className={card}>
+            <div className={`${CARD} p-5`}>
               <p className="mt-0 text-center text-phone-subhead font-semibold">{name}</p>
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-phone-footnote">
@@ -335,8 +336,8 @@ export function PlanExam({ ctx, yearExams }: { ctx: ExamsContext; yearExams: rea
           )}
           {sittings.length && !badTimes ? (
             <>
-              <h2 className="mt-7 text-phone-subhead font-semibold text-text-secondary">{k('dayRuns')}</h2>
-              <div className={card}>
+              <h2 className="mt-7 text-phone-footnote leading-4.5 font-semibold text-text-secondary">{k('dayRuns')}</h2>
+              <div className={`${CARD} px-4.5 py-4`}>
                 <div aria-hidden="true" className="mb-1.5 flex justify-between text-xs tabular-nums text-text-secondary">
                   {hours.map((h, i) => <span key={i}>{h}</span>)}
                 </div>

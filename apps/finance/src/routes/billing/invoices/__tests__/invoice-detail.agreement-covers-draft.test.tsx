@@ -89,6 +89,8 @@ describe('Invoice detail — issuing a draft an agreement covers', () => {
       .mockResolvedValueOnce({ id: 'inv-7' })
     render(<InvoiceDetailPage />)
     fireEvent.click(screen.getByText('issue'))
+    expect(h.issue).not.toHaveBeenCalled()
+    fireEvent.click(await screen.findByRole('button', { name: 'invoices.issueConfirm.confirm' }))
 
     expect(await screen.findByText('agreement.coversDraftTitle')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('agreement.overrideReasonLabel'), { target: { value: 'Family asked for catalog fees' } })

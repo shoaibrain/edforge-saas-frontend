@@ -107,7 +107,7 @@ export function MyScores({ studentId, schoolId, academicYearId, retryYear, child
   const page = (
     <div className={phone ? 'pb-6' : `mx-auto w-full px-4 py-6 ${two ? 'max-w-5xl' : 'max-w-3xl'}`}>
       {phone ? null : <h1 className="large-title mt-2 text-text-primary">{title}</h1>}
-      {placed ? <p className="mx-1 mb-3 text-phone-subhead text-text-secondary">{placed}</p> : null}
+      {placed ? <p className={phone ? 'mx-1 mb-3 text-phone-subhead text-text-secondary' : 'mt-1 mb-5 text-sm leading-5 text-text-secondary'}>{placed}</p> : null}
       <p className="mx-1 mb-5 text-phone-footnote text-text-secondary">{childName ? k('privateChild', { name: childName }) : k('private')}</p>
       {terms.isError ? <ErrorState title={k('termsError')} size="card" onRetry={() => void terms.refetch()} /> : null}
       {two ? (

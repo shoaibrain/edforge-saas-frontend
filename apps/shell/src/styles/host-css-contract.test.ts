@@ -1,16 +1,16 @@
 /**
- * Host CSS contract — production-pipeline guard.
+ * Shell CSS contract — production-pipeline guard.
  *
- * EdForge is a Module-Federation host (this shell) + remotes that ship no CSS
- * of their own; remotes render on the host's compiled stylesheet. Tailwind v4
- * only emits the utility classes it finds while scanning, so if the host's
- * `@source` configuration (apps/shell/src/index.css) stops covering the shared
- * packages or a remote app, classes used by @edforge/ui primitives or by a
- * remote silently vanish from the production CSS — manifesting as collapsed
- * grids, transparent popovers, and missing elevation that NO typecheck/lint/
- * unit test can see (they don't compile the production CSS).
+ * EdForge is a single SPA served by this shell, which lazy-loads feature areas
+ * as route chunks with no CSS of their own. Tailwind v4 only emits the utility
+ * classes it finds while scanning, so if the shell's `@source` configuration
+ * (apps/shell/src/index.css) stops covering the shared packages or a feature
+ * area, classes used by @edforge/ui primitives or by a feature area silently
+ * vanish from the production CSS — manifesting as collapsed grids, transparent
+ * popovers, and missing elevation that NO typecheck/lint/unit test can see
+ * (they don't compile the production CSS).
  *
- * This test compiles the host entry CSS with the real @tailwindcss/postcss
+ * This test compiles the shell entry CSS with the real @tailwindcss/postcss
  * plugin (the same one rsbuild uses) and asserts the critical design-system
  * class surface is present. It is the deterministic counterpart to the
  * Playwright visual-regression gate.

@@ -25,6 +25,7 @@
  * even if a remote ever bundles its own copy of this module.
  */
 import type { ComponentType } from 'react'
+import type { AppPath } from './back'
 
 export type PhoneChromeKind = 'root' | 'pushed'
 
@@ -73,7 +74,7 @@ export interface PhoneChrome {
 export interface PhoneChromePageBack {
   /** The previous screen's name, never just "Back". */
   label: string
-  href?: string
+  href?: AppPath
   onPress?: () => void
   /** Show the ‹ chevron. Off for "Cancel". @default true */
   chevron?: boolean

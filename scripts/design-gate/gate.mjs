@@ -59,6 +59,7 @@ import { allowedKeys as drawsAllowed, readList as readDrawsList, tripProblems as
 import { countCssDisplayInRows, countCssMicroLabels } from '../guardrails/matchers.mjs'
 import { goldenKey } from '../design-lock/map-check.mjs'
 import { capturesWithAs, offUnits, onUnits, roleProblems, waitingCaptures, waitProblem } from './reach.mjs'
+import { sharedAndPage } from './shared-parts.mjs'
 import { FIGURE_GAPS } from '../design-parity/structure.mjs'
 import { BUILD_ENV, mappedBefore, mayWaive, notCaptured, sameCapture, sameResult, splitLines, stripIds } from './inherited.mjs'
 
@@ -325,6 +326,7 @@ if (RUN_SOURCE) {
   }
   section('2b. No page edited until it is built to its design 2 frame', lines)
   section('2f. Every built page is mapped', unmapped)
+  section('2h. Shared parts change on their own (warning only)', sharedAndPage(appFiles(mergeBase), process.env.GITHUB_HEAD_REF || git('branch', '--show-current').trim()))
 }
 
 // Pages a checker switched on for uat before every capture of them is mapped (switched-on.json).
@@ -446,6 +448,7 @@ if (!STATIC) {
         const what = `${e.key}: gap mask ${JSON.stringify(g.react ?? g.design ?? '')}`
         if (!g.design || !g.react) lines.push(`${what} needs a "design" and a "react" selector`)
         for (const side of ['design', 'react']) if (/,|>>/.test(g[side] ?? '')) lines.push(`${e.key}: gap mask ${JSON.stringify(g[side])} (${side}) lists or chains selectors (\`,\` or \`>>\`); one mask covers one element group`)
+        if (g.devices && (!g.devices.length || g.devices.some((d) => !(e.devices ?? []).includes(d)))) lines.push(`${what} names devices this capture doesn't run on; name only those whose drawing has the part`)
         if (!GAP_REASON.test(g.reason ?? '')) lines.push(`${what} has no reason naming the backend ask ("#2200 Q14" or an issue number such as "#2215")`)
       }
       const devices = e.devices ?? []

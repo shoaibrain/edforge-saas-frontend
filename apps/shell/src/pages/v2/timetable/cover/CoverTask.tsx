@@ -10,7 +10,7 @@
  */
 import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Check, CircleAlert, CircleCheck, WifiOff } from 'lucide-react'
+import { Check, CircleAlert, CircleCheck, RefreshCw, WifiOff } from 'lucide-react'
 import {
   Avatar,
   Button,
@@ -197,7 +197,11 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
     )
   }
   if (!free.data) {
-    return frame(<TaskLoadError title={LOAD_FAILED} onRetry={() => void free.refetch()} />, leaveOnly)
+    const retryLoad = () => void free.refetch()
+    return frame(
+      <TaskLoadError title={LOAD_FAILED} onRetry={retryLoad} inFoot={!desk} />,
+      desk ? undefined : <TaskCommit wayOut={{ label: 'Cancel', onPress: leave }} commit={{ label: 'Try again', icon: <RefreshCw aria-hidden="true" className="size-5" />, onPress: retryLoad }} />,
+    )
   }
 
   const fail = (tried: Failed) => (error: unknown) => {
@@ -354,6 +358,7 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
     </>,
     <TaskCommit
       outcome={notSent ?? (phone || !pick ? undefined : waiting ? `Waiting for ${firstName(pick.name ?? '')}` : pick.name)}
+      footnote="always"
       failed={failLine}
       wayOut={{ label: 'Cancel', onPress: leave }}
       quiet={canAsk ? { label: waiting ? 'Ask again' : 'Ask', onPress: () => run('ask'), enabled: !!pick } : undefined}
