@@ -178,5 +178,13 @@
       "people-leave-leave",
       "people-staff-give-login"
     ]
+  },
+  {
+    "pr": 2603,
+    "head": "2ad90610c699da48b0d97934850a605b29bfed07",
+    "verdict": "PR-2603-2ad90610c.md",
+    "pages": [
+      "people-staff-give-login"
+    ]
   }
 ]

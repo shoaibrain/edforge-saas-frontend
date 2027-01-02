@@ -212,6 +212,90 @@ describe('useShellScroll', () => {
     delete (document as unknown as Record<string, unknown>).elementsFromPoint
   })
 
+  it('takes the dark look while a box dims the page, and gives it back when the box closes', async () => {
+    const page = document.createElement('div')
+    page.style.backgroundColor = 'rgb(255, 255, 255)'
+    const scrim = document.createElement('div')
+    scrim.className = 'ef-sheet-scrim'
+    Object.defineProperty(document, 'elementsFromPoint', { value: () => (scrim.isConnected ? [scrim, page] : [page]), configurable: true })
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 700, width: 300, height: 54, right: 300, bottom: 754, x: 0, y: 700, toJSON: () => ({}) } as DOMRect)
+    render(
+      <main id="main-content">
+        <Dock />
+      </main>,
+    )
+    const settled = () =>
+      act(async () => {
+        await Promise.resolve()
+        shellScroll.flush()
+      })
+    await settled()
+    expect(shellScroll.get().dockLook).toBe('')
+    document.body.appendChild(scrim)
+    await settled()
+    expect(shellScroll.get().dockLook).toBe('dark')
+    // The white sheet slides up over the dock: measured again where it ends.
+    const sheet = document.createElement('div')
+    sheet.setAttribute('role', 'dialog')
+    sheet.style.backgroundColor = 'rgb(255, 255, 255)'
+    scrim.before(sheet)
+    Object.defineProperty(document, 'elementsFromPoint', { value: () => [...(sheet.isConnected ? [sheet] : []), ...(scrim.isConnected ? [scrim] : []), page], configurable: true })
+    sheet.dispatchEvent(Object.assign(new Event('transitionend', { bubbles: true }), { propertyName: 'transform' }))
+    await settled()
+    expect(shellScroll.get().dockLook).toBe('')
+    sheet.remove()
+    await settled()
+    expect(shellScroll.get().dockLook).toBe('dark')
+    scrim.remove()
+    await settled()
+    expect(shellScroll.get().dockLook).toBe('')
+    delete (document as unknown as Record<string, unknown>).elementsFromPoint
+  })
+
+  it('measures again when the rows arrive and the page grows, and watches the next screen too', async () => {
+    const dark = document.createElement('div')
+    dark.style.backgroundColor = 'rgb(10, 10, 10)'
+    let under: Element[] = []
+    Object.defineProperty(document, 'elementsFromPoint', { value: () => under, configurable: true })
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 700, 300, 54))
+    let grown: () => void = () => undefined
+    const watched = new Set<Element>()
+    const before = window.ResizeObserver
+    window.ResizeObserver = class {
+      constructor(cb: () => void) {
+        grown = cb
+      }
+      observe = (el: Element) => void watched.add(el)
+      unobserve = (el: Element) => void watched.delete(el)
+      disconnect = () => watched.clear()
+    }
+    vi.useFakeTimers()
+    try {
+      render(
+        <main id="main-content">
+          <Dock />
+        </main>,
+      )
+      act(() => shellScroll.flush())
+      expect(shellScroll.get().dockLook).toBe('')
+      under = [dark]
+      act(() => {
+        grown()
+        vi.advanceTimersByTime(PROBE_MS)
+        shellScroll.flush()
+      })
+      expect(shellScroll.get().dockLook).toBe('dark')
+      const next = document.createElement('section')
+      document.getElementById('main-content')!.appendChild(next)
+      await act(async () => undefined)
+      expect(watched).toContain(next)
+      next.remove()
+    } finally {
+      window.ResizeObserver = before
+      Reflect.deleteProperty(document, 'elementsFromPoint')
+    }
+  })
+
   it('removes the listener with its last reader', () => {
     const { unmount } = render(
       <main id="main-content">

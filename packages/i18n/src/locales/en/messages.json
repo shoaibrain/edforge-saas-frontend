@@ -206,7 +206,12 @@
     "notSent": "Couldn’t send it. It’s still here.",
     "send": "Send to the school",
     "answerHere": "The answer shows here.",
-    "ifApproved": "If it’s approved, the teacher marks {{name}} excused in attendance on those days."
+    "ifApproved": "If it’s approved, the teacher marks {{name}} excused in attendance on those days.",
+    "cannotAsk": "You can’t ask for leave for {{name}} here. Please speak to the school office.",
+    "cannotCancel": "You can’t cancel this leave here. Please speak to the school office.",
+    "overlaps": "Leave is already asked or approved on some of these days. Choose other days.",
+    "outOfRange": "These days are too far back or too far ahead. Choose other days, or speak to the school office.",
+    "alreadyOver": "This leave has already ended. Ask the school office to change it."
   },
   "writeTeacherAbout": "Write to {{name}} about {{child}}",
   "teacherClosed": {
