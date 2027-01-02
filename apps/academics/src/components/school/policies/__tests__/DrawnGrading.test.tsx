@@ -11,7 +11,6 @@ vi.mock('@edforge/abac', () => ({ usePersonas: () => state.personas, useResource
 vi.mock('../useScoresDue', () => ({ useScoresDue: () => ({ ...state.due, isLoading: false, isError: false, refetch: vi.fn() }) }))
 vi.mock('../../../../hooks', () => ({ useCurrentAcademicYear: () => ({ data: { yearId: 'y1' } }) }))
 vi.mock('@edforge/ui', async (original) => ({ ...(await original<typeof Ui>()), useOnlineStatus: () => state.online }))
-vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'GENERIC' }) }))
 vi.mock('../../../../hooks/useGrades', () => ({ useGradingPolicies: () => (state.waiting ? { data: undefined, isLoading: false, isError: false, fetchStatus: 'paused', refetch: vi.fn() } : { data: state.policies, isLoading: false, isError: false }) }))
 vi.mock('../../../../hooks/usePromotionRules', () => ({ usePromotionRules: () => ({ data: state.rulesFail ? undefined : state.rules, isLoading: false, isError: state.rulesFail, refetch: state.retryRules }) }))
 vi.mock('@edforge/api-client/school-reads', () => ({ useSchoolEnabledGradeOptions: () => ({ options: ['8', '9', '10'].map((value) => ({ value })), isLoading: false, failed: false, retry: vi.fn() }) }))
@@ -54,7 +53,7 @@ describe('grading settings page', () => {
     expect(state.navigate).toHaveBeenLastCalledWith('/academics/classrooms?tab=policies&mode=edit&policy=p-1&from=settings')
     expect(document.body.textContent).toContain('A is 90 and up, B is 80 and up')
     expect(screen.getByRole('button', { name: '40%' })).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: '60%' }).length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: 'passed' })).toBeInTheDocument()
     expect(document.body.textContent).toContain('counts Classwork 40% and Exam 60%')
   })
 
@@ -78,16 +77,29 @@ describe('grading settings page', () => {
     expect(screen.queryByRole('link')).toBeNull()
   })
 
-  it('writes the rule each grade really has, not the school type\'s default', () => {
-    const rule = (gradeLevel: string, passingThresholdPct: number, minAttendancePct: number, isActive = true) => ({ gradeLevel, passingThresholdPct, minAttendancePct, isActive })
-    state.rules = ['8', '9', '10'].map((g) => rule(g, 45, 0))
-    const { unmount } = render(<DrawnGrading schoolId="school-1" />)
-    expect(document.body.textContent).toContain('A student moves up with 45% or more in each required subject')
-    expect(document.body.textContent).not.toContain('attendance')
-    unmount()
-    state.rules = [rule('10', 45, 0), rule('9', 99, 99, false)]
+  const rule = (gradeLevel: string, minAttendancePct: number, isActive = true) => ({ gradeLevel, passingThresholdPct: 45, minAttendancePct, isActive })
+
+  it('says nothing about attendance when no rule sets a minimum', () => {
+    state.rules = ['8', '9', '10'].map((g) => rule(g, 0))
     render(<DrawnGrading schoolId="school-1" />)
-    expect(document.body.textContent).toMatch(/Grade 10: 45% or more/)
+    expect(document.body.textContent).toContain('A student moves up when every subject is passed.')
+    expect(document.body.textContent).not.toContain('attendance')
+    fireEvent.click(screen.getByRole('button', { name: 'passed' }))
+    expect(state.navigate).toHaveBeenCalled()
+  })
+
+  it('says the attendance minimum the rules give, and opens the rules from it', () => {
+    state.rules = ['8', '9', '10'].map((g) => rule(g, 75))
+    render(<DrawnGrading schoolId="school-1" />)
+    expect(document.body.textContent).toContain('A student moves up when every subject is passed and attendance is at least 75%.')
+    fireEvent.click(screen.getByRole('button', { name: '75%' }))
+    expect(state.navigate).toHaveBeenCalled()
+  })
+
+  it('names the grades when their minimums differ, and gives a grade without an active rule none', () => {
+    state.rules = [rule('10', 75), rule('9', 99, false)]
+    render(<DrawnGrading schoolId="school-1" />)
+    expect(document.body.textContent).toMatch(/Grade 10: a student moves up when every subject is passed and attendance is at least 75%\./)
     expect(document.body.textContent).not.toContain('99%')
   })
 

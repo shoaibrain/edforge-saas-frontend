@@ -12,7 +12,6 @@ import { useTranslation } from '@edforge/i18n'
 import { usePersonas, useResourcePermissions } from '@edforge/abac'
 import { useSchoolEnabledGradeOptions } from '@edforge/api-client/school-reads'
 import { useDockPlace } from '@edforge/config/dock-place'
-import { useTenantContext } from '@edforge/forms'
 import {
   ErrorState,
   NoAccess,
@@ -35,8 +34,7 @@ import { useCurrentAcademicYear } from '../../../hooks'
 import { useGradingPolicies } from '../../../hooks/useGrades'
 import { usePromotionRules } from '../../../hooks/usePromotionRules'
 import { gradeWord } from '../classes/classes-model'
-import { letterScale, promotionGroups, promotionKey } from './gradingLines'
-import { archetypeDefaults } from './promotionDefaults'
+import { letterScale, movingUpGroups, movingUpKey } from './gradingLines'
 import { Title } from '../../exams/stage/ExamHead'
 import { useScoresDue } from './useScoresDue'
 
@@ -59,7 +57,6 @@ export function DrawnGrading({ schoolId }: { schoolId: string }) {
   const personas = usePersonas(undefined, schoolId)
   const refused = !personas.includes('admin') && !personas.includes('principal')
   const canManage = useResourcePermissions('settings').manage
-  const archetype = useTenantContext().archetype ?? null
   const policies = useGradingPolicies(refused ? '' : schoolId)
   const rules = usePromotionRules(refused ? '' : schoolId)
   const grades = useSchoolEnabledGradeOptions(schoolId)
@@ -83,7 +80,7 @@ export function DrawnGrading({ schoolId }: { schoolId: string }) {
   )
 
   const scale = def && def.schemeType !== 'division' ? letterScale(def) : null
-  const moving = promotionGroups(rules.data ?? [], grades.options.map((o) => o.value), archetypeDefaults(archetype))
+  const moving = movingUpGroups(rules.data ?? [], grades.options.map((o) => o.value))
 
   // The score day is part of the page: a year or term that wasn't read is not "no day set".
   const dueUnread = year.isError || due.isError
@@ -187,13 +184,10 @@ export function DrawnGrading({ schoolId }: { schoolId: string }) {
             <SettingsRules>
               {moving.map((g) => (
                 <SettingsRule key={g.grades.join()} icon={ArrowUp}>
-                  {sentence(
-                    t(`school.gradingRead.${promotionKey(g, moving.length === 1)}`, { pass: '[[pass]]', attendance: '[[attendance]]', grades: list.format(g.grades.map((code) => gradeWord(code, t, String))) }),
-                    {
-                      pass: value(k('percent', { n: g.pass }), () => navigateApp(editor())),
-                      attendance: value(k('percent', { n: g.attendance }), () => navigateApp(editor())),
-                    },
-                  )}
+                  {sentence(k(movingUpKey(g, moving.length === 1), { passed: '[[passed]]', attendance: '[[attendance]]', grades: list.format(g.grades.map((code) => gradeWord(code, t, String))) }), {
+                    passed: value(k('passed'), () => navigateApp(editor())),
+                    attendance: value(k('percent', { n: g.attendance }), () => navigateApp(editor())),
+                  })}
                 </SettingsRule>
               ))}
             </SettingsRules>
