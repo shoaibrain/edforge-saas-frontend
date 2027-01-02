@@ -13,6 +13,8 @@ import type { ScoreCardData } from './scores'
 import type { ShareState } from './useScoreSharing'
 
 export interface ScoreCardProps {
+  /** The classroom whose marks the card is from. */
+  sectionId: string
   card: ScoreCardData
   time: string
   author: string
@@ -28,7 +30,7 @@ export interface ScoreCardProps {
   onShare: (to: boolean) => void
 }
 
-export function ScoreCard({ card, time, author, course, sectionName, teacherName, passing, share, own, online, onShare }: ScoreCardProps) {
+export function ScoreCard({ sectionId, card, time, author, course, sectionName, teacherName, passing, share, own, online, onShare }: ScoreCardProps) {
   const { t } = useTranslation('portal')
   const navigate = useNavigate()
   const { average, possible, scores, total, missing, previous } = card
@@ -73,18 +75,28 @@ export function ScoreCard({ card, time, author, course, sectionName, teacherName
   return (
     <StreamEvent timeLabel={time}>
       <StreamCard
-        author={{ name: author, role: t('classroom.scores.role', { course, name: card.name }) }}
+        author={{ name: author, role: course ? t('classroom.scores.role', { course, name: card.name }) : t('classroom.scores.roleAlone', { name: card.name }) }}
+        tag={{ kind: 'scores', label: t('classroom.tag.scores') }}
         timeLabel={time}
+        // The drawing's scores foot sits tighter than a card's (.st-mf).
         footer={
-          <StreamFooter>
-            <span className="min-w-0 flex-1">{who()}</span>
-            <Button variant="ghost" size="sm" onClick={() => navigate({ search: { tab: 'progress' } as never })}>
+          <StreamFooter className="-mb-1.5 pt-2">
+            <span>{who()}</span>
+            <span className="flex-1" />
+            <a
+              href={`/academics/classrooms/${sectionId}?tab=progress&mode=marks&assessment=${encodeURIComponent(card.assignmentId)}`}
+              onClick={(e) => {
+                e.preventDefault()
+                void navigate({ to: '/classrooms/$sectionId', params: { sectionId }, search: { tab: 'progress', mode: 'marks', assessment: card.assignmentId } as never })
+              }}
+              className="inline-flex min-h-11 items-center gap-2 rounded-[12px] px-4 text-sm leading-4.5 font-semibold whitespace-nowrap text-[rgb(var(--tint))] no-underline"
+            >
               {t('classroom.scores.open')}
-              <ChevronRight className="size-4" aria-hidden="true" />
-            </Button>
+              <ChevronRight className="size-4.5" aria-hidden="true" />
+            </a>
             {share && own && online && (
               // A failed write is asked again in the same direction: share what is unshared, stop what is still shared.
-              <Button variant={share.kind === 'shared' ? 'ghost' : 'secondary'} size="sm" onClick={() => onShare(share.kind === 'staff')}>
+              <Button variant={share.kind === 'shared' ? 'plain' : 'secondary'} size="sm" className="min-h-11 rounded-[12px] px-4 text-sm leading-4.5 font-semibold" onClick={() => onShare(share.kind === 'staff')}>
                 {share.failed ? t('classroom.scores.retry') : share.kind === 'shared' ? t('classroom.scores.stop') : t('classroom.scores.share', { name: sectionName })}
               </Button>
             )}
@@ -93,39 +105,42 @@ export function ScoreCard({ card, time, author, course, sectionName, teacherName
       >
         <StreamBody>{summary()}</StreamBody>
         <div
+          data-marks
           role="img"
           aria-label={[
             t('classroom.scores.plot', { count: scores.length, possible, average }),
             passing === null ? undefined : t('classroom.scores.passing', { score: passing }),
           ].filter(Boolean).join('; ')}
-          className="relative mx-1.5 mt-7 h-24"
+          className="relative mx-1.5 mt-4.5 mb-8.5 h-16.5"
         >
           {scores.map((value, i) => {
             const height = stack.get(value) ?? 0
             stack.set(value, height + 1)
             return (
-              <span
+              <i
                 key={i}
                 aria-hidden="true"
-                className={`absolute size-2 -translate-x-1/2 rounded-full ${passing !== null && value < passing ? 'bg-[rgb(var(--state-warning-mark))]' : 'bg-[rgb(var(--text-tertiary))] opacity-70'}`}
-                style={{ left: place(value), bottom: `${30 + height * 10}px` }}
+                className={`absolute -ms-1 size-2 rounded-full ${passing !== null && value < passing ? 'bg-[rgb(var(--state-warning-mark))]' : 'bg-[rgb(var(--text-tertiary))] opacity-70'}`}
+                // allow-presentation-style: a dot sits at its score and its place in the stack
+                style={{ left: place(value), bottom: height * 10 }}
               />
             )
           })}
           {passing !== null && (
-            <span aria-hidden="true" className="absolute -top-1.5 bottom-6 border-l border-dashed border-[rgb(var(--state-warning-mark))]" style={{ left: place(passing) }}>
-              <span className="absolute -top-3.5 right-1 text-xs font-semibold whitespace-nowrap text-[rgb(var(--state-warning-fg))]">{t('classroom.scores.passingMark', { score: passing })}</span>
+            <span aria-hidden="true" className="absolute -top-1.5 bottom-0 w-0 border-l-[1.5px] border-dashed border-[rgb(var(--state-warning-mark))]" style={{ left: place(passing) }}>
+              <em className="absolute -top-3.5 right-1 text-2xs leading-3.5 font-semibold whitespace-nowrap text-[rgb(var(--state-warning-fg))] not-italic">{t('classroom.scores.passingMark', { score: passing })}</em>
             </span>
           )}
-          <span aria-hidden="true" className="absolute -top-1.5 bottom-6 border-l border-[rgb(var(--text-primary))]" style={{ left: place(average) }}>
-            <span className="absolute -top-3.5 left-1 text-xs font-semibold whitespace-nowrap text-[rgb(var(--text-secondary))]">{t('classroom.scores.averageMark', { average })}</span>
+          <span aria-hidden="true" className="absolute -top-1.5 bottom-0 w-0 border-l-[1.5px] border-[rgb(var(--text-primary))]" style={{ left: place(average) }}>
+            <em className="absolute -top-3.5 left-1 text-2xs leading-3.5 font-semibold whitespace-nowrap text-[rgb(var(--text-secondary))] not-italic">{t('classroom.scores.averageMark', { average })}</em>
           </span>
-          <span aria-hidden="true" className="absolute inset-x-0 bottom-6 h-px bg-[rgb(var(--border-primary))]" />
-          {[0, 1, 2, 3, 4].map((quarter) => (
-            <span key={quarter} aria-hidden="true" className="absolute bottom-0 -translate-x-1/2 text-xs tabular-nums text-[rgb(var(--text-tertiary))]" style={{ left: `${quarter * 25}%` }}>
-              {(possible * quarter) / 4}
-            </span>
-          ))}
+          <span aria-hidden="true" className="absolute inset-x-0 -bottom-5.5 h-4 border-t-[0.5px] border-[rgb(var(--separator))]">
+            {[0, 1, 2, 3, 4].map((quarter) => (
+              <span key={quarter} className="absolute top-1 -translate-x-1/2 text-2xs tabular-nums text-[rgb(var(--text-tertiary))]" style={{ left: `${quarter * 25}%` }}>
+                {(possible * quarter) / 4}
+              </span>
+            ))}
+          </span>
         </div>
       </StreamCard>
     </StreamEvent>

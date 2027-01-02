@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { ChevronRight, Clock, type LucideIcon } from 'lucide-react'
+import { CalendarOff, ChartColumn, ChevronRight, Clock, ListChecks, type LucideIcon, Megaphone, Pencil, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { cn, focusRing } from '../../utils'
 import { useBreakpoint } from '../../hooks/useBreakpoint'
@@ -43,10 +43,20 @@ export interface ComingUpItem {
   weekday: string
   title: string
   detail: string
+  /** What the date is for: its mark before the title and the tint of its tile. */
+  kind?: keyof typeof COMING
   /** Warning when the reader still has to act ("You haven't booked a time yet"). */
   tone?: 'neutral' | 'warning'
   onSelect?: () => void
   href?: string
+}
+
+const COMING = {
+  exam: { Icon: ListChecks, tile: 'bg-[var(--layer-exams-fill)] text-[rgb(var(--area-academics-ink))]', mark: 'text-[rgb(var(--area-academics))]' },
+  meeting: { Icon: Users, tile: 'bg-[var(--layer-staff-fill)] text-[rgb(var(--area-people-ink))]', mark: 'text-[rgb(var(--area-people))]' },
+  homework: { Icon: Pencil, tile: 'bg-[rgb(var(--background-tertiary))]', mark: 'text-[rgb(var(--text-secondary))]' },
+  // A closure is hatched, as on the calendar (CL-8).
+  noSchool: { Icon: CalendarOff, tile: 'bg-[rgb(var(--background-secondary))] bg-[image:repeating-linear-gradient(135deg,rgb(var(--text-secondary)/0.24)_0_1.5px,transparent_1.5px_6px)]', mark: 'text-[rgb(var(--text-secondary))]' },
 }
 
 export interface ComingUpProps {
@@ -61,17 +71,21 @@ export function ComingUp({ title, items, footnote }: ComingUpProps) {
   const n = useLocalNumber()
   return (
     <section aria-label={title}>
-      <h2 className={cn(sectionTitle, 'mx-1 mb-2')}>{title}</h2>
-      <ul className={cn(card, 'm-0 list-none overflow-hidden p-0')}>
+      <h2 className={cn(sectionTitle, 'mx-1 mb-2 tracking-normal')}>{title}</h2>
+      <div className="overflow-hidden rounded-[12px] bg-[rgb(var(--background-secondary))]">
         {items.slice(0, 3).map((it, i) => {
+          const look = it.kind ? COMING[it.kind] : undefined
           const inner = (
             <>
-              <span className="flex min-h-11 w-16 shrink-0 flex-col items-center justify-center rounded-[12px] bg-[rgb(var(--background-tertiary))]">
-                <b className="ef-display text-xl leading-5.5 font-semibold tabular-nums">{n(it.day)}</b>
-                <small className={cn('text-xs leading-3.5 whitespace-nowrap', muted)}>{it.weekday}</small>
+              <span className={cn('flex min-h-11 w-16 shrink-0 flex-col items-center justify-center rounded-[12px]', look?.tile ?? 'bg-[rgb(var(--background-tertiary))]')}>
+                <b className="ef-display text-xl leading-5.5 tracking-normal tabular-nums">{n(it.day)}</b>
+                <small className={cn('text-2xs leading-3.5 whitespace-nowrap', muted)}>{it.weekday}</small>
               </span>
               <span className="min-w-0 flex-1 text-start">
-                <span className="block text-phone-subhead leading-5 font-semibold">{it.title}</span>
+                <span className="block text-phone-subhead leading-5 font-semibold">
+                  {look && <look.Icon className={cn('me-1.5 inline size-[15px] align-[-2px]', look.mark)} aria-hidden="true" />}
+                  {it.title}
+                </span>
                 <span
                   className={cn(
                     'block text-phone-footnote leading-4.5',
@@ -81,23 +95,29 @@ export function ComingUp({ title, items, footnote }: ComingUpProps) {
                   {it.detail}
                 </span>
               </span>
-              {(it.onSelect || it.href) && <ChevronRight className={cn('size-4 shrink-0', faint)} aria-hidden="true" />}
+              {(it.onSelect || it.href) && <ChevronRight className={cn('size-4.5 shrink-0', faint)} aria-hidden="true" />}
             </>
           )
-          const row = cn('flex w-full items-center gap-3 px-4 py-2', focusRing)
+          const row = cn('flex min-h-14 w-full items-center gap-3 px-4 py-2', i > 0 && 'border-t-[0.5px] border-[rgb(var(--separator))]', focusRing)
+          if (!it.href && !it.onSelect) return <div key={it.id} className={row}>{inner}</div>
           return (
-            <li key={it.id} className={cn(i > 0 && 'border-t-[0.5px] border-[rgb(var(--separator))]')}>
-              {it.href ? (
-                <a href={it.href} className={cn(row, 'text-inherit no-underline')}>{inner}</a>
-              ) : it.onSelect ? (
-                <button type="button" onClick={it.onSelect} className={cn(row, 'border-0 bg-transparent text-inherit')}>{inner}</button>
-              ) : (
-                <div className={row}>{inner}</div>
-              )}
-            </li>
+            <a
+              key={it.id}
+              href={it.href ?? '#'}
+              onClick={
+                it.onSelect &&
+                ((e) => {
+                  e.preventDefault()
+                  it.onSelect!()
+                })
+              }
+              className={cn(row, 'text-inherit no-underline')}
+            >
+              {inner}
+            </a>
           )
         })}
-      </ul>
+      </div>
       {footnote && <p className={cn('mx-1 mt-2 mb-0 text-xs leading-4', faint)}>{footnote}</p>}
     </section>
   )
@@ -115,8 +135,8 @@ export interface StreamDayProps {
 export function StreamDay({ title, date, children }: StreamDayProps) {
   return (
     <section className="mt-7" aria-label={`${title}, ${date}`}>
-      <h2 className={cn('m-0 mb-1.5 ms-1 flex items-baseline gap-2.5 font-semibold', pastTimes)}>
-        <span className="ef-display text-lg leading-6.5">{title}</span>
+      <h2 className={cn('m-0 mb-1.5 ms-1 flex items-baseline gap-2.5 text-[1.3125rem] font-semibold', pastTimes)}>
+        <span className="ef-display text-lg leading-6.5 font-semibold tracking-normal">{title}</span>
         <span className={cn('text-phone-subhead leading-5.5 font-normal', muted)}>{date}</span>
       </h2>
       {children}
@@ -171,21 +191,31 @@ export function StreamEvent({ timeLabel, quiet, arriving, children }: StreamEven
   )
 }
 
+const TAGS = {
+  homework: { Icon: Pencil, mark: 'text-[rgb(var(--area-academics))]' },
+  scores: { Icon: ChartColumn, mark: 'text-[rgb(var(--area-academics))]' },
+  notice: { Icon: Megaphone, mark: 'text-[rgb(var(--text-secondary))]' },
+}
+
 export interface StreamCardProps {
   /** The poster (`Staff`) and what the post is ("Science · homework"). */
-  author: StreamPerson & { role: string }
+  /** Left out for a card the page itself writes, such as the class's week. */
+  author?: StreamPerson & { role: string }
   /** Repeated under the name on phone, where there is no time column. */
   timeLabel?: string
   title?: ReactNode
   children?: ReactNode
   footer?: ReactNode
+  /** What the post is, told apart before a word is read: the calendar's glyph and colour, with its word. */
+  tag?: { kind: keyof typeof TAGS; label: string }
   /** Saved on this device, not sent yet (offline). Shows dashed and says so. */
   waiting?: boolean
   className?: string
 }
 
 /** A human post: who posted it, then its own shape. */
-export function StreamCard({ author, timeLabel, title, children, footer, waiting, className }: StreamCardProps) {
+export function StreamCard({ author, timeLabel, title, children, footer, tag, waiting, className }: StreamCardProps) {
+  const look = tag && TAGS[tag.kind]
   const { t } = useTranslation('common')
   const isPhone = useBreakpoint() === 'phone'
   return (
@@ -196,17 +226,25 @@ export function StreamCard({ author, timeLabel, title, children, footer, waiting
         className,
       )}
     >
-      <header className="flex items-center gap-2.5">
-        <Avatar name={author.name} src={author.avatarSrc} decorative className="size-9" />
-        <span className="flex min-w-0 flex-col">
-          <span className="text-phone-subhead leading-5 font-semibold">{author.name}</span>
-          <span className={cn('text-xs leading-4', muted)}>
-            {author.role}
-            {isPhone && timeLabel ? ` · ${timeLabel}` : ''}
+      {author && (
+        <header className="flex items-center gap-2.5">
+          <Avatar name={author.name} src={author.avatarSrc} decorative className="size-9" />
+          <span className="flex min-w-0 flex-col">
+            <span className="text-phone-subhead leading-5 font-semibold">{author.name}</span>
+            <span className={cn('text-xs leading-4', muted)}>
+              {author.role}
+              {isPhone && timeLabel ? (author.role ? ` · ${timeLabel}` : timeLabel) : ''}
+            </span>
           </span>
-        </span>
-      </header>
-      {title && <h3 className="ef-display mt-3 mb-0 text-lg leading-6 font-semibold">{title}</h3>}
+          {tag && look && (
+            <span className="ms-auto inline-flex h-6 items-center gap-1.25 self-start rounded-full ps-1.75 pe-2.25 text-xs font-semibold whitespace-nowrap ring-1 ring-inset ring-[rgb(var(--separator))]">
+              <look.Icon className={cn('size-3.25', look.mark)} strokeWidth={2.25} aria-hidden="true" />
+              {tag.label}
+            </span>
+          )}
+        </header>
+      )}
+      {title && <h3 className={cn('ef-display mb-0 text-lg leading-6 tracking-normal', author ? 'mt-3' : 'mt-0')}>{title}</h3>}
       {children}
       {waiting ? (
         <StreamFooter>
@@ -222,7 +260,7 @@ export function StreamCard({ author, timeLabel, title, children, footer, waiting
 
 /** Body text of a post. Bold with <b>. */
 export function StreamBody({ children, className }: { children: ReactNode; className?: string }) {
-  return <p className={cn('mt-2.5 mb-0 text-phone-subhead leading-5.5 [&_b]:font-semibold', className)}>{children}</p>
+  return <p className={cn('mt-2.5 mb-0 text-phone-subhead leading-5.5 text-[rgb(var(--text-primary))] [&_b]:font-semibold', className)}>{children}</p>
 }
 
 /** The line under a post: receipts, a privacy note, one action. */
@@ -302,14 +340,14 @@ export function StreamSystemEvent({ icon: Icon, head, detail, timeLabel, variant
           strip ? 'ms-1 size-6' : 'size-8 bg-[rgb(var(--background-tertiary))]',
         )}
       >
-        <Icon className="size-4" aria-hidden="true" />
+        <Icon className="size-4.5" aria-hidden="true" />
       </span>
       <div className="min-w-0 flex-1">
         <div className={cn('[&_b]:font-semibold', strip ? cn('pt-0.5 text-sm leading-5', muted, '[&_b]:text-[rgb(var(--text-primary))]') : 'pt-1.25 text-phone-subhead leading-5.5')}>
           {head}
           {isPhone && timeLabel && <span className={cn('text-xs', faint)}> · {timeLabel}</span>}
         </div>
-        {detail && <div className={cn(strip ? 'text-sm leading-5' : 'text-phone-footnote leading-4.5', muted)}>{detail}</div>}
+        {detail && <div className={cn(strip ? 'text-sm leading-4.5' : 'text-phone-footnote leading-4.5', muted)}>{detail}</div>}
         {children}
       </div>
     </div>
@@ -337,15 +375,15 @@ export function StreamAttachment({ title, detail, href, onOpen }: StreamAttachme
     <>
       <span
         aria-hidden="true"
-        className="flex h-11.5 w-9 shrink-0 flex-col gap-1 rounded-[3px] bg-[rgb(var(--background-primary))] px-1.5 py-1.75 ring-[0.5px] ring-[rgb(var(--separator))]"
+        className="flex h-11.5 w-9 shrink-0 flex-col gap-1 rounded-[3px] bg-[var(--paper-sheet)] px-1.5 py-1.75 shadow-[0_0_0_0.5px_var(--paper-sheet-edge)]"
       >
-        <i className="h-0.5 rounded-[1px] bg-[rgb(var(--text-tertiary))]" />
-        <i className="h-0.5 w-[70%] rounded-[1px] bg-[rgb(var(--text-tertiary))]" />
-        <i className="h-0.5 rounded-[1px] bg-[rgb(var(--text-tertiary))]" />
-        <b className="mx-auto mt-0.5 size-3.5 rounded-full ring-[1.5px] ring-[rgb(var(--text-tertiary))] ring-inset" />
+        <i className="h-0.5 rounded-[1px] bg-[var(--paper-sheet-line)]" />
+        <i className="h-0.5 w-[70%] rounded-[1px] bg-[var(--paper-sheet-line)]" />
+        <i className="h-0.5 rounded-[1px] bg-[var(--paper-sheet-line)]" />
+        <b className="mx-auto mt-0.5 size-3.5 rounded-full ring-[1.5px] ring-[var(--paper-sheet-ring)] ring-inset" />
       </span>
       <span className="flex min-w-0 flex-col text-start">
-        <span className="text-phone-subhead leading-5 font-semibold">{title}</span>
+        <span className="text-phone-footnote leading-4.5 font-semibold">{title}</span>
         <span className={cn('text-xs leading-4', muted)}>{detail}</span>
       </span>
     </>
@@ -359,15 +397,37 @@ export function StreamAttachment({ title, detail, href, onOpen }: StreamAttachme
   )
 }
 
-/** One comment under a post (backend: comments on classwork are not available yet). */
-export function StreamComment({ author, timeLabel, children }: { author: StreamPerson; timeLabel?: string; children: ReactNode }) {
-  return (
-    <div className="flex items-start gap-2.5 text-sm leading-5">
+/**
+ * One comment under a post. With `answer` the line is a button that opens the
+ * answering field; at rest it looks the same.
+ */
+export function StreamComment({ author, timeLabel, answer, children }: { author: StreamPerson; timeLabel?: string; answer?: { description: string; open: boolean; onPress: (line: HTMLButtonElement) => void }; children: ReactNode }) {
+  const hint = useId()
+  const name = useId()
+  const line = 'flex items-start gap-2.5 text-sm leading-5 text-[rgb(var(--text-primary))]'
+  const inner = (
+    <>
       <Avatar name={author.name} src={author.avatarSrc} decorative className="size-7 shrink-0 text-xs" />
-      <div>
+      <span>
         <b className="font-semibold">{author.name}</b> {children}
         {timeLabel && <span className={cn('text-xs', faint)}> · {timeLabel}</span>}
-      </div>
+      </span>
+    </>
+  )
+  if (!answer) return <div className={line}>{inner}</div>
+  // The button lies over the line and takes its name from it, so the words stay set as a comment.
+  return (
+    <div className="relative">
+      <div id={name} className={line}>{inner}</div>
+      <button
+        type="button"
+        aria-labelledby={name}
+        aria-describedby={hint}
+        aria-expanded={answer.open}
+        onClick={(e) => answer.onPress(e.currentTarget)}
+        className={cn('absolute inset-0 w-full cursor-pointer rounded-[8px] border-0 bg-transparent p-0', focusRing)}
+      />
+      <span id={hint} hidden>{answer.description}</span>
     </div>
   )
 }
@@ -397,20 +457,24 @@ export interface StreamComposerProps {
   jobs?: { kind: string; label: string; icon: LucideIcon }[]
   /** The open editor, owned by the page. */
   children?: ReactNode
+  /** Nothing can be posted now, as offline. */
+  disabled?: boolean
 }
 
 /** The composer's closed shape: a field that opens the page's editor, and the usual posts. */
-export function StreamComposer({ author, prompt, onCompose, jobs, children }: StreamComposerProps) {
+export function StreamComposer({ author, prompt, onCompose, jobs, disabled, children }: StreamComposerProps) {
   const isPhone = useBreakpoint() === 'phone'
+  const { t } = useTranslation('common')
   return (
     <section aria-label={prompt} className={cn(card, 'px-4 py-3.5')}>
       <div className="flex items-center gap-3">
         <Avatar size="sm" name={author.name} src={author.avatarSrc} decorative />
         <button
           type="button"
+          disabled={disabled}
           onClick={() => onCompose()}
           className={cn(
-            'min-h-11 flex-1 cursor-text rounded-full border-0 bg-[rgb(var(--background-tertiary))] px-4 text-start text-phone-subhead leading-5',
+            'min-h-11 flex-1 cursor-text rounded-full border-0 bg-[rgb(var(--background-tertiary))] px-4 text-start text-phone-subhead leading-5 disabled:cursor-default disabled:opacity-45',
             muted,
             focusRing,
           )}
@@ -420,14 +484,14 @@ export function StreamComposer({ author, prompt, onCompose, jobs, children }: St
       </div>
       {children}
       {!isPhone && jobs && jobs.length > 0 && (
-        <div className="ms-12 mt-3 flex flex-wrap gap-2">
+        <nav className="ms-12 mt-3 flex flex-wrap gap-2" aria-label={t('streamKit.stream.usualPosts')}>
           {jobs.map(({ kind, label, icon: Icon }) => (
-            <button key={kind} type="button" onClick={() => onCompose(kind)} className={buttons.job}>
-              <Icon className="size-4.5" aria-hidden="true" />
+            <button key={kind} type="button" disabled={disabled} onClick={() => onCompose(kind)} className={cn(buttons.job, 'disabled:opacity-45')}>
+              <Icon className="size-5" aria-hidden="true" />
               {label}
             </button>
           ))}
-        </div>
+        </nav>
       )}
     </section>
   )

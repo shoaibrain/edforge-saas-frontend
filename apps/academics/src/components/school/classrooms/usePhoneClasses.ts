@@ -46,6 +46,8 @@ export interface PhoneClassRow extends ClassroomRow {
   capacity?: number | null
   meetings: Meeting[]
   classPeriodId?: string
+  courseId?: string
+  coTeacherIds?: string[]
   /** The weekdays it meets on (0 = Sunday); empty while its timetable is unset. */
   days: number[]
 }
@@ -143,6 +145,8 @@ export function usePhoneClasses({ ownClasses = true }: { ownClasses?: boolean } 
           id: s.sectionId,
           title: s.sectionName || `${s.courseName || s.courseCode || ''} ${s.sectionNumber}`.trim(),
           subject: s.courseName || course?.courseName || '',
+          courseId: s.courseId,
+          coTeacherIds: s.coTeacherIds,
           identifier: s.sectionNumber ?? '',
           grade: grades[0] ?? '',
           grades,
@@ -197,7 +201,7 @@ export function usePhoneClasses({ ownClasses = true }: { ownClasses?: boolean } 
     staffLoading: own.isLoading,
     loading: years.isLoading || classrooms.isLoading || (waitsOnCourses && courses.isLoading),
     // A teacher's own staff record decides which classes are theirs, so its failure is a failed list too.
-    error: years.isError || classrooms.isError || (waitsOnCourses && courses.isError) || (ownClasses && own.isError) || waiting(years) || !!classrooms.paused || (waitsOnCourses && !!courses.paused) || (ownClasses && waiting(own)),
+    error: years.isError || classrooms.isError || (waitsOnCourses && courses.isError && !courses.refused) || (ownClasses && own.isError) || waiting(years) || !!classrooms.paused || (waitsOnCourses && !!courses.paused) || (ownClasses && waiting(own)),
     forbidden: [years.error, classrooms.error].some((e) => readApiError(e).status === 403),
     retry: () => {
       if (years.isError || waiting(years)) void years.refetch()

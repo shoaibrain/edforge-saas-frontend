@@ -144,11 +144,9 @@ describe('Week sheet', () => {
     expect(current).toHaveTextContent('Science')
     expect(current).toHaveTextContent('now')
     expect(within(dialog).getByText('Bikash Lama, covering for Sunita Rai')).toBeInTheDocument()
-    expect(within(dialog).getAllByRole('listitem')).toHaveLength(3)
-    expect(within(dialog).getByRole('cell', { name: '2 periods' })).toBeInTheDocument()
-    expect(within(dialog).getByRole('columnheader', { name: 'Tue' })).toHaveAttribute('aria-current', 'date')
-    expect(within(dialog).getByRole('cell', { name: '4' })).toBeInTheDocument()
-    for (const header of within(dialog).getAllByRole('columnheader')) expect(header).not.toHaveAccessibleName('')
+    const week = within(dialog).getByRole('list', { name: 'Periods a day for each subject' })
+    expect(within(week).getAllByRole('listitem')[0]).toHaveTextContent(/Periods a week: 4/)
+    expect(within(week).getByText(/: 2 periods/)).toBeInTheDocument()
     await act(async () => {})
   })
 })
@@ -180,18 +178,18 @@ describe('Week sheet on a phone', () => {
 })
 
 describe('Week course grid', () => {
-  it('names every column header, with and without the teacher faces', async () => {
+  it('is a list that says each subject, its days and its week, with and without the teacher faces', async () => {
     for (const lite of [false, true]) {
       const { container, unmount } = render(
         <WeekCourseGrid
           lite={lite}
           courses={[{ courseTitle: 'Science', staffName: 'Sita Gurung', periodsPerDay: [1, 2, 1] }]}
-          days={[{ label: 'Sun' }, { label: 'Mon' }, { label: 'Tue', isToday: true }]}
+          days={[{ label: 'Sun', name: 'Sunday' }, { label: 'Mon', name: 'Monday' }, { label: 'Tue', name: 'Tuesday', isToday: true }]}
         />,
       )
-      const headers = screen.getAllByRole('columnheader')
-      expect(headers).toHaveLength(5)
-      for (const header of headers) expect(header).not.toHaveAccessibleName('')
+      expect(screen.getByRole('listitem')).toHaveTextContent(
+        `Science${lite ? '' : ', Sita Gurung'}. Sunday: 1 period. Monday: 2 periods. Tuesday: 1 period. Periods a week: 4`,
+      )
       expect(await axeViolations(container)).toEqual([])
       unmount()
     }
@@ -207,7 +205,7 @@ describe('Stream', () => {
         footnote="Also: no school on Wednesday 15 Poush."
       />,
     )
-    expect(screen.getAllByRole('listitem')).toHaveLength(3)
+    expect(screen.getAllByText(/^Item /)).toHaveLength(3)
     expect(screen.queryByText('Item 4')).toBeNull()
     expect(screen.getByText("You haven't booked a time yet")).toBeInTheDocument()
     expect(screen.getByText('Also: no school on Wednesday 15 Poush.')).toBeInTheDocument()
