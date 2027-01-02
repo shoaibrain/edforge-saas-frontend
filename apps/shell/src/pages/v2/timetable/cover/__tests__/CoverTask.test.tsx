@@ -20,7 +20,7 @@ const answer = (offer: CoverOffer, options?: Options) =>
 vi.mock('@edforge/api-client/hooks', () => ({
   useCoverFree: () => ({ state: 'ready', data: coverFree(), refetch: vi.fn() }),
   useCoverOffers: () => ({ state: 'ready', data: { items: server.offers }, refetch: vi.fn() }),
-  useOfferCover: () => ({ isPending: false, mutate: (body: unknown, o?: Options) => { server.posted.push(body); answer(drawnOffer('asked'), o) } }),
+  useOfferCover: () => ({ isPending: false, mutate: (body: unknown, o?: Options) => { server.posted.push(body); answer({ ...drawnOffer('asked'), substituteNotified: server.told }, o) } }),
   useCoverOfferAction: () => ({ isPending: false, mutate: (body: CoverOfferAction, o?: Options) => { server.patched.push(body); answer({ ...drawnOffer('asked'), substituteNotified: server.told }, o) } }),
   useSectionsSummary: () => ({ data: { items: [] } }),
   useTimetable: () => ({ data: { periods: [] } }),
@@ -125,5 +125,24 @@ describe('Cover a class: with no internet', () => {
     server.offers = [drawnOffer('covered')]
     view.rerender(task())
     expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled()
+  })
+})
+
+describe('Cover a class: what the server says back', () => {
+  it('a teacher taken since the list was read is said so, with no retry that cannot work', () => {
+    server.fail = 'COVER_STAFF_BUSY'
+    render(task())
+    press('Assign')
+    expect(screen.getByRole('status')).toHaveTextContent('isn’t free this period any more.')
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+  })
+
+  it('an assigned teacher whose message did not go is named for the leader to tell', () => {
+    server.told = false
+    const view = render(task())
+    press('Assign')
+    server.offers = [drawnOffer('covered')]
+    view.rerender(task())
+    expect(screen.getByText(new RegExp(`${free[0].name} wasn’t told\\.`))).toBeInTheDocument()
   })
 })

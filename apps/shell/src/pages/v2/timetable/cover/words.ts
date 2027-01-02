@@ -104,3 +104,9 @@ export function yourNext(name: string, sectionName: string, absent?: string | nu
 
 /** Cancelled, but the message didn't go: the leader has to tell them (drawn as state `untold`). */
 export const untoldLine = (name: string) => `Cover canceled, but ${name} wasn't told. Let ${firstName(name)} know yourself.`
+
+/** Assigned, but the message didn't go: the leader has to tell them. */
+export const unreachedLine = (name: string) => `${name} wasn’t told. Let ${firstName(name)} know yourself.`
+export const NOT_FREE = (name: string) => `${firstName(name)} isn’t free this period any more.`
+export const ASSIGN_OFF = 'Assigning cover isn’t turned on for this school.'
+export const ASKED_JUST_NOW = 'They were asked a few minutes ago.'
