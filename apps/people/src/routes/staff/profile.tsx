@@ -10,7 +10,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useParams, useRouter, useSearch } from '@tanstack/react-router'
 import { CalendarDays, Mail, MessageCircle, Pencil, Phone, Printer, Smartphone } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { useAcadFlag } from '@edforge/abac'
+import { useFeature } from '@edforge/api-client/features'
 import { DAY_NAMES_EN, DAY_NAMES_NE, addIsoDays, formatSchoolTime, localDigits, periodClockLabel, schoolDayOf, useSchoolDate } from '@edforge/date-utils'
 import { useDockPlace, useFramePage, type DockMoreItem } from '@edforge/config/dock-place'
 import { navigateApp } from '@edforge/config/school-context-channel'
@@ -105,7 +105,8 @@ export default function StaffProfilePage() {
   }
   const moreLabel = (id: MoreId) => t(`staffProfile.more.${id}`)
   // Offered only where a request can be sent, as on My leave.
-  const canAsk = useAcadFlag('acadLeaveAsk')
+  // The school's switch alone: asking is for any school that has it on.
+  const canAsk = useFeature('acadStaffSelfLeave')
   const ask = canAsk && hasAskForLeave(viewer, left, page)
   const principal = usePrincipalName(schoolId) ?? t('leaveBoard.my.principal')
   const [asking, setAsking] = useState(false)
