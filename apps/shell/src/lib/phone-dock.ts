@@ -234,3 +234,13 @@ export function deriveDockV2(pathname: string, search: Record<string, unknown>, 
   const goTo = everywhere.filter((p) => allowed(p.id))
   return { level: 'root', places: v2DockPlaces(places, needs), activeId, goTo: v2DockPlaces(goTo) }
 }
+
+/**
+ * Whether the v2 dock on this page draws the count on People: only at the top
+ * level, as a module's places carry no badge. Elsewhere its read would be
+ * thrown away, so the dock doesn't make it.
+ */
+export function dockDrawsPeopleCount(pathname: string, search: Record<string, unknown>, role: V2Role, env: DockEnv = {}): boolean {
+  const model = deriveDockV2(pathname, search, role, new Map([['people', 1]]), env)
+  return model.level === 'root' && model.places.some((p) => p.badge > 0)
+}

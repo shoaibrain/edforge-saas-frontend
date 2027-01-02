@@ -81,6 +81,7 @@ import { coverHandlers } from './sample-school-cover'
 import { accountOf, daysLate, DRAWN_INVOICE, drawnAccount, EXPECTED_ACCOUNTS, expectedNotes, FAMILY_BILLS_PAID, FEES, invoiceDelivery, LATE_ACCOUNTS, LATE_INVOICES, OPEN_INVOICES, LATEST_PAPER, PAYMENTS_AUDIT, PAYMENTS_REVERSED, PAYMENTS_TODAY, REFUNDS_DONE, statementOf } from '../fixtures/sample-school/money'
 import { boardList, boardReceipts } from '../fixtures/sample-school/notice-board'
 import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/sample-school/receipts'
+import { invoicePaper, receiptPaper } from './sample-papers'
 import { healthDay, healthDayFor, healthMedicine } from '../fixtures/sample-school/health-room'
 import { SAMPLE_OCCUPANCY, SAMPLE_RESIDENCES, SAMPLE_RESIDENCIES, passesAt, sheetFor } from '../fixtures/sample-school/residence'
 import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt, routeRiders, vehiclePapers, TRANSPORT_RULES } from '../fixtures/sample-school/transport'
@@ -1031,6 +1032,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const held = paymentsHeld().find((p) => p.id === params.paymentId)
       return !readsMoney(persona) ? refused('FORBIDDEN') : held && HttpResponse.json(held)
     }),
+    receiptPaper(),
+    invoicePaper(),
     http.get('/api/finance/payments/:paymentId/receipt', ({ params }) => {
       const receipt = [...DRAWN_RECEIPTS.map((r) => r.receipt), LATEST_PAPER].find((r) => r.paymentId === params.paymentId)
       return !readsMoney(persona) ? refused('FORBIDDEN') : receipt && HttpResponse.json(receipt)
@@ -1089,7 +1092,6 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       if (status !== 'overdue') return undefined
       return HttpResponse.json(page(LATE_INVOICES.filter((i) => !student || i.studentId === student), url))
     }),
-    http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/pdf', () => (readsMoney(persona) ? new HttpResponse('%PDF-1.4', { headers: { 'content-type': 'application/pdf' } }) : refused('FORBIDDEN'))),
     http.get('/api/finance/schools/:schoolId/invoices/:invoiceId', ({ params }) => {
       const invoice = LATE_INVOICES.find((i) => i.id === params.invoiceId) ?? DRAWN_RECEIPTS.find((r) => r.invoice.id === params.invoiceId)?.invoice
       return !readsMoney(persona) ? refused('FORBIDDEN') : invoice && HttpResponse.json(invoice)
