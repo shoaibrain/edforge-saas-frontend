@@ -600,6 +600,13 @@
       "submit": "Cancel invitation",
       "done": "{{name}}'s invitation was cancelled."
     },
+    "remove": {
+      "action": "Remove account…",
+      "title": "Remove {{name}}'s account?",
+      "body": "This deletes the account and its sign-in for good. They leave this list, and it can't be undone.",
+      "submit": "Remove account",
+      "done": "{{name}}'s account was removed."
+    },
     "refusal": {
       "lastTenantAdmin": "{{name}} is the only organization admin who can sign in. Make someone else an organization admin first.",
       "self": "You can't disable or demote your own account. Ask another organization admin to do it.",
@@ -607,6 +614,10 @@
       "emailIsStaffRecord": "This email is on a staff record. Open that staff record and choose Give a login.",
       "alreadyActive": "{{name}} has already signed in, so there is no invite to resend.",
       "disabled": "{{name}}'s account is disabled. Enable it before sending a new invite.",
+      "removeSignedIn": "{{name}} has signed in before, so this account can't be removed. Leave it disabled.",
+      "removeStaff": "This account is on {{name}}'s staff record, so it can't be removed.",
+      "removePortal": "This account gives {{name}} parent or student access, so it can't be removed.",
+      "removeChanged": "The account changed while it was being removed. Try again.",
       "delegation": {
         "SELF_MUTATION": "You can't change your own school roles. Ask an organization admin to do it.",
         "TARGET_NOT_JUNIOR": "They hold a role at or above yours at this school, so only an organization admin can change it.",
