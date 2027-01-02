@@ -1,12 +1,11 @@
-// spec: S12 (#796), tickets #936–#941; P-6 board (#781) is the source of truth
+// spec: design shell/schools/all-schools (2.0.6), SC-9
 // fixture: e2e/fixtures/two-schools.ts (the two-school persona, #522)
 //
-// The Schools hub on every width. An organization admin with two schools opens
+// All schools on every width. An organization admin with two schools opens
 // /schools and stays there: phone, tablet (820) and desktop (1280), light and
-// dark. The band counts the districts from the schools, the Association row
-// comes from the tenant archetype, each row's fees are the year's summary
-// served for that school, no module carries a badge, and the sidebar's
-// switcher opens the hub from "All schools".
+// dark. Each row carries the figures served for that school, the one with
+// classes not taken is named first, and the sidebar's switcher opens the page
+// from "All schools".
 
 import type { Page } from '@playwright/test'
 import { test, expect } from '../fixtures/test'
@@ -34,9 +33,7 @@ async function mockLeaveWaiting(page: Page) {
 
 const badges = (page: Page) => page.locator('[data-sidebar-badge], [data-rail-badge], [data-dock-badge]')
 
-/** The wide hub's rows: a table on desktop, card rows on a tablet. */
-const rows = (page: Page) =>
-  page.viewportSize()!.width >= 1024 ? page.getByRole('table', { name: 'Schools' }) : page.getByRole('region', { name: 'Schools' }).getByRole('list')
+const rows = (page: Page) => page.getByRole('region', { name: 'Schools' })
 
 // It is named by the school it shows, then what it does (WCAG 2.5.3, S14-02).
 // Since the design 2 frame (#1637) it heads the sidebar, not the top bar.
@@ -44,7 +41,7 @@ const switcher = (page: Page) => page.getByRole('button', { name: /switch school
 
 for (const size of WIDTHS) {
   for (const theme of ['light', 'dark'] as const) {
-    test.describe(`Schools hub, two schools — ${size.name} ${size.width}, ${theme}`, () => {
+    test.describe(`All schools, two schools — ${size.name} ${size.width}, ${theme}`, () => {
       test.use({ role: 'TenantAdmin', theme, viewport: { width: size.width, height: size.height } })
       test.beforeEach(async ({ page }) => {
         await mockTwoSchools(page)
@@ -55,7 +52,7 @@ for (const size of WIDTHS) {
         }, theme)
       })
 
-      test('/schools stays the hub with both schools, no sideways scroll and no badge', async ({ page }, info) => {
+      test('/schools stays All schools with both schools, no sideways scroll and no badge', async ({ page }, info) => {
         test.slow() // the first visit may wait on the dev server's first build
         // An admin's one figure is People's leave waiting, drawn only from an inbox a page has already read:
         // the frame never asks for it itself, and the hub shows none (S12-05).
@@ -70,7 +67,7 @@ for (const size of WIDTHS) {
           await expect(badges(page)).toHaveCount(0)
         }
         await page.goto('/schools')
-        await expect(page.getByRole('heading', { level: 1, name: 'Schools' })).toBeVisible({ timeout: 45_000 })
+        await expect(page.getByRole('heading', { level: 1, name: 'All schools' })).toBeVisible({ timeout: 45_000 })
         await expect(page).toHaveURL(/\/schools$/)
         for (const s of TWO_SCHOOLS) await expect(page.getByRole('main').getByText(s.name, { exact: true }).first()).toBeVisible()
         await expect(page).not.toHaveURL(/\/settings/)
@@ -84,34 +81,21 @@ for (const size of WIDTHS) {
 
       if (size.width < 768) return
 
-      test('the band counts the districts and the group shows the association', async ({ page }) => {
-        await page.goto('/schools')
-        const main = page.getByRole('main')
-        await expect(main.getByText('2 schools in 2 districts: Kathmandu, Lalitpur')).toBeVisible()
-        const group = page.getByRole('region', { name: 'The group' })
-        await expect(group.getByText('2 schools in 2 districts · in Settings')).toBeVisible()
-        await expect(group.getByText('Association', { exact: true })).toBeVisible()
-        await expect(group.getByText(`${E2E_TENANT.archetype} · Bagmati`, { exact: true })).toBeVisible()
-        await expect(group.getByText('Member', { exact: true })).toBeVisible()
-      })
-
-      test('each row shows the figures served for that school, needs-you first', async ({ page }) => {
+      test('each row shows the figures served for that school, the one needing you first', async ({ page }) => {
         await page.goto('/schools')
         const list = rows(page)
         await expect(list).toBeVisible()
-        await expect(list.getByText(`${paidPct(secondary)}% of`, { exact: false })).toBeVisible()
-        await expect(list.getByText(`${paidPct(basic)}% of`, { exact: false })).toBeVisible()
-        await expect(list.getByText(`${secondary.today.marked} of ${secondary.today.students} marked`, { exact: false })).toBeVisible()
-        await expect(list.getByText(`${Math.round((basic.today.present / basic.today.marked) * 100)}% present`, { exact: false })).toBeVisible()
+        for (const school of [secondary, basic]) {
+          const row = list.getByRole('button', { name: new RegExp(`^${school.name}`) })
+          await expect(row).toContainText(`${Math.round((school.today.present / school.today.marked) * 100)}%in today`)
+          await expect(row).toContainText(`${paidPct(school)}%fees paid`)
+        }
         // The Secondary still has classrooms to mark, so it leads: read once each school's figures are in.
         await expect(list.getByText(/^EdForge E2E (Secondary|Basic) School$/)).toHaveText([secondary.name, basic.name])
-        // The band is the rows summed.
-        const band = page.getByRole('main').getByRole('region', { name: E2E_TENANT.tenantName })
-        const students = secondary.today.students + basic.today.students
-        await expect(band.getByText(`of ${students} marked`, { exact: true })).toBeVisible()
+        await expect(page.getByRole('main').getByRole('heading', { level: 2, name: /needs you first$/ })).toBeVisible()
       })
 
-      test('the switcher’s All schools opens the hub; a school opens its Academics', async ({ page }) => {
+      test('the switcher’s All schools opens the page; a school opens its Academics', async ({ page }) => {
         await page.goto('/home')
         await expect(switcher(page)).toBeVisible({ timeout: 20_000 })
         const before = (await switcher(page).textContent()) ?? ''
@@ -119,7 +103,7 @@ for (const size of WIDTHS) {
         const menu = page.getByRole('menu')
         await menu.getByRole('menuitem', { name: /^All schools/ }).click()
         await expect(page).toHaveURL(/\/schools$/)
-        await expect(page.getByRole('heading', { level: 1, name: 'Schools' })).toBeVisible()
+        await expect(page.getByRole('heading', { level: 1, name: 'All schools' })).toBeVisible()
         await expect(switcher(page)).toHaveAccessibleName(/All schools.*switch school$/i)
 
         // On the hub, All schools is the current entry and no school is; picking one opens it.
