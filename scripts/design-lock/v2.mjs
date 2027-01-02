@@ -36,8 +36,6 @@ const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const LOCK_FILE = join(ROOT, 'design.lock.json')
 const MAP_FILE = join(ROOT, 'scripts/design-parity/map.json')
 
-const { statePersona } = JSON.parse(readFileSync(new URL('./state-persona.json', import.meta.url), 'utf8'))
-
 /** Design persona -> the e2e role whose mocked session is seeded. Every persona places.json names must be here. */
 export const ROLES = {
   admin: 'TenantAdmin',
@@ -145,7 +143,8 @@ export async function build(designDir, record, previousMap = { screens: {} }, pr
     modules[lane].files[`${areaDir[area]}/manifest.json`] = hash(`${areaDir[area]}/manifest.json`)
 
     const as = (p) => v.personaParam?.[p] ?? p
-    const drawnFor = { ...statePersona[v.screen], ...v.statePersona }
+    // A refused page is drawn for the person it refuses, whom places.json names per state.
+    const drawnFor = v.statePersona ?? {}
     for (const p of [...v.personas, ...Object.values(drawnFor)]) if (!ROLES[as(p)]) unknown.add(as(p))
     const first = as(v.personas[0])
     const base = {
