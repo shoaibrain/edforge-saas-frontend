@@ -19,7 +19,7 @@ const TOKEN = `e30.${btoa(JSON.stringify({ 'custom:tenantId': 'ten-1' }))}.sig`
 vi.mock('@edforge/auth', () => ({ getIdToken: async () => TOKEN }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => 'sch-1' }))
 
-import { useDeleteStudent, useIemisImportJob, useUpdateStudent, useUpdateStudentDescriptors } from '../useStudents'
+import { useDeleteStudent, useIemisImportJob, useStudent, useUpdateStudent, useUpdateStudentDescriptors } from '../useStudents'
 
 const student = { studentId: 's1', firstName: 'Asha', lastName: 'Rai', guardians: [] }
 
@@ -42,8 +42,12 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
+let client: QueryClient
+beforeEach(() => {
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+})
 function wrapper({ children }: { children: ReactNode }) {
-  return <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{children}</QueryClientProvider>
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>
 }
 
 describe('student record requests name the school', () => {
@@ -54,6 +58,25 @@ describe('student record requests name the school', () => {
       await expect(result.current.descriptors.mutateAsync({ studentId: 's1', data: {} })).resolves.toMatchObject({ studentId: 's1' })
       await expect(result.current.remove.mutateAsync('s1')).resolves.not.toThrow()
     })
+  })
+
+  it.each(['the profile', 'the demographics'])('rereads the school copy of a student after %s is saved', async (what) => {
+    let reads = 0
+    server.use(
+      http.get('*/academics/students/:studentId', ({ request }) =>
+        guarded(request, () => HttpResponse.json({ ...student, firstName: ++reads === 1 ? 'Asha' : 'Aasha' })),
+      ),
+    )
+    const { result } = renderHook(
+      () => ({ shown: useStudent({ studentId: 's1', schoolId: 'sch-1' }), edit: useUpdateStudent(), descriptors: useUpdateStudentDescriptors() }),
+      { wrapper },
+    )
+    await waitFor(() => expect(result.current.shown.data?.firstName).toBe('Asha'))
+    await act(async () => {
+      if (what === 'the profile') await result.current.edit.mutateAsync({ studentId: 's1', data: {}, silent: true })
+      else await result.current.descriptors.mutateAsync({ studentId: 's1', data: {} })
+    })
+    await waitFor(() => expect(result.current.shown.data?.firstName).toBe('Aasha'))
   })
 
   it('reads an import job', async () => {
