@@ -10,6 +10,8 @@ vi.mock('@tanstack/react-router', () => ({
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: store.pathname } }),
 }))
 vi.mock('../../../lib/shell-context', () => ({ useShell: () => shell }))
+vi.mock('../../../hooks/useSchoolZone', () => ({ useSchoolZone: () => ({ zone: undefined, unread: false }) }))
+vi.mock('../../../pages/v2/today/useTermName', () => ({ useTermName: () => 'Winter term' }))
 vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (k: string) => k }) }))
 
 afterEach(() => {

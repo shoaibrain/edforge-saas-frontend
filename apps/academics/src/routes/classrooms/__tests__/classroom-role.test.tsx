@@ -8,6 +8,7 @@ import { userAs } from '../../exams/__tests__/exams-fixtures'
 import { ClassroomDetailPage } from '../$sectionId'
 
 vi.mock('@tanstack/react-router', () => ({ useParams: () => ({ sectionId: 's1' }), useNavigate: () => vi.fn(), useSearch: () => ({}) }))
+vi.mock('../../../hooks/useTermLine', () => ({ useTermLine: () => 'Winter term' }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 const apiGet = vi.hoisted(() => vi.fn(async () => ({ items: [] })))
 vi.mock('../../../lib/api', () => ({ api: {}, apiGet, apiPost: vi.fn(), apiPatch: vi.fn(), apiPut: vi.fn(), apiDelete: vi.fn() }))

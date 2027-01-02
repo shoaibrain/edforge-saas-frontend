@@ -423,6 +423,8 @@ function WideBar({ sidebar }: { sidebar?: { collapsed: boolean; onToggle: () => 
   // draws none keeps it, as Take attendance does.
   const task = useDockPlaceValue()?.shape === 'task'
   const ownBack = usePagePart('[data-page-head] > :is(a, button)', task)
+  // A task's refused page is drawn with no trail; it marks itself.
+  const noTrail = usePagePart('[data-no-trail]', true)
   return (
     <header
       ref={ref}
@@ -432,7 +434,7 @@ function WideBar({ sidebar }: { sidebar?: { collapsed: boolean; onToggle: () => 
       className={cn('ef-bar sticky top-0 z-30 flex h-14 flex-none items-center gap-3 px-8', look && `ef-look-${look}`, frost && 'ef-frost')}
     >
       {sidebar && <SidebarToggle collapsed={sidebar.collapsed} onToggle={sidebar.onToggle} />}
-      {!ownBack && (
+      {!ownBack && !noTrail && (
         <div data-crumb="" className="flex min-w-0 items-center empty:hidden">
           <Breadcrumbs />
         </div>

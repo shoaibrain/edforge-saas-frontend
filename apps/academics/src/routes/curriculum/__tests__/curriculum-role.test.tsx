@@ -11,6 +11,7 @@ import { CourseDetailPage } from '../$courseId'
 const search = vi.hoisted(() => ({ tab: undefined as string | undefined }))
 
 vi.mock('@tanstack/react-router', () => ({ useParams: () => ({ courseId: 'c1' }), useNavigate: () => vi.fn(), useSearch: () => ({ tab: search.tab }) }))
+vi.mock('../../../hooks/useTermLine', () => ({ useTermLine: () => 'Winter term' }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../CourseDetailW4Page', () => ({ CourseDetailW4Page: () => <div>course-page</div> }))
 vi.mock('../../../components/school/curriculum/CourseGrid', () => ({ CourseGrid: () => <div>course-list</div> }))

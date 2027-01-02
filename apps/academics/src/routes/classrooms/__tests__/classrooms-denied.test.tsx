@@ -11,6 +11,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 const search = vi.hoisted(() => ({ value: {} as Record<string, string> }))
 const allowed = vi.hoisted(() => new Set<string>())
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useSearch: () => search.value }))
+vi.mock('../../../hooks/useTermLine', () => ({ useTermLine: () => 'Winter term' }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('@edforge/abac', () => ({
   useResourcePermissions: () => ({ create: false }),
