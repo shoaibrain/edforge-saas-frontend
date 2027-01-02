@@ -166,6 +166,10 @@
   "apps/academics/src/components/school/classrooms/useClassroomsData.ts",
   "apps/academics/src/hooks/useSectionAttendance.ts"
  ],
+ "[\"sections\",\"detail\",\"*\"]": [
+  "apps/academics/src/components/students/record/useAbsenceReason.ts",
+  "apps/academics/src/hooks/useSections.ts"
+ ],
  "[\"sections\",\"record\",\"*\",\"*\",\"*\",\"*\"]": [
   "packages/api-client/src/hooks/kinds/section.ts"
  ],
