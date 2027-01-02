@@ -3,7 +3,7 @@
  * leave (edforge #2393), then students of the watch list over a school line
  * (edforge #2499).
  */
-import { formatSchoolDate } from '@edforge/date-utils'
+import { formatSchoolDate, schoolDayOf } from '@edforge/date-utils'
 import type { AttendanceFollowUpsResponse, WatchListItem, WatchListReason } from '@aibrains/shared-types'
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -48,7 +48,7 @@ function reasonLine(r: WatchListReason): string {
   if (r.rule === 'attendance_below') return `Attendance ${r.value}% this year, below ${r.line}%`
   if (r.rule === 'absent_days') return `Absent ${r.value} days this month`
   const by = r.mine ? ' by you' : r.addedByName ? ` by ${r.addedByName}` : ''
-  return `Added${by} on ${formatSchoolDate(r.addedAt.slice(0, 10), 'monthDay')}`
+  return `Added${by} on ${formatSchoolDate(schoolDayOf(r.addedAt) ?? '', 'monthDay')}`
 }
 
 export function watchRows(items: readonly WatchListItem[]): FollowRow[] {
