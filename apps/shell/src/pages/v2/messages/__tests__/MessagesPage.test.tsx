@@ -16,7 +16,7 @@ const notice = vi.hoisted(() => ({
   updatedAt: '2027-02-10T14:00:00Z',
   version: 1,
 }))
-const state = vi.hoisted(() => ({ role: 'parent', search: {} as Record<string, string>, talksError: undefined as unknown, recipients: undefined as object[] | undefined, sent: [] as unknown[], sentFailed: false, system: undefined as unknown[] | undefined }))
+const state = vi.hoisted(() => ({ role: 'parent', search: {} as Record<string, string>, talksError: undefined as unknown, recipients: undefined as object[] | undefined, sent: [] as unknown[], sentFailed: false, supervisedRefused: false, system: undefined as unknown[] | undefined }))
 const calls = vi.hoisted(() => ({ reads: [] as string[], writes: [] as string[], sent: vi.fn(), acked: vi.fn(), started: vi.fn(), noteRead: vi.fn(), navigate: vi.fn() }))
 
 vi.mock('@edforge/api-client/hooks', async (orig) => {
@@ -64,6 +64,7 @@ vi.mock('@edforge/api-client/hooks', async (orig) => {
     },
     useSupervisedConversations: () => {
       calls.reads.push('supervised')
+      if (state.supervisedRefused) return { ...pages([]), state: 'refused' }
       return pages([{ conversationId: 'v1', schoolId: 'sc', kind: 'direct', members: [{ party: { kind: 'guardian', id: 'g2' }, label: 'Brenda Cooper' }, { party: { kind: 'staff', id: 't1' }, label: 'Claire Greene' }], lastSeq: 1, lastMessageAt: '2027-02-10T17:00:00Z', lastMessagePreview: 'She will be back Monday.', unread: 0, createdAt: '2027-02-10T16:00:00Z' }])
     },
     useRecipients: (_s: string, o: { canRead: boolean }) => (o.canRead !== false ? { ...pages(state.recipients ?? [{ party: { kind: 'staff', id: 't2' }, kind: 'staff', name: 'Karen Price' }]) } : { ...pages([]), state: 'off' }),
@@ -300,6 +301,29 @@ describe('Messages', () => {
     expect(calls.reads).not.toContain('supervised')
   })
 
+  it('says whose thread a leader is reading, that it is recorded and who writes in it', async () => {
+    state.role = 'admin'
+    state.search = { view: 'supervised', c: 'v1' }
+    render(<MessagesPage />)
+    expect(await screen.findByRole('heading', { name: 'Claire Greene and Brenda Cooper' })).toBeTruthy()
+    expect(screen.getByText('Read only. Alder Ridge School records that you opened this conversation, and when.')).toBeTruthy()
+    expect(screen.getByText('You can read this conversation. Only Claire and Brenda write in it.')).toBeTruthy()
+    expect(screen.getByText(/started this conversation on Feb 10\./)).toBeTruthy()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(calls.writes.filter((w) => w.startsWith('read:'))).toEqual([])
+  })
+
+  it('tells a leader the server refuses that Supervised is not theirs, with nothing to try again', async () => {
+    state.role = 'admin'
+    state.search = { view: 'supervised' }
+    state.supervisedRefused = true
+    render(<MessagesPage />)
+    await waitFor(() => expect(calls.reads).toContain('supervised'))
+    expect(screen.queryByText("Couldn't load supervised conversations")).toBeNull()
+    expect(screen.queryByRole('button', { name: /try again/i })).toBeNull()
+    state.supervisedRefused = false
+  })
+
   it('says an account with no staff record cannot use Messages, and keeps Supervised open', async () => {
     state.role = 'admin'
     state.talksError = { isAxiosError: true, response: { status: 404, data: { code: 'NO_MESSAGE_PARTY' } } }
@@ -350,7 +374,7 @@ describe('Messages', () => {
     state.search = { view: 'school' }
     state.sent = [alert]
     render(<MessagesPage />)
-    expect((await screen.findAllByText(alert.subject)).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('Absent at night attendance: Test house')).length).toBeGreaterThan(0)
     expect((await screen.findByRole('link', { name: 'Open night attendance' })).getAttribute('href')).toBe('/people/residence/night-attendance?night=2027-02-10')
   })
 
@@ -359,7 +383,7 @@ describe('Messages', () => {
     state.search = { view: 'school' }
     state.sent = [alert]
     render(<MessagesPage />)
-    expect((await screen.findAllByText(alert.subject)).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('Absent at night attendance: Test house')).length).toBeGreaterThan(0)
   })
 
   it('says it failed, never an empty list, when the staff inbox cannot be read', async () => {
@@ -376,7 +400,7 @@ describe('Messages', () => {
     state.search = { view: 'school' }
     state.system = [{ sendId: 'u1', category: 'attendance', title: alert.subject, body: alert.body, link: '/people/residence/night-attendance', deliveredAt: alert.sentAt }]
     render(<MessagesPage />)
-    expect((await screen.findAllByText(alert.subject)).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('Absent at night attendance: Test house')).length).toBeGreaterThan(0)
     expect((await screen.findByRole('link', { name: 'Open night attendance' })).getAttribute('href')).toBe('/people/residence/night-attendance')
   })
 

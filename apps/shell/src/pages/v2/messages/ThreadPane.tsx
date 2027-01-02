@@ -11,7 +11,7 @@ import { ACCEPTS, FileTray, MOST_FILES, ThreadFile, useDraftFiles } from './File
 import { senderOf } from './sender'
 import { NOTHING_UNSENT, threadKey, useUnsent, type DraftFile, type Outgoing } from './unsent'
 import { canReply, type Segment } from './segments'
-import type { When } from './when'
+import { dayDate, type When } from './when'
 
 type Line = ConversationPage['items'][number]
 
@@ -42,12 +42,6 @@ const whyHeld = (files: DraftFile[], online: boolean) => {
   return undefined
 }
 
-/** Today's line reads "Wednesday, Feb 10"; an older day already leads with its weekday. */
-const dayDate = (day: string, when: When) => {
-  const style = { language: when.language, timeZone: when.timeZone }
-  const monthDay = formatSchoolDate(day, 'monthDay', style)
-  return day === when.today ? `${formatSchoolDate(day, 'weekday', style).split(',')[0]}, ${monthDay}` : monthDay
-}
 
 export function ThreadPane({ composerTo, notice, about: aboutLine, schoolId, conversation, segment, role, me, staff, when, onBack }: ThreadPaneProps) {
   const { t } = useTranslation('messages')

@@ -1,9 +1,9 @@
 /**
- * Users & Access (/settings/organization/access): a pulse band of account totals, then
- * the people on the table kit (FS-13), filled by the access table sheet: search,
+ * Users & Access (/settings/organization/access): the people on the table kit (FS-13), filled by the access table sheet: search,
  * account presets, Role and School dropdowns, all sent to `GET /users` and kept
  * in the address; one server page at a time, 25 rows by default (25 / 50 /
- * 100, `size` in the URL), Previous and Next by the server's cursor (S8-09).
+ * 100, `size` in the URL), Previous and Next by the server's cursor (S8-09);
+ * a phone loads the next people under them as the list's end comes near (SC-17).
  * Rows still waiting to sign in carry Resend or New invite; ticked rows get
  * Change role and Disable. A row or card opens the person's quick look
  * (`?person=<id>`), which holds every other account change; Invite a person
@@ -35,6 +35,7 @@ import {
   useTableUrlState,
   type ListSearch,
   type MobilePageBack,
+  type MobilePageFrameProps,
   type SheetBulkAction,
 } from '@edforge/ui'
 import { csvCell } from '@edforge/ui/csv'
@@ -42,9 +43,8 @@ import { BulkChangeRoleDialog, BulkDisableDialog } from '@/components/users-acce
 import { InvitePersonDialog } from '@/components/users-access/InvitePersonDialog'
 import { InviteButton, accessSheet } from '@/components/users-access/access-spec'
 import { PersonDrawer } from '@/components/users-access/PersonDrawer'
-import { AccessPulse } from '@/components/users-access/AccessPulse'
 import { useRefusalToast } from '@/components/users-access/useAccountWrites'
-import { useAccountCensus, usePresenceSummary, useSendInvitation, useUsersPage } from '@/hooks/useUsers'
+import { useAccountCensus, usePresenceSummary, useSendInvitation, useUsers, useUsersPage } from '@/hooks/useUsers'
 import { RolesContent } from '@/pages/people/roles'
 import { AuditTrailContent } from '@/pages/settings/audit'
 import { useShell } from '@/lib/shell-context'
@@ -72,7 +72,7 @@ export default function PeopleSettingsPage() {
   const t: Translate = useCallback((key, values) => translate(key, values), [translate])
   const language = i18n.language ?? 'en'
   const user = useAuthStore((s) => s.user)
-  const { availableSchools, tenantName } = useShell()
+  const { availableSchools } = useShell()
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as AccessSearch
   const isTenantAdmin = user?.globalRole === 'TenantAdmin'
@@ -105,22 +105,43 @@ export default function PeopleSettingsPage() {
   )
   const people = isTenantAdmin && activeTab === 'people'
   const settled = useSettledQuery(params)
-  const list = useUsersPage(settled.query, people && !settled.hold)
+  const phone = useIsPhone()
+  const reading = people && !settled.hold
+  const paged = useUsersPage(settled.query, reading && !phone)
+  const { cursor: _page, ...everyPage } = settled.query
+  const grown = useUsers(everyPage, reading && phone)
+  const list = phone ? grown : paged
+  const hasNext = phone ? grown.hasNextPage : !!paged.next
   const census = useAccountCensus(people)
   const presence = usePresenceSummary(people)
   const pagerLabels = usePagerLabels()
   // The server filters by school role; the rows are checked here too, so a server that ignores the filter cannot show everyone under a role chip (#1194).
   const users = useMemo(() => {
-    const items = list.data?.items ?? []
+    const items = phone ? (grown.data?.pages.flatMap((p) => p.items) ?? []) : (paged.data?.items ?? [])
     const role = search.schoolRole
     if (!role) return items
     return items.filter((u) => u.schoolRoles.some((r) => r.roles.includes(role) && (!school || r.schoolId === school)))
-  }, [list.data, search.schoolRole, school])
+  }, [phone, grown.data, paged.data, search.schoolRole, school])
+
+  const namesakes = useMemo(() => {
+    const names = users.map(personName)
+    return new Set(names.filter((name, i) => names.indexOf(name) !== i))
+  }, [users])
 
   const schoolName = useMemo(() => {
     const names = new Map(schools.map((s) => [s.id, s.name]))
     return (schoolId: string) => names.get(schoolId)
   }, [schools])
+
+  // The server may answer a page with no match and more to read: an empty phone list reads on before it says "no one".
+  const endFailed = phone && grown.isFetchNextPageError
+  const readOn = phone && users.length === 0 && !!grown.hasNextPage && !endFailed
+  const { fetchNextPage, isFetching, isFetchingNextPage } = grown
+  // Never cancels a read under way: a refresh after an invite or a change finishes first.
+  const loadNext = useCallback(() => void fetchNextPage({ cancelRefetch: false }), [fetchNextPage])
+  useEffect(() => {
+    if (readOn && !isFetching) loadNext()
+  }, [readOn, isFetching, loadNext])
 
   const invite = useSendInvitation()
   const showRefusal = useRefusalToast(t)
@@ -169,6 +190,7 @@ export default function PeopleSettingsPage() {
     schoolRoleOn: !!search.schoolRole,
     invite: (u) => <InviteButton user={u} sending={sendingId === u.userId} t={t} onInvite={sendInvite} />,
     bulk: bulkActions,
+    namesakes,
   })
   const url = useTableUrlState(search as Record<string, unknown>, setSearch, sheet, { sizes: ACCESS_PAGE_SIZES })
   const selection = useListSelection({ pageIds: users.map((u) => u.userId), resetKey: scope + String(cursor) })
@@ -259,7 +281,7 @@ export default function PeopleSettingsPage() {
     setPaging({ scope, cursors: next })
   }
 
-  const retry = () => void list.refetch()
+  const retry = () => (endFailed ? loadNext() : void list.refetch())
   const loadFailure = isFilterRefusal(list.error) ? (
     <InlineAlert variant="warning">
       <span className="flex flex-wrap items-center justify-between gap-3">
@@ -279,31 +301,35 @@ export default function PeopleSettingsPage() {
   // Counts add up only for the whole list: with a search or a dropdown on, the presets go without them (DT-1).
   const counted = census.kind === 'counted' && !search.q && !search.role && !school && !search.schoolRole ? census.counts : null
   const counts = counted ? { '': counted.people, active: counted.active, invited: counted.invited, expired: counted.expired, disabled: counted.disabled } : undefined
-  const state = list.isPending ? 'loading' : users.length > 0 ? null : list.isError ? 'error' : filtered ? 'filtered' : 'empty'
+  // How many the list holds under the pressed preset.
+  const inList = counted ? counted[search.account ?? 'people'] : undefined
+  const state = list.isPending || readOn ? 'loading' : users.length > 0 ? null : list.isError ? 'error' : filtered ? 'filtered' : 'empty'
 
   return (
-    <AccessFrame title={t('usersAccess.title')} back={back}>
+    <AccessFrame
+      title={t('usersAccess.title')}
+      back={back}
+      primaryAction={{ label: t('usersAccess.invitePerson.open'), icon: UserPlus, onPress: () => setInviting(true) }}
+    >
       {tabsBar}
 
-      <PageHeader
-        mode="pagebar"
-        actions={[
-          { label: t('usersAccess.invitePerson.open'), icon: <UserPlus className="h-4 w-4" aria-hidden="true" />, primary: true, onClick: () => setInviting(true) },
-        ]}
-      />
-
-      <AccessPulse census={census} presenceMap={presence.data} t={t} language={language} tenantName={tenantName} />
+      {!phone && (
+        <PageHeader
+          mode="pagebar"
+          actions={[{ label: t('usersAccess.invitePerson.open'), icon: <UserPlus className="h-4 w-4" aria-hidden="true" />, primary: true, onClick: () => setInviting(true) }]}
+        />
+      )}
 
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-3">
-          {list.isError && users.length > 0 && loadFailure}
+          {list.isError && !endFailed && users.length > 0 && loadFailure}
 
           <DataTable
             sheet={sheet}
             rows={users}
             url={url}
             counts={counts}
-            total={counted && !list.next && cursors.length === 1 ? counted.people : undefined}
+            total={counted && !hasNext && cursors.length === 1 ? counted.people : undefined}
             selection={selection}
             openId={openId}
             onOpen={openPerson}
@@ -330,19 +356,23 @@ export default function PeopleSettingsPage() {
               ) : undefined
             }
             searchDebounceMs={SERVER_SEARCH_DEBOUNCE_MS}
+            foot={phone && inList !== undefined ? <span aria-live="polite">{pagerLabels.shown(users.length, inList)}</span> : undefined}
+            onEndReached={phone && hasNext && !isFetching && !endFailed ? loadNext : undefined}
+            loadingMoreLabel={phone && isFetchingNextPage ? translate('hig.loading', { ns: 'common' }) : undefined}
           />
+          {endFailed && users.length > 0 && !isFetchingNextPage && loadFailure}
 
-          {(users.length > 0 || cursors.length > 1) && (
+          {!phone && (users.length > 0 || cursors.length > 1) && (
             <CursorPager
               page={cursors.length}
               hasPrev={cursors.length > 1}
-              hasNext={!!list.next}
+              hasNext={hasNext}
               onPrev={() => turnPage(cursors.slice(0, -1))}
-              onNext={() => list.next && turnPage([...cursors, list.next])}
+              onNext={() => paged.next && turnPage([...cursors, paged.next])}
               size={size}
               sizes={ACCESS_PAGE_SIZES}
               onSize={(n) => setSearch({ size: n === ACCESS_PAGE_SIZE ? undefined : n })}
-              loading={list.isPlaceholderData}
+              loading={paged.isPlaceholderData}
               labels={{ page: pagerLabels.page }}
             />
           )}
@@ -397,11 +427,11 @@ export default function PeopleSettingsPage() {
 }
 
 /** Desktop: the settings page. Phone: a pushed screen with no module switch (spike Y-5). */
-function AccessFrame({ title, back, children }: { title: string; back: MobilePageBack; children: ReactNode }) {
+function AccessFrame({ title, back, primaryAction, children }: { title: string; back: MobilePageBack; primaryAction?: MobilePageFrameProps['primaryAction']; children: ReactNode }) {
   const phone = useIsPhone()
   if (phone) {
     return (
-      <MobilePageFrame chrome="pushed" title={title} back={back} titleDisplay="hidden">
+      <MobilePageFrame chrome="pushed" title={title} back={back} titleDisplay="hidden" primaryAction={primaryAction}>
         {children}
       </MobilePageFrame>
     )

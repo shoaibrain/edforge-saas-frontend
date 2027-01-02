@@ -147,7 +147,7 @@ export function LedgerCard({ title, children, className }: LedgerCardProps) {
   return (
     <section
       className={cn(
-        "rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-4",
+        "rounded-[14px] bg-[rgb(var(--background-secondary))] p-4",
         className,
       )}
     >

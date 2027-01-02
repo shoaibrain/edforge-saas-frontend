@@ -22,7 +22,7 @@ import { setAssigned } from '../place-assignments'
 describe('nav-v2.json', () => {
   it('is the copy from the locked design', () => {
     // 2.0.14; the design pin moves with its own change.
-    expect(NAV_DESIGN).toBe('d6c7ce6e06f4a103ffce89eaa93f82177230bdfc')
+    expect(NAV_DESIGN).toBe('4f0d29576a0a73b60fceeb155c70c004e3d661a5')
   })
 
   it('every route the uat table moves or hides is one the design names', () => {

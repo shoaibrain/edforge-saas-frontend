@@ -205,7 +205,7 @@
         "label": "Take a payment",
         "figure": "{{n}} today",
         "none": "None yet",
-        "caption": "Find a student by name, roll or guardian phone",
+        "caption": "Find a student by name, ID or guardian phone",
         "action": "Find a student"
       },
       "collected": {
@@ -312,13 +312,25 @@
   },
   "todayPage": {
     "missingBoarders": {
-      "title": "Missing from night attendance",
-      "missing": "Missing",
-      "tonight": "Tonight",
-      "lastNight": "Last night",
+      "one": "{{name}} is missing",
+      "many_one": "{{count}} student is missing",
+      "many_other": "{{count}} students are missing",
+      "markedTonight": "Marked missing at tonight’s attendance.",
+      "markedLastNight": "Marked missing at last night’s attendance.",
+      "markedOlder": "Marked missing at night attendance on {{day}}.",
+      "markedMixed": "Marked missing at night attendance.",
+      "staysOne": "This stays here until {{name}} is recorded in.",
+      "staysEach": "This stays here until each student is recorded in.",
+      "openTonight": "Open tonight’s attendance",
+      "openLastNight": "Open last night’s attendance",
+      "openOlder": "Open {{day}}’s attendance",
+      "noneTitle": "No attendance last night, {{residence}}",
+      "noneBody_one": "{{count}} boarder lives there. No one recorded whether they were in.",
+      "noneBody_other": "{{count}} boarders live there. No one recorded whether they were in.",
       "unnamed": "A boarder",
-      "checking": "Checking night attendance…",
-      "unchecked": "Couldn't check night attendance. A student may be marked missing.",
+      "checking": "Checking last night’s attendance…",
+      "uncheckedTitle": "Couldn’t check last night’s attendance",
+      "uncheckedBody": "A student may be marked missing. Try again, or open the attendance to see.",
       "retry": "Try again"
     },
     "ways": {

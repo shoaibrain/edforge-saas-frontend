@@ -37,6 +37,9 @@ export function listLeaveQueue(q: StudentLeaveQueueQuery): Promise<StudentLeaveL
   return apiGet<StudentLeaveListDto>('/academics/leave-requests', { ...q }, { meta: { roleContext: 'Staff' } })
 }
 
+/** A family page says why a request was refused itself, so the app-wide refusal notice stays quiet for it. */
+const writeMeta = (roleContext?: RoleContext) => ({ roleContext, gracefulDegradation: roleContext === 'Parent' })
+
 export function askStudentLeave(
   schoolId: string,
   studentId: string,
@@ -44,7 +47,7 @@ export function askStudentLeave(
   roleContext?: RoleContext,
 ): Promise<StudentLeave> {
   return apiPost<StudentLeave, CreateStudentLeaveDto>(`${base(studentId)}?schoolId=${encodeURIComponent(schoolId)}`, body, {
-    meta: { roleContext },
+    meta: writeMeta(roleContext),
   })
 }
 
@@ -58,6 +61,6 @@ export function decideStudentLeave(
   return apiPatch<StudentLeave, UpdateStudentLeaveDto>(
     `${base(studentId)}/${encodeURIComponent(leaveId)}?schoolId=${encodeURIComponent(schoolId)}`,
     body,
-    { meta: { roleContext } },
+    { meta: writeMeta(roleContext) },
   )
 }

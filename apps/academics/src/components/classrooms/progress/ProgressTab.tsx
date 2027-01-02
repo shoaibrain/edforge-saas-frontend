@@ -9,9 +9,9 @@
  * A closed classroom reads only: no attendance, marks or finalizing.
  */
 import { useCallback, useMemo, useState } from 'react'
-import { useNavigate, useSearch } from '@tanstack/react-router'
+import { Navigate, useNavigate, useSearch } from '@tanstack/react-router'
 import { BookAlert, ClipboardCheck, ClipboardList, PenLine, Search, TrendingDown } from 'lucide-react'
-import { useResourcePermissions, usePermission } from '@edforge/abac'
+import { useAcadFlag, useResourcePermissions, usePermission } from '@edforge/abac'
 import { Button, Input, SegmentedControl, Skeleton, cn, useIsPhone } from '@edforge/ui'
 import { useStudentLeaveToday } from '@edforge/api-client/hooks'
 import type { SectionResponseDto } from '@aibrains/shared-types'
@@ -29,6 +29,7 @@ import { RecordMarksStep } from './steps/RecordMarksStep'
 import { FinalizeStep } from './steps/FinalizeStep'
 import { UnfinalizeDialog } from './UnfinalizeDialog'
 import { PhoneProgressStudents } from './PhoneProgressStudents'
+import { backToClass } from '../../../lib/class-entry'
 import { classroomTitle } from '../../../lib/classroom-title'
 import type { PolicyLike } from '../../../lib/school/policy'
 
@@ -64,6 +65,7 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
   const gradePerms = useResourcePermissions('grades')
   const canTakeAttendance = usePermission('create', 'attendance')
   const isOnStaff = useClassroomStaffWrite()
+  const attendancePage = useAcadFlag('acadTakeAttendancePage')
   const onStaff = isOnStaff({ teacherId: section.primaryTeacherId, coTeacherIds: section.coTeacherIds ?? [] })
 
   const policy = useAttendancePolicy(schoolId)
@@ -86,7 +88,10 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
   const openDay = (date?: string) => setSearch({ mode: 'attendance', date, student: undefined })
   const openMarks = (assessment?: string) => setSearch({ mode: 'marks', assessment, student: undefined })
   // On a phone a step is a pushed screen of its own: closing it returns to the classroom.
-  const closeStep = () => setSearch({ mode: undefined, date: undefined, assessment: undefined, ...(isPhone ? { tab: undefined } : {}) })
+  const closeStep = () => {
+    if (isPhone && backToClass(section.sectionId)) return
+    setSearch({ mode: undefined, date: undefined, assessment: undefined, ...(isPhone ? { tab: undefined } : {}) })
+  }
   const openStudent = (id: string) => setSearch({ student: id })
   const closeStudent = (target: string) => {
     setSearch({ student: undefined })
@@ -144,6 +149,10 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
   const canFinalize = gradePerms.edit && !!termId && !closed
   const panelRow = search.student ? peopleById.get(search.student) ?? null : null
 
+  // Where the Take attendance page is on, every button that opens the step lands there instead.
+  if (search.mode === 'attendance' && attendancePage && canTakeAttendance) {
+    return <Navigate to="/classrooms/$sectionId/attendance" params={{ sectionId: section.sectionId }} search={(search.date ? { day: search.date } : {}) as never} replace />
+  }
   if (search.mode === 'attendance') {
     const day = stepDay
     return (

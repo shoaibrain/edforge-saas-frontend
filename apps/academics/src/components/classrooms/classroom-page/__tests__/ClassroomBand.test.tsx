@@ -12,7 +12,7 @@ import { ClassroomBand } from '../ClassroomBand'
 import type { ClassroomGlance } from '../useClassroomGlance'
 import { OverviewTab } from '../../overview/OverviewTab'
 
-let roster: Array<{ studentId: string; studentName: string; rollNumber?: string }> = []
+let roster: Array<{ studentId: string; studentName: string; studentNumber?: string; rollNumber?: string }> = []
 let glance: ClassroomGlance
 const navigate = vi.fn()
 
@@ -95,10 +95,10 @@ describe('ClassroomBand', () => {
     vi.clearAllMocks()
     glance = full
     roster = [
-      { studentId: 'c', studentName: 'Chiran Thapa', rollNumber: '10' },
-      { studentId: 'a', studentName: 'Aarav Shrestha', rollNumber: '1' },
-      { studentId: 'b', studentName: 'Anisha Gurung', rollNumber: '2' },
-      { studentId: 'd', studentName: 'Bina Rai', rollNumber: '3' },
+      { studentId: 'c', studentName: 'Chiran Thapa', studentNumber: 'S-4', rollNumber: '10' },
+      { studentId: 'a', studentName: 'Aarav Shrestha', studentNumber: 'S-9', rollNumber: '1' },
+      { studentId: 'b', studentName: 'Anisha Gurung', studentNumber: 'S-7', rollNumber: '2' },
+      { studentId: 'd', studentName: 'Bina Rai', studentNumber: 'S-2', rollNumber: '3' },
     ]
   })
 
@@ -194,12 +194,12 @@ describe('ClassroomBand', () => {
     expect(screen.getByRole('link', { name: 'See marks' })).toBeInTheDocument()
   })
 
-  it('lists the first three students by roll, and links to all of them', async () => {
+  it('lists the first three students with their IDs, and links to all of them', async () => {
     const go = renderBand()
     const panel = screen.getByRole('region', { name: 'Students' })
     const rows = within(panel).getAllByRole('listitem').map((li) => li.textContent)
-    expect(rows).toEqual(['Aarav ShresthaRoll 1', 'Anisha GurungRoll 2', 'Bina RaiRoll 3'])
-    expect(panel).toHaveTextContent('first 3 by roll')
+    expect(rows).toEqual(['Aarav ShresthaS-9', 'Anisha GurungS-7', 'Bina RaiS-2'])
+    expect(panel).toHaveTextContent('first 3')
     await userEvent.click(within(panel).getByRole('link', { name: 'All 4' }))
     expect(go).toHaveBeenLastCalledWith({ tab: 'people' })
   })

@@ -145,3 +145,10 @@ describe('PulseBand stack', () => {
     expect(grid()).not.toContain('max-sm:grid-cols-1')
   })
 })
+
+describe('PulseSection label', () => {
+  it('is written as given, not in capitals: the approved screens set nothing in capitals', () => {
+    render(<PulseSection tone="teal" label="At risk" />)
+    expect(screen.getByText('At risk').parentElement!.className).not.toMatch(/uppercase|tracking-/)
+  })
+})

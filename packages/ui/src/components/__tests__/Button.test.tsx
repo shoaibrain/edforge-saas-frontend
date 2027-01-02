@@ -78,7 +78,7 @@ describe('Button', () => {
     vi.useFakeTimers()
     const { container } = render(<Button size="sm" isLoading>Save</Button>)
     act(() => vi.advanceTimersByTime(BUSY_SPINNER_DELAY_MS))
-    expect(container.querySelector('.ef-btn-spinner')!.classList.contains('w-2')).toBe(true)
+    expect(container.querySelector('.ef-btn-spinner')!.classList.contains('w-2!')).toBe(true) // important: the button's 18px icon rule must not stretch it
   })
 })
 

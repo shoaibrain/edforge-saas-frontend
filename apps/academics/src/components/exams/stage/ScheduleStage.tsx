@@ -138,8 +138,8 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
   const more = [...(printable && online ? [{ label: k('tickets'), icon: Printer, onPress: () => setAsk('tickets') }] : []), ...menu.map((m) => ({ label: m.label, onPress: m.onSelect }))]
 
   const card = (p: ScheduledPaper) => (
-    <li key={p.key} className="border-b-[0.5px] border-[rgb(var(--separator))] py-2.5 last:border-0">
-      <span className="block text-phone-footnote font-semibold text-text-primary">{[p.name, p.grades.map(ctx.gradeLabel).join(', ')].filter(Boolean).join(' · ')}</span>
+    <li key={p.key} className="border-t-[0.5px] border-[rgb(var(--separator))] py-2.5 first:border-t-0">
+      <span className="block text-phone-footnote leading-4.5 font-semibold text-text-primary">{[p.name, p.grades.map(ctx.gradeLabel).join(', ')].filter(Boolean).join(' · ')}</span>
       <span className="block text-xs text-text-secondary tabular-nums">{times(p)}</span>
     </li>
   )
@@ -177,7 +177,7 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
             ...(range ? [{ value: range, label: '' }] : []),
           ]}
         />
-        <h2 className="mx-1 mb-3 text-phone-subhead font-bold">{k('heading')}</h2>
+        <h2 className="ef-display mx-1 mb-3 text-lg leading-6.5 font-semibold">{k('heading')}</h2>
         {phone && shown ? (
           <>
             <div role="group" aria-label={k('days')} className="mb-3 flex gap-2 overflow-x-auto p-0.5">
@@ -187,12 +187,12 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
                   type="button"
                   aria-pressed={d === shown}
                   onClick={() => setPicked(d.date)}
-                  className="flex min-h-16 min-w-16 flex-none flex-col items-center justify-center rounded-xl bg-background-secondary text-text-primary aria-pressed:bg-[rgb(var(--tint)/0.12)] aria-pressed:ring-1 aria-pressed:ring-[rgb(var(--tint))]"
+                  className="flex min-h-16 min-w-16 flex-none flex-col items-center justify-center rounded-[14px] bg-background-secondary text-text-primary aria-pressed:bg-tint-soft aria-pressed:text-tint-ink aria-pressed:inset-ring-[1.5px] aria-pressed:inset-ring-tint-ink"
                 >
                   {d.date ? (
                     <>
                       <span className="text-xs">{weekday(d.date).slice(0, 3)}</span>
-                      <span className="text-phone-title3 font-bold tabular-nums">{dayNumber(d.date)}</span>
+                      <span className="text-phone-title3 leading-6.5 font-bold tabular-nums">{dayNumber(d.date)}</span>
                       <span className="text-xs">{monthName(d.date)}</span>
                     </>
                   ) : (

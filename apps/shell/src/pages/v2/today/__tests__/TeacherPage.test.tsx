@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { TeacherPage } from '../TeacherPage'
 
-vi.mock('@edforge/abac', () => ({ useAcadFlag: () => false }))
+const may = vi.hoisted(() => ({ post: false }))
+vi.mock('@edforge/abac', () => ({ useAcadFlag: () => false, usePermissionCheck: () => () => may.post }))
 vi.mock('@edforge/config/dock-place', () => ({ useFramePage: vi.fn() }))
 const inbox = vi.hoisted(() => ({ items: [] as unknown[] }))
 vi.mock('@edforge/api-client/hooks', () => ({ useSchoolDocuments: () => ({ data: { items: [] } }), useApprovalsInbox: () => ({ data: { items: inbox.items } }), useStudentRecord: () => ({}) }))
@@ -39,18 +40,21 @@ describe('a teacher nobody has given a class yet', () => {
     today.value = { state, noClasses: true, view: { card: null, bell: null, day: null }, homeroom: null, context: { grades: new Set(), periodAt: () => undefined } }
     render(<TeacherPage schoolId="school" href={() => null} />)
     expect(screen.getByText('You have no classes yet')).toBeInTheDocument()
+    expect(screen.queryByText(/outside class/)).not.toBeInTheDocument()
     today.value = null
   })
 })
 
 describe('a teacher on a closed day', () => {
   it('is told there is no school, not shown a blank page', () => {
+    may.post = true
     today.value = { state: 'no-school', noClasses: false, homeroom: { sectionId: 'home', name: '8 B' }, context: { grades: new Set(), periodAt: () => undefined } }
     render(<TeacherPage schoolId="school" href={(to) => `/${to}`} />)
     expect(screen.getByText('No school today')).toBeInTheDocument()
     expect(screen.getByText('Give homework')).toBeInTheDocument()
     expect(screen.queryByText('Take attendance')).not.toBeInTheDocument()
     today.value = null
+    may.post = false
   })
 })
 
@@ -108,5 +112,19 @@ describe('a teacher whose attendance couldn’t be read', () => {
     fireEvent.click(screen.getByRole('button', { name: /try again/i }))
     expect(retry).toHaveBeenCalled()
     today.value = null
+  })
+})
+
+describe('Give homework', () => {
+  const card = { eyebrow: 'Next', title: 'Grade 9 B, Math', line: '11:00 AM', sectionId: '9b', takeAttendance: false }
+  it.each([true, false])('is offered, opening a new post, only to someone who may write one (%s)', (post) => {
+    may.post = post
+    today.value = { ...HOMEROOM, view: { ...HOMEROOM.view, unmarked: [], card } }
+    render(<TeacherPage schoolId="school" href={(to) => `/${to}`} />)
+    const link = screen.queryByRole('link', { name: 'Give homework' })
+    if (post) expect(link).toHaveAttribute('href', '/classroom/stream?tab=classwork&mode=new&type=assignment')
+    else expect(link).not.toBeInTheDocument()
+    today.value = null
+    may.post = false
   })
 })

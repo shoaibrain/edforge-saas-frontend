@@ -134,7 +134,7 @@ describe('OptionCardGroup', () => {
 
   function Harness({ initial }: { initial?: string }) {
     const [value, setValue] = useState(initial)
-    return <OptionCardGroup label="Course type" options={options} value={value} onChange={setValue} accent="violet" />
+    return <OptionCardGroup label="Course type" options={options} value={value} onChange={setValue} />
   }
 
   it('is one tab stop: the chosen card, else the first enabled', () => {
@@ -182,7 +182,7 @@ describe('ChipMultiSelect', () => {
     const [value, setValue] = useState(initial)
     return (
       <>
-        <ChipMultiSelect label="Grades" options={grades} value={value} onChange={setValue} accent="violet" />
+        <ChipMultiSelect label="Grades" options={grades} value={value} onChange={setValue} />
         <output>{value.join(',')}</output>
       </>
     )

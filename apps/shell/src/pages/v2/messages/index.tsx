@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from 'react'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
-import { ChevronLeft, Eye, SquarePen } from 'lucide-react'
+import { Eye, SquarePen } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   Button,
@@ -42,7 +42,7 @@ import { useActiveSchool, useSettings } from '../../../lib/shell-context'
 import { v2Role } from '../../../config/nav-v2'
 import { others, titleOf, viewerIn } from './conversation-model'
 import { NotePane } from './NotePane'
-import { asNote, newestFirst, schoolState } from './staff-inbox'
+import { asNote, inAppWords, newestFirst, schoolState } from './staff-inbox'
 import { SchoolLine } from '../../../components/layout/SchoolLine'
 import { PageTitle } from '../PageTitle'
 import { NoticesView } from './NoticesView'
@@ -71,10 +71,11 @@ export default function MessagesPage() {
     void loadNamespaces('messages').then(() => setReady(true))
   }, [])
   useFramePage({ wide: true })
+  const search = useRouterState({ select: (s) => s.location.search as { view?: unknown } })
   if (!schoolId || !role || !ready) return null
   // The design gate reads which view this address drew; the box must be real, not display:contents.
   return (
-    <div data-unit="pending-messages-segments">
+    <div data-unit={search.view === 'supervised' ? 'pending-messages-supervised' : 'pending-messages-segments'}>
       <Messages schoolId={schoolId} persona={role} />
     </div>
   )
@@ -111,7 +112,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
 
   const when: When = { timeZone: settings.timezone, language: i18n.language, today: schoolToday(settings.timezone), yesterdayWord: t('yesterday') }
   const talks = useConversations(schoolId, { role, canRead: segments.some((s) => s !== 'school') })
-  const schoolRows = newestFirst([...system.rows, ...sent.rows.map(asNote)])
+  const schoolRows = newestFirst([...system.rows.map((m) => ({ ...m, title: inAppWords(m.title) })), ...sent.rows.map(asNote)])
   const school = {
     rows: schoolRows,
     state: schoolState(systemState, staffState, schoolRows.length),
@@ -179,7 +180,8 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const startNew = newable && recipients.state === 'ready' && people.length > 0 ? () => setStarting(true) : undefined
   // Leaders and teachers reach Messages from Today, so on a phone it is a pushed page; it is in the office staff's dock.
   const pushed = staff && persona !== 'staff' && device !== 'desktop'
-  useDockPlace(pushed ? { shape: 'list', kind: 'Conversation', places: false, back: { label: t('today'), href: '/home' }, jobs: phone && startNew && !openId && online && read.state === 'ready' && list.length > 0 ? { [t('newConversation')]: { onPress: startNew, icon: SquarePen, phoneGlyph: true } } : undefined } : null)
+  const supervising = search.view === 'supervised'
+  useDockPlace(pushed ? { shape: 'list', kind: 'Conversation', places: false, back: !supervising ? { label: t('today'), href: '/home' } : phone && openId ? { label: t('supervised'), href: '/messages?view=supervised' } : { label: t('title'), href: '/messages' }, jobs: !supervising && phone && startNew && !openId && online && read.state === 'ready' && list.length > 0 ? { [t('newConversation')]: { onPress: startNew, icon: SquarePen, phoneGlyph: true } } : undefined } : null)
   const leads = SUPERVISORS.includes(persona)
   const writeOffice = persona === 'parent' && talks.state === 'ready' ? () => go({ view: 'office', about: '' }) : undefined
 
@@ -243,29 +245,29 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
       <NoticesView schoolId={schoolId} school={activeSchool ?? { name: schoolName }} role={role} openId={openId} when={when} onOpen={(c) => go({ view: 'notice', c })} />
     )
   }
+  // Supervised reads its own list, so what the reader's own conversations answer has no say in it.
+  if (search.view === 'supervised') {
+    if (!leads) return <NoAccess page={t('supervised')} />
+    return (
+      <div>
+        {!phone && <PageTitle title={t('supervised')} />}
+        {phone && !openId && <h1 className="ef-display m-0 pt-2 text-3xl leading-9 font-[650]">{t('supervised')}</h1>}
+        {phone && !openId && (
+          <div className="pb-3 [&>button]:mt-4">
+            <SchoolLine />
+          </div>
+        )}
+        <Supervised schoolId={schoolId} openId={openId} persona={persona} school={schoolName} when={when} online={online} readAt={readAt} onOpen={(c) => go({ view: 'supervised', c })} />
+      </div>
+    )
+  }
   if (read.state === 'refused') return <NoAccess page={t('title')} />
   if (read.state === 'off') return whole(<EmptyState size="card" title={t(`off.${shown === 'school' ? 'school' : 'talk'}.title`)} description={t(`off.${shown === 'school' ? 'school' : 'talk'}.body`)} />)
   // A staff login with no staff record at this school has no conversations of its own. Trying again changes nothing.
   const noParty = staff && shown !== 'school' && readApiError(talks.error).code === 'NO_MESSAGE_PARTY'
-  if (noParty && search.view !== 'supervised') return whole(<EmptyState size="card" title={t('noParty.title')} description={t('noParty.body')} />)
-  if (!noParty && (read.state === 'failed' || read.state === 'missing')) return whole(<ErrorState size="card" title={t('failed')} onRetry={read.refetch} />)
+  if (noParty) return whole(<EmptyState size="card" title={t('noParty.title')} description={t('noParty.body')} />)
+  if (read.state === 'failed' || read.state === 'missing') return whole(<ErrorState size="card" title={t('failed')} onRetry={read.refetch} />)
 
-  if (search.view === 'supervised') {
-    const title = <h1 className={cn('ef-display m-0 mb-4 text-3xl leading-9 font-[650]', !phone && 'touch:text-2xl')}>{t('supervised')}</h1>
-    if (!leads) return <NoAccess page={t('supervised')} />
-    return (
-      <div>
-        {!(phone && openId) && title}
-        {!phone && (
-          <Button variant="plain" className="mb-2" onClick={() => go({})}>
-            <ChevronLeft aria-hidden="true" />
-            {t('title')}
-          </Button>
-        )}
-        <Supervised schoolId={schoolId} openId={openId} when={when} onOpen={(c) => go({ view: 'supervised', c })} />
-      </div>
-    )
-  }
   if (to && !openId && talks.state === 'ready') {
     return (
       <div>
