@@ -112,6 +112,24 @@ const students = (answer: Parameters<typeof http.get>[1]) => http.get('/api/acad
  * student and says there is more, and the read of the rest finds no network.
  */
 const checkSheets = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/exams/:examId/score-sheets', answer)
+const BRING = 'academics-classes-marks-bring'
+const SCORES_BULK = '/api/academics/exams/:examId/scores/bulk'
+const SCORE_ONE = '/api/academics/exams/:examId/scores/:scoreId'
+const scoresSaved = [
+  http.post(SCORES_BULK, async ({ request }) => {
+    const { scores: sent } = (await request.json()) as { scores: unknown[] }
+    return HttpResponse.json({ totalRequested: sent.length, totalCreated: sent.length, totalFailed: 0, results: [] })
+  }),
+  http.patch(SCORE_ONE, () => HttpResponse.json({})),
+]
+/** The teacher's own sheets, each changed as a state draws it. */
+const teacherSheets = (change: (sheet: ReturnType<typeof unitSheets>[number]) => ReturnType<typeof unitSheets>[number]) =>
+  checkSheets(() => HttpResponse.json({ examId: UNIT_TEST.examId, examStatus: UNIT_TEST.status, items: unitSheets('teacher').map(change) }))
+const sentBack = {
+  state: 'entering' as const, allowed: ['edit' as const, 'submit' as const], returnedBy: userIdOf(staffNamed('Daniel Okafor')), returnedAt: at(TODAY, '10:20'),
+  returnNote: "Please look at Jack Tucker's leave note.",
+}
+const sentToday = { state: 'submitted' as const, allowed: [], version: 1, submittedBy: userIdOf(staffNamed('Claire Greene')), submittedByName: 'Claire Greene', submittedAt: at(TODAY, '14:40') }
 const savedThenOffline = students(({ request }) => {
   const url = new URL(request.url)
   if (url.searchParams.get('cursor')) return HttpResponse.error()
@@ -1410,6 +1428,23 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
 
   'academics-classes-marks:check': [],
   'academics-exams-scoring-teacher:default': [],
+  // Science in 8 A came back with a note; then, every paper of the teacher's sent.
+  'academics-exams-scoring-teacher:returned': [teacherSheets((s) => (s.sectionName === '8 A' && s.courseName === 'Science' ? { ...s, ...sentBack } : s))],
+  'academics-exams-scoring-teacher:all-sent': [teacherSheets((s) => (s.state === 'entering' ? { ...s, ...sentToday } : s))],
+  'academics-exams-scoring-teacher:empty': [checkSheets(() => HttpResponse.json({ examId: UNIT_TEST.examId, examStatus: UNIT_TEST.status, items: [] }))],
+  'academics-exams-scoring-teacher:error': [checkSheets(() => HttpResponse.json({ message: 'Score sheets could not be read' }, { status: 500 }))],
+  'academics-exams-scoring-teacher:loading': [checkSheets(held)],
+  'academics-exams-scoring-teacher:no-access': [checkSheets(forbidden)],
+  'academics-exams-scoring-teacher:offline': [],
+  // Bring scores in, on the Science paper of 10 A.
+  [`${BRING}:bring`]: [],
+  [`${BRING}:offline`]: [],
+  [`${BRING}:done`]: [...scoresSaved],
+  [`${BRING}:save-error`]: [http.post(SCORES_BULK, () => HttpResponse.json({ message: 'Scores could not be saved' }, { status: 500 })), http.patch(SCORE_ONE, () => HttpResponse.json({ message: 'Score could not be saved' }, { status: 500 }))],
+  [`${BRING}:error`]: [scores(() => HttpResponse.json({ message: 'Scores could not be read' }, { status: 500 }))],
+  [`${BRING}:loading`]: [scores(held)],
+  // A paper that is not open for the reader's scores: no sheet of it lets them type.
+  [`${BRING}:no-access`]: [checkSheets(() => HttpResponse.json({ examId: UNIT_TEST.examId, examStatus: UNIT_TEST.status, items: unitSheets('leader').map((s) => ({ ...s, allowed: [] })) }))],
   'academics-exams-check-marks:default': [],
   // Every sheet locked and no change waiting.
   'academics-exams-check-marks:empty': [
