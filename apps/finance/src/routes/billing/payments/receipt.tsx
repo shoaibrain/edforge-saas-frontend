@@ -17,8 +17,8 @@ import { usePersonas, useFinanceFlag } from '@edforge/abac'
 import { useDockPlace, useFramePage, type DockJobAction } from '@edforge/config/dock-place'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, ErrorState, NoAccess, Skeleton, shellScroll, useIsPhone, useOnlineStatus } from '@edforge/ui'
-import { formatSchoolTime, weekdayName, schoolDayOf } from '@edforge/date-utils'
+import { Avatar, ErrorState, NoAccess, PdfPaper, Skeleton, shellScroll, useIsPhone, useOnlineStatus } from '@edforge/ui'
+import { formatSchoolTime, schoolDayOf } from '@edforge/date-utils'
 import {
   useApproveRefund,
   useAskForMoneyChange,
@@ -38,7 +38,7 @@ import {
   useWithdrawRefund,
 } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
-import type { CreateRefundDto, Payment, Receipt } from '@edforge/types'
+import type { Payment, Receipt } from '@edforge/types'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { usePrincipalName } from '../../../hooks/usePrincipalName'
@@ -46,15 +46,14 @@ import { useSchoolTimeZone, useSchoolToday } from '../../../hooks/useSchoolToday
 import { calendarKind, dayLabel, refundReason } from '../../../lib/finance'
 import { billedFor } from '../../../lib/billed-for'
 import { moneyRight, decides, type MoneyAction, isFinancePersona, reversalRight } from '../../../lib/money/rights'
-import { useShareReceipt } from '../../../lib/share-receipt'
-import { amountInWords, dollarsInWords } from '../../../utils/amount-in-words'
+import { receiptFileName, savePdfCopy, useShareReceipt } from '../../../lib/share-receipt'
+import { useKeptReceiptPdf } from '../../../lib/useKeptReceiptPdf'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { showErrorToast } from '../../../lib/requestIdToast'
 import { formatPaymentGateway } from '../../../components/billing/invoice-detail/gateway-label'
-import { RefundPaymentDialog } from '../../../components/billing/payments/RefundPaymentDialog'
+import { RefundPaymentDialog, type RefundSend } from '../../../components/billing/payments/RefundPaymentDialog'
 import { VoidReceiptAlert } from '../../../components/billing/payments/VoidReceiptAlert'
 import { canRefund } from '../../../components/billing/payments/usePaymentReversals'
-import { ReceiptPaper } from '../../../components/billing/receipt/ReceiptPaper'
 import { DeclineSheet, RefundWaiting } from '../../../components/billing/receipt/RefundWaiting'
 import { WhatHappened } from '../../../components/billing/receipt/WhatHappened'
 import { DangerRow, Fact, Row, Section } from '../../../components/billing/receipt/sections'
@@ -76,7 +75,7 @@ export default function FinanceReceiptPage() {
 
   if (receipt.isLoading || receipt.isPending || payment.isLoading) return <Loading />
   if (!receipt.data || !payment.data) return <Failed error={receipt.error ?? payment.error} onRetry={() => void Promise.all([receipt.refetch(), payment.refetch()])} />
-  return <ReceiptView schoolId={schoolId ?? ''} receipt={receipt.data} payment={payment.data} readAt={receipt.dataUpdatedAt} />
+  return <ReceiptView schoolId={schoolId ?? ''} receipt={receipt.data} payment={payment.data} readAt={receipt.dataUpdatedAt} rereading={payment.isFetching} />
 }
 
 /** A receipt is one level down: on a phone the shell draws no bar above it, and the dock carries the way back. */
@@ -109,7 +108,7 @@ function Failed({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   return <ErrorState title={t(key)} onRetry={onRetry} />
 }
 
-function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string; receipt: Receipt; payment: Payment; readAt: number }) {
+function ReceiptView({ schoolId, receipt, payment, readAt, rereading }: { schoolId: string; receipt: Receipt; payment: Payment; readAt: number; rereading: boolean }) {
   const { t, i18n } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`receiptPage.${key}`, o)
   const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
@@ -158,6 +157,9 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
   const askChange = useAskForMoneyChange(schoolId)
   const share = useShareReceipt()
   const download = useDownloadReceiptPdf()
+  const paperRead = useKeptReceiptPdf(schoolId, payment.id, `${payment.status}:${payment.refunds?.length ?? 0}`, online)
+  // Only with no connection: someone else may have changed the bill, and the server prints it as it stands.
+  const kept = online || paperRead.isError ? undefined : paperRead.data
 
   const [voiding, setVoiding] = useState<'do' | 'ask' | null>(null)
   const [refunding, setRefunding] = useState<'do' | 'ask' | null>(null)
@@ -174,10 +176,15 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
   }, [page])
 
   const fail = (err: unknown, fallback: string) => showErrorToast(financeErrorMessage(err, t) ?? fallback, err)
-  const print = () => download.mutate({ schoolId, paymentId: payment.id, receiptNumber: receipt.receiptNumber })
+  const print = () =>
+    kept ? savePdfCopy(kept, receiptFileName(payment.id, receipt.receiptNumber)) : download.mutate({ schoolId, paymentId: payment.id, receiptNumber: receipt.receiptNumber }, { onSuccess: paperRead.keep })
+  // The paper is a PDF the server makes: it needs a connection, or the copy kept from when the page had one.
+  const paperReady = online || !!kept
+  // On a phone or tablet the dock's paper waits while the refund sheet reads the money again.
+  const dockReady = paperReady && !(refunding && rereading)
   const sharePdf = () =>
     share.mutate(
-      { paymentId: payment.id, schoolId, receiptNumber: receipt.receiptNumber, title: k('shareTitle', { number: receipt.receiptNumber, name: receipt.studentName }) },
+      { paymentId: payment.id, schoolId, receiptNumber: receipt.receiptNumber, title: k('shareTitle', { number: receipt.receiptNumber, name: receipt.studentName }), kept, onFresh: paperRead.keep },
       { onSuccess: (outcome) => outcome === 'downloaded' && toast.success(k('downloaded')) },
     )
 
@@ -206,8 +213,7 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
         })
       : k('askedOn', { date: shortDate(waiting.createdAt) })
 
-  // The paper is a PDF the server makes, so printing and sharing need a connection too.
-  const printJob: DockJobAction = { onPress: print, icon: PrintGlyph, style: 'quiet', enabled: online }
+  const printJob: DockJobAction = { onPress: print, icon: PrintGlyph, style: 'quiet', enabled: dockReady }
   useDockPlace({
     shape: 'record',
     kind: 'Payment',
@@ -215,8 +221,8 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
     values: deciding ? { amount: money(waiting!.amount) } : undefined,
     jobs: deciding
       ? { [k('decline')]: { onPress: declineWaiting, style: 'quiet', enabled: online }, [k('approveAmount', { amount: money(waiting!.amount) })]: { onPress: approveWaiting, style: 'filled', enabled: online } }
-      : { [k('print')]: printJob, [k('share')]: { onPress: sharePdf, icon: ShareGlyph, style: 'filled', enabled: online } },
-    more: deciding && online ? [{ label: k('printReceipt'), icon: Printer, onPress: print }, { label: k('shareReceipt'), icon: Share, onPress: sharePdf }] : undefined,
+      : { [k('print')]: printJob, [k('share')]: { onPress: sharePdf, icon: ShareGlyph, style: 'filled', enabled: dockReady } },
+    more: deciding && dockReady ? [{ label: k('printReceipt'), icon: Printer, onPress: print }, { label: k('shareReceipt'), icon: Share, onPress: sharePdf }] : undefined,
   })
 
   const status = payment.status
@@ -228,32 +234,19 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
   const paidAt = payment.paidAt?.includes('T') ? new Date(payment.paidAt) : null
   /* No clock time while the school's zone is unknown. Browsers carry no Nepali date data, so the school-date helpers write both. */
   const time = paidAt && zone ? formatSchoolTime(paidAt, { timeZone: zone, language: lang }) : null
-  const weekday = paidAt && zone ? weekdayName(new Date(`${schoolDayOf(paidAt, zone)}T00:00:00Z`).getUTCDay(), lang) : null
   // A date entered by hand stays; a recorded moment is the school's day.
   const paidOn = schoolDayOf(receipt.paidDate, zone) ?? receipt.paidDate.slice(0, 10)
   const shortDay = shortDate(paidOn)
-  const longDay = calendar === 'bs' ? shortDay : `${shortDay}, ${paidOn.slice(0, 4)}`
   const word = formatPaymentGateway(receipt.gateway, t)
   const method = ['bank_transfer', 'card', 'cash', 'cheque', 'stripe'].includes(receipt.gateway) ? word.toLocaleLowerCase(lang) : word
-  const reference = receipt.transactionId && receipt.transactionId !== receipt.paymentId ? receipt.transactionId : undefined
   // Only a recorded payer is named as one: the receipt's `paidBy` is who entered the payment.
   const payer = payment.payerName
   const grade = payment.gradeLevel ? k('grade', { grade: payment.gradeLevel }) : undefined
-  const words = settings.currency === 'NPR' || settings.currency === 'INR' ? amountInWords(receipt.amount, lang) : dollarsInWords(receipt.amount)
   // At the desk that person is who received the money. The server puts the student's name there when it has none.
-  const atDesk = ['cash', 'cheque', 'bank_transfer'].includes(receipt.gateway)
-  const receivedBy = payment.createdByName || (atDesk && receipt.paidBy !== receipt.studentName ? receipt.paidBy : undefined)
   // A figure in a column drops the currency sign, never the minus.
   const plain = (n: number) => `${n < 0 ? '−' : ''}${money(Math.abs(n)).replace(/^\D+/, '')}`
   const refunds = (payment.refunds ?? []).filter((r) => r.status !== 'failed')
   const refunded = Math.max(receipt.refundedAmount ?? 0, Math.round(refunds.reduce((sum, r) => sum + r.amount, 0) * 100) / 100)
-  const linesTotal = Math.round(receipt.lineItems.reduce((sum, l) => sum + l.total, 0) * 100) / 100
-  const tax = receipt.taxBreakdown?.taxAmount ?? 0
-  // What had come off the bill when this receipt was issued; later credits never change it.
-  const issuedAt = payment.paidAt && payment.gatewaySessionId ? payment.paidAt : payment.createdAt
-  const credited = Math.round((invoice?.adjustments ?? []).filter((a) => a.createdAt <= issuedAt).reduce((sum, a) => sum + a.amount, 0) * 100) / 100
-  const pan = receipt.taxBreakdown?.panNumber
-  const balance = invoice?.amountDue === undefined ? undefined : k(invoice.amountDue > 0 ? 'owedNow' : 'balance', { amount: money(invoice.amountDue) })
   const lastRefund = payment.refunds?.filter((r) => r.status === 'completed').at(-1)
 
   // Same day: the person who takes money may void it. After the day closes the principal does, and the office asks.
@@ -263,40 +256,14 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
   const refundRight = reversalRight(personas, 'refund', flag)
   const refundMode = !canRefund(payment) || waiting || unchecked ? null : refundRight === 'do' || decides(refundRight) ? 'do' : refundRight === 'ask' && askLive ? 'ask' : null
 
+  // The file itself, as the family got it: Print and Share give the same one.
   const paper = (
-    <ReceiptPaper
+    <PdfPaper
       label={k('theReceipt')}
-      school={receipt.schoolName}
-      schoolLine={[pan ? t('receiptDetail.card.pan', { pan }) : null, receipt.schoolAddress, receipt.schoolPhone].filter(Boolean).join(' · ') || undefined}
-      stamp={{ word: status === 'cancelled' ? k('stampVoid') : statusWord, tone: status === 'cancelled' ? 'void' : status === 'refunded' || uncleared ? 'refunded' : 'paid' }}
-      numberLabel={k('receipt')}
-      number={number}
-      dateLabel={k('date')}
-      date={longDay}
-      time={time ? `${weekday} · ${time}` : undefined}
-      fromLabel={k(payer ? 'receivedFrom' : 'paperFor')}
-      from={
-        <>
-          {payer && (
-            <>
-              <b>{payer}</b> {k('for')}{' '}
-            </>
-          )}
-          <b>{receipt.studentName}</b>
-          {grade && `, ${grade}`}
-        </>
-      }
-      lines={[
-        ...receipt.lineItems.map((l) => ({ label: l.discount ? k('discounted', { item: l.description, amount: money(l.discount) }) : l.description, amount: plain(l.total) })),
-        // A part payment: the lines are the bill's, so their sum is named before what this receipt took.
-        ...(linesTotal !== receipt.amount ? [{ label: k('invoiceTotal'), amount: plain(linesTotal) }] : []),
-        ...(credited > 0 ? [{ label: k('credited'), amount: plain(-credited) }] : []),
-      ]}
-      totalLabel={k('total')}
-      total={money(receipt.amount).replace(/^\$\s/, '$')}
-      words={[words, reference ? k('methodNo', { method, number: reference }) : method, tax > 0 ? k('includesTax', { amount: money(tax) }) : null].filter(Boolean).join(' · ')}
-      receivedBy={receivedBy ? k('receivedBy', { name: receivedBy }) : undefined}
-      balance={balance}
+      file={paperRead.data}
+      failed={paperRead.isError && online}
+      offline={!online}
+      onRetry={paperRead.retry}
     />
   )
 
@@ -331,8 +298,8 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
         <div className="rcp-note" role="status" data-page-offline="">
           <WifiOff aria-hidden="true" size={20} strokeWidth={1.75} />
           <span>
-            <b>{k('offline')}</b> {k('offlineDetail')}
-            {readAt && settings.timezone ? ` ${k('offlineAsOf', { time: new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: settings.timezone }).format(new Date(readAt)) })}` : ''}
+            <b>{k('offline')}</b> {kept ? k('offlineKept') : k('offlineDetail')}
+            {!kept && readAt && settings.timezone ? ` ${k('offlineAsOf', { time: new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: settings.timezone }).format(new Date(readAt)) })}` : ''}
           </span>
         </div>
       )}
@@ -384,12 +351,13 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
       <Section heading={k('paid')}>
         {rows.map((share) => {
           const single = rows.length === 1 && share.kind === 'invoice'
-          const settled = single && invoice?.amountDue === 0
+          // A bill cancelled or written off owes nothing without having been paid.
+          const settled = single && invoice?.amountDue === 0 && invoice.status !== 'cancelled' && invoice.status !== 'written_off'
           return (
             <Row
               key={share.invoiceId ?? `previous-${share.studentId}`}
               title={share.kind === 'previous' ? k('previousDues') : (single && invoice?.invoiceNumber) || share.invoiceNumber || receipt.invoiceNumber}
-              sub={single ? [billedFor(receipt.lineItems.map((l) => l.description), lang), settled ? k('nowPaid') : null].filter(Boolean).join(' · ') : [share.studentName, share.asOf ? k('asOf', { date: calendar === 'bs' ? shortDate(share.asOf) : `${shortDate(share.asOf)}, ${share.asOf.slice(0, 4)}` }) : null].filter(Boolean).join(' · ')}
+              sub={single ? [billedFor(receipt.lineItems.map((l) => l.description), lang), settled ? k('nowPaid') : single && status === 'cancelled' && (invoice?.amountDue ?? 0) > 0 ? k('openAgain') : null].filter(Boolean).join(' · ') : [share.studentName, share.asOf ? k('asOf', { date: calendar === 'bs' ? shortDate(share.asOf) : `${shortDate(share.asOf)}, ${share.asOf.slice(0, 4)}` }) : null].filter(Boolean).join(' · ')}
               value={plain(share.amount)}
               href={share.invoiceId ? `/finance/invoices/${share.invoiceId}` : `/finance/accounts/${share.studentId}`}
               onPress={() =>
@@ -458,11 +426,11 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
             <h1 className="rcp-title" data-head-at-rest="">{k('title', { number })}</h1>
             <p>{k('payments')}</p>
           </div>
-          <button type="button" className="rcp-headbtn" disabled={!online} onClick={sharePdf}>
+          <button type="button" className="rcp-headbtn" disabled={!paperReady} onClick={sharePdf}>
             <Share aria-hidden="true" size={18} strokeWidth={1.75} />
             {k('share')}
           </button>
-          <button type="button" className="rcp-headbtn" disabled={!online} onClick={print}>
+          <button type="button" className="rcp-headbtn" disabled={!paperReady} onClick={print}>
             <Printer aria-hidden="true" size={18} strokeWidth={1.75} />
             {k('print')}
           </button>
@@ -530,12 +498,14 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
         <RefundPaymentDialog
           payment={payment}
           schoolId={schoolId}
+          approver={approver}
           ask={refunding === 'ask'}
+          rules={askLive}
           isPending={refundNow.isPending || askRefund.isPending}
           onCancel={() => setRefunding(null)}
-          onConfirm={async (data: CreateRefundDto) => {
+          onConfirm={async (data: RefundSend) => {
             // A refusal is explained inside the dialog, which stays open.
-            if (refunding === 'ask') await askRefund.mutateAsync({ paymentId: payment.id, invoiceId: invoiceId ?? '', amount: data.amount, reason: data.reason })
+            if (refunding === 'ask') await askRefund.mutateAsync({ paymentId: payment.id, ...(data.bills ? { bills: data.bills } : { invoiceId: invoiceId ?? '', amount: data.amount }), returnMethod: data.returnMethod, reason: data.reason })
             else await refundNow.mutateAsync({ paymentId: payment.id, data })
             toast.success(refunding === 'ask' ? k('sent', { name: approver }) : t('paymentsList.refundSuccess'))
             setRefunding(null)

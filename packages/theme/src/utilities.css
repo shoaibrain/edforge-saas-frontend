@@ -152,7 +152,7 @@ a:focus-visible,
 /* Print utilities */
 @media print {
   /* Hide shell navigation, sidebar, and overlays when printing */
-  nav, aside, [data-shell-sidebar], [data-shell-topbar] {
+  nav, aside, [data-sheet], [data-shell-sidebar], [data-shell-topbar] {
     display: none !important;
   }
 

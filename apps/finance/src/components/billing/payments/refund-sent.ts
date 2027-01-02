@@ -6,6 +6,8 @@
 export interface SentRefund {
   amount: number
   mode: string
+  /** The bills it was for, when the request named them. */
+  bills?: string
   key: string
   /** The completed refunds on the payment when it was sent. */
   before: string[]

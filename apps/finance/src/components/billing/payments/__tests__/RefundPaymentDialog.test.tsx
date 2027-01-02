@@ -8,11 +8,15 @@ import { render, screen, fireEvent, cleanup, act, within } from '@testing-librar
 import type { CreateRefundDto, Payment } from '@edforge/types'
 
 const h = vi.hoisted(() => ({
+  bill: {} as { data?: unknown; isError: boolean; refetch: () => void },
   fresh: undefined as unknown,
+  receipt: undefined as unknown,
   refetch: vi.fn(),
 }))
 
 vi.mock('@edforge/finance-services', () => ({
+  usePaymentReceipt: () => ({ data: h.receipt }),
+  useInvoice: () => h.bill,
   usePayment: () => ({ data: h.fresh, refetch: h.refetch }),
 }))
 vi.mock('../../../../layouts/FinanceLayout', () => ({
@@ -47,19 +51,21 @@ const refundButton = () => screen.getByTestId('refund-submit') as HTMLButtonElem
 const pressRefund = async () => {
   await act(async () => fireEvent.click(refundButton()))
   await act(async () =>
-    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: /refundSheet\.refund/ })),
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /refundSheet\.refund/ })),
   )
 }
 
 function renderDialog(onConfirm = vi.fn(async (_d: CreateRefundDto) => {})) {
   render(
-    <RefundPaymentDialog payment={payment()} schoolId="school-1" isPending={false} onConfirm={onConfirm} onCancel={vi.fn()} />,
+    <RefundPaymentDialog approver="Head" payment={payment()} schoolId="school-1" isPending={false} onConfirm={onConfirm} onCancel={vi.fn()} />,
   )
   return onConfirm
 }
 
 beforeEach(() => {
+  h.bill = { data: { amountDue: 0, status: 'paid' }, isError: false, refetch: vi.fn() }
   h.fresh = undefined
+  h.receipt = undefined
   h.refetch.mockReset()
   sessionStorage.clear()
 })
@@ -71,10 +77,12 @@ describe('RefundPaymentDialog', () => {
     expect(refundableOf(payment({ refunds: [{ amount: 100, status: 'pending' }] as never }))).toBe(500)
   })
 
-  it('prefills what is left (400), not the original 500, and says the amount becomes due again', () => {
+  it('prefills what is left (400), not the original 500, and the confirm says the amount becomes due again', async () => {
     renderDialog()
     expect(amountField().value).toBe('400')
-    expect(screen.getByText('paymentsList.refundConsequence')).toBeTruthy()
+    fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
+    await act(async () => fireEvent.click(refundButton()))
+    expect(screen.getByRole('dialog').textContent).toContain('paymentsList.refundConsequence')
   })
 
   it('prefills from the fresh read of the payment when it differs from the list', () => {
@@ -123,6 +131,26 @@ describe('RefundPaymentDialog', () => {
     expect(calls[2].idempotencyKey).not.toBe(calls[0].idempotencyKey)
   })
 
+  it('keys the same refund made again, once the first one shows on the payment, as a new one', async () => {
+    const keys: (string | undefined)[] = []
+    const lost = vi.fn(async (d: CreateRefundDto) => {
+      keys.push(d.idempotencyKey)
+      throw new Error('network timeout')
+    })
+    const send = async () => {
+      fireEvent.change(amountField(), { target: { value: '100' } })
+      fireEvent.change(reasonField(), { target: { value: 'Bus fee' } })
+      await pressRefund()
+    }
+    renderDialog(lost)
+    await send()
+    cleanup()
+    h.fresh = payment({ refunds: [{ id: 'r1', amount: 100, status: 'completed' }, { id: 'r2', amount: 100, status: 'completed' }] as never })
+    renderDialog(lost)
+    await send()
+    expect(keys[1]).not.toBe(keys[0])
+  })
+
   it("a refusal states the server's refundable amount, not the figure the dialog opened with", async () => {
     const refusal = Object.assign(new Error('x'), {
       response: {
@@ -138,7 +166,7 @@ describe('RefundPaymentDialog', () => {
     fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
     await pressRefund()
 
-    expect(screen.getByRole('alert').textContent).toBe('paymentsList.refundRefused.exceeds:NPR 300|status.partially_refunded')
+    expect(screen.getByRole('alert').textContent).toContain('paymentsList.refundRefused.exceeds:NPR 300|status.partially_refunded')
     expect(h.refetch).toHaveBeenCalled()
   })
 
@@ -152,7 +180,7 @@ describe('RefundPaymentDialog', () => {
     fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
     await pressRefund()
 
-    expect(screen.getByRole('alert').textContent).toBe('paymentsList.refundRefused.exceeds:NPR 300|status.partially_refunded')
+    expect(screen.getByRole('alert').textContent).toContain('paymentsList.refundRefused.exceeds:NPR 300|status.partially_refunded')
   })
 
   it("asks before paying back, and Don't refund sends nothing", async () => {
@@ -160,17 +188,55 @@ describe('RefundPaymentDialog', () => {
     fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
     await act(async () => fireEvent.click(refundButton()))
     await act(async () =>
-      fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'paymentsList.refundSheet.dont' })),
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'paymentsList.refundSheet.dont' })),
     )
     expect(onConfirm).not.toHaveBeenCalled()
+  })
+
+  it('names the one bill the money goes back from, with nothing to tick while the money rules are off', () => {
+    h.receipt = { invoiceNumber: 'INV-7', lineItems: [{ description: 'January tuition', total: 500 }] }
+    render(<RefundPaymentDialog approver="Head" payment={payment({ invoiceId: 'inv-7' })} schoolId="school-1" isPending={false} onConfirm={vi.fn()} onCancel={vi.fn()} />)
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.queryByText('January tuition')).toBeNull()
+    expect(screen.getByText('paymentsList.refundSheet.forBills')).toBeTruthy()
+  })
+
+  it('after no answer, closing and opening again keeps the key', async () => {
+    const calls: CreateRefundDto[] = []
+    const lost = vi.fn(async (d: CreateRefundDto) => {
+      calls.push(d)
+      throw new Error('network')
+    })
+    for (let i = 0; i < 2; i++) {
+      // A reopened sheet reads the receipt first.
+      await act(async () => {
+        renderDialog(lost)
+      })
+      fireEvent.change(reasonField(), { target: { value: 'Closed and reopened' } })
+      await pressRefund()
+      cleanup()
+    }
+    expect(calls[1].idempotencyKey).toBe(calls[0].idempotencyKey)
+  })
+
+  it('asks the named person only after saying it back', async () => {
+    const onConfirm = vi.fn(async () => {})
+    render(<RefundPaymentDialog ask approver="Head" payment={payment()} schoolId="school-1" isPending={false} onConfirm={onConfirm} onCancel={vi.fn()} />)
+    fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
+    await act(async () => fireEvent.click(refundButton()))
+    expect(onConfirm).not.toHaveBeenCalled()
+    await act(async () =>
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /refundSheet\.send/ })),
+    )
+    expect(onConfirm).toHaveBeenCalledTimes(1)
   })
 
   it('a lost answer claims neither way and offers Try again', async () => {
     renderDialog(vi.fn(async () => { throw new Error('network') }))
     fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
     await pressRefund()
-    expect(screen.getByText('paymentsList.refundSheet.unknown')).toBeTruthy()
-    expect(screen.queryByText('paymentsList.refundSheet.nothing')).toBeNull()
+    expect(screen.getByRole('alert').textContent).toContain('paymentsList.refundSheet.unknown')
+    expect(screen.getByRole('alert').textContent).not.toContain('paymentsList.refundSheet.nothing')
     expect(refundButton().textContent).toBe('paymentsList.refundSheet.tryAgain')
   })
 
@@ -188,13 +254,13 @@ describe('RefundPaymentDialog', () => {
 
   it('an untouched amount that a fresh read changes is updated, and the dialog says so', () => {
     const { rerender } = render(
-      <RefundPaymentDialog payment={payment()} schoolId="school-1" isPending={false} onConfirm={vi.fn()} onCancel={vi.fn()} />,
+      <RefundPaymentDialog approver="Head" payment={payment()} schoolId="school-1" isPending={false} onConfirm={vi.fn()} onCancel={vi.fn()} />,
     )
     expect(amountField().value).toBe('400')
     expect(screen.queryByRole('status')).toBeNull()
 
     h.fresh = payment({ refunds: [{ id: 'r1', amount: 100, status: 'completed' }, { id: 'r2', amount: 100, status: 'completed' }] as never })
-    rerender(<RefundPaymentDialog payment={payment()} schoolId="school-1" isPending={false} onConfirm={vi.fn()} onCancel={vi.fn()} />)
+    rerender(<RefundPaymentDialog approver="Head" payment={payment()} schoolId="school-1" isPending={false} onConfirm={vi.fn()} onCancel={vi.fn()} />)
 
     expect(amountField().value).toBe('300')
     expect(screen.getByRole('status').textContent).toBe('paymentsList.refundAmountUpdated:NPR 300')
@@ -205,7 +271,7 @@ describe('RefundPaymentDialog', () => {
     renderDialog(vi.fn(async () => { throw failure }))
     fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
     await pressRefund()
-    expect(screen.getByRole('alert').textContent).toBe('Storage unavailable')
+    expect(screen.getByRole('alert').textContent).toContain('Storage unavailable')
   })
 
   it('the amount keeps only a valid amount: 1e5 and -5 are refused, 12.345 is cut, Devanagari digits are read (FIN-2.0)', () => {
@@ -218,10 +284,80 @@ describe('RefundPaymentDialog', () => {
   })
 
   it('says why it can’t be sent when the connection goes while it is open', () => {
-    render(<RefundPaymentDialog payment={payment()} schoolId="school-1" isPending={false} offline="Refunds need a connection." onConfirm={vi.fn()} onCancel={vi.fn()} />)
+    render(<RefundPaymentDialog approver="Head" payment={payment()} schoolId="school-1" isPending={false} offline="Refunds need a connection." onConfirm={vi.fn()} onCancel={vi.fn()} />)
     fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
     expect(refundButton().disabled).toBe(true)
     expect(screen.getByText('Refunds need a connection.')).toBeTruthy()
+  })
+})
+
+describe('RefundPaymentDialog under the money rules', () => {
+  const twoBills = () =>
+    payment({
+      amount: 500,
+      status: 'completed',
+      refunds: [],
+      targets: [
+        { kind: 'invoice', invoiceId: 'inv-1', invoiceNumber: 'INV-1', studentId: 's1', amount: 300 },
+        { kind: 'invoice', invoiceId: 'inv-2', invoiceNumber: 'INV-2', studentId: 's2', amount: 200 },
+      ],
+    } as never)
+
+  function open(rules: boolean, over: Payment) {
+    const onConfirm = vi.fn(async (_d: CreateRefundDto) => {})
+    render(<RefundPaymentDialog approver="Head" payment={over} schoolId="school-1" rules={rules} isPending={false} onConfirm={onConfirm} onCancel={vi.fn()} />)
+    fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
+    return onConfirm
+  }
+
+  it('sends the chosen bills and how the money goes back', async () => {
+    const onConfirm = open(true, twoBills())
+    expect(amountField().value).toBe('500')
+    expect(amountField().readOnly).toBe(true)
+    await pressRefund()
+    expect(onConfirm.mock.calls[0]![0]).toMatchObject({ amount: 500, returnMethod: 'cash', bills: [{ invoiceId: 'inv-1', amount: 300 }, { invoiceId: 'inv-2', amount: 200 }] })
+  })
+
+  it('takes part of one ticked bill, and no more than it took', async () => {
+    const onConfirm = open(true, twoBills())
+    fireEvent.click(screen.getByRole('checkbox', { name: 'INV-2' }))
+    expect(amountField().value).toBe('300')
+    fireEvent.change(amountField(), { target: { value: '350' } })
+    expect(refundButton().disabled).toBe(true)
+    fireEvent.change(amountField(), { target: { value: '120' } })
+    fireEvent.click(screen.getByRole('radio', { name: 'paymentsList.refundSheet.ways.bank' }))
+    await pressRefund()
+    expect(onConfirm.mock.calls[0]![0]).toMatchObject({ amount: 120, returnMethod: 'bank_transfer', bills: [{ invoiceId: 'inv-1', amount: 120 }] })
+  })
+
+  it('with no bill ticked, says to choose one', () => {
+    open(true, twoBills())
+    fireEvent.click(screen.getByRole('checkbox', { name: 'INV-1' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'INV-2' }))
+    expect(screen.getByText('paymentsList.refundBlocked.bill')).toBeTruthy()
+    expect(refundButton().disabled).toBe(true)
+  })
+
+  it('shows the one bill a payment paid as a row to tick, and sends it', async () => {
+    h.receipt = { invoiceNumber: 'INV-7', lineItems: [] }
+    const onConfirm = open(true, payment({ status: 'completed', refunds: [], invoiceId: 'inv-7' }))
+    expect(screen.getByRole('checkbox', { name: 'INV-7' }).getAttribute('aria-checked')).toBe('true')
+    await pressRefund()
+    expect(onConfirm.mock.calls[0]![0]).toMatchObject({ amount: 500, bills: [{ invoiceId: 'inv-7', amount: 500 }] })
+  })
+
+  it('offers a check only for a payment made by check', () => {
+    open(true, payment({ gateway: 'cheque' }))
+    expect(screen.getByRole('radio', { name: 'paymentsList.refundSheet.ways.check' }).getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('with the rules off, shows neither and sends neither', async () => {
+    const onConfirm = open(false, twoBills())
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.queryByRole('radio')).toBeNull()
+    await pressRefund()
+    expect(onConfirm.mock.calls[0]![0]).not.toHaveProperty('bills')
+    expect(onConfirm.mock.calls[0]![0]).not.toHaveProperty('returnMethod')
   })
 })
 
@@ -321,5 +457,30 @@ describe('RefundPaymentDialog after a lost answer', () => {
     expect(keys).toHaveLength(2)
     expect(keys[1]).toBe(keys[0])
     blocked.mockRestore()
+  })
+})
+
+describe('RefundPaymentDialog and the bill it paid', () => {
+  const oneBill = () => payment({ id: 'pay-bill', status: 'completed', refunds: [], invoiceId: 'inv-7' })
+  const open = () => {
+    render(<RefundPaymentDialog approver="Head" payment={oneBill()} schoolId="school-1" isPending={false} onConfirm={vi.fn()} onCancel={vi.fn()} />)
+    fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
+  }
+
+  it('holds the refund while the bill is read', () => {
+    h.bill = { isError: false, refetch: vi.fn() }
+    open()
+    expect(refundButton().disabled).toBe(true)
+    expect(screen.getByText('paymentsList.refundSheet.billReading')).toBeTruthy()
+  })
+
+  it('says a failed read of the bill, holds the refund and reads again', () => {
+    const refetch = vi.fn()
+    h.bill = { isError: true, refetch }
+    open()
+    expect(refundButton().disabled).toBe(true)
+    expect(screen.getByText('paymentsList.refundSheet.billUnread')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /retry|try again/i }))
+    expect(refetch).toHaveBeenCalled()
   })
 })

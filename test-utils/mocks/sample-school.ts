@@ -1039,6 +1039,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const receipt = [...DRAWN_RECEIPTS.map((r) => r.receipt), LATEST_PAPER].find((r) => r.paymentId === params.paymentId)
       return !readsMoney(persona) ? refused('FORBIDDEN') : receipt && HttpResponse.json(receipt)
     }),
+    // The page keeps a copy of the paper, to share and print with no connection.
+    http.get('/api/finance/payments/:paymentId/receipt/pdf', () => (readsMoney(persona) ? new HttpResponse('%PDF-1.4', { headers: { 'content-type': 'application/pdf' } }) : refused('FORBIDDEN'))),
     // Asked about one paper, no message is held and none bounced, except the drawn invoice. Asked about
     // receipts, the ones the Payments list draws as unsent are not sent.
     http.get('/api/finance/schools/:schoolId/billing-messages', ({ request }) => {
