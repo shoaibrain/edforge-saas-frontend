@@ -11,7 +11,7 @@ import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import { GRADE_LEVEL_OPTIONS, type SectionAttendanceResponseDto, type SendStaffMessageDto, type StaffMessageSendDto } from '@aibrains/shared-types'
 import { SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, studentsOf, workspaceSettingsDto, classByKey, userIdOf, academicYearDto, schoolDto, sessionPersona } from '../fixtures/sample-school'
 import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay, SECTIONS, lessonSectionDto, courseDto, staffRef } from '../fixtures/sample-school/day'
-import { calendarEventDtos } from '../fixtures/sample-school/calendar'
+import { calendarBlockDtos, calendarEventDtos, gradingPeriodDtos, schoolCalendarDto } from '../fixtures/sample-school/calendar'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
@@ -685,7 +685,25 @@ const RULES_SCENARIOS: Record<string, readonly HttpHandler[]> = {
   [`${RULES}:loading`]: [http.get(rulesPath, held)],
 }
 
+// School year settings: the year's days off and the terms with their exam days.
+const YEAR_SETUP = 'shell-settings-school-year'
+const TERMS_PATH = '/api/schools/:schoolId/academic-years/:yearId/grading-periods'
+const yearReads = [
+  http.get(`${A}/attendance/school-calendar`, () => HttpResponse.json(schoolCalendarDto())),
+  http.get('/api/calendar-blocks', () => HttpResponse.json({ items: calendarBlockDtos(), hasMore: false })),
+  http.get(TERMS_PATH, () => HttpResponse.json({ items: gradingPeriodDtos(), hasMore: false })),
+]
+const inUse = http.delete(`${TERMS_PATH}/:termId`, () => HttpResponse.json({ code: 'GRADING_PERIOD_IN_USE', message: 'This term has exams or marks', meta: { verified: true } }, { status: 409 }))
+const YEAR_SCENARIOS: Record<string, readonly HttpHandler[]> = {
+  ...Object.fromEntries(['default', 'term', 'add', 'invalid', 'delete'].map((st) => [`${YEAR_SETUP}:${st}`, yearReads])),
+  [`${YEAR_SETUP}:in-use`]: [inUse, ...yearReads],
+  [`${YEAR_SETUP}:save-error`]: [http.put(`${TERMS_PATH}/:termId`, failed('The term')), ...yearReads],
+  [`${YEAR_SETUP}:loading`]: [http.get('/api/schools/:schoolId/academic-years', held)],
+  [`${YEAR_SETUP}:error`]: [http.get('/api/schools/:schoolId/academic-years', failed('The school year'))],
+}
+
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  ...YEAR_SCENARIOS,
   'academics-classes-add-section:default': ADD_SECTION,
   ...Object.fromEntries(['default', 'offline'].map((st) => [`finance-reports-collections:${st}`, [collectionsDashboard(false)]])),
   'finance-reports-collections:big': [collectionsDashboard(true)],

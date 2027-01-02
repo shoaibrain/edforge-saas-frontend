@@ -41,6 +41,9 @@ const svc = vi.hoisted(() => ({
   getSchoolConfiguration: vi.fn(),
   updateSchoolConfiguration: vi.fn(),
   updateAcademicYear: vi.fn(),
+  createGradingPeriod: vi.fn(),
+  updateGradingPeriod: vi.fn(),
+  deleteGradingPeriod: vi.fn(),
 }))
 vi.mock('@/services/tenant.service', () => ({ tenantService: svc }))
 const cal = vi.hoisted(() => ({ getCalendarDates: vi.fn(), listCalendarBlocks: vi.fn() }))
@@ -79,13 +82,13 @@ describe('school year settings page', () => {
   it('lists the terms, and a term opens its editor without leaving for the planner for good', async () => {
     renderPage()
     fireEvent.click(await screen.findByRole('button', { name: new RegExp(PERIODS[0]!.name) }))
-    expect(nav.navigate).toHaveBeenCalledWith({ to: '/academics/setup/year', search: { year: undefined, select: `term:${PERIODS[0]!.id}` } })
+    expect(nav.navigate).toHaveBeenCalledWith({ to: '/academics/setup/year', search: { year: undefined, term: PERIODS[0]!.id } })
     expect(screen.getByRole('link', { name: 'Open Calendar' })).toBeInTheDocument()
   })
 
   it('opens the planner for everything else', async () => {
     renderPage()
-    fireEvent.click(await screen.findByRole('button', { name: 'Holidays, school week and more' }))
+    fireEvent.click(await screen.findByRole('button', { name: /terms$/ }))
     expect(nav.navigate).toHaveBeenCalledWith({ to: '/academics/setup/year', search: { year: undefined, manage: true } })
   })
 
@@ -101,5 +104,39 @@ describe('school year settings page', () => {
     renderPage()
     fireEvent.click(await screen.findByRole('button', { name: 'Start school year' }))
     expect(nav.navigate).toHaveBeenCalledWith({ to: '/academics/setup/year', search: { year: undefined, view: 'start' } })
+  })
+})
+
+describe('the term sheet', () => {
+  const term = () => PERIODS[0]!
+
+  beforeEach(() => {
+    nav.search = { term: term().id }
+  })
+
+  it('keeps the term and says so when the server refuses to delete it', async () => {
+    svc.deleteGradingPeriod.mockRejectedValue({ response: { status: 409, data: { code: 'GRADING_PERIOD_IN_USE', meta: { verified: true } } } })
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete this term' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete term' }))
+    expect(await screen.findByText(`${term().name} can’t be deleted.`)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete this term' })).toBeNull()
+  })
+
+  it('says a failed save changed nothing and offers to try again', async () => {
+    svc.updateGradingPeriod.mockRejectedValue({ response: { status: 500, data: {} } })
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Nothing was changed.', { exact: false })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  })
+
+  it('does not add a term with no name or days', async () => {
+    nav.search = { term: 'new' }
+    renderPage()
+    const add = await screen.findByRole('button', { name: 'Add term' })
+    expect(add).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(add)
+    expect(svc.createGradingPeriod).not.toHaveBeenCalled()
   })
 })
