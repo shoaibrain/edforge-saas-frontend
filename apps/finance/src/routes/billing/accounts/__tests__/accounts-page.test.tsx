@@ -78,7 +78,7 @@ beforeEach(() => {
   h.navigate.mockReset()
   h.loadMore.mockReset()
   h.search = {}
-  h.dashboard = PARITY_SUMMARY()
+  h.dashboard = { ...PARITY_SUMMARY(), studentsOwing: 14 }
   h.listArgs = []
   h.payablesArgs = []
   h.summaryArgs = []
@@ -149,9 +149,15 @@ describe('Accounts', () => {
     expect(screen.getByRole('link', { name: /accountsList\.contact\.call/ })).toHaveAttribute('href', 'tel:+977980000')
   })
 
-  it('says how many students owe what, from the accounts summary and the owed model', () => {
+  it('says how many students owe what, both from the school summary', () => {
     render(<Page />)
-    expect(screen.getByText(/accountsFamily\.subtitle:\{"count":12,"amount":"[^"]*2,00,00,000/)).toBeInTheDocument()
+    expect(screen.getByText(/accountsFamily\.subtitle:\{"count":14,"amount":"[^"]*2,00,00,000/)).toBeInTheDocument()
+  })
+
+  it('pairs no count of its own with the amount when the server sends none', () => {
+    h.dashboard = PARITY_SUMMARY()
+    render(<Page />)
+    expect(screen.queryByText(/accountsFamily\.subtitle/)).toBeNull()
   })
 
   it('names no owed figure when the summary parts disagree', () => {
