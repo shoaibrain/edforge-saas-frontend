@@ -116,7 +116,7 @@ export function FormsList() {
         {forms.stale && <p role="status" className="mt-0 mb-4 text-sm leading-5 text-state-warning-fg">Couldn’t refresh. These forms may be out of date.</p>}
         {grouped(items).map((g) => (
           <section key={g.group} className="mb-6">
-            <h2 className="mx-4 mt-0 mb-1.5 text-phone-footnote leading-4.5 font-semibold text-text-secondary">{g.title}</h2>
+            <h2 className="mx-4 mt-0 mb-1.5 text-phone-footnote leading-4.5 font-bold text-text-secondary">{g.title}</h2>
             <ul className="m-0 list-none overflow-hidden rounded-xl bg-background-secondary p-0">
               {g.rows.map((f) => (
                 <li key={f.formId}>
