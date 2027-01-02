@@ -81,9 +81,9 @@
       "academics-classes-add-section",
       "academics-classes-list",
       "academics-classes-rollcall"
-      ]
-    },
-    {
+    ]
+  },
+  {
     "pr": 1820,
     "head": "c54f26f1a84c8fcd510b2502042fe9b801a69155",
     "verdict": "PR-1820-c54f26f.md",
@@ -153,8 +153,8 @@
   },
   {
     "pr": 2598,
-    "head": "cd3524aff1bc55e659d1e285a66f4ce1387ddac4",
-    "verdict": "PR-2598-cd3524aff.md",
+    "head": "799652f734902147d322ee6443a40aca4279f1a5",
+    "verdict": "PR-2598-799652f73.md",
     "pages": [
       "academics-classes-add-section",
       "academics-classes-grading-policies",
@@ -165,6 +165,18 @@
       "finance-billing-invoices",
       "finance-counter-take-payment",
       "pending-documents-documents"
+    ]
+  },
+  {
+    "pr": 2508,
+    "head": "4618db578fbd45c004ffb151c2d3f05673fdafaa",
+    "verdict": "PR-2508-4618db578.md",
+    "pages": [
+      "final-documents-staff-papers",
+      "pending-student-leave-queue",
+      "people-leave-decide-leave",
+      "people-leave-leave",
+      "people-staff-give-login"
     ]
   }
 ]
