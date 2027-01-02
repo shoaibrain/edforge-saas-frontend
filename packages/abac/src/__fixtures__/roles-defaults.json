@@ -15,7 +15,7 @@
         "scheduling:*",
         "reports:*",
         "settings:school",
-        "education-organizations:*",
+        "education-organizations:view",
         "staff-assignments:*",
         "employment-history:view",
         "billing:*",
