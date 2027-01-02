@@ -44,10 +44,12 @@ export interface TableBesideProps {
   pushed?: ReactNode
   /** The DataTable. */
   children: ReactNode
+  /** Cells are 8px from their sides in place of 12px, so the list keeps inside its column beside the card (kit people `.tbl-ql`). The tick column is unchanged. */
+  snug?: boolean
   className?: string
 }
 
-export function TableBeside({ kind, side, pushed, children, className }: TableBesideProps) {
+export function TableBeside({ kind, side, pushed, children, snug, className }: TableBesideProps) {
   const breakpoint = useBreakpoint()
   const wide = breakpoint === 'desktop'
   const open = side !== undefined && side !== null && side !== false
@@ -72,6 +74,7 @@ export function TableBeside({ kind, side, pushed, children, className }: TableBe
               )
             : 'flex flex-col gap-4',
           beside && 'gap-y-0',
+          snug && '[&_:is(td,th):not([data-tick])]:px-2',
           className,
         )}
       >

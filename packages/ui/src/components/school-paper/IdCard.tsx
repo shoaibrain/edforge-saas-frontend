@@ -30,7 +30,7 @@ export interface IdCardProps {
   name: string
   /** The same name in the other script. */
   nameAlt?: string
-  /** The holder's real photo. Without one the card shows an empty, labelled photo box (or the initials, below), never an avatar. */
+  /** The holder's real photo. Without one the card shows a blank photo box (or the initials, below), never an avatar. */
   photoUrl?: string | null
   /** Without a photo, print the holder's initials in the photo box instead of leaving it empty and labelled. */
   photoInitials?: boolean
@@ -174,9 +174,7 @@ export function IdCard({
         ) : photoInitials && holder ? (
           <InitialsPhoto name={holder} label={p('noPhoto')} />
         ) : (
-          <span className="sp-photo sp-nophoto" data-testid="sp-photo-box" role="img" aria-label={p('noPhoto')}>
-            {p('photo')}
-          </span>
+          <span className="sp-photo sp-nophoto" data-testid="sp-photo-box" role="img" aria-label={p('noPhoto')} />
         )}
         <div className="sp-who">
           <b className="sp-name" {...(holder ? {} : { 'data-empty': '' })}>

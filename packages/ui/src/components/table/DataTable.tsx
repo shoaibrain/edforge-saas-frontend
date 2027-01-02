@@ -1012,7 +1012,7 @@ export function DataTable<Row>({
           <thead>
             <tr ref={headRow} onKeyDown={onHeadKey}>
               {selectable && (
-                <th scope="col" className={cn(HEAD, "w-11 pe-0")}>
+                <th scope="col" className={cn(HEAD, "w-11 pe-0")} data-tick="">
                   {headTick}
                 </th>
               )}
@@ -1144,7 +1144,7 @@ export function DataTable<Row>({
                           )}
                         >
                           {selectable && (
-                            <td className={cn(CELL, "w-11 pe-0")}>
+                            <td className={cn(CELL, "w-11 pe-0")} data-tick="">
                               <Tick
                                 checked={on}
                                 label={labels.selectRow(sheet.lead.name(row))}
