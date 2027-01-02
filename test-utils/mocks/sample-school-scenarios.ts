@@ -30,6 +30,7 @@ import { DRAWN_INVOICE, drawnAccount, invoiceDelivery, paidInvoice, paidInvoiceP
 import { coverHandlers, drawnOffer } from './sample-school-cover'
 import { HOLDS, sampleAbsences, sampleTextQueue } from '../fixtures/sample-school/absence-notes'
 import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
+import { GROUP, groupInbox, groupMoney, groupOverview, groupSchool, groupSections } from '../fixtures/sample-school/group'
 
 const T = '/api/academics/transport'
 const TODAY = SAMPLE.now.date
@@ -896,6 +897,30 @@ const DRAWN_GRADING: HttpHandler[] = [
   http.get('/api/schools/:schoolId/academic-years/:yearId/grading-periods', () => HttpResponse.json({ items: SAMPLE.year.terms.map((term, i) => ({ ...gradingPeriodDto(term, i), gradesDueDate: term.endDate })), hasMore: false })),
 ]
 
+const ALL_SCHOOLS = 'shell-schools-all-schools'
+const askedSchool = (request: Request) => new URL(request.url).searchParams.get('schoolId')
+/** The three schools as All schools draws them; `everyTaken`: every classroom marked and nothing waiting. */
+const group = ({ everyTaken = false } = {}) => [
+  http.get(`${A}/attendance/overview`, ({ request }) => {
+    const s = groupSchool(askedSchool(request))
+    return s && HttpResponse.json(groupOverview(s, { everyTaken }))
+  }),
+  http.get(`${A}/sections/summary`, ({ request }) => {
+    const s = groupSchool(askedSchool(request))
+    return s && HttpResponse.json(groupSections(s))
+  }),
+  http.get(`${A}/approvals/inbox`, ({ request }) => {
+    const id = askedSchool(request) ?? SAMPLE.school.id
+    return HttpResponse.json(groupInbox(everyTaken ? undefined : groupSchool(id), id))
+  }),
+  http.get('/api/finance/schools/:schoolId/dashboard/summary', ({ params }) => {
+    const s = groupSchool(String(params.schoolId))
+    return s && HttpResponse.json(groupMoney(s))
+  }),
+]
+/** The last school's attendance does not answer. */
+const lastSchoolFails = http.get(`${A}/attendance/overview`, ({ request }) => (askedSchool(request) === GROUP[2]!.id ? failed('Attendance')() : undefined))
+
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
   ...YEAR_SCENARIOS,
   ...STREAM_SCENARIOS,
@@ -905,6 +930,12 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   'final-conversations-attachments:error@teacher': inbox(() => HttpResponse.json({ code: 'INTERNAL' }, { status: 500 })),
   'final-conversations-attachments:loading@teacher': inbox(async () => { await delay('infinite'); return HttpResponse.json({}) }),
   'final-conversations-attachments:offline@teacher': teacherFiles('default'),
+  [`${ALL_SCHOOLS}:default`]: group(),
+  [`${ALL_SCHOOLS}:quicklook`]: group(),
+  [`${ALL_SCHOOLS}:offline`]: group(),
+  [`${ALL_SCHOOLS}:empty`]: group({ everyTaken: true }),
+  [`${ALL_SCHOOLS}:error`]: [lastSchoolFails, ...group()],
+  [`${ALL_SCHOOLS}:loading`]: [http.get(`${A}/attendance/overview`, held)],
   'academics-classes-add-section:default': ADD_SECTION,
   ...Object.fromEntries(['default', 'offline'].map((st) => [`finance-reports-collections:${st}`, [collectionsDashboard(false)]])),
   'finance-reports-collections:big': [collectionsDashboard(true)],
