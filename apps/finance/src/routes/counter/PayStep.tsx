@@ -40,7 +40,7 @@ function PayStepSkeleton({ rows }: { rows: number }) {
           <li key={i} className="ct-row bg-[rgb(var(--background-secondary))]">
             <span className="ct-main">
               <Skeleton className="my-1 h-3.5 w-[52%]" />
-              <Skeleton className="h-[11px] w-[34%]" />
+              <Skeleton className="h-2.75 w-[34%]" />
             </span>
             <Skeleton className="h-3.5 w-18 flex-none" />
           </li>
