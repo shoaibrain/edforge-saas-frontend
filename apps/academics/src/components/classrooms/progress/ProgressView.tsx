@@ -1,7 +1,7 @@
 /**
- * Progress on a classroom with the stream on: the read-only view first, and
- * marks and the register once asked for, by a link or by an address that names
- * something in them. It stays there until the tab is left.
+ * Progress on a classroom with the stream on: the read-only view, and marks and
+ * the register once an address names something in them. It stays there until the
+ * tab is left.
  */
 
 import { useState } from 'react'
@@ -17,5 +17,5 @@ export function ProgressView({ section, schoolId, closed }: { section: SectionRe
   const [asked, setAsked] = useState(false)
   if (named && !asked) setAsked(true)
   if (named || asked) return <ProgressTab section={section} closed={closed} />
-  return <ClassProgress section={section} schoolId={schoolId} onTools={() => setAsked(true)} />
+  return <ClassProgress section={section} schoolId={schoolId} />
 }

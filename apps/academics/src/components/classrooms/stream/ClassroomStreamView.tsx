@@ -4,7 +4,7 @@
  */
 
 import { useNavigate } from '@tanstack/react-router'
-import { useContext, useState } from 'react'
+import { useContext, useRef, useState } from 'react'
 import { Bell, BookOpen } from 'lucide-react'
 import { ABACContext } from '@edforge/abac'
 import { useTranslation } from '@edforge/i18n'
@@ -35,6 +35,19 @@ export function ClassroomStreamView({ section, schoolId, closed }: { section: Se
   const open = (tab: 'people') => navigate({ search: { tab } as never })
   // The post being written here in the stream; `kind` is the usual post that opened it.
   const [writing, setWriting] = useState<{ kind?: string }>()
+  const openedFrom = useRef<HTMLElement | null>(null)
+  const compose = (kind?: string) => {
+    openedFrom.current = document.activeElement as HTMLElement | null
+    setWriting({ kind })
+  }
+  // Closing gives focus back: on a phone to the dock's New post, else to what opened the box.
+  // A tap elsewhere has already put it where the person wants it.
+  const shut = (outside?: boolean) => {
+    setWriting(undefined)
+    if (outside) return
+    const dock = isPhone ? [...document.querySelectorAll<HTMLElement>('[data-dock] button')].find((b) => b.textContent?.trim() === t('classroom.newPost')) : undefined
+    ;(dock ?? openedFrom.current)?.focus()
+  }
   const jobs = kinds.map((kind) => ({ kind, label: t(`classroom.jobs.${kind}`), icon: JOB_ICON[kind] }))
   const group = useClassGroup(section)
   const others = group.rows.filter((r) => r.id !== section.sectionId)
@@ -70,8 +83,8 @@ export function ClassroomStreamView({ section, schoolId, closed }: { section: Se
         above={isPhone ? <div className="mb-7"><ClassStudents compact section={section} schoolId={schoolId} onOpen={() => open('people')} /></div> : undefined}
         composer={
           !closed && kinds.length > 0 ? (
-            <StreamComposer author={{ name: user?.name ?? '' }} prompt={t('classroom.tell', { name: shortName ?? section.sectionName ?? section.courseName })} onCompose={(kind) => setWriting({ kind })} jobs={jobs} disabled={!online}>
-              {writing && <InlinePost key={writing.kind ?? ''} section={section} schoolId={schoolId} group={group} kinds={kinds} asked={writing.kind} online={online} onClose={() => setWriting(undefined)} />}
+            <StreamComposer author={{ name: user?.name ?? '' }} prompt={t('classroom.tell', { name: shortName ?? section.sectionName ?? section.courseName })} onCompose={compose} jobs={jobs} disabled={!online}>
+              <InlinePost key={section.sectionId} section={section} schoolId={schoolId} group={group} kinds={kinds} opened={writing} online={online} onClose={shut} />
             </StreamComposer>
           ) : undefined
         }

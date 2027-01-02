@@ -6,13 +6,13 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Calendar, Send } from 'lucide-react'
+import { Calendar, Send, X } from 'lucide-react'
 import { useIsTenantAdmin } from '@edforge/abac'
 import { useCreateNotice } from '@edforge/api-client/hooks'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { schoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
-import { Button, DateInput, PillSelect, SegmentedControl, Textarea } from '@edforge/ui'
+import { Button, DateInput, IconButton, PillSelect, SegmentedControl, Textarea } from '@edforge/ui'
 import type { CreateNoticeDto, SectionResponseDto } from '@aibrains/shared-types'
 import { createClassworkItem } from '../../../services/academics.service'
 import { classworkKeys } from '../../../hooks/useClasswork'
@@ -35,15 +35,16 @@ function weekEnd(today: string, schoolDays: readonly string[]) {
   return addDays(today, ahead >= 2 ? ahead : ahead + 7)
 }
 
-export function InlinePost({ section, schoolId, group, kinds, asked, online, onClose }: {
+export function InlinePost({ section, schoolId, group, kinds, opened, online, onClose }: {
   section: SectionResponseDto
   schoolId: string
   group: ReturnType<typeof useClassGroup>
   kinds: PostKind[]
-  /** The usual post that opened it. */
-  asked?: string
+  /** Set while the box shows, with the usual post that opened it. Shut, it keeps what was typed. */
+  opened?: { kind?: string }
   online: boolean
-  onClose: () => void
+  /** `outside` is a tap elsewhere on the page. */
+  onClose: (outside?: boolean) => void
 }) {
   const { t, i18n } = useTranslation('portal')
   const queryClient = useQueryClient()
@@ -60,7 +61,14 @@ export function InlinePost({ section, schoolId, group, kinds, asked, online, onC
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
 
-  const kind = picked ?? kinds.find((k) => k === asked) ?? kinds[0]
+  // A usual post that names a kind picks it again.
+  const [seen, setSeen] = useState(opened)
+  if (opened !== seen) {
+    setSeen(opened)
+    if (opened?.kind) setPicked(opened.kind as PostKind)
+  }
+  const kind = picked ?? kinds.find((k) => k === opened?.kind) ?? kinds[0]
+  const open = !!opened
   const homework = kind === 'homework'
   const subjects = admin ? group.rows.filter((r) => r.subject) : []
   const chosen = subjects.find((r) => r.id === (subject ?? section.sectionId)) ?? subjects[0]
@@ -75,9 +83,9 @@ export function InlinePost({ section, schoolId, group, kinds, asked, online, onC
   // tree, so a press in a list or calendar this box opens is not outside.
   const inside = useRef<Event | null>(null)
   useEffect(() => {
-    if (message) return
+    if (!open || message) return
     const tapped = (e: Event) => {
-      if (e !== inside.current) onClose()
+      if (e !== inside.current) onClose(true)
     }
     // Not at once: the press that opened the box is still on its way up.
     const wait = setTimeout(() => document.addEventListener('click', tapped))
@@ -85,7 +93,7 @@ export function InlinePost({ section, schoolId, group, kinds, asked, online, onC
       clearTimeout(wait)
       document.removeEventListener('click', tapped)
     }
-  }, [message, onClose])
+  }, [open, message, onClose])
 
   const post = async () => {
     if (!message || !online || busy) return
@@ -100,12 +108,20 @@ export function InlinePost({ section, schoolId, group, kinds, asked, online, onC
       // The post is sent: a stream that cannot be read again must not read as a failed send.
       void queryClient.invalidateQueries({ queryKey: ['class-stream', schoolId, section.sectionId] })
       if (homework) void queryClient.invalidateQueries({ queryKey: classworkKeys.section(target) })
+      setText('')
+      setPicked(undefined)
+      setSubject(undefined)
+      setOtherDay(undefined)
+      setPicking(false)
+      setBusy(false)
       onClose()
     } catch {
       setFailed(true)
       setBusy(false)
     }
   }
+
+  if (!open) return null
 
   return (
     <div
@@ -120,13 +136,14 @@ export function InlinePost({ section, schoolId, group, kinds, asked, online, onC
       }}
     >
       {/* Shown with one kind too, so a message is not saved as homework unsaid. */}
-      <div>
+      <div className="flex items-center justify-between gap-2">
         <SegmentedControl
           aria-label={t('classroom.post.kind')}
           value={kind}
           onChange={(value) => setPicked(value as PostKind)}
           tabs={kinds.map((k) => ({ id: k, label: t(`classroom.post.kinds.${k}`) }))}
         />
+        <IconButton icon={X} label={t('common:close')} onClick={() => onClose()} className="shrink-0 rounded-full bg-[rgb(var(--background-tertiary))]" />
       </div>
       <Textarea autoFocus rows={3} aria-label={t('classroom.post.message')} maxLength={MESSAGE_MAX} value={text} onChange={(e) => setText(e.target.value)} />
       <div className="flex flex-wrap items-center gap-2">

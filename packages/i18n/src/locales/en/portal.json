@@ -261,8 +261,7 @@
       "presentLater": "Each school day adds a bar here. Today's comes once attendance is taken.",
       "presentHow": "Each bar is one day attendance was taken; taller is fuller.",
       "dayIs": "{{date}}: {{pct}}% present",
-      "gap": "{{low}}s run {{count}} points below {{high}}s. The lowest day was {{date}}.",
-      "tools": "Marks and register"
+      "gap": "{{low}}s run {{count}} points below {{high}}s. The lowest day was {{date}}."
     },
     "message": "Message {{name}}",
     "today": "Today",
@@ -441,7 +440,6 @@
       "wasAway_one": "{{names}} was away",
       "wasAway_other": "{{names}} were away",
       "everyone": "Everyone",
-      "takenBy": "Taken by {{name}}",
       "noWord": "No word from home.",
       "openRecord": "Open record",
       "notTaken": "not taken yet",

@@ -96,5 +96,5 @@ export function useStaffScoreCards(section: SectionResponseDto, schoolId: string
 function SharedScoreCard({ schoolId, sectionId, toasts, ...card }: Omit<ScoreCardProps, 'share' | 'onShare'> & { schoolId: string; sectionId: string; toasts: { shared: string; stopped: string } }) {
   const sharing = useScoreSharing(schoolId, sectionId, toasts)
   const id = card.card.assignmentId
-  return <ScoreCard {...card} share={sharing.ready ? sharing.stateOf(id) : undefined} onShare={(to) => sharing.set(id, to)} />
+  return <ScoreCard {...card} sectionId={sectionId} share={sharing.ready ? sharing.stateOf(id) : undefined} onShare={(to) => sharing.set(id, to)} />
 }

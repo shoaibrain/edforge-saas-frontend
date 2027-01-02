@@ -6,11 +6,12 @@
 
 import { PenLine, Sheet, UserCheck } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
-import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
+import { useAcadFlag, useIsSchoolLead, useIsTenantAdmin, usePermission } from '@edforge/abac'
 import { useDockPlace, type DockMoreItem } from '@edforge/config/dock-place'
 import { useTranslation } from '@edforge/i18n'
 import { Button, PageHead, PageSchoolLine, useIsPhone, useShellTaskBarShown } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
+import { scoresDue, useScoring } from '../../school/classes/useScoresDue'
 import { useClassroomGlance } from '../classroom-page/useClassroomGlance'
 import { useEnterMarks } from '../classroom-page/useEnterMarks'
 import { useClassGroup } from './useClassGroup'
@@ -62,7 +63,7 @@ export function ClassPageHead({ section, schoolId, closed, markable, refused = f
   onPost: () => void
 }) {
   const { t } = useTranslation('portal')
-  const { name } = useClassGroup(section)
+  const { name, ids } = useClassGroup(section)
   const handheld = useShellTaskBarShown()
   const isPhone = useIsPhone()
   const navigate = useNavigate()
@@ -76,8 +77,14 @@ export function ClassPageHead({ section, schoolId, closed, markable, refused = f
   const line = useClassLine(section)
   const about = state ?? line
 
+  // An exam being scored with marks still to enter: Enter scores opens that sheet.
+  const canScore = usePermission('edit', 'exam-scores')
+  const sheetsOn = useAcadFlag('acadScoreSheets') && canScore && !refused && !closed
+  const due = scoresDue(useScoring(schoolId, section.academicYearId, sheetsOn), [section.sectionId, ...ids])
+  const openDue = due && (() => void navigate({ to: '/classrooms/$sectionId/marks', params: { sectionId: due.sectionId }, search: { exam: due.examId } }))
+
   const attendance = onTakeAttendance && { label: t('classroom.takeAttendance'), icon: UserCheck, onPress: onTakeAttendance }
-  const scores = markable && { label: t('classroom.enterScores'), icon: Sheet, onPress: enterMarks }
+  const scores = (markable || openDue) && { label: t('classroom.enterScores'), icon: Sheet, onPress: openDue || enterMarks }
   const post = canPost && { label: t('classroom.newPost'), icon: PenLine, onPress: onPost }
 
   useDockPlace(
@@ -85,10 +92,13 @@ export function ClassPageHead({ section, schoolId, closed, markable, refused = f
       ? {
           shape: 'record',
           kind: 'Section (class)',
-          // A teacher's two jobs are in the dock (a tablet posts from the stream); a leader's are under More.
+          // A teacher's jobs are in the dock (a tablet posts from the stream), and scores that are due take it over; a leader's are under More.
+          state: !leader && openDue ? 'scores-due' : undefined,
           jobs: leader
             ? {}
-            : {
+            : openDue
+              ? { 'Enter scores': { label: t('classroom.enterScores'), icon: Sheet, onPress: openDue, style: 'filled' as const } }
+              : {
                 ...(attendance && { 'Take attendance': { ...attendance, style: 'quiet' as const } }),
                 ...(isPhone && post && { 'New post': { ...post, style: 'filled' as const } }),
               },

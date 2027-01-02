@@ -21,11 +21,14 @@ const group = {
 const onClose = vi.fn()
 
 function open(asked?: string, online = true) {
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <InlinePost section={section} schoolId="sch" group={group} kinds={['homework', 'notice']} asked={asked} online={online} onClose={onClose} />
-    </QueryClientProvider>,
+  const client = new QueryClient()
+  const box = (opened?: { kind?: string }) => (
+    <QueryClientProvider client={client}>
+      <InlinePost section={section} schoolId="sch" group={group} kinds={['homework', 'notice']} opened={opened} online={online} onClose={onClose} />
+    </QueryClientProvider>
   )
+  const view = render(box({ kind: asked }))
+  return { shut: () => view.rerender(box()), reopen: (kind?: string) => view.rerender(box({ kind })) }
 }
 const write = (text: string) => fireEvent.change(screen.getByRole('textbox'), { target: { value: text } })
 const post = () => screen.getByRole('button', { name: /classroom\.post\.(send|retry)|^post$|try again/i })
@@ -86,5 +89,17 @@ describe('the composer in the stream', () => {
     await tick()
     fireEvent.click(document.body)
     expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('closes from the round button and from Escape, and keeps what was typed', () => {
+    const box = open()
+    write('Read.')
+    fireEvent.click(screen.getByRole('button', { name: /close/i }))
+    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledTimes(2)
+    box.shut()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    box.reopen()
+    expect(screen.getByRole('textbox')).toHaveValue('Read.')
   })
 })

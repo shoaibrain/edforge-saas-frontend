@@ -13,6 +13,8 @@ import type { ScoreCardData } from './scores'
 import type { ShareState } from './useScoreSharing'
 
 export interface ScoreCardProps {
+  /** The classroom whose marks the card is from. */
+  sectionId: string
   card: ScoreCardData
   time: string
   author: string
@@ -28,7 +30,7 @@ export interface ScoreCardProps {
   onShare: (to: boolean) => void
 }
 
-export function ScoreCard({ card, time, author, course, sectionName, teacherName, passing, share, own, online, onShare }: ScoreCardProps) {
+export function ScoreCard({ sectionId, card, time, author, course, sectionName, teacherName, passing, share, own, online, onShare }: ScoreCardProps) {
   const { t } = useTranslation('portal')
   const navigate = useNavigate()
   const { average, possible, scores, total, missing, previous } = card
@@ -81,10 +83,10 @@ export function ScoreCard({ card, time, author, course, sectionName, teacherName
             <span>{who()}</span>
             <span className="flex-1" />
             <a
-              href="?tab=progress"
+              href={`/academics/classrooms/${sectionId}?tab=progress&mode=marks&assessment=${encodeURIComponent(card.assignmentId)}`}
               onClick={(e) => {
                 e.preventDefault()
-                void navigate({ search: { tab: 'progress' } as never })
+                void navigate({ to: '/classrooms/$sectionId', params: { sectionId }, search: { tab: 'progress', mode: 'marks', assessment: card.assignmentId } as never })
               }}
               className="inline-flex min-h-11 items-center gap-2 rounded-[12px] px-4 text-sm leading-4.5 font-semibold whitespace-nowrap text-[rgb(var(--tint))] no-underline lg:min-h-8"
             >

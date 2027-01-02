@@ -1,7 +1,7 @@
 /**
  * A classroom's Progress view: what this term's attendance already says. Read
- * only; marks and the register stay a step behind it. The figures are this
- * classroom's own attendance, read a stretch of days at a time.
+ * only. The figures are this classroom's own attendance, read a stretch of days
+ * at a time.
  */
 
 import { useNavigate } from '@tanstack/react-router'
@@ -30,7 +30,7 @@ const said = 'text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]'
 const mark = (status: string) =>
   status === 'absent' || status === 'excused' ? 'bg-[rgb(var(--state-danger-fg))]' : status === 'late' ? 'bg-[rgb(var(--state-warning-fg))]' : 'bg-[rgb(var(--text-secondary))] opacity-55'
 
-export function ClassProgress({ section, schoolId, onTools }: { section: SectionResponseDto; schoolId: string; /** Opens marks and the register. */ onTools: () => void }) {
+export function ClassProgress({ section, schoolId }: { section: SectionResponseDto; schoolId: string }) {
   const { t, i18n } = useTranslation('portal')
   const navigate = useNavigate()
   const today = schoolToday(getSchoolContext().resolvedSettings?.timezone)
@@ -172,11 +172,6 @@ export function ClassProgress({ section, schoolId, onTools }: { section: Section
           </div>
         )}
       </section>
-
-      <Button variant="ghost" className="self-start" onClick={onTools}>
-        {t('classroom.progress.tools')}
-        <ChevronRight className="size-4" aria-hidden="true" />
-      </Button>
     </div>
   )
 }

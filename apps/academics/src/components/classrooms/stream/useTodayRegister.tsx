@@ -77,8 +77,6 @@ export function useTodayRegister(section: SectionResponseDto, schoolId: string):
     return r?.status === 'absent' && !r.excuseReason && !r.notes
   }
   const absent = students.filter((s) => away.has(s.studentId)).sort((a, b) => Number(unexplained(b.studentId)) - Number(unexplained(a.studentId)))
-  // Who marked it, where the server names them.
-  const taker = records.map((r) => (r as { markedByName?: string }).markedByName).find((n) => n && !n.includes('@'))
   const label = t('classroom.register.label', { here, count: students.length, away: absent.length })
   // What the person who took it wrote; nothing says a family was told, which the server can't prove.
   const why = (studentId: string) => {
@@ -101,7 +99,6 @@ export function useTodayRegister(section: SectionResponseDto, schoolId: string):
                 {t('classroom.register.head')} · <b>{t('classroom.register.of', { here, count: students.length })}</b> {t('classroom.register.here')}
               </>
             }
-            detail={taker ? t('classroom.register.takenBy', { name: taker }) : undefined}
             timeLabel={time}
           >
             <AttendanceRegister
