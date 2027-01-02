@@ -11,11 +11,12 @@ describe('a sample file for an upload step', () => {
     expect(existsSync(sampleFile('Grade 8 math revision sheet.pdf'))).toBe(true)
     expect(existsSync(sampleFile('Retest seating.png'))).toBe(true)
     expect(existsSync(sampleFile('Formula sheet.pdf'))).toBe(true)
+    expect(existsSync(sampleFile('Scores export.xlsx.pdf'))).toBe(true)
   })
 
   it.each([
     '../map.json', '../../e2e/fixtures/users.csv', '/etc/passwd', 'sub/students.csv', 'students.csv/..', '.env', 'students.json',
-    '../Map File.csv', '/etc/Passwd File.pdf', 'Sub Folder/Students.csv', 'Students..pdf', 'Two  spaces.pdf', ' Leading space.pdf', 'Trailing space .pdf', '.Hidden File.pdf',
+    '../Map File.csv', '/etc/Passwd File.pdf', 'Sub Folder/Students.csv', 'Students..pdf', 'Two  spaces.pdf', ' Leading space.pdf', 'Trailing space .pdf', '.Hidden File.pdf', 'a..pdf', '.a.pdf', 'a/b.c.pdf', 'a .b.pdf', 'a. b.pdf', 'a-.b.pdf',
   ])(
     'refuses %s: the map comes from the pull request under judgement',
     (name) => {

@@ -113,7 +113,7 @@ const SAMPLES = fileURLToPath(new URL('./samples', import.meta.url))
  * judgement, and any other path would hand a file of the judging machine to its app.
  */
 export function sampleFile(name: string): string {
-  if (!/^[A-Za-z0-9][A-Za-z0-9-]*( [A-Za-z0-9-]+)*\.(csv|xlsx|pdf|jpg|png|doc)$/.test(name)) throw new Error(`not a sample file name: ${name}`)
+  if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]| (?=[A-Za-z0-9-])|(?<=[A-Za-z0-9])\.(?=[A-Za-z0-9]))*\.(csv|xlsx|pdf|jpg|png|doc)$/.test(name)) throw new Error(`not a sample file name: ${name}`)
   return join(SAMPLES, name)
 }
 
@@ -402,11 +402,7 @@ const browserRole = (persona: string): E2ERole => (persona === 'visitor' ? 'Tena
 const SAMPLE_PERSONA: Record<string, string> = { vp: 'vice-principal' }
 
 /** Screens the app shows to another persona than the locked map's; the design is still drawn for the locked one. */
-const SEEN_AS: Readonly<Record<string, string>> = {
-  'pending-transport-boarding': 'helper',
-  // One state only: the design draws the refusal as the counselor whoever the capture is.
-  'academics-classes-grading-policies:no-access': 'counselor',
-}
+const SEEN_AS: Readonly<Record<string, string>> = { 'pending-transport-boarding': 'helper' }
 
 /**
  * The moment each capture is taken, as the design draws it: Wednesday, February 10, 2027, 10:48 AM
@@ -446,8 +442,6 @@ export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
   ...Object.fromEntries(['default', 'big', 'offline'].map((state) => [`people-attendance-attendance-month:${state}`, '2027-01-29T17:48:00.000Z'])),
   ...Object.fromEntries(['empty', 'error', 'loading'].map((state) => [`people-attendance-attendance-month:${state}`, '2027-02-01T17:48:00.000Z'])),
   'pending-transport-boarding:default': '2027-02-10T15:17:00.000Z',
-  // Grading policies offline shows what was saved at 10:12 AM.
-  'academics-classes-grading-policies:offline': '2027-02-10T17:12:00.000Z',
   // Payments offline shows figures from 9:40 AM.
   'finance-payments-payments:offline': '2027-02-10T16:40:00.000Z',
   'shell-today-new-school:default': '2026-08-21T17:20:00.000Z',
@@ -500,7 +494,7 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   await page.context().route((url) => url.origin !== APP_ORIGIN, (route) => route.abort('blockedbyclient'))
   if (opts.mock !== false && s.school === 'review') {
     const screen = s.id.replace(/@.*$/, '').replace(/--.*$/, '')
-    await mockSampleSchool(page, { persona: s.route === '/login' ? 'visitor' : SEEN_AS[`${screen}:${s.state}`] ?? SEEN_AS[screen] ?? SAMPLE_PERSONA[s.persona] ?? s.persona, now: sampleDay(screen, s.state, s.persona), studentLeave: screen !== 'shell-today-today' })
+    await mockSampleSchool(page, { persona: s.route === '/login' ? 'visitor' : SEEN_AS[screen] ?? SAMPLE_PERSONA[s.persona] ?? s.persona, now: sampleDay(screen, s.state, s.persona), studentLeave: !/^shell-(today-today|search-search|navigation-account|schools-switcher)$/.test(screen) })
     // A state's own handlers (an error, a hold, an empty list) answer first; the school answers the rest.
     const own = (s.state ?? 'default') === 'default' && !s.scenario ? [] : (reviewScenario(s.scenario ?? `${screen}:${s.state}`) ?? [])
     if (own.length) await serveHandlers(page, own, { skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/[^/]+$|schools$)/.test(url.pathname) })
