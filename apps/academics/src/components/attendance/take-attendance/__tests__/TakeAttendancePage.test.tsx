@@ -574,7 +574,9 @@ describe('Take attendance in a Bikram Sambat school', () => {
     expect(within(dialog).getByText('Magh 2083')).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: /28 Magh 2083.*not yet/ })).toBeDisabled()
     expect(within(dialog).getByRole('button', { name: /25 Magh 2083.*no school/ })).toBeDisabled()
-    await userEvent.click(within(dialog).getByRole('button', { name: /23 Magh 2083/ }))
-    expect(navigate.mock.calls.at(-1)?.[0].search({})).toEqual({ day: '2027-02-06', saved: 1 })
+    // Saturday, which the school's week does not teach.
+    expect(within(dialog).getByRole('button', { name: /23 Magh 2083.*no school/ })).toBeDisabled()
+    await userEvent.click(within(dialog).getByRole('button', { name: /22 Magh 2083/ }))
+    expect(navigate.mock.calls.at(-1)?.[0].search({})).toEqual({ day: '2027-02-05', saved: 1 })
   })
 })

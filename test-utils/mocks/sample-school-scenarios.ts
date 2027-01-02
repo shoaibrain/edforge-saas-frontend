@@ -1485,7 +1485,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${ROLL}:closed`]: [closedClass, closedDay],
   [`${ROLL}:closed-blank`]: [closedClass],
   // Math in 9 B, which nobody has marked yet.
-  [`${ROLL}:period`]: [],
+  [`${ROLL}:period`]: [http.get(`${A}/leave-requests`, () => HttpResponse.json({ items: [] }))],
   // The capture cuts the network once the roll is read.
   [`${ROLL}:offline`]: [],
   [`${ROLL}:notes`]: [yesterday],

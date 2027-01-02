@@ -141,7 +141,7 @@ export function DayPicker({ schoolId, day, today, last, note, onChoose }: DayPic
               aria-label={[format(d, { weekday: 'long', month: 'long', day: 'numeric' }), why].filter(Boolean).join(', ')}
               onClick={() => choose(d)}
               className={cn(
-                'h-11 w-11 rounded-full text-sm leading-[1.55] tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-[rgb(var(--tint))] disabled:cursor-default disabled:opacity-40',
+                'h-11 w-11 rounded-full text-sm leading-[1.55] tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-[rgb(var(--tint))] disabled:cursor-default disabled:text-[rgb(var(--text-secondary))] disabled:opacity-[0.38]',
                 d === day ? 'bg-[rgb(var(--tint))] font-semibold text-[rgb(var(--on-tint))]' : d === today ? 'font-semibold text-[rgb(var(--tint-ink))]' : 'text-[rgb(var(--text-primary))]',
               )}
             >

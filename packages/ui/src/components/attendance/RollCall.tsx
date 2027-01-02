@@ -561,7 +561,7 @@ export function RollCall({
   )
 
   const menuEntry = menu ? roll.find((e) => e.personId === menu.personId) : undefined
-  const handlers = { still, plainUncounted: showNotMarked, focus, seats, textOf: seatText, register: registerSeat, onTap: tap, onChoose: choose, onMove: move, onFocusSeat: focus.set, onMenu: openMenu }
+  const handlers = { still, plainUncounted: showNotMarked, fewUnmarked: uncounted.length < markable.length - uncounted.length, focus, seats, textOf: seatText, register: registerSeat, onTap: tap, onChoose: choose, onMove: move, onFocusSeat: focus.set, onMenu: openMenu }
 
   return (
     <div className={cn('relative flex flex-col', className)} data-attendance-kind={kind} data-attendance-saved={saved || undefined}>
@@ -868,6 +868,8 @@ const ViewSwitch = memo(function ViewSwitch({ view, onChange, t }: { view: Atten
 interface SeatHandlers {
   still: boolean
   plainUncounted: boolean
+  /** One or two unmarked among a marked roll keep their names dark; a blank day greys them. */
+  fewUnmarked: boolean
   focus: FocusStore
   seats: SeatStore
   textOf: (entry: AttendanceRollEntry) => { state: AttendanceSeatState; word: string; unsaid: string }
@@ -1010,7 +1012,7 @@ const Seat = memo(function Seat({ entry: given, shownName, compact, ...handlers 
           'group flex w-full flex-col items-center gap-1.5 rounded-[var(--radius-md)] px-1 pb-2.5 pt-2 text-center text-phone-footnote font-medium leading-4.5 [overflow-wrap:anywhere]',
           'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--tint))]',
           disabled ? 'cursor-default text-[rgb(var(--text-secondary))]' : !handlers.still && 'cursor-pointer hover:bg-[rgb(var(--background-tertiary))]',
-          state === 'uncounted' ? 'text-[rgb(var(--text-secondary))]' : !disabled && 'text-[rgb(var(--text-primary))]',
+          state === 'uncounted' && !handlers.fewUnmarked ? 'text-[rgb(var(--text-secondary))]' : !disabled && 'text-[rgb(var(--text-primary))]',
         )}
       >
         <span data-seat-face className="relative grid place-items-center rounded-full">
@@ -1420,7 +1422,8 @@ function MarkMenu({
 
   const left = typeof window === 'undefined' ? x : Math.min(x, window.innerWidth - 216)
   const top = typeof window === 'undefined' ? y : Math.min(y, window.innerHeight - (heading ? 232 : 160))
-  return (
+  // On the body, as a menu over the page is: the roll's own box must not hold or clip it.
+  return createPortal(
     <div
       ref={ref}
       role="menu"
@@ -1430,7 +1433,7 @@ function MarkMenu({
       style={{ left, top }}
       className="fixed z-50 flex min-w-52 flex-col rounded-[var(--radius-lg)] bg-[rgb(var(--background-elevated))] p-1.5 shadow-[var(--shadow-float)]"
     >
-      {heading && <div className="px-3 py-1.5 text-phone-footnote text-[rgb(var(--text-secondary))]">{heading}</div>}
+      {heading && <div className="px-3 py-1.5 text-phone-footnote leading-[1.4] text-[rgb(var(--text-secondary))]">{heading}</div>}
       {(
         [
           ['here', words.menuHere],
@@ -1461,9 +1464,10 @@ function MarkMenu({
           </button>
         </>
       )}
-    </div>
+    </div>,
+    document.body,
   )
 }
 
 const MENU_ITEM =
-  'flex min-h-10 items-center gap-2 rounded-[var(--radius-md)] px-3 text-left text-sm font-semibold text-[rgb(var(--tint))] [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:text-base [@media(pointer:coarse)]:leading-[1.4] [&_svg]:h-4.5 [&_svg]:w-4.5 hover:bg-[rgb(var(--tint-soft))] focus-visible:bg-[rgb(var(--tint-soft))] focus-visible:outline-none'
+  'flex min-h-10 items-center gap-2 rounded-[var(--radius-md)] px-3 text-left text-sm leading-[1.55] font-semibold text-[rgb(var(--tint))] touch:min-h-11 touch:text-base touch:leading-[1.4] [&_svg]:h-4.5 [&_svg]:w-4.5 hover:bg-[rgb(var(--tint-soft))] focus-visible:bg-[rgb(var(--tint-soft))] focus-visible:outline-none'
