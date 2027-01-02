@@ -162,6 +162,21 @@ describe('putting families on the queue once', () => {
     mutate.mockReset()
   })
 
+  it('keeps a family it could not reach to call, and never counts it as queued', () => {
+    ready()
+    state.items = [absent, { ...absent, studentId: 'b', studentName: 'Max Roe' }]
+    state.consents.set('b', [])
+    notes(true)
+    fireEvent.click(screen.getByRole('button', { name: /on the text queue|^Queue/ }))
+    cleanup()
+    notes(true)
+    expect(screen.queryByText('These families are already on your text queue')).toBeNull()
+    expect(screen.getByText(/^1 family already is on your text queue today/)).toBeTruthy()
+    expect(screen.getAllByText(/Max Roe/).length).toBeGreaterThan(0)
+    expect(JSON.parse(localStorage.getItem(localStorage.key(0)!)!).ids).toEqual(['a'])
+    mutate.mockReset()
+  })
+
   it('offers nothing to queue while the text queue is switched off', () => {
     ready()
     state.queueState = 'off'

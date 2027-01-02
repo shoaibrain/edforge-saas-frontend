@@ -215,7 +215,9 @@ export function NotesView({ schoolId, date, sends, mine, onOpenQueue, onRefused,
       { date, studentIds, requestId: attempt.id },
       {
         onSuccess: () => {
-          const taken = { ids: [...new Set([...now.ids, ...studentIds])], at: Date.now(), reachable: plan.reachable }
+          // A family the queue can't reach was not put on it: it stays listed to call, and can be queued once it can be reached.
+          const unreached = new Set(plan.unreachable.map((c) => c.studentId))
+          const taken = { ids: [...new Set([...now.ids, ...studentIds.filter((id) => !unreached.has(id))])], at: Date.now(), reachable: plan.reachable }
           writeQueued(schoolId, date, taken)
           setSent(taken)
           setQueued({
@@ -310,7 +312,7 @@ export function NotesView({ schoolId, date, sends, mine, onOpenQueue, onRefused,
             action={action}
             busyLabel="Putting them on the queue"
             error={{ what: 'Couldn’t put the families on the queue.', rest: templateMissing ? 'The school has no approved note yet.' : isRefusal(queue.error) ? 'Nothing was added.' : 'They may have been added; trying again adds nobody twice.' }}
-            blocked={!online ? (phone ? '' : 'Needs the internet') : textQueue.state === 'loading' ? 'Checking the text queue' : !dry ? 'Checking who is still absent' : !counted && !consents.failed ? 'Checking who has agreed to texts' : plan.studentIds.length === 0 ? 'No family is chosen' : undefined}
+            blocked={!online ? (phone ? '' : 'Needs the internet') : textQueue.state === 'loading' ? 'Checking the text queue' : !dry ? 'Checking who is still absent' : !counted && !consents.failed ? 'Checking who has agreed to texts' : plan.studentIds.length === 0 ? 'No family is chosen' : sent.ids.length > 0 && counted && plan.reachable === 0 ? 'No other family can get a text' : undefined}
             onAction={send}
           />, document.body)}
         </>
