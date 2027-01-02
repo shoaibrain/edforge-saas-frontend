@@ -4,7 +4,7 @@
  * for faces and information.
  */
 import { cn } from '@edforge/ui'
-import type { JobFamily, LeaveSeries } from '../../lib/people'
+import type { LeaveSeries } from '../../lib/people'
 
 export type Tone = 'action' | 'people' | 'success' | 'warning' | 'danger' | 'neutral'
 
@@ -50,12 +50,4 @@ export const SERIES_FILL: Record<LeaveSeries, string> = {
   long: 'bg-[rgb(var(--chart-cat-3))]',
   training: 'bg-[rgb(var(--chart-cat-6))]',
   other: 'bg-[rgb(var(--border-tertiary))]',
-}
-
-/** Job families on the staff share bar. */
-export const FAMILY_FILL: Record<JobFamily, string> = {
-  teaching: 'bg-[rgb(var(--chart-cat-3))]',
-  leadership: 'bg-[rgb(var(--chart-cat-2))]',
-  office: 'bg-[rgb(var(--chart-cat-1))]',
-  care: 'bg-[rgb(var(--chart-cat-4))]',
 }

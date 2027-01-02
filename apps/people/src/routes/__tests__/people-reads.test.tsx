@@ -42,7 +42,6 @@ vi.mock('@edforge/date-utils', async (orig) => ({
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }))
 
-import { Overview } from '../overview'
 import StaffPage from '../staff'
 import LeavePage from '../leave'
 import AttendancePage from '../attendance'
@@ -119,19 +118,9 @@ afterEach(() => {
 describe('People reads per route, desktop (S4-02)', () => {
   beforeEach(() => setDesktop({ width: 1280, height: 800 }))
 
-  it('/people: the overview shows staff, leave and logins, so it reads each once (no classrooms or audit, S10-03)', async () => {
-    renderAt(<Overview />)
-    await settle()
-    expect(log()).toEqual([WINDOW, '/staff', '/users'].sort())
-  })
-
-  it('/people and /people/staff for a principal: no GET /users, which only an organization admin may read', async () => {
+  it('/people/staff for a principal: no GET /users, which only an organization admin may read', async () => {
     who.admin = false
     try {
-      renderAt(<Overview />)
-      await settle()
-      expect(log()).toEqual([WINDOW, '/staff'].sort())
-      cleanup()
       renderAt(<StaffPage />)
       await settle()
       expect(log()).not.toContain('/users')
@@ -189,12 +178,6 @@ describe('People reads per route, desktop (S4-02)', () => {
 
 describe('People reads per route, phone upright (S4-02)', () => {
   beforeEach(() => setPhone({ width: 375, height: 812 }))
-
-  it('/people: the phone overview reads staff and leave, never the user accounts or classrooms', async () => {
-    renderAt(<Overview />)
-    await settle()
-    expect(log()).toEqual([WINDOW, '/staff'].sort())
-  })
 
   it('/people/staff: the phone list reads staff, leave and classrooms, never the user accounts', async () => {
     renderAt(<StaffPage />)

@@ -83,7 +83,7 @@ const SETUP: ReadonlyArray<readonly [RegExp, string]> = [
   [/^\/settings\//, '/settings'],
   [/^\/academics\/setup(\/|$)/, '/academics'],
   [/^\/finance\/configuration(\/|$)/, '/finance'],
-  [/^\/people\/(access|roles)(\/|$)/, '/people'],
+  [/^\/people\/(access|roles)(\/|$)/, '/people/staff'],
 ]
 
 /** The parent a pushed screen goes back to when there is no history; null when the route is not pushed. */

@@ -194,7 +194,7 @@ export function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardV
           eyebrow: t('phoneToday.deck.signIns.label'),
           title: t('phoneToday.deck.signIns.figure', { count: card.staff, n: num(card.staff) }),
           subtitle: t('phoneToday.deck.signIns.caption'),
-          action: link(t('phoneToday.deck.signIns.action'), '/people'),
+          action: link(t('phoneToday.deck.signIns.action'), '/people/staff'),
         }
       case 'exams':
         return {

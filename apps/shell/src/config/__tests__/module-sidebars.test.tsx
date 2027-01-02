@@ -63,7 +63,7 @@ describe('module sidebars (S2-15)', () => {
       ['', ['Overview', 'Invoices', 'Student accounts', 'Payments', 'Agreements']],
       ['Setup', ['Fee structures', 'Discount rules']],
     ])
-    expect(labels('people')).toEqual([['', ['Overview', 'Staff', 'Leave']]])
+    expect(labels('people')).toEqual([['', ['Staff', 'Leave']]])
   })
 
   it.each(ROLES)('offers Leave to %s only as a leader or office staff', (role) => {
@@ -99,7 +99,6 @@ describe('the lit sidebar item (S2-15)', () => {
     expect(lit('finance', '/finance/agreements')).toBe('agreements')
     expect(lit('finance', '/finance/agreements/ag-1')).toBe('agreements')
     expect(lit('finance', '/finance/credit-notes')).toBe('finance-home')
-    expect(lit('people', '/people/attendance')).toBe('people-home')
   })
 
   it('lights Invoices for Fees billed twice, which opens from the Invoices menu', () => {
@@ -109,7 +108,6 @@ describe('the lit sidebar item (S2-15)', () => {
   it('lights Overview on the module root', () => {
     expect(lit('academics', '/academics')).toBe('academics-home')
     expect(lit('finance', '/finance')).toBe('finance-home')
-    expect(lit('people', '/people')).toBe('people-home')
   })
 })
 

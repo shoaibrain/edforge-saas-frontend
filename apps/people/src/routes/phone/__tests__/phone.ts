@@ -46,7 +46,7 @@ export function roster(people: StaffResponseDto[], leaves: LeaveRequestResponseD
   const rows = buildRoster({ staff: people, schoolId: 'school-1', leaves, sections, today: TODAY, yearStart: '2026-04-14' })
   return {
     rows,
-    counts: rosterCounts(rows, '2026-04-14'),
+    counts: rosterCounts(rows),
     leaves,
     today: TODAY,
     yearStart: '2026-04-14',

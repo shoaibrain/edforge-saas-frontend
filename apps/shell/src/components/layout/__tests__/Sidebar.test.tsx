@@ -105,7 +105,7 @@ describe('inside a module: it opens in place', () => {
   })
 
   it("a module's landing page selects its Overview only, never the module's place too", () => {
-    for (const [path, module] of [['/academics', 'Academics'], ['/people', 'People'], ['/finance', 'Finance']] as const) {
+    for (const [path, module] of [['/academics', 'Academics'], ['/finance', 'Finance']] as const) {
       const side = sidebar(path, ADMIN)
       expect(lit(side)).toEqual(['Overview'])
       expect(open(side)).toEqual([module])
