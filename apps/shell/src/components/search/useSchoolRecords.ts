@@ -115,6 +115,8 @@ export interface SchoolRecords {
   loading: boolean
   /** Some group couldn't be read; the rest still show. */
   failed: boolean
+  /** Some group's search is switched off, or the server doesn't have it: never say nothing was found. */
+  off: boolean
   retry: () => void
 }
 
@@ -170,6 +172,7 @@ export function useSchoolRecords(about: Understood, enabled: boolean, again: str
       more,
       loading: search.asked && groups.some((g) => g.state === 'loading'),
       failed: search.asked && groups.some((g) => g.state === 'unavailable'),
+      off: search.asked && groups.some((g) => g.state === 'off'),
       retry: search.refetch,
     }
   }, [searched, search, wider, again, about.term, money, t, academics])

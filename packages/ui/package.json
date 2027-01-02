@@ -68,6 +68,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "catalog:",
+    "pdfjs-dist": "^5.7.284",
     "tailwind-merge": "^3.4.0"
   },
   "devDependencies": {

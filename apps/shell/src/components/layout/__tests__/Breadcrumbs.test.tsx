@@ -116,6 +116,13 @@ describe('Breadcrumbs', () => {
       expect(screen.queryByRole('link', { name: 'Today' })).toBeNull()
     })
 
+    it.each(['year', 'day', 'classes', 'rooms'])('draws no trail on the %s setup page, which sits under Settings', (page) => {
+      who.user = { globalRole: 'TenantAdmin', assignments: {} }
+      pathname = `/academics/setup/${page}`
+      render(<Breadcrumbs />)
+      expect(screen.queryByRole('navigation', { name: 'Breadcrumb navigation' })).toBeNull()
+    })
+
     it('names the page open under a record that has no address of its own', () => {
       who.user = { globalRole: 'TenantAdmin', assignments: {} }
       pathname = `/academics/classrooms/${INVOICE_ID}`
