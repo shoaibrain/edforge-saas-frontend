@@ -8,9 +8,12 @@ const state = vi.hoisted(() => ({ missing: 'ready', roomsFailed: false }))
 
 const form = {
   formId: 'f', schoolId: 'sc', title: 'Museum trip, Grade 8', dueDate: '2099-03-01', status: 'published', requiresSignature: true,
-  questions: [{ id: 'go', type: 'yes_no', label: 'May your child join the trip?', required: true }],
+  questions: [
+    { id: 'go', type: 'yes_no', label: 'May your child join the trip?', required: true },
+    { id: 'stop', type: 'yes_no', label: 'Is the bus stop still right?', required: true },
+  ],
 }
-const answer = { formId: 'f', studentId: 'a', answers: { go: true }, submittedBy: 'p', submittedAt: '2027-02-09T00:00:00Z', version: 1 }
+const answer = { formId: 'f', studentId: 'a', answers: { go: true, stop: false }, submittedBy: 'p', submittedAt: '2027-02-09T00:00:00Z', version: 1 }
 const pages = (rows: unknown[], extra: object = {}) => ({ state: 'ready', rows, total: undefined, hasMore: false, moreFailed: false, stale: false, partial: false, loadMore: vi.fn(), refetch: vi.fn(), ...extra })
 
 vi.mock('@edforge/api-client/hooks', async (orig) => ({
@@ -51,6 +54,11 @@ describe('a form’s answers', () => {
     expect(screen.queryByText(/Dana Wright/)).toBeNull()
     fireEvent.click(screen.getByRole('radio', { name: /Not yet/ }))
     expect(screen.getByText('Parent Dana Wright · no answer yet')).toBeTruthy()
+  })
+
+  it('names who said no to a later question every family answers', () => {
+    render(<Answers formId="f" />)
+    expect(within(screen.getByRole('complementary', { name: 'What they said' })).getByText('Ethan Carter')).toBeTruthy()
   })
 
   it('counts nothing when who has not answered could not be read', () => {

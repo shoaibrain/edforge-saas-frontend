@@ -275,7 +275,7 @@ function Face({ child, lead, closed, current, onOpen }: { child: Child; lead: Qu
         <Avatar decorative name={child.name} personKind="student" className={cn('h-13 w-13', missing && 'opacity-40 outline-[1.5px] outline-offset-2 outline-text-tertiary outline-dashed')} />
       </span>
       <span className={cn('max-w-full truncate text-phone-footnote leading-4.5', missing && 'text-text-secondary')}>{child.name.split(' ')[0]}</span>
-      <span className={cn('min-h-4 text-xs leading-4', said.tone === 'no' ? 'font-semibold text-text-primary' : 'text-text-secondary')}>{said.text}</span>
+      <span className={cn('min-h-4 text-xs leading-4', said.tone === 'no' ? 'font-semibold text-text-primary' : 'text-text-secondary')}>{said.text === 'Answered' ? '' : said.text}</span>
     </button>
   )
 }
@@ -306,6 +306,8 @@ function Said({ first, questions, answers, names }: { /** How many written answe
         const blank = sum.blank > 0 ? `${sum.blank} left it blank` : null
         // Said of a later question only when the answers bear it out: no family that said no answered it.
         const yesOnly = q !== lead && saidNo.length > 0 && saidNo.every((a) => a.answers[q.id] === undefined)
+        // A question every family had to answer names those who said no to it.
+        const noTo = q.type === 'yes_no' && q.required ? answers.filter((a) => a.answers[q.id] === false) : []
         return (
           <div key={q.id} className={cn(card, 'mb-2.5 px-4 py-3.5')}>
             <p className={question}>
@@ -314,9 +316,9 @@ function Said({ first, questions, answers, names }: { /** How many written answe
             </p>
             {answers.length === 0 && <p className={summed}>No answers yet</p>}
             {answers.length > 0 && sum.kind === 'parts' && q.type === 'yes_no' && <p className={summed}>{[...sum.parts.map((p) => `${p.count} ${p.label}`), blank].filter(Boolean).join(' · ')}</p>}
-            {sum.kind === 'parts' && q === lead && saidNo.length > 0 && (
+            {noTo.length > 0 && (
               <ul data-clarity-mask="true" className="m-0 mt-2.5 flex list-none flex-wrap gap-x-3 gap-y-1.5 p-0 text-text-primary">
-                {saidNo.map((a) => (
+                {noTo.map((a) => (
                   <li key={a.studentId} className="inline-flex items-center gap-1.5 text-phone-footnote leading-4.5">
                     <Avatar decorative name={nameOf(a)} personKind="student" className="h-6 w-6" />
                     {nameOf(a)}
