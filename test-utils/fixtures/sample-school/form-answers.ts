@@ -66,7 +66,7 @@ export function surveyResponses(state: string): GuardianFormResponsesListDto {
       const note = SURVEY_NOTES[`${k.room}:${k.i}`]
       return {
         formId: SURVEY_FORM, studentId: k.studentId,
-        answers: { way: n < 17 ? 'school bus' : n < 22 ? 'walk' : 'family drops them', ...(n < 17 && { stop: n !== 8 }), ...(note && { more: note }) },
+        answers: { way: n < 17 ? 'school bus' : n < 22 ? 'walk' : 'family drops them', stop: n !== 8, ...(note && { more: note }) },
         signature: { name: parentOf(k.studentName ?? ''), signedAt: '2027-02-10T02:42:00.000Z', signedBy: k.studentId },
         submittedBy: k.studentId, submittedAt: '2027-02-10T02:42:00.000Z', version: 1,
       }
@@ -155,6 +155,6 @@ export function noneBack(read: (state: string) => GuardianFormResponsesListDto, 
   if (state !== 'missing') return { state: 'answered', items: [] }
   const missing = read('missing')
   const answered = read('answered')
-  const ids = [...(missing.state === 'missing' ? missing.missingStudentIds : []), ...(answered.state === 'answered' ? answered.items.map((i) => i.studentId) : [])]
+  const ids = [...(missing.state === 'missing' ? (missing.missingStudentIds ?? []) : []), ...(answered.state === 'answered' ? (answered.items ?? []).map((i) => i.studentId) : [])]
   return { state: 'missing', missingStudentIds: ids, missingTotal: ids.length }
 }
