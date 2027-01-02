@@ -1,6 +1,6 @@
 /**
  * Users & Access (/settings/organization/access): the URL state, the `GET /users` params
- * it sends, the pulse-band counts, what each account row says and offers,
+ * it sends, the account counts, what each account row says and offers,
  * and every refusal in plain words.
  */
 
@@ -17,7 +17,7 @@ export const GLOBAL_ROLE_CHOICES: readonly GlobalRole[] = ['StandardUser', 'Tena
 
 /** An invitation's temporary password stops working this many days after it was sent. */
 const INVITE_VALID_DAYS = 7
-export const LIST_PAGE_LIMIT = 100
+const LIST_PAGE_LIMIT = 100
 export const COUNT_PAGE_CAP = 5
 /** `GET /users` refuses a longer `search` (userListQuerySchema). */
 export const USER_SEARCH_MAX_LENGTH = 100
@@ -119,25 +119,14 @@ export function pageParamsOf(search: AccessSearch, size: number, cursor: string 
 // PULSE-BAND COUNTS
 // ============================================================================
 
-import { isOnlineNow } from './presence'
 
 export type AccountCounts = Record<'people' | AccountStatus, number>
-
-/** Sign-ins in the last `RECENT_DAYS` days, and the newest one, from the same census pages. */
-export interface RecentSignIns {
-  count: number
-  latest: { name: string; at: string } | null
-}
-
-const RECENT_DAYS = 30
 
 export type AccountCensus =
   | { kind: 'loading' }
   | {
       kind: 'counted'
       counts: AccountCounts
-      recent?: RecentSignIns
-      onlineNow?: number
       /** Organization admins whose account is active: 1 means that one admin's role and account are not to be changed. */
       activeAdmins?: number
     }
@@ -147,11 +136,11 @@ export type AccountCensus =
 type CensusPage = Pick<UserListResponseDto, 'items' | 'hasMore' | 'partial' | 'lastEvaluatedKey'>
 
 /**
- * The pulse-band totals until `GET /users` counts accounts itself (backend
+ * The account totals until `GET /users` counts accounts itself (backend
  * ask B23). They are counted only from the unfiltered list read to its end in
  * at most `cap` pages; a list that is still paging, or longer, shows no totals.
  */
-export function accountCensus(pages: readonly CensusPage[] | undefined, cap = COUNT_PAGE_CAP, now = Date.now()): AccountCensus {
+export function accountCensus(pages: readonly CensusPage[] | undefined, cap = COUNT_PAGE_CAP): AccountCensus {
   if (!pages || pages.length === 0) return { kind: 'loading' }
   const last = pages[pages.length - 1]
   if (last.hasMore || last.partial) {
@@ -159,25 +148,15 @@ export function accountCensus(pages: readonly CensusPage[] | undefined, cap = CO
   }
   if (pages.length > cap) return { kind: 'capped' }
   const counts: AccountCounts = { people: 0, active: 0, invited: 0, expired: 0, disabled: 0 }
-  const since = now - RECENT_DAYS * 24 * 60 * 60 * 1000
-  const recent: RecentSignIns = { count: 0, latest: null }
   let activeAdmins = 0
-  let onlineNow = 0
   for (const page of pages) {
     for (const user of page.items) {
       counts.people++
       if (ACCOUNT_STATUSES.includes(user.accountStatus)) counts[user.accountStatus]++
       if (user.globalRole === 'TenantAdmin' && user.accountStatus === 'active') activeAdmins++
-      if (isOnlineNow(user.lastSeenAt ?? user.lastLoginAt, now)) onlineNow++
-      const seen = user.lastSeenAt ?? user.lastLoginAt
-      const at = seen ? Date.parse(seen) : Number.NaN
-      if (Number.isFinite(at) && at >= since && at <= now) {
-        recent.count++
-        if (!recent.latest || at > Date.parse(recent.latest.at)) recent.latest = { name: personName(user), at: seen! }
-      }
     }
   }
-  return { kind: 'counted', counts, recent, onlineNow, activeAdmins }
+  return { kind: 'counted', counts, activeAdmins }
 }
 
 // ============================================================================
@@ -276,8 +255,13 @@ const REFUSALS: Record<string, { key: string; tone: RefusalTone }> = {
   LAST_TENANT_ADMIN: { key: 'lastTenantAdmin', tone: 'danger' },
   SELF_DEACTIVATION_FORBIDDEN: { key: 'self', tone: 'danger' },
   EMAIL_IN_USE: { key: 'emailInUse', tone: 'danger' },
+  EMAIL_IS_STAFF_RECORD: { key: 'emailIsStaffRecord', tone: 'warning' },
   ACCOUNT_ALREADY_ACTIVE: { key: 'alreadyActive', tone: 'warning' },
   ACCOUNT_DISABLED: { key: 'disabled', tone: 'warning' },
+  USER_ALREADY_SIGNED_IN: { key: 'removeSignedIn', tone: 'warning' },
+  USER_LINKED_TO_STAFF: { key: 'removeStaff', tone: 'warning' },
+  USER_HAS_PORTAL_ACCESS: { key: 'removePortal', tone: 'warning' },
+  USER_CHANGED: { key: 'removeChanged', tone: 'warning' },
 }
 
 /**

@@ -15,6 +15,8 @@ export interface RecordContact {
   icon: ReactNode
   href?: string
   onPress?: () => void
+  /** Out of reach just now, such as offline: the tile dims. */
+  disabled?: boolean
 }
 
 export interface RecordPageHeadProps {
@@ -76,7 +78,7 @@ function Reach({ line, contact, contactLabel }: Pick<RecordPageHeadProps, 'line'
         <div
           role="group"
           aria-label={contactLabel}
-          className={cn('mb-0 flex gap-2 phone:mb-6 phone:justify-center', !line && 'mt-4')}
+          className={cn('mb-0 flex flex-wrap gap-2 phone:mb-6 phone:justify-center', !line && 'mt-4')}
         >
           {contact.map((c) => (
             <ContactTile key={c.label} contact={c} />
@@ -106,7 +108,7 @@ function ContactTile({ contact }: { contact: RecordContact }) {
   // Nothing to open yet: the tile stands as words, not as a button that does nothing.
   if (!contact.onPress) {
     return (
-      <a aria-disabled="true" className={cn(cls, 'cursor-default')}>
+      <a aria-disabled="true" className={cn(cls, 'cursor-default', contact.disabled && 'opacity-45')}>
         {contact.icon}
         {contact.label}
       </a>

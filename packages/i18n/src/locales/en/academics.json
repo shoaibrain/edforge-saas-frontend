@@ -268,7 +268,7 @@
       "title": "Ed-Fi Demographics",
       "description": "IEMIS-aligned fields used for Flash I / II reporting. Edits are audited.",
       "editTitle": "Edit Demographics",
-      "editDescription": "Ed-Fi descriptor fields for {{student}}. Changes are audited.",
+      "editDescription": "Background details for {{student}}. Changes are recorded.",
       "thisStudent": "this student",
       "identity": "Identity",
       "sex": "Sex",
@@ -282,7 +282,7 @@
       "notSpecifiedOption": "— Not specified —",
       "noDisabilitiesPeriod": "No disabilities recorded.",
       "ethnicityDescriptorUri": "Ethnicity descriptor URI",
-      "ethnicityHelper": "Free-text URI for V1 (the ethnicity catalog ships in Sprint 6).",
+      "ethnicityHelper": "Optional. Entered as a web address.",
       "format": "Format",
       "addDisability": "Add disability",
       "disability": "Disability",
@@ -402,7 +402,6 @@
   "ageLabel": "{{age}} yrs",
   "attendance": {
     "phone": {
-      "roll": "Roll {{roll}}",
       "listLabel": "Students",
       "day": {
         "today": "{{date}} · Today",
@@ -1141,7 +1140,7 @@
         "done": "No marks entered yet.",
         "check": "Nothing to check."
       },
-      "roll": "Roll {{roll}}",
+      "roll": "Exam no. {{roll}}",
       "upTo": "Up to {{full}}",
       "enter": "Enter",
       "partsAria": "Enter marks for {{name}}",
@@ -1381,7 +1380,7 @@
       "loadingRoster": "Loading students…",
       "noStudents": "No active students in this grade.",
       "noneMatch": "No students match.",
-      "sectionRoll": "Section {{section}} · Roll {{roll}}",
+      "sectionRoll": "Section {{section}} · Exam no. {{roll}}",
       "notInSectionRow": "Not in a section of this course",
       "changedByOther": "Changed by someone else",
       "cellAria": "{{part}} mark for {{name}}, out of {{full}}",
@@ -2371,7 +2370,7 @@
       "closed": "This classroom is closed, so no one can join it.",
       "inactive": "This classroom no longer takes students.",
       "outOfScope": "You can change only the classrooms you teach or manage.",
-      "notInClassroom": "They’re no longer in that classroom. We reloaded the list.",
+      "notInClassroom": "They’re no longer in that classroom. The list is up to date again.",
       "moveDifferentCourse": "Students move only between classrooms of the same course and year."
     },
     "pageTitle": "Classrooms",
@@ -2687,7 +2686,7 @@
       "students": "Students",
       "seats": "{{count}} of {{max}} seats",
       "rosterPdf": "Roster PDF",
-      "rollNumbers": "Roll numbers",
+      "rollNumbers": "Exam numbers",
       "addStudents": "Add students",
       "outsideTitle": "Students not in {{course}}'s grades: {{count}}.",
       "outsideBody": "They joined before grade checks existed, so grade reports place them in the wrong course. Move each to a classroom for their grade, or change the course's grades.",
@@ -2909,16 +2908,16 @@
         "outOfScope": "You can print class lists only for the classrooms you teach or manage."
       },
       "rolls": {
-        "title": "Roll numbers",
+        "title": "Exam numbers",
         "subtitle": "{{classroom}} · Each student's number in this classroom. No two students can share one.",
         "note": "Leave a box empty to clear a number. A student who moves to another classroom gets a new number there.",
         "numberByName": "Number by name",
         "col": {
-          "roll": "Roll no.",
+          "roll": "Exam no.",
           "student": "Student",
           "grade": "Grade"
         },
-        "rollFor": "Roll number for {{name}}",
+        "rollFor": "Exam number for {{name}}",
         "repeated": "Also given to {{names}}",
         "anotherStudent": "another student",
         "emptyTitle": "No students yet",
@@ -2930,19 +2929,19 @@
         "noChanges": "No changes",
         "repeats": "{{count}} number is given to more than one student",
         "repeats_other": "{{count}} numbers are given to more than one student",
-        "save": "Save roll numbers",
+        "save": "Save exam numbers",
         "cancel": "Cancel",
-        "saved": "Roll numbers saved",
+        "saved": "Exam numbers saved",
         "refusal": {
-          "disabled": "Roll numbers are not turned on for this school yet. Nothing was saved.",
-          "taken": "Someone gave out these numbers meanwhile. {{list}} We reloaded the list; change them and save again.",
+          "disabled": "Exam numbers are not turned on for this school yet. Nothing was saved.",
+          "taken": "Someone gave out these numbers meanwhile. {{list}} The list is up to date again; change them and save again.",
           "takenBy": "{{roll}} is held by {{names}}.",
-          "changed": "Someone changed this classroom's roll numbers meanwhile. We reloaded the list; check it and save again.",
-          "rosterChanged": "Students joined or left this classroom meanwhile. We reloaded the list; check it and save again.",
-          "closed": "This classroom is closed, so its roll numbers can't change.",
-          "outOfScope": "You can change roll numbers only in the classrooms you teach or manage.",
+          "changed": "Someone changed this classroom's exam numbers meanwhile. The list is up to date again; check it and save again.",
+          "rosterChanged": "Students joined or left this classroom meanwhile. The list is up to date again; check it and save again.",
+          "closed": "This classroom is closed, so its exam numbers can't change.",
+          "outOfScope": "You can change exam numbers only in the classrooms you teach or manage.",
           "notFound": "This classroom no longer exists.",
-          "failed": "Could not save the roll numbers. Check your connection and try again."
+          "failed": "Could not save the exam numbers. Check your connection and try again."
         }
       }
     },
@@ -4005,7 +4004,7 @@
       "errors": {
         "defaultRequired": "Choose another default first.",
         "defaultInactive": "An inactive policy can't be the default.",
-        "defaultConflict": "Another change to the default was saving at the same time. We reloaded the list; try again.",
+        "defaultConflict": "Another change to the default was saving at the same time. The list is up to date again; try again.",
         "invalidFields": "These fields can't be saved: {{fields}}."
       },
       "adminOnly": "Only the school admin changes grade scales and promotion rules.",
@@ -4017,6 +4016,7 @@
       "anotherTitle": "Another scale for some grades?",
       "anotherBody": "Only the default policy grades classrooms. Draft another policy now and make it the default when it's ready.",
       "default": "Default",
+      "gradesEvery": "Grades every classroom · letter and GPA on a {{scale}} scale · every term",
       "gradesAll": "Grades {{count}} classroom · letter and GPA on a {{scale}} scale · every term",
       "gradesAll_other": "Grades all {{count}} classrooms · letter and GPA on a {{scale}} scale · every term",
       "notUsed": "Not grading any classroom · GPA on a {{scale}} scale",
@@ -4178,6 +4178,7 @@
       "removeDivision": "Remove {{label}}",
       "addDivision": "Add a division",
       "divisionsHint": "A student gets the highest division whose percent they reach. Below the lowest one, the result is a fail.",
+      "gradesEveryDivision": "Grades every classroom · division by aggregate percent · every term",
       "gradesAllDivision": "Grades {{count}} classroom · division by aggregate percent · every term",
       "gradesAllDivision_other": "Grades all {{count}} classrooms · division by aggregate percent · every term",
       "notUsedDivision": "Not grading any classroom · division by aggregate percent"
@@ -5747,6 +5748,9 @@
         }
       },
       "admit": {
+        "collectsAnswer": "May collect: {{who}}",
+        "collectsNobody": "No one is ticked, so no one may collect {{name}}. You can add it later on the record.",
+        "collects": "Who may collect {{name}}?",
         "title": "Admit a student",
         "theChild": "the child",
         "familyOf": "{{name}} family",
@@ -5850,6 +5854,8 @@
         "noFamilyDetail": "Starts from the parent's mobile.",
         "invoice": "First charges {{amount}}",
         "invoiceLater": "First invoice after Services and money",
+        "invoiceOnAdmit": "Bill made on admission, with tax and discounts",
+        "invoiceOnRecord": "The first bill is on the record",
         "checked": "Checked as you go",
         "check": {
           "familyFound": "Family found by mobile",
@@ -5881,6 +5887,9 @@
         "healthWait": "All of this can wait.",
         "healthTooLong": "One of these is over 100 characters. Put a comma between them, and leave the rest to the nurse.",
         "done": {
+          "fees": "Open fees",
+          "bus": "Add to a bus route",
+          "notJoined": "Not added to {{classes}}. Add them from the class.",
           "title": "{{name}} is in {{where}}",
           "number": "ID {{number}}.",
           "seat": "{{teacher}} will see {{name}} in tomorrow's attendance.",
@@ -5940,7 +5949,7 @@
         "role": "Your role can't change promotion rules.",
         "roleRead": "Your role can't see promotion rules.",
         "changed": "This rule changed meanwhile. We reloaded it; check it and try again.",
-        "gone": "This rule was removed meanwhile. We reloaded the list.",
+        "gone": "This rule was removed meanwhile. The list is up to date again.",
         "invalid": "Use a number from 0 to 100 for both values.",
         "failed": "Couldn't save the rule. Try again."
       }
@@ -6015,7 +6024,6 @@
   "phoneLists": {
     "students": {
       "class": "Class",
-      "roll": "Roll {{value}}",
       "absentToday": "Absent today",
       "status": "Status",
       "backToday": "Back today"
@@ -6110,10 +6118,9 @@
       },
       "students": {
         "title": "Students",
-        "note_one": "first {{value}} by roll",
-        "note_other": "first {{value}} by roll",
-        "all": "All {{value}}",
-        "roll": "Roll {{roll}}"
+        "note_one": "first {{value}}",
+        "note_other": "first {{value}}",
+        "all": "All {{value}}"
       },
       "week": {
         "title": "This week"
@@ -6123,7 +6130,6 @@
       "more": {
         "label": "More marks for {{name}}",
         "labelWith": "More marks for {{name}}: {{status}}",
-        "title": "{{name}} · Roll {{roll}}",
         "excused": "Absent with permission; counted apart",
         "remote": "Joined from home; counts as present",
         "note": "Add a note",
@@ -6142,7 +6148,8 @@
         "rest": "Tap A or L for anyone who isn't; ⋯ has Excused and Remote."
       },
       "state": {
-        "notSaved": "Not saved yet. Saving marks the class as taken; until then it is kept on this device."
+        "notSaved": "Not saved yet. Saving marks the class as taken; until then it is kept on this device.",
+        "notSavedChange": "Not saved yet. The change is kept on this device until you save it."
       },
       "pastUnrecorded": "Not yet recorded for this date — marks below are pre-filled as Present until saved.",
       "change": "Change",
@@ -6424,6 +6431,7 @@
       "here": "{{name}} here"
     },
     "leave": {
+      "seat": "On leave",
       "asked": "{{kind}} leave asked until {{until}}: {{names}}",
       "granted": "{{kind}} leave until {{until}}: {{names}}",
       "kind": {
@@ -6470,6 +6478,7 @@
     "savedBy": "{{name}} saved this day at {{time}}.",
     "savedDay": "This day was saved at {{time}}.",
     "changingDay": "Changing the attendance saved for {{day}}. Families aren't sent a new message about a past day.",
+    "cameInNote": "{{name}} came in at {{time}}, so they show as late, not absent.",
     "hintBlank": "Nothing is saved for this day yet. Only the students you mark are saved.",
     "hintClearTouch": "Tap a face to change it. Touch and hold a face to clear its saved mark.",
     "hintClearDesktop": "Tap a face to change it. Right-click a face to clear its saved mark.",
@@ -6606,7 +6615,6 @@
       "noTeacherYet": "No homeroom teacher yet",
       "presentToday": "present today",
       "notIn": "Today's attendance isn't in.",
-      "notInAfter": "Today's attendance isn't in. First period ended at {{time}}.",
       "week": "Present this week",
       "size": "Size",
       "sizeLine": "{{students}} students in a room for {{capacity}}.",
@@ -6783,6 +6791,7 @@
     "absentIn": "Absent in {{month}}",
     "lateIn": "Late in {{month}}",
     "inAt": "In at {{time}}",
+    "lateNotLoaded": "Late marks didn't load. Open the record again to retry.",
     "key": {
       "present": "At school",
       "absent": "Absent",
@@ -6833,6 +6842,12 @@
     "needsAttention": "Needs attention",
     "feeLate_one": "A fee is {{count}} day late",
     "feeLate_other": "A fee is {{count}} days late",
+    "feeLateFor_one": "{{fee}} for {{period}} is {{count}} day late",
+    "feeLateFor_other": "{{fee}} for {{period}} is {{count}} days late",
+    "feeLateNamed_one": "{{fee}} is {{count}} day late",
+    "feeLateNamed_other": "{{fee}} is {{count}} days late",
+    "feeLateBill_one": "The {{period}} bill is {{count}} day late",
+    "feeLateBill_other": "The {{period}} bill is {{count}} days late",
     "dueOn": "{{amount}} · due {{date}}",
     "absenceNoReason": "The {{date}} absence has no reason",
     "staffMustKnow": "Staff must know",
@@ -7482,7 +7497,6 @@
     "list": {
       "more": "{{names}}, and {{n}} more."
     },
-    "periodEnded": "First period ended at {{time}}.",
     "home": {
       "notTaken": "attendance isn’t taken yet.",
       "absent": "{{n}} absent today",

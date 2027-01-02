@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
+import { usePermission } from '@edforge/abac'
 import { schoolToday } from '@edforge/date-utils'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useSectionRoster } from '../../../hooks/useSections'
@@ -48,6 +49,8 @@ export interface PeopleData {
   /** A pre-primary classroom: no pass, fail or letter. */
   unjudged: boolean
   countingPolicy: CountingPolicy
+  /** The server refuses attendance to anyone without this right, so nothing of it is read or shown. */
+  showAttendance: boolean
   isLoading: boolean
 }
 
@@ -55,13 +58,14 @@ export function usePeopleData(section: SectionResponseDto, schoolId: string, { e
   const regional = getSchoolContext().resolvedSettings
   const today = schoolToday(regional?.timezone)
   const from = daysBefore(today, TREND_DAYS)
+  const showAttendance = usePermission('view', 'attendance', schoolId)
 
   const roster = useSectionRoster({ sectionId: section.sectionId, schoolId, enabled: !!schoolId })
   const course = useCourse({ courseId: section.courseId ?? '', schoolId, enabled: enabled && !!section.courseId })
   const staff = useSchoolStaff(schoolId)
-  const attendancePolicy = useAttendancePolicy(schoolId)
+  const attendancePolicy = useAttendancePolicy(showAttendance ? schoolId : '')
   const gradingPolicies = useGradingPolicies(schoolId)
-  const todayRecords = useSectionAttendanceRecords({ sectionId: section.sectionId, schoolId, date: today, enabled: enabled && !!schoolId })
+  const todayRecords = useSectionAttendanceRecords({ sectionId: section.sectionId, schoolId, date: today, enabled: showAttendance && enabled && !!schoolId })
   const gradebook = useSectionGrades(section.sectionId, { schoolId }, enabled && !!schoolId)
   const unjudged = isPrePrimaryCourse(course.data?.gradeLevels)
 
@@ -76,7 +80,7 @@ export function usePeopleData(section: SectionResponseDto, schoolId: string, { e
     queries: chunks.map((chunk) => ({
       queryKey: ['attendance', 'studentTrends', schoolId, chunk.join(','), from, today],
       queryFn: ({ signal }: { signal: AbortSignal }) => getAttendanceStudentTrends(schoolId, chunk, from, today, signal),
-      enabled: enabled && !!schoolId,
+      enabled: showAttendance && enabled && !!schoolId,
       staleTime: 10 * 60 * 1000,
     })),
   })
@@ -134,6 +138,7 @@ export function usePeopleData(section: SectionResponseDto, schoolId: string, { e
     courseGrades,
     unjudged,
     countingPolicy: attendancePolicy.data?.countingPolicy ?? {},
+    showAttendance,
     isLoading: roster.isLoading,
   }
 }

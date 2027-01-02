@@ -174,9 +174,9 @@ function isSessionOver(error: unknown): boolean {
  * Whether the session opens. `unreachable`: it could not be renewed only because
  * Cognito was out of reach (no signal, or busy), and the tokens are still on the device.
  */
-export async function checkSession(): Promise<'valid' | 'unreachable' | 'signed-out'> {
+export async function checkSession(opts: { renew?: boolean } = {}): Promise<'valid' | 'unreachable' | 'signed-out'> {
   try {
-    const session = await fetchAuthSession()
+    const session = await fetchAuthSession({ forceRefresh: opts.renew })
     return session.tokens?.idToken ? 'valid' : 'signed-out'
   } catch (error) {
     return isSessionOver(error) ? 'signed-out' : 'unreachable'

@@ -93,8 +93,15 @@ export function moneyIn(payments: readonly Payment[]): number {
   return roundMoney(payments.reduce((n, p) => n + keptAmount(p), 0))
 }
 
-/** Whether the pages read so far, the latest first, reach back past `day`. */
+/**
+ * Whether the last row read is from before `day` by every date it carries: the
+ * server's order goes by the day a payment was taken, or voided, and either can
+ * be later than the day it was recorded.
+ */
 export function reachesPast(payments: readonly Payment[], day: string, timeZone: string | undefined): boolean {
   const last = payments.at(-1)
-  return !!last && paymentDay({ paidAt: null, createdAt: last.createdAt }, timeZone) < day
+  if (!last) return false
+  const voidedAt = last.metadata?.voidedAt
+  const dates = [last.paidAt, last.createdAt, typeof voidedAt === 'string' ? voidedAt : null]
+  return dates.every((at) => !at || paymentDay({ paidAt: at, createdAt: at }, timeZone) < day)
 }

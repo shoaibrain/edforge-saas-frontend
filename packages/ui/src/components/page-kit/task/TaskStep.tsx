@@ -19,7 +19,7 @@ export interface TaskStepProps {
   done?: boolean;
   /**
    * Admit's way of counting (StepperForm as the admit screen draws it): the number stays a number,
-   * dark once current or answered and grey while still to do; an answered step reads its answer on a
+   * dark once current, softer once answered and grey while still to do; an answered step reads its answer on a
    * line under its name with Edit beside it.
    */
   numbered?: {
@@ -31,6 +31,11 @@ export interface TaskStepProps {
   };
   children?: ReactNode;
   className?: string;
+  /**
+   * The rulebook kit's step (20px all round, the head 16px above the fields).
+   * Without it the step keeps Bill students' tighter one.
+   */
+  roomy?: boolean;
 }
 
 export function TaskStep({
@@ -42,6 +47,7 @@ export function TaskStep({
   numbered,
   children,
   className,
+  roomy,
 }: TaskStepProps) {
   if (numbered) {
     const { state, answer, edit, open } = numbered;
@@ -53,7 +59,7 @@ export function TaskStep({
         data-task-step={n}
         data-task-step-state={state}
         className={cn(
-          "mb-3 rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-4 md:p-5",
+          "mb-3 rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-4 shadow-raised md:p-5 dark:shadow-none dark:ring-[0.5px] dark:ring-separator",
           todo && "py-3.5 md:py-3.5",
           className,
         )}
@@ -65,7 +71,9 @@ export function TaskStep({
               "grid h-7 w-7 flex-none place-items-center rounded-full text-phone-footnote font-bold tabular-nums",
               todo
                 ? "bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]"
-                : "bg-[rgb(var(--text-primary))] text-[rgb(var(--background-secondary))]",
+                : state === "done"
+                  ? "bg-[rgb(var(--text-secondary))] text-[rgb(var(--background-secondary))]"
+                  : "bg-[rgb(var(--text-primary))] text-[rgb(var(--background-secondary))]",
             )}
           >
             {n}
@@ -73,9 +81,9 @@ export function TaskStep({
           <h2
             id={id}
             className={cn(
-              "m-0 min-w-0 flex-1 text-base leading-6 font-semibold",
+              "m-0 min-w-0 flex-1 text-base leading-6 tracking-normal font-semibold",
               todo
-                ? "text-[rgb(var(--text-secondary))]"
+                ? "text-[rgb(var(--text-tertiary))]"
                 : "text-[rgb(var(--text-primary))]",
             )}
           >
@@ -120,15 +128,17 @@ export function TaskStep({
       aria-labelledby={id}
       data-task-step={n}
       className={cn(
-        "mb-3 rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-4 md:px-5 md:py-4.5",
+        "mb-3 rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))]",
+        roomy ? "p-5" : "p-4 md:px-5 md:py-4.5",
         className,
       )}
     >
-      <div className="mb-3 flex items-center gap-2.5">
+      <div className={cn("flex items-center", roomy ? "mb-4 gap-3" : "mb-3 gap-2.5")}>
         <span
           aria-hidden="true"
           className={cn(
-            "grid h-6.5 w-6.5 flex-none place-items-center rounded-full text-phone-footnote font-bold",
+            "grid flex-none place-items-center rounded-full",
+            roomy ? "h-7 w-7 text-sm font-semibold" : "h-6.5 w-6.5 text-phone-footnote font-bold",
             done
               ? "bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]"
               : "bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]",
@@ -138,7 +148,10 @@ export function TaskStep({
         </span>
         <h3
           id={id}
-          className="m-0 text-lg leading-6.5 font-semibold text-[rgb(var(--text-primary))]"
+          className={cn(
+            "m-0 font-semibold text-[rgb(var(--text-primary))]",
+            roomy ? "text-phone-body leading-6" : "text-lg leading-6.5",
+          )}
         >
           {title}
         </h3>

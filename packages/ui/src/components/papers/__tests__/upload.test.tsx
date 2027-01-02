@@ -67,7 +67,7 @@ describe('useDrop', () => {
     drag('dragenter', page, [file, file])
     expect(page).toHaveClass('ed-dropping')
     const spot = page.querySelector('.ed-spot')
-    expect(spot).toHaveTextContent('Drop to add2 files')
+    expect(spot).toHaveTextContent('Drop to add 2 files')
     expect(spot).toHaveClass('ed-aim')
     expect(page.querySelector('.ed-shelf')?.firstElementChild).toBe(spot)
     expect(drag('dragover', page).defaultPrevented).toBe(true)

@@ -42,8 +42,8 @@ import { useBadgeWords } from '../../hooks/useNavBadges'
 import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
 import { preloadFor } from '../../hooks/useTabLayout'
 import { DOCK_HOLD_MS, dockTapAllowed } from '../../lib/tab-bar'
-import { deriveDock, deriveDockV2, dockDrawsStaffCount, dockNavGroups, placeAt, familyParent, pushedFor, pushedParentV2, type DockModel, type DockPlace } from '../../lib/phone-dock'
-import { routeOnUat, v2FrameOn, v2NavGroups, v2Role, type V2Role } from '../../config/nav-v2'
+import { deriveDock, deriveDockV2, dockDrawsPeopleCount, dockDrawsStaffCount, dockNavGroups, placeAt, familyParent, pushedFor, pushedParentV2, type DockModel, type DockPlace } from '../../lib/phone-dock'
+import { routeOnUat, v2FrameOn, v2NavGroups, v2Role, visitedModule, type V2Role } from '../../config/nav-v2'
 import { contextDock, type ContextBase, type ContextDock } from '../../lib/phone-context-dock'
 import { phonePersona, portalPersona } from '../../lib/phone-persona'
 import { PORTAL_PLACES, placeOwning, portalNavGroups } from '../../lib/persona-places'
@@ -568,7 +568,7 @@ function BackLead({ back, close, today, device }: { back: DockBack | null; close
   const name = close && words ? words : words ? t('dock.backTo', { place: words }) : t('dock.back')
   const onClick = () => {
     if (back?.onPress) back.onPress()
-    else if (back?.href) void navigate({ to: back.href })
+    else if (back?.href) void navigate({ href: back.href })
     else goBack()
   }
   // Hold Back (or press the up arrow): Go back to, Today first and the page Back opens last (kit `openTrail`).
@@ -779,7 +779,7 @@ function ContextPieces({ dock, place, model, device, tapAllowed, account, today,
           case 'round': {
             const action = place.jobs?.[piece.job]
             if (!action) return null
-            const Icon = action.icon ?? (piece.glyph === 'plus' ? Plus : Pencil)
+            const Icon = piece.raised ? Plus : action.icon ?? (piece.glyph === 'plus' ? Plus : Pencil)
             return (
               <button
                 key="round"
@@ -787,10 +787,11 @@ function ContextPieces({ dock, place, model, device, tapAllowed, account, today,
                 data-dock-part=""
                 data-dock-round=""
                 data-tint={piece.tint || undefined}
+                data-dock-raised={piece.raised || undefined}
                 aria-label={action.label ?? words(piece.job)}
                 disabled={action.enabled === false}
                 onClick={action.onPress}
-                className={piece.tint ? cn('ef-dock-circ ef-dk-tint', FOCUS) : CIRCLE}
+                className={cn(piece.tint ? cn('ef-dock-circ ef-dk-tint', FOCUS) : CIRCLE, piece.raised && 'ef-dk-raised')}
               >
                 <Icon aria-hidden="true" strokeWidth={1.75} />
               </button>
@@ -833,9 +834,14 @@ export function Dock({ device, onFinding }: {
     [role, pathname, location.search, persona, allowed, hideTabBar],
   )
   const counts = useDockCounts(role ? null : persona, allowed, { cacheOnly: !staffDrawn })
-  const v2Groups = useSecureNavGroups(role ? v2NavGroups(role) : NO_GROUPS)
+  const visiting = role ? visitedModule(pathname, role)?.module : undefined
+  const v2Groups = useSecureNavGroups(role ? v2NavGroups(role, visiting) : NO_GROUPS)
   const v2Allowed = useMemo(() => new Set(v2Groups.flatMap((g) => g.items.map((item) => item.id))), [v2Groups])
-  const needs = useV2Needs(role, v2Allowed.has('people'))
+  const peopleDrawn = useMemo(
+    () => !!role && dockDrawsPeopleCount(pathname, location.search as Record<string, unknown>, role, { allowed: v2Allowed, hideTabBar }),
+    [role, pathname, location.search, v2Allowed, hideTabBar],
+  )
+  const needs = useV2Needs(role, peopleDrawn)
   // A list in selection mode turns any level's dock into Done plus its action (DT-4), on a root screen too.
   const selecting = !!chrome?.back
   const derived = useMemo(

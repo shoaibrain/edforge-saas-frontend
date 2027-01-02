@@ -3,15 +3,16 @@
  * the bell under it, the usual jobs, and "Your day". What isn't read yet
  * stays off; a button shows only where its page exists on uat (TD-1).
  */
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, useCallback } from 'react'
 import { BookOpen, ClipboardCheck, FileText, MessageSquare, Pencil, Presentation } from 'lucide-react'
-import { useAcadFlag } from '@edforge/abac'
+import { useAcadFlag, usePermissionCheck } from '@edforge/abac'
 import { useFeature } from '@edforge/api-client/features'
 import { useSchoolDocuments } from '@edforge/api-client/hooks'
-import { Avatar, buttonVariants, ErrorState, JobChip, OfflineBanner, OverviewBell, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, OverviewTask, Skeleton, SkeletonRow, useOnlineStatus, cn } from '@edforge/ui'
+import { Avatar, buttonVariants, ErrorState, JobChip, OfflineBanner, OverviewBell, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, OverviewTask, SkeletonRows, SkeletonStatus, useOnlineStatus, cn } from '@edforge/ui'
 import { schoolToday } from '@edforge/date-utils'
 import { useFramePage } from '@edforge/config/dock-place'
 import { useSchoolClock } from './useSchoolClock'
+import { useSeen } from './useSeen'
 import { useStudentAsks } from './approvals/StudentAsks'
 import { useTeacherToday } from './useTeacherToday'
 import { useTermName } from './useTermName'
@@ -28,6 +29,7 @@ import { useComingUp } from './useComingUp'
 import { clock, plural } from './model/words'
 import { dayHref } from './day-href'
 import { useSaid } from './said'
+import { TodayLoading } from './TodayLoading'
 
 const DAY_TITLE = 'Your day'
 
@@ -37,6 +39,11 @@ const PEOPLE_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10
 
 // The design's .ef-tile glyph is white in every theme; --on-tint turns dark, --on-badge stays white.
 const EYEBROW_TILE = 'grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-tile text-on-badge [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2'
+
+const JOBS_ROW = 'mb-4.5 flex gap-2 phone:-mx-4 phone:-mt-1 phone:mb-3.5 phone:overflow-x-auto phone:px-4 phone:py-1 phone:[scrollbar-width:none] [&>*]:flex-none flex-wrap phone:flex-nowrap'
+
+/** The classwork list, opened on a new assignment. */
+const homeworkAt = (stream: string) => `${stream}?tab=classwork&mode=new&type=assignment`
 
 export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceHref }) {
   const { date } = useHomeGreeting()
@@ -48,7 +55,13 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
   const scores = useAcadFlag('acadTodayEnterScores') ? '#' : null
   const messageParents = useAcadFlag('acadTodayMessageParents') ? '#' : null
   const addPaper = useAcadFlag('acadTodayAddPaper') ? '#' : null
+  const check = usePermissionCheck()
+  const scheduler = check({ action: 'create', resource: 'scheduling', schoolId })
+  const staffWrite = useFeature('acadSectionStaffWrite')
   const read = useTeacherToday(schoolId, today, now, zone, unread)
+  // As the Classwork tab rules it: a class's work is added by those who may schedule, and by the class's own staff.
+  const ownSections = read.state === 'loading' ? undefined : read.context?.sectionIds
+  const canPost = useCallback((sectionId: string) => scheduler || (staffWrite && !!ownSections?.has(sectionId)), [scheduler, staffWrite, ownSections])
   // The time the page's figures are from: the last moment the day was read while online.
   const online = useOnlineStatus()
   const readAt = useRef<string | null>(null)
@@ -64,20 +77,15 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
   const ownPapers = useSchoolDocuments(schoolId, { staffId })
   // The server lets only the school add a paper, so a teacher gets no "Add your new license" (TD-1).
   const papers = useMemo(() => yourPapers(ownPapers.data?.items, today), [ownPapers.data, today])
-  const up = useComingUp(schoolId, today, now, userId ?? '', read.state === 'ready' || read.state === 'failed' ? read.context : undefined)
+  // Coming up is at the foot of the page: its reads wait until it comes into view.
+  const [upRef, upSeen] = useSeen()
+  const context = read.state === 'loading' ? undefined : read.context
+  const up = useComingUp(schoolId, today, now, userId ?? '', upSeen ? context : undefined)
   const seeWeek = href('calendar/week') ?? href('calendar/day')
 
   const body = useMemo(() => {
     if (read.state === 'loading') {
-      return (
-        <div aria-busy="true">
-          <p className="sr-only" role="status">Loading today…</p>
-          <Skeleton className="mb-4.5 h-36 rounded-2xl" />
-          <div className="overflow-hidden rounded-2xl border-[0.5px] border-separator bg-background-secondary">
-            {[0, 1, 2].map((i) => <SkeletonRow key={i} index={i} kind="today" lead="tile" />)}
-          </div>
-        </div>
-      )
+      return <TodayLoading label="Loading today…" lists={[{ title: 'Needs you', lead: 'tile', rows: 2 }, { title: 'Coming up', lead: 'tile', rows: 3 }]} />
     }
     if ((read.state === 'ready' || read.state === 'no-school') && read.noClasses) {
       return (
@@ -88,7 +96,22 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
         />
       )
     }
-    if (read.state === 'no-school') return <NoSchool />
+    if (read.state === 'no-school') {
+      const stream = read.homeroom && href('classroom/stream', { sectionId: read.homeroom.sectionId })
+      const post = stream && canPost(read.homeroom!.sectionId) && homeworkAt(stream)
+      return (
+        <>
+          <NoSchool schoolId={schoolId} today={today} />
+          {(scores || post) && (
+            <nav aria-label="Your usual jobs" className={JOBS_ROW}>
+              {scores && <JobChip href={scores} icon={<Pencil aria-hidden="true" />}>{said('Enter scores')}</JobChip>}
+              {post && <JobChip href={post} icon={<BookOpen aria-hidden="true" />}>Give homework</JobChip>}
+              {messageParents && read.homeroom && <JobChip href={messageParents} icon={<MessageSquare aria-hidden="true" />}>{`Message ${read.homeroom.name} parents`}</JobChip>}
+            </nav>
+          )}
+        </>
+      )
+    }
     const home = read.homeroom
     const openClass = home && href('classroom/stream', { sectionId: home.sectionId })
     // The card stands for a request even before the register gives it anything to say.
@@ -128,7 +151,8 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
     }
     const { card, bell, day, unmarked } = read.view
     const roll = card?.takeAttendance ? href('take-attendance/roll#period', { sectionId: card.sectionId }) : null
-    const homework = card && href('classroom/stream', { sectionId: card.sectionId })
+    const room = card && href('classroom/stream', { sectionId: card.sectionId })
+    const homework = room && canPost(card.sectionId) && homeworkAt(room)
     const seeDay = href('calendar/day')
     return (
       <>
@@ -149,7 +173,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
           />
         )}
         {homework && (
-          <nav aria-label="Your usual jobs" className="mb-4.5 flex gap-2 phone:-mx-4 phone:overflow-x-auto phone:px-4 phone:[scrollbar-width:none] [&>*]:flex-none flex-wrap phone:flex-nowrap">
+          <nav aria-label="Your usual jobs" className={JOBS_ROW}>
             <JobChip href={homework} icon={<BookOpen aria-hidden="true" />}>Give homework</JobChip>
             {scores && <JobChip href={scores} icon={<Pencil aria-hidden="true" />}>{said('Enter scores')}</JobChip>}
             {messageParents && home && <JobChip href={messageParents} icon={<MessageSquare aria-hidden="true" />}>{`Message ${home.view.title.replace('Your class, ', '')} parents`}</JobChip>}
@@ -173,7 +197,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
         )}
       </>
     )
-  }, [read, href, scores, messageParents, asks, said, up.state])
+  }, [read, href, scores, messageParents, asks, said, up.state, schoolId, today, canPost])
 
   return (
     <>
@@ -190,13 +214,19 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
           open: addPaper ? { href: addPaper, label: 'Add your new license' } : undefined,
         }))} />
       )}
+      <span ref={upRef} aria-hidden="true" />
+      {(up.state === 'loading' || (!upSeen && !!context)) && (
+        <OverviewSection title={said(COMING_UP_TITLE)} rows={[]}>
+          <SkeletonStatus><SkeletonRows rows={2} /></SkeletonStatus>
+        </OverviewSection>
+      )}
       {up.state === 'failed' && (
         <OverviewSection title={said(COMING_UP_TITLE)} rows={[]} error={<ErrorState size="inline" title={`Couldn't load what's coming up.${read.state !== 'failed' && !(read.state === 'ready' && read.attendanceFailed) ? ' The rest of Today is up to date.' : ''}`} onRetry={up.retry} />} />
       )}
       {up.state === 'ready' && up.view && (
         <OverviewSection
           title={said(COMING_UP_TITLE)}
-          summary={up.view.summary}
+          summary={'noClasses' in read && read.noClasses ? 'What the whole staff has next.' : up.view.summary}
           rows={up.view.rows.map((r) => ({ key: r.key, date: { day: r.time, date: r.per }, title: r.title, sub: r.sub, href: dayHref(href('calendar/day'), r.on) }))}
           foot={seeWeek ? { text: `${up.view.count} events in the next 7 days`, label: 'See the calendar', href: seeWeek } : undefined}
         />

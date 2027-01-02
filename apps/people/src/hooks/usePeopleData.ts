@@ -36,7 +36,7 @@ const peopleKeys = {
 }
 
 /** Every staff member of the school, ended employment included (archived rows are dropped by the roster). */
-function useSchoolRoster(schoolId: string | null | undefined) {
+export function useSchoolRoster(schoolId: string | null | undefined) {
   return useQuery<{ items: StaffResponseDto[]; truncated: boolean }>({
     queryKey: peopleKeys.roster(schoolId ?? ''),
     enabled: !!schoolId,
@@ -127,7 +127,7 @@ export function useSchoolDays(schoolId: string | null | undefined): number[] {
 export function useSchoolClosed(schoolId: string | null | undefined, day: string, readCalendar = true): boolean {
   const schoolDays = useSchoolDays(schoolId)
   const calendar = useQuery<{ isHoliday?: boolean; isInstructionalDay?: boolean } | null>({
-    queryKey: ['calendar-dates', schoolId ?? '', 'range', day, day],
+    queryKey: ['calendar-dates', schoolId ?? '', 'closed-day', day],
     enabled: readCalendar && !!schoolId && !!day,
     staleTime: SCHOOL_READ_STALE_MS,
     retry: false,
@@ -178,7 +178,7 @@ export function useSchoolClosures(schoolId: string | null | undefined, from: str
 /** The days the school's calendar shuts between `from` and `to` (holidays, closures): one read of the range. */
 export function useSchoolClosedDays(schoolId: string | null | undefined, from: string, to: string, enabled = true): ReadonlySet<string> {
   const query = useQuery<ReadonlySet<string>>({
-    queryKey: ['calendar-dates', schoolId ?? '', 'range', from, to],
+    queryKey: ['calendar-dates', schoolId ?? '', 'closed-days', from, to],
     enabled: enabled && !!schoolId && !!from && !!to,
     staleTime: SCHOOL_READ_STALE_MS,
     retry: false,

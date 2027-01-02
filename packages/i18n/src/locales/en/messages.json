@@ -61,6 +61,14 @@
   "office": "School office",
   "you": "You",
   "forOffice": "for the office",
+  "writtenBy": "written by {{name}}",
+  "writtenByYou": "written by you",
+  "startedOffice": "{{name}} wrote to the office on {{date}}. Office staff and the school’s leaders see this; teachers don’t. Messages are kept for 400 days.",
+  "seesOffice": "{{name}} sees School office, never your name",
+  "replyAsOffice": "Reply as the school office",
+  "startedTalk": "{{name}} started this conversation on {{date}}. Messages are kept for 400 days.",
+  "startedGroup": "{{name}} started this group on {{date}}. Messages are kept for 400 days.",
+  "job": {"Principal": "Principal", "VicePrincipal": "Vice principal", "Teacher": "Teacher", "Accountant": "Accountant", "Staff": "Staff", "Counselor": "Counselor", "Nurse": "Nurse"},
   "groupSub": "{{count}} people · {{names}} and you",
   "groupSub_one": "{{count}} person · {{names}} and you",
   "today": "Today",
@@ -76,6 +84,7 @@
   "writeOffice": "Write to the office",
   "about": "About",
   "oneEach": "One conversation for each child",
+  "studentNumber": "ID {{number}}",
   "aboutChild": "About {{name}}",
   "aboutWhich": "About which child",
   "noneYet": "No messages yet",
@@ -145,6 +154,8 @@
     "open": "Read the notice"
   },
   "segmentUnread": "{{segment}}, {{count}} unread",
+  "aboutClass": "About {{name}} · Grade {{grade}} {{section}}",
+  "aboutGradeUnread": "About {{name}} · Grade {{grade}} · section didn’t load",
   "aboutGrade": "About {{name}} · Grade {{grade}}",
   "noteJob": {
     "attendance": "See {{name}}’s attendance",
@@ -201,8 +212,18 @@
     "notSent": "Couldn’t send it. It’s still here.",
     "send": "Send to the school",
     "answerHere": "The answer shows here.",
-    "ifApproved": "If it’s approved, the teacher marks {{name}} excused in attendance on those days."
+    "ifApproved": "If it’s approved, the teacher marks {{name}} excused in attendance on those days.",
+    "cannotAsk": "You can’t ask for leave for {{name}} here. Please speak to the school office.",
+    "cannotCancel": "You can’t cancel this leave here. Please speak to the school office.",
+    "overlaps": "Leave is already asked or approved on some of these days. Choose other days.",
+    "outOfRange": "These days are too far back or too far ahead. Choose other days, or speak to the school office.",
+    "alreadyOver": "This leave has already ended. Ask the school office to change it."
   },
+  "writeTeacherAbout": "Write to {{name}} about {{child}}",
+  "teacherClosed": {
+    "title": "You can’t message this teacher from here",
+    "body": "Write to the school office and they will help."
+    },
   "form": {
     "title": "Forms",
     "off": "Your school doesn’t send forms in EdForge yet. Forms from the school still come home on paper.",

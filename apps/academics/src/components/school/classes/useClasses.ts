@@ -15,6 +15,7 @@ import { useSectionGradeMismatches } from '../../../hooks/useSectionRules'
 import { useSectionsSummary } from '../../../hooks/useSections'
 import { pickTerm, periodId, sortPeriods, type ProgressPeriod } from '../../../lib/progress'
 import { usePhoneClasses, type PhoneClasses } from '../classrooms/usePhoneClasses'
+import { useAttendanceDue } from '../../../hooks/useAttendanceDue'
 import { classNames, earlyGrades, sortClasses, type ClassRow } from './classes-model'
 
 type ClassesPersona = 'lead' | 'counselor' | 'teacher'
@@ -32,6 +33,8 @@ export interface Classes {
   data: PhoneClasses
   rows: ClassRow[]
   persona: ClassesPersona
+  /** Leaders, before the school's first period has ended: a class not marked yet isn't called that. */
+  early: boolean
   /** The principal or a tenant admin: the vice-principal reads the same list but adds no section. */
   adds: boolean
   termName: string | null
@@ -70,16 +73,22 @@ export function useClasses(): Classes {
     return list.find((p) => periodId(p) === id)?.name ?? (data.yearLabel || null)
   }, [periods.data, data.today, data.yearLabel])
 
+  const waiting = persona === 'lead' && data.sections.some((s) => s.today === 'notTaken')
+  const registers = useAttendanceDue(data.schoolId, waiting)
+  const early = waiting && !registers.due
+
   const rows = useMemo(() => {
     const byId = new Map(data.rows.map((r) => [r.id, r]))
     const perGrade = new Map<string, number>()
     for (const s of data.sections) if (s.grade) perGrade.set(s.grade, (perGrade.get(s.grade) ?? 0) + 1)
-    const early = earlyGrades(perGrade)
+    // A teacher's list holds only their own classrooms, so one section of a grade in it isn't the grade's only one.
+    const whole = persona !== 'teacher'
+    const earlyOnes = whole ? earlyGrades(perGrade) : new Set<string>()
     return sortClasses(
       data.sections.map((s) => {
         const open = byId.get(s.openId)
-        const pre = early.has(s.grade)
-        const names = s.grade ? classNames(s.grade, s.letter, (perGrade.get(s.grade) ?? 0) <= 1, pre, t, digits, language) : { code: s.title ?? '', name: s.title ?? '' }
+        const pre = earlyOnes.has(s.grade)
+        const names = s.grade ? classNames(s.grade, s.letter, whole && (perGrade.get(s.grade) ?? 0) <= 1, pre, t, digits, language) : { code: s.title ?? '', name: s.title ?? '' }
         return {
           id: s.openId,
           grade: s.grade,
@@ -93,14 +102,14 @@ export function useClasses(): Classes {
           register: !!open?.register,
           capacity: open?.capacity ?? null,
           room: open?.room ?? null,
-          today: s.today,
+          today: early && s.today === 'notTaken' ? null : s.today,
           ...(data.dayKnown && s.today === null && { noneDue: true }),
           ...(s.present !== undefined && { present: s.present }),
           classroomIds: s.classroomIds,
         }
       }),
     )
-  }, [data.rows, data.sections, data.dayKnown, t, digits, language])
+  }, [data.rows, data.sections, data.dayKnown, early, persona, t, digits, language])
 
   const report = useSectionGradeMismatches(persona === 'lead' ? data.schoolId : '', data.yearId || undefined)
   const mismatches = useMemo<GradeMismatch[]>(() => {
@@ -133,5 +142,5 @@ export function useClasses(): Classes {
     return { noWork: byClass, noWorkRooms: lacking.size }
   }, [summary.data, rows])
 
-  return { data, rows, persona, adds, termName, mismatches, noWork, noWorkRooms, noWorkPending: summary.isLoading, noWorkFailed: summary.isError, num, digits }
+  return { data, rows, persona, early, adds, termName, mismatches, noWork, noWorkRooms, noWorkPending: summary.isLoading, noWorkFailed: summary.isError, num, digits }
 }

@@ -27,10 +27,17 @@ describe('a list with a job (principal, Students)', () => {
     jobs: { 'Admit a student': { onPress: go } },
   } as const
 
-  it('phone: Today, the job as a pill, Search', () => {
+  const add = { kind: 'round', job: 'Admit a student', tint: true, glyph: 'plus', raised: true }
+
+  it("phone: the places stay, and the job is the small raised + beside Search", () => {
     const dock = contextDock('phone', module('students'), place)
-    expect(dock?.pieces).toEqual([{ kind: 'today' }, { kind: 'pill', job: 'Admit a student', quiet: false }, { kind: 'search' }])
+    expect(dock?.pieces).toEqual([{ kind: 'today' }, { kind: 'tabs' }, add, { kind: 'search' }])
     expect(dock?.ends).toBe(false)
+  })
+
+  it('phone: a job that adds nothing keeps its words', () => {
+    const sends = { shape: 'list', jobs: { 'Send 2 receipts': { onPress: go, words: true } } } as const
+    expect(kinds(contextDock('phone', module('payments'), sends)?.pieces)).toEqual(['today', 'pill', 'search'])
   })
 
   it("iPad: Today, the area's places, the pill, Search, then you, who gives way on an upright iPad", () => {
@@ -43,8 +50,8 @@ describe('a list with a job (principal, Students)', () => {
     ])
   })
 
-  it('the pill goes quiet while the page itself asks for something (P-2)', () => {
-    expect(contextDock('phone', module('students'), { ...place, asks: true })?.pieces[1]).toEqual({ kind: 'pill', job: 'Admit a student', quiet: true })
+  it('the + goes quiet while the page itself asks for something (P-2)', () => {
+    expect(contextDock('phone', module('students'), { ...place, asks: true })?.pieces[2]).toEqual({ ...add, tint: false })
   })
 })
 
@@ -54,8 +61,8 @@ describe('your places, but this list is not one of them (accountant, Payments)',
     jobs: { 'Take payment': { onPress: go } },
   } as const
 
-  it('phone: Today leads, the job names itself, Search; you go', () => {
-    expect(kinds(contextDock('phone', root(null), place)?.pieces)).toEqual(['today', 'pill', 'search'])
+  it('phone: your places stay, with the small + beside Search; you go', () => {
+    expect(kinds(contextDock('phone', root(null), place)?.pieces)).toEqual(['tabs', 'round', 'search'])
   })
 
   it('iPad: your places, the pill, Search, you', () => {

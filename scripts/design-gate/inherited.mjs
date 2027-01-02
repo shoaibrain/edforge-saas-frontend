@@ -1,6 +1,6 @@
 /**
  * What the pull request didn't cause. A capture, finding or switched-off proof that fails exactly the same way
- * on the app built without the change (uat's) is reported, not counted. A capture must also be drawn the same, to within PIXEL_JITTER. "Exactly the same" is the point: a
+ * on the app built without the change (uat where the change started) is reported, not counted. A capture must also be drawn the same, to within PIXEL_JITTER. "Exactly the same" is the point: a
  * capture the change moved at all, for better or worse, is judged in full, so a page being built gets no
  * allowance from the page it replaces. Only a capture the base already mapped, with its map entry unchanged,
  * can be excused: mapping a page means passing it. A run whose HEAD is already in the base (uat into main)

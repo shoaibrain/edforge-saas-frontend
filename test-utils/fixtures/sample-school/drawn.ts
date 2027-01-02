@@ -71,7 +71,7 @@ export const PRESENT_TODAY: Record<string, number | null> = {
 export const NO_HOMEROOM_TEACHER = '12B'
 export const ENROLLED_IN_ANOTHER_GRADE = { student: 'Abigail Snyder', classKey: '9B', enrolledGrade: '10' } as const
 
-/** Take attendance: Grade 8 B as its teacher saved it at 9:41 AM. Zoe Morris has no mark: her mother asked for sick leave. */
+/** Take attendance: Grade 8 B as its teacher saved it at 9:41 AM. Zoe Morris has no mark: her mother asked for sick leave. The capture taps her here, then absent, as drawn. */
 export const HOMEROOM_ROLL = { classKey: '8B', late: { 'Owen Wright': '09:36' }, absent: ['Simon Myers'], noMark: ['Zoe Morris'], savedAt: '09:41' } as const
 /** Grade 8 B's register on the three school days before today, as the classroom stream draws them. */
 export const EARLIER_ROLLS = [

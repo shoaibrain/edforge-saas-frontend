@@ -50,7 +50,7 @@
  * capture pairs a PR must carry (frontend-build/captures/<PR>/).
  */
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { scanLocale, scanSource } from '../guardrails/scan.mjs'
@@ -59,6 +59,7 @@ import { allowedKeys as drawsAllowed, readList as readDrawsList, tripProblems as
 import { countCssDisplayInRows, countCssMicroLabels } from '../guardrails/matchers.mjs'
 import { goldenKey } from '../design-lock/map-check.mjs'
 import { capturesWithAs, offUnits, onUnits, roleProblems, waitingCaptures, waitProblem } from './reach.mjs'
+import { sharedAndPage } from './shared-parts.mjs'
 import { FIGURE_GAPS } from '../design-parity/structure.mjs'
 import { BUILD_ENV, mappedBefore, mayWaive, notCaptured, sameCapture, sameResult, splitLines, stripIds } from './inherited.mjs'
 
@@ -157,16 +158,28 @@ const COMPARE = RUN_DESIGN && (argv.includes('--base-app') || (PUBLIC && APP !==
 /** Already failing the same way without the change; listed in the report, not counted. */
 const inherited = []
 let baseUrl
-/** `--base-app <url>` locally; in CI this tooling (checked out at uat) is built and served beside the change. */
+/**
+ * The app at the commit the change started from, in a folder of its own. uat as it is now also holds what merged
+ * since then, and a page that work moved would count against this change. That commit is in uat already.
+ */
+function startingPoint() {
+  const dir = `${OUT}-base-app`
+  rmSync(dir, { recursive: true, force: true })
+  execFileSync('git', ['worktree', 'prune'], { cwd: ROOT })
+  execFileSync('git', ['worktree', 'add', '--detach', dir, mergeBase], { cwd: ROOT, stdio: 'ignore' })
+  return dir
+}
+/** `--base-app <url>` locally; in CI the app the change started from is built and served beside the change. */
 async function baseApp() {
   if (baseUrl !== undefined) return baseUrl
   baseUrl = opt('--base-app', null)
   if (baseUrl) return baseUrl
-  console.log('gate: building the app without the change, to see what already fails there')
+  console.log(`gate: building the app without the change (${mergeBase.slice(0, 9)}), to see what already fails there`)
   const env = { ...process.env, ...BUILD_ENV }
-  const built = spawnSync('bash', ['-c', 'pnpm build:packages && bash scripts/build-deploy.sh'], { cwd: ROOT, env, stdio: 'ignore' }).status === 0
+  const from = startingPoint()
+  const built = spawnSync('bash', ['-c', 'pnpm install --frozen-lockfile && pnpm build:packages && bash scripts/build-deploy.sh'], { cwd: from, env, stdio: 'ignore' }).status === 0
   if (built) {
-    const server = spawn('node', [join(ROOT, 'scripts/e2e/serve-output.mjs'), join(ROOT, 'output'), '3001'], { cwd: ROOT, stdio: 'ignore' })
+    const server = spawn('node', [join(ROOT, 'scripts/e2e/serve-output.mjs'), join(from, 'output'), '3001'], { cwd: ROOT, stdio: 'ignore' })
     process.on('exit', () => server.kill())
     server.unref()
     for (let i = 0; i < 60 && !baseUrl; i++) {
@@ -325,6 +338,7 @@ if (RUN_SOURCE) {
   }
   section('2b. No page edited until it is built to its design 2 frame', lines)
   section('2f. Every built page is mapped', unmapped)
+  section('2h. Shared parts change on their own (warning only)', sharedAndPage(appFiles(mergeBase), process.env.GITHUB_HEAD_REF || git('branch', '--show-current').trim()))
 }
 
 // Pages a checker switched on for uat before every capture of them is mapped (switched-on.json).
@@ -446,6 +460,7 @@ if (!STATIC) {
         const what = `${e.key}: gap mask ${JSON.stringify(g.react ?? g.design ?? '')}`
         if (!g.design || !g.react) lines.push(`${what} needs a "design" and a "react" selector`)
         for (const side of ['design', 'react']) if (/,|>>/.test(g[side] ?? '')) lines.push(`${e.key}: gap mask ${JSON.stringify(g[side])} (${side}) lists or chains selectors (\`,\` or \`>>\`); one mask covers one element group`)
+        if (g.devices && (!g.devices.length || g.devices.some((d) => !(e.devices ?? []).includes(d)))) lines.push(`${what} names devices this capture doesn't run on; name only those whose drawing has the part`)
         if (!GAP_REASON.test(g.reason ?? '')) lines.push(`${what} has no reason naming the backend ask ("#2200 Q14" or an issue number such as "#2215")`)
       }
       const devices = e.devices ?? []
@@ -544,10 +559,11 @@ if (!STATIC) {
     ]
     return { ran: swept.length > 0, found: found.map((f) => ({ id: f.id, full: f.line + f.detail, shown: f.line + (PUBLIC ? (f.count ?? '') : f.detail) })) }
   }
+  const NO_SWEEP = 'the sweep recorded nothing (see the run above)'
   const sweepLines = []
   if (captures.length) {
     const head = sweep(join(OUT, 'sweep'), captures)
-    if (!head.ran) sweepLines.push('the sweep recorded nothing (see the run above)')
+    if (!head.ran) sweepLines.push({ full: NO_SWEEP, shown: NO_SWEEP })
     let found = head.found
     const older = found.filter((f) => mappedBefore(map, baseMap, f.id))
     const url = COMPARE && older.length ? await baseApp() : null
@@ -562,15 +578,16 @@ if (!STATIC) {
         return false
       })
     }
-    sweepLines.push(...found.map((f) => f.shown))
+    sweepLines.push(...found)
   }
   // A finding the approved frame itself has (calibration.json sweep.inTheFrame) is shown, not failed:
-  // a page built exactly to its frame must not fail for the frame's own gap.
+  // a page built exactly to its frame must not fail for the frame's own gap. An entry is read against the
+  // finding in full, so one that names the element excuses that element only.
   const inTheFrame = JSON.parse(readFileSync(join(ROOT, 'scripts/design-parity/calibration.json'), 'utf8')).expect.sweep.inTheFrame ?? []
-  const inFrame = sweepLines.filter((l) => inTheFrame.some((k) => l.startsWith(k.finding)))
+  const inFrame = sweepLines.filter((l) => inTheFrame.some((k) => l.full.startsWith(k.finding)))
   const sweepFails = sweepLines.filter((l) => !inFrame.includes(l))
   if (sweepFails.length) failures.push(`sweep: ${sweepFails.length}`)
-  section('4. Sweep (machine checks on the built screens)', [...sweepFails, ...inFrame.map((l) => `${l} (in the approved frame too, not failed)`)])
+  section('4. Sweep (machine checks on the built screens)', [...sweepFails.map((l) => l.shown), ...inFrame.map((l) => `${l.shown} (in the approved frame too, not failed)`)])
 }
 
 if (COMPARE) section('5. Already failing the same way without this change (not counted)', inherited.length ? inherited : ['none'])

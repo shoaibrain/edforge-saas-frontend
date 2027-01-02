@@ -1546,6 +1546,20 @@
       "goesTo": "goes to {{name}}",
       "approvedOn": "approved {{date}}",
       "takeBack": "You can take back a request until it is decided.",
+      "takeItBack": "Take it back",
+      "takeBackTitle": "Take back this leave?",
+      "keep": "Keep it",
+      "takeItBackNamed": "Take it back, {{what}}",
+      "takeBackBody_one": "<b>{{what}}</b>, {{n}} school day. {{name}} won’t be asked to decide it. You can ask again later.",
+      "takeBackBody_other": "<b>{{what}}</b>, {{n}} school days. {{name}} won’t be asked to decide it. You can ask again later.",
+      "takeBackFailed": "Didn’t save.",
+      "takeBackFailedRest": "Your request is still waiting on {{name}}.",
+      "lateApproved": "This leave is already approved",
+      "lateApprovedBody": "{{name}} approved {{what}} a moment ago, so you can’t take it back here. Ask {{name}} to cancel it.",
+      "takeBackUnread": "Your request couldn’t be checked, so nothing was sent.",
+      "lateApprovedUnnamedBody": "{{what}} was approved a moment ago, so you can’t take it back here. Ask {{name}} to cancel it.",
+      "lateDecided": "This leave is already decided",
+      "lateDecidedBody": "{{what}} has been decided, so there is nothing to take back.",
       "emptyTitle": "No leave yet this year",
       "empty": "When you ask for leave, it shows here with where it stands."
     },
@@ -1948,6 +1962,7 @@
       "unmarked": "Not marked"
     },
     "seen": {
+      "invited": "Invited",
       "now": "On now",
       "minutes_one": "{{n}} min ago",
       "minutes_other": "{{n}} min ago",
@@ -2151,6 +2166,11 @@
     "lateBack": "Late back · due {{time}}",
     "tomorrow": "tomorrow",
     "save": "Save attendance",
+    "recordedIn": "{{name}} is recorded in.",
+    "recordedInMany_one": "{{count}} student is recorded in.",
+    "recordedInMany_other": "{{count}} students are recorded in.",
+    "backNote": "Marked missing {{missedAt}}, recorded in {{inAt}}",
+    "backNoteNoTime": "Was marked missing, recorded in {{inAt}}",
     "savedAll": "Night attendance saved. All accounted for.",
     "savedMissing": "Night attendance saved. {{n}} missing.",
     "changed": "Someone else saved first. Check the list and save again.",
@@ -2561,6 +2581,7 @@
     "errorBody": "Check your connection and try again. Nothing you saved is lost."
   },
   "staffProfile": {
+    "offline": "you can’t make changes until you’re back online",
     "back": "Staff",
     "loading": "Opening the profile…",
     "range": "{{from}} to {{to}}",
@@ -2578,7 +2599,8 @@
       "teaches": "Teaches",
       "leave": "Leave",
       "contact": "Contact",
-      "details": "Details"
+      "details": "Details",
+      "papers": "Papers"
     },
     "error": {
       "title": "Couldn't load this profile",
@@ -3020,6 +3042,141 @@
     "saving": "Saving…",
     "discard": "Leave without adding the route?",
     "discardYes": "Leave"
+  },
+  "staffPapers": {
+    "today": "Today",
+    "addPaper": "Add a paper",
+    "addOffline": "Adding a paper needs the internet.",
+    "askOffice": "To add or change a paper, ask the office.",
+    "loading": "Loading {{first}}’s papers",
+    "error": "Couldn't load {{first}}’s papers",
+    "stale": "Couldn't check for newer papers.",
+    "namesFailed": "Couldn't load who added these papers.",
+    "stillThere": "The renewed paper is on file, but the old one couldn’t be deleted. You can delete it here.",
+    "whose": "{{first}}’s papers",
+    "note": "Only the school’s leaders, an organization admin and {{first}} see these papers.",
+    "justNow": "Added just now by you",
+    "renewedName": "{{paper}}, renewed",
+    "licenses": {
+      "driver": "Driver’s license",
+      "teacher": "Teaching license"
+    },
+    "license": "license",
+    "copy": "copy",
+    "theLicense": "The renewed license",
+    "theCopy": "The renewed copy",
+    "newPaper": "The new paper",
+    "open": "Open",
+    "download": "Download",
+    "renew": "Add the renewed license",
+    "renewCopy": "Add the renewed copy",
+    "runsOutIn_one": "Runs out in {{n}} day",
+    "runsOutIn_other": "Runs out in {{n}} days",
+    "runsOutToday": "Runs out today",
+    "runsOutOn": "Runs out {{date}}",
+    "ranOut_one": "Ran out {{n}} day ago",
+    "ranOut_other": "Ran out {{n}} days ago",
+    "when": {
+      "in_one": "in {{n}} day",
+      "in_other": "in {{n}} days",
+      "today": "today"
+    },
+    "lead": {
+      "theirs": "{{first}}’s {{paper}} runs out on {{date}}, {{when}}.",
+      "theirsOut_one": "{{first}}’s {{paper}} ran out {{n}} day ago.",
+      "theirsOut_other": "{{first}}’s {{paper}} ran out {{n}} days ago.",
+      "mine": "Your {{paper}} runs out on {{date}}, {{when}}.",
+      "mineOut_one": "Your {{paper}} ran out {{n}} day ago.",
+      "mineOut_other": "Your {{paper}} ran out {{n}} days ago.",
+      "bring": "Bring the renewed one to the office.",
+      "renewSelf": "Renew it with the state and bring the new one to the office.",
+      "drives": "{{first}} drives {{bus}} every school day.",
+      "drives_male": "He drives {{bus}} every school day.",
+      "drives_female": "She drives {{bus}} every school day.",
+      "teaches": "{{first}} teaches {{classes}}.",
+      "teaches_male": "He teaches {{classes}}.",
+      "teaches_female": "She teaches {{classes}}.",
+      "homeroom": "{{first}} teaches {{classes}} and is homeroom teacher of {{cls}}.",
+      "homeroom_male": "He teaches {{classes}} and is homeroom teacher of {{cls}}.",
+      "homeroom_female": "She teaches {{classes}} and is homeroom teacher of {{cls}}.",
+      "classes_one": "{{n}} class",
+      "classes_other": "{{n}} classes"
+    },
+    "way": {
+      "sending": "{{paper}} is on its way.",
+      "waiting": "{{paper}} is waiting for the internet.",
+      "checking": "{{paper}} is being checked.",
+      "slow": "{{paper}} is taking longer to check.",
+      "failed": "{{paper}} wasn’t sent."
+    },
+    "facts": {
+      "number": "Number",
+      "runsOut": "Runs out",
+      "added": "Added"
+    },
+    "apart": {
+      "title": "This file didn’t pass the safety check.",
+      "text": "It’s kept apart and nobody can open it.",
+      "stays": "The {{paper}} running out on {{date}} stays on file until a clean copy passes.",
+      "status": "Didn’t pass the safety check",
+      "lead": "{{paper}} didn’t pass the safety check. Upload a clean copy.",
+      "again": "Upload a clean copy",
+      "delete": "Delete this file"
+    },
+    "delete": {
+      "act": "Delete this paper",
+      "title": "Delete the {{paper}}?",
+      "body": "It comes off {{first}}’s papers and can’t be brought back.",
+      "yes": "Delete",
+      "keep": "Keep it",
+      "done": "{{paper}} deleted",
+      "failed": "It wasn’t deleted. Try again."
+    },
+    "off": {
+      "title": "This school keeps staff papers at the office",
+      "text": "Appointment letters, ID copies and licenses aren’t kept in EdForge here.",
+      "mine": "For a copy of one of your papers, ask the office."
+    },
+    "empty": {
+      "title": "No papers on file for {{first}} yet",
+      "mine": "No papers of yours on file yet",
+      "usual": "{{first}}’s appointment letter, a copy of their ID and their {{license}} are the usual three.",
+      "usual_male": "His appointment letter, a copy of his ID and his {{license}} are the usual three.",
+      "usual_female": "Her appointment letter, a copy of her ID and her {{license}} are the usual three.",
+      "usualTwo": "A copy of their ID and their {{license}} come first.",
+      "usualTwo_male": "A copy of his ID and his {{license}} come first.",
+      "usualTwo_female": "A copy of her ID and her {{license}} come first.",
+      "usualMine": "Your appointment letter, a copy of your ID and your {{license}} are the usual three.",
+      "reminder": "Give a license its end date and the school is reminded a month or two before it runs out."
+    },
+    "add": {
+      "title": "Add a paper for {{first}}",
+      "close": "Close",
+      "what": "What it is",
+      "file": "File",
+      "fileLine": "{{type}} · {{mb}} MB · {{from}}",
+      "from": {
+        "computer": "from this computer",
+        "ipad": "from this iPad",
+        "phone": "from this phone"
+      },
+      "change": "Change",
+      "notPicture": "A photo has to be a JPG or PNG picture. Change the file.",
+      "changeFile": "Change the file",
+      "number": "License number",
+      "kept": "kept from their license on file",
+      "kept_male": "kept from his license on file",
+      "kept_female": "kept from her license on file",
+      "printedNew": "As printed on the new card",
+      "printed": "As printed on the card",
+      "tooEarly": "The one on file runs to {{date}}. The renewed one ends later.",
+      "checked": "Checked for safety first, about 20 seconds.",
+      "comesOff": "Then the {{paper}} running out on {{date}} comes off {{first}}’s papers and the school’s Runs out soon list.",
+      "seen": "Only the school’s leaders, an organization admin and {{first}} can open it.",
+      "letterSeen": "Only the principal, an organization admin and {{first}} can open it.",
+      "next": "{{first}}’s license runs out next on <b>{{date}}</b>.",
+      "renewed": "Add renewed license"
+    }
   },
   "papers": {
     "title": "Papers",

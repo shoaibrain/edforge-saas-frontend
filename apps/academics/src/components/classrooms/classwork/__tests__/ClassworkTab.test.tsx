@@ -171,6 +171,13 @@ describe('ClassworkTab', () => {
     expect(screen.queryByRole('button', { name: /Move .* up/ })).not.toBeInTheDocument()
   })
 
+  it('shows the list, never an empty page, at the New address to someone who may not write', () => {
+    perms = { view: true, create: false, edit: false, delete: false }
+    search = { mode: 'new', type: 'assignment' }
+    renderTab()
+    expect(screen.getByText(/needs the scheduling permission/)).toBeInTheDocument()
+  })
+
   it('with no classwork, invites creating it only to someone who may (TB-1)', () => {
     empty = true
     const view = renderTab()

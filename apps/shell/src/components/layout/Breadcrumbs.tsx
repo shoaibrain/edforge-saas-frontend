@@ -31,7 +31,7 @@ import { useAppStore } from '../../stores/app.store'
 import { phonePersona, portalPersona } from '../../lib/phone-persona'
 import { LEVEL_1, MODULE_PLACES, PORTAL_PLACES, hasModuleLevel, wideNavGroups } from '../../lib/persona-places'
 import type { PhonePersona } from '../../lib/phone-persona'
-import { isPlacePage, placeRouteAt, trailsFromModule, v2FrameOn, v2Role, type V2Role } from '../../config/nav-v2'
+import { isPlacePage, isSettingsSetupPage, placeRouteAt, trailsFromModule, v2FrameOn, v2Role, type V2Role } from '../../config/nav-v2'
 
 // ============================================================================
 // ROUTE LABEL FALLBACKS
@@ -189,7 +189,11 @@ const DROP_LAST_CRUMB: RegExp[] = [/^\/settings\/organization\/schools\/(?!new$)
 const PATH_CRUMBS: Record<string, string> = { '/academics/students/new': 'breadcrumb.admitStudent' }
 
 /** Records whose approved frame draws no trail: the page names its way back itself. */
-const NO_TRAIL: RegExp[] = [/^\/finance\/payments\/[^/]+\/receipt$/, /^\/finance\/invoices\/(?!(?:generate|repeats)$)[^/]+$/]
+const NO_TRAIL: RegExp[] = [/^\/finance\/payments\/[^/]+\/receipt$/, /^\/messages\/sent\/all$/, /^\/finance\/invoices\/(?!(?:generate|repeats)$)[^/]+$/]
+
+/** A family form's answers go back to the list of forms, so their trail starts there, not at Messages. */
+const FORM_ANSWERS = /^\/messages\/sent\/(?!forms$)[^/]+$/
+const FORM_LIST = '/messages/sent/forms'
 
 /**
  * Id segments whose own path has no page; the crumb is left out of the trail.
@@ -222,7 +226,8 @@ interface BreadcrumbItem {
  * A remote names one URL segment (a person, a classroom) with `edforge:crumb`
  * { segment, label, page? }. `page` names what is open under that record without
  * an address of its own (`?state=`), as the last crumb. `record`: the design
- * draws the last crumb of a record's page at the weight of the rest. An empty
+ * draws the last crumb of a record's page at the weight of the rest. `alone`: no
+ * trail, for a page that did not open from the places above it. An empty
  * `label` takes the name back.
  */
 const CRUMB_EVENT = 'edforge:crumb'
@@ -256,15 +261,17 @@ interface CrumbName {
   label: string
   page?: string
   record?: boolean
+  /** The page opened by itself (one's own papers, from Today): it draws no trail. */
+  alone?: boolean
 }
 
 function useCrumbLabels(): Record<string, CrumbName> {
   const [labels, setLabels] = useState<Record<string, CrumbName>>({})
   useEffect(() => {
     const onCrumb = (e: Event) => {
-      const { segment, label, page, record } = (e as CustomEvent<{ segment?: string } & Partial<CrumbName>>).detail ?? {}
+      const { segment, label, page, record, alone } = (e as CustomEvent<{ segment?: string } & Partial<CrumbName>>).detail ?? {}
       // An empty label takes the name back, for a segment other pages share (`create`).
-      if (segment && label !== undefined) setLabels((prev) => (prev[segment]?.label === label && prev[segment]?.page === page ? prev : { ...prev, [segment]: { label, page, record } }))
+      if (segment && label !== undefined) setLabels((prev) => (prev[segment]?.label === label && prev[segment]?.page === page && prev[segment]?.alone === alone ? prev : { ...prev, [segment]: { label, page, record, alone } }))
     }
     window.addEventListener(CRUMB_EVENT, onCrumb)
     return () => window.removeEventListener(CRUMB_EVENT, onCrumb)
@@ -308,12 +315,12 @@ function personaTrail(trail: BreadcrumbItem[], persona: PhonePersona | null, t: 
 
 /**
  * The v2 frame's trail: none on a page the role reaches as a place (Drive, Buses), no module crumb, and a crumb at a
- * place reads the place's word ("Classes › Grade 9 A", design 2.0.2). Timetable is reached through its module and
+ * place reads the place's word ("Classes › Grade 9 A", design 2.0.2). None on a settings page. Timetable is reached through its module and
  * reads it first ("Academics › Timetable").
  */
 function v2Trail(trail: BreadcrumbItem[], pathname: string, role: V2Role, t: (key: string, opts?: { defaultValue?: string }) => string): BreadcrumbItem[] {
   const fromModule = trailsFromModule(pathname, role)
-  if (!fromModule && isPlacePage(pathname)) return []
+  if (!fromModule && (isPlacePage(pathname) || isSettingsSetupPage(pathname))) return []
   return trail
     .filter((crumb) => fromModule || crumb.isCurrentPage || !MODULE_ROOTS.has(crumb.path))
     .map((crumb) => {
@@ -454,6 +461,8 @@ export function Breadcrumbs() {
       items[items.length - 1] = { ...last, label: tNav(`breadcrumb.schoolPage.${segments[2]}`, { defaultValue: last.label }) }
     }
 
+    if (named[segments[segments.length - 1] ?? '']?.alone) return []
+
     if (DROP_LAST_CRUMB.some((re) => re.test(pathname)) && items.length > 1) {
       items.pop()
       items[items.length - 1] = { ...items[items.length - 1], isCurrentPage: true }
@@ -466,6 +475,8 @@ export function Breadcrumbs() {
   useAssigned()
   const role = v2FrameOn() ? v2Role(user, activeSchoolId) : null
   const pathname = matches[matches.length - 1]?.pathname ?? '/'
+  // Making or reading one family form sits under the list of forms, not under Messages.
+  const formView = pathname === '/messages/send' && (matches[matches.length - 1]?.search as { view?: string } | undefined)?.view === 'form'
   const breadcrumbs = useMemo((): BreadcrumbItem[] => {
     if (sent && pathname.replace(/\/+$/, '').endsWith(sent.path)) {
       return sent.items.map((item, index) => ({
@@ -477,8 +488,15 @@ export function Breadcrumbs() {
         isNonNavigable: !item.path,
       }))
     }
-    return role ? v2Trail(trail, pathname, role, tNav) : personaTrail(trail, persona, tNav)
-  }, [trail, pathname, role, persona, tNav, sent])
+    if (formView) {
+      if (named.send?.label === 'Family forms') return []
+      const crumb = (id: string, label: string, path: string, isCurrentPage: boolean): BreadcrumbItem => ({ id, label, path, isCurrentPage, isDynamic: false, isNonNavigable: false })
+      return [crumb('crumb-forms', 'Family forms', FORM_LIST, false), crumb('crumb-form', named.send?.label ?? 'New family form', pathname, true)]
+    }
+    const own = role ? v2Trail(trail, pathname, role, tNav) : personaTrail(trail, persona, tNav)
+    if (pathname === FORM_LIST) return own.filter((crumb) => crumb.path !== '/messages/sent').map((crumb) => (crumb.path === FORM_LIST ? { ...crumb, label: 'Family forms' } : crumb))
+    return FORM_ANSWERS.test(pathname) ? own.filter((crumb) => crumb.path !== '/messages') : own
+  }, [trail, pathname, role, persona, tNav, formView, named, sent])
 
   // A family reads a record or a class from Today, and has no staff list to go back to.
   const familyPage =

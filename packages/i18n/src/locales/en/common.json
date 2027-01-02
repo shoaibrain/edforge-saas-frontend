@@ -239,7 +239,13 @@
     "pending": "Saved on this phone · sends when online",
     "offlineBanner": "You're offline. Attendance saves on this phone and sends when you're back.",
     "confirmMissingTitle": "Save with {{n}} missing?",
-    "confirmMissingBody": "Missing: {{names}}. EdForge doesn't call anyone, so call the principal now.",
+    "confirmMissingBody": "Missing: {{names}}. EdForge doesn't call anyone.",
+    "confirmMissingOfflineTitle": "You're offline, with {{n}} missing",
+    "confirmMissingOfflineBody_one": "{{names}} is saved as missing on this phone only. No one else sees it until the phone is online.",
+    "confirmMissingOfflineBody_other": "{{names}} are saved as missing on this phone only. No one else sees it until the phone is online.",
+    "callPrincipal": "Call the principal now.",
+    "makeCalls": "Make the calls now.",
+    "saveOnPhone": "Save on this phone",
     "cancel": "Cancel",
     "addReasonTitle": "Add a reason (optional)",
     "addReason": "Add reason",
@@ -461,6 +467,11 @@
     },
     "sendAgain": "Send again",
     "discard": "Discard"
+  },
+  "pdfPaper": {
+    "loading": "Loading the document",
+    "failed": "Couldn't show this document",
+    "offline": "Connect to see this document"
   },
   "schoolPaper": {
     "studentCard": "Student identity card",

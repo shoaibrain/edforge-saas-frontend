@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { known, UNAVAILABLE } from '@edforge/api-client/hooks'
-import { allMarkedSentence, andList, clock, namesLine, coverWords, leadFigures, leadSentence, leaveWords, noTeacherWords, notMarkedWords } from '../words'
+import { allMarkedSentence, unmarkedStudents, andList, clock, namesLine, coverWords, leadFigures, leadSentence, leaveWords, noTeacherWords, notMarkedWords } from '../words'
 
 // Every expected string is the approved Today's own words (design 2.0.1, Shell 23) at 10:48 AM.
 describe('leader Today words', () => {
@@ -23,6 +23,17 @@ describe('leader Today words', () => {
     expect(w.title).toBe('Grade 9 B and Grade 7 A didn’t take attendance')
     expect(w.sub).toBe('Period 1 ended at 10:15 AM. Their teachers are Richard Brennan and Bella Rivera.')
     expect(w.action).toBe('See the 2 classes')
+  })
+
+  it('counts the classes once there are more than three, and says the grade most of them are in', () => {
+    const missed = (...grades: (string | undefined)[]) => grades.map((grade, i) => ({ className: `Class ${i + 1}`, teacher: `Teacher ${i + 1}`, grade }))
+    expect(notMarkedWords(missed('11', '11', '11', '11', '8', '6'), 'Period 1', '10:15')).toEqual({
+      title: '6 classes didn’t take attendance', sub: 'Most are in Grade 11. Period 1 ended at 10:15 AM.', action: 'See the 6 classes',
+    })
+    // Half of them is not most of them, and a grade nobody recorded is never guessed.
+    expect(notMarkedWords(missed('11', '11', '8', '6'), 'Period 1', '10:15').sub).toBe('Period 1 ended at 10:15 AM.')
+    expect(notMarkedWords(missed(undefined, undefined, undefined, '6'), 'Period 1').sub).toBe('Period 1 has ended.')
+    expect(notMarkedWords(missed('11', '11', '11'), 'Period 1', '10:15').title).toBe('Class 1, Class 2 and Class 3 didn’t take attendance')
   })
 
   it('names a class with no teacher and a cover', () => {
@@ -70,5 +81,12 @@ describe('allMarkedSentence', () => {
     // Two classes haven't taken attendance: their students aren't counted anywhere yet.
     expect(allMarkedSentence({ in: known(375), absent: known(25), notMarked: known(0) }, known(438))).toBeNull()
     expect(allMarkedSentence({ in: known(414), absent: known(24), notMarked: UNAVAILABLE }, known(438))).toBeNull()
+  })
+})
+
+describe('students with no mark yet', () => {
+  it('leaves out those learning remotely, who are marked', () => {
+    expect(unmarkedStudents(known(438), known(400), known(24), known(5))).toBe(9)
+    expect(unmarkedStudents(known(438), known(400), known(24), UNAVAILABLE)).toBeUndefined()
   })
 })

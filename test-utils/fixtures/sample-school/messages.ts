@@ -62,7 +62,7 @@ export function sampleTalks(who: 'parent' | 'student') {
     const last = items[items.length - 1]
     return {
       conversation: {
-        conversationId: relatedId(SAMPLE.school.id, `c0${t.key}`.padEnd(8, '0').replace(/[^0-9a-f]/g, 'd')),
+        conversationId: relatedId(SAMPLE.school.id, `c0${t.key}`.replace('o', 'e').padEnd(8, '0').replace(/[^0-9a-f]/g, 'd')),
         schoolId: SAMPLE.school.id,
         kind: 'direct' as const,
         members: [{ party: me, label: `${p.firstName} ${p.lastName}` }, t.with],
@@ -108,12 +108,12 @@ const DESIGN_STAFF: Record<number, string> = {
 }
 
 /** The staff conversations the approved screen draws. */
-const COLLEAGUES: Array<{ key: string; group?: string; members: number[]; from: number; last: string; at: string; unread?: Record<number, number>; lines?: Array<[number, string, string]> }> = [
+const COLLEAGUES: Array<{ key: string; group?: string; members: number[]; from: number; last: string; at: string; unread?: Record<number, number>; lines?: Array<[number, string, string, number?]>; startedOn?: string; readByAll?: boolean }> = [
   { key: '01', group: 'Conferences · Feb 24', members: [14, 2, 8, 3, 6, 4], from: 14, last: 'I\'ll put the room list at the gate.', at: at('10:43'), unread: { 3: 2, 4: 3, 6: 1 }, lines: [[14, '10:05', 'Chairs go outside each room from 8:45 on Feb 24, two per room.'], [8, '10:09', 'The fee counter stays open until 4:00 PM so families can pay while they\'re here.'], [2, '10:12', 'Good. Teachers, please open your times by Thursday.'], [6, '10:15', '9 A\'s times are open. 11 of 18 families have booked so far.'], [14, '10:20', 'I\'ll put the room list at the gate.']] },
   { key: '02', group: 'Grade 11 teachers', members: [2, 3, 4, 10, 21, 24], from: 2, last: 'Booked. The office has it on the room list.', at: at('10:42'), unread: { 4: 1, 21: 4 }, lines: [[2, '09:40', 'Winter term scores for Grade 11 are due Friday, Feb 26, so report cards can go home before March.'], [4, '09:52', 'Science practical scores will be in by Tuesday.'], [3, '10:06', 'Unit test scores are in for 11 A, apart from two retests on Thursday.'], [10, '10:15', 'The computer lab is free on Thursday, period 3, if the retest needs a room.'], [3, '10:31', 'That works. Thursday, period 3, in the computer lab.'], [2, '10:42', 'Booked. The office has it on the room list.']] },
   { key: '03', group: 'Student care', members: [11, 9, 2, 6], from: 9, last: 'I\'ll look in on 8 B first thing tomorrow.', at: at('10:35'), unread: { 2: 2, 6: 2 }, lines: [[11, '10:12', 'Two Grade 8 students went home with a fever this morning. Their families collected them.'], [2, '10:20', 'Thanks. Is it the same class?'], [11, '10:26', 'Both from 8 B. I\'ll keep an eye on the rest of the class today.'], [9, '10:35', 'I\'ll look in on 8 B first thing tomorrow.']] },
   { key: '04', members: [15, 11], from: 11, last: 'She’s back in class. I’ll see her again at lunch.', at: at('09:24'), unread: { 15: 1 }, lines: [[15, '07:55', 'Sophia Webb had a headache last night and skipped breakfast. Can she see you before period 1?'], [11, '09:14', 'She came in at 9:05. No fever. I gave her water and something to eat.'], [11, '09:24', 'She’s back in class. I’ll see her again at lunch.']] },
-  { key: '05', members: [1, 2], from: 1, last: 'Good. I\'ll sign her leave this morning.', at: at('09:58') },
+  { key: '05', members: [1, 2], from: 1, last: 'Good. I\'ll sign her leave this morning.', at: at('09:58'), startedOn: at('16:00', '9'), readByAll: true, lines: [[2, '09:41', 'Angelina is away Friday, Feb 12 and Tuesday, Feb 16. Bella can cover her classes on Friday, periods 2 and 4.'], [1, '09:49', 'Who takes Tuesday, period 3?'], [2, '09:53', 'Kyle Lindgren. He teaches 7 A right after, on the same floor.', 2], [1, '09:58', 'Good. I\'ll sign her leave this morning.']] },
   { key: '06', group: 'Exam committee', members: [1, 2, 3, 4, 9], from: 4, last: 'Hall B seating is up on the notice board.', at: at('15:00', '9'), unread: { 1: 1 } },
   { key: '07', members: [3, 6], from: 6, last: 'Yes, I can take your period 4 on Thursday.', at: at('14:00', '9') },
   { key: '08', members: [8, 1], from: 8, last: 'Bus 2 fuel for January came to $1,840.', at: at('15:00', '8') },
@@ -203,8 +203,8 @@ export function sampleStaffTalks(me: { staffId: string }) {
   const partyOf = (n: number): ConversationPartyDto => ({ kind: 'staff', id: staffAt(n).id })
   const families = mine === 3 ? familyTalks(partyOf(3)) : []
   return [...families, ...COLLEAGUES.filter((c) => c.members.includes(mine)).map((c) => {
-    const lines = c.lines ?? [[c.from, '', c.last] as [number, string, string]]
-    const items = lines.map(([n, time, text], i) => ({ seq: i + 1, sender: partyOf(n), text, sentAt: time ? at(time) : c.at }))
+    const lines = c.lines ?? [[c.from, '', c.last] as [number, string, string, number?]]
+    const items = lines.map(([n, time, text, replyToSeq], i) => ({ seq: i + 1, sender: partyOf(n), text, sentAt: time ? at(time) : c.at, ...(replyToSeq ? { replyToSeq } : {}) }))
     const unread = c.unread?.[mine] ?? 0
     return {
       conversation: {
@@ -217,9 +217,9 @@ export function sampleStaffTalks(me: { staffId: string }) {
         lastMessageAt: c.at,
         lastMessagePreview: c.last,
         unread,
-        createdAt: items[0]!.sentAt,
+        createdAt: c.startedOn ?? items[0]!.sentAt,
       },
-      messages: { items, reads: [] },
+      messages: { items, reads: c.readByAll ? c.members.map((n) => ({ party: partyOf(n), lastReadSeq: items.length })) : [] },
     }
   })]
 }
@@ -271,4 +271,40 @@ export function sampleNotices(reader: 'parent' | 'student' | 'teacher') {
     return [notice('admit', 'Testing tickets are ready', 'Collect your testing ticket from your homeroom teacher on Thursday, Feb 11. Bring it to every exam from Friday.', 'families', '09:30', '10', { requiresAck: true }), closed, photo]
   }
   return [notice('meet', 'Staff meeting on Friday at 3:00 PM', 'In the hall. Winter term exam duties and the proctoring roster.', 'staff', '08:30', '10', { requiresAck: true }), bus, closed, photo]
+}
+
+/** The conversations the approved Supervised screen draws: a teacher with a family or a student. */
+const SUPERVISED: Array<{ key: string; teacher: string; other: string; child?: string; lines: Array<[fromTeacher: boolean, sentAt: string, text: string]>}> = [
+  { key: '1', teacher: 'Claire Greene', other: 'Brenda Cooper', child: 'Penelope Cooper', lines: [[false, at('08:02'), 'Penelope hurt her knee at practice. She will miss PE this week.'], [true, at('08:20'), 'Thanks for telling me. I’ll let Richard know, and she can read in the library during PE.'], [false, at('10:22'), 'Penelope will be back for PE on Monday, after her knee check.']] },
+  { key: '2', teacher: 'Paul Rivera', other: 'Katherine Miller', lines: [[true, at('09:48'), 'Bring your signed trip form to Room 205 by Friday.']] },
+  { key: '7', teacher: 'Claire Greene', other: 'Rebecca Myers', child: 'Simon Myers', lines: [[false, at('08:52'), 'Simon had a fever on Monday, so he missed the math retest. Here is the doctor’s note.'], [true, at('09:30'), 'Thank you. He can sit it on Thursday, period 3, in the computer lab. The plan is attached.'], [false, at('09:41'), 'Thank you, he will be there.']] },
+  { key: '3', teacher: 'Paul Rivera', other: 'Sarah Carter', child: 'Ethan Carter', lines: [[true, at('08:40'), 'Grade 8 goes to the science museum on Friday, Mar 5. The form is attached; please sign it and send it back by Monday, Mar 1.'], [false, at('09:02'), 'Thank you. I’ll send it back signed tonight.'], [true, at('09:05'), 'Here is where the bus stops at the gate on the morning of the trip.']] },
+  { key: '4', teacher: 'Claire Greene', other: 'Christopher Gordon', child: 'Olivia Gordon', lines: [[false, at('16:12', '9'), 'Can Olivia sit near the front for the English exam? She left her glasses at her grandmother’s.'], [true, at('16:30', '9'), 'Yes, I’ll seat her in the front row on Friday.']] },
+  { key: '5', teacher: 'Laura Patterson', other: 'Sarah Carter', child: 'Anna Carter', lines: [[true, at('15:05', '8'), 'Anna left her reading book in the Spanish room.'], [false, at('15:40', '8'), 'She has her reading book back now.']] },
+  { key: '6', teacher: 'Claire Greene', other: 'Michael Morris', child: 'Zoe Morris', lines: [[true, at('11:20', '8'), 'Zoe’s museum form is in her folder.'], [false, at('15:10', '8'), 'Thanks, Zoe has the museum form now.']] },
+]
+
+export function sampleSupervised() {
+  return SUPERVISED.map((c) => {
+    const staff = teacher(c.teacher)
+    const family = { party: { kind: c.child ? ('guardian' as const) : ('student' as const), id: relatedId(SAMPLE.school.id, `9100000${c.key}`) }, label: c.other }
+    const items = c.lines.map(([fromTeacher, sentAt, text], i) => ({ seq: i + 1, sender: fromTeacher ? staff.party : family.party, text, sentAt }))
+    const last = items[items.length - 1]!
+    return {
+      conversation: {
+        conversationId: relatedId(SAMPLE.school.id, `c000002${c.key}`),
+        schoolId: SAMPLE.school.id,
+        kind: 'direct' as const,
+        members: [staff, family],
+        ...(c.child ? { studentId: studentNamed(c.child).id } : {}),
+        lastSeq: items.length,
+        lastMessageAt: last.sentAt,
+        // The server sends none on this list: a list read leaves no audit row, so it shows none of a child's words.
+        lastMessagePreview: '',
+        unread: 0,
+        createdAt: items[0]!.sentAt,
+      },
+      messages: { items, reads: [] },
+    }
+  })
 }

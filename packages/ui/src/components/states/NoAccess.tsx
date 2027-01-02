@@ -7,7 +7,8 @@
 import type { MouseEvent, ReactNode } from 'react'
 import { ChevronLeft, Lock } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { appLinkClick } from '@edforge/config/school-context-channel'
+import { appLinkClick, navigateApp } from '@edforge/config/school-context-channel'
+import type { AppPath } from '@edforge/config/back'
 import { cn } from '../../utils'
 import { PageHero } from '../page-kit/PageHero'
 import { StateCircle } from './EmptyState'
@@ -22,8 +23,9 @@ export interface NoAccessProps {
    * The one way back. Defaults to Back to Today, going to `/home`. A plain
    * click navigates in the app (the shell's router, or `onClick` when given);
    * a click that asks for a new tab keeps the browser's own behaviour.
+   * `button` draws it as a button, for the screens the design draws that way.
    */
-  back?: { label?: ReactNode; href?: string; onClick?: () => void }
+  back?: { label?: ReactNode; href?: AppPath; onClick?: () => void; button?: boolean }
   /** Heading level of the title. The kit draws it as an h2 under the frame's page title; 1 only where nothing else names the page. @default 2 */
   level?: 1 | 2
   /**
@@ -64,10 +66,17 @@ function NoAccessBlock({ title, who, back, level = 2, className }: Omit<NoAccess
       </StateCircle>
       <Title>{title ?? t('states.noAccess.title', { defaultValue: "You can't open this page" })}</Title>
       <p>{who ?? t('states.noAccess.ask', { defaultValue: 'Ask your principal or an organization admin.' })}</p>
-      <a className={stateButton.plain} href={href} onClick={follow}>
-        <ChevronLeft aria-hidden="true" />
-        {label}
-      </a>
+      {back?.button ? (
+        <button type="button" className={stateButton.plain} onClick={onBack ?? (() => navigateApp(href))}>
+          <ChevronLeft aria-hidden="true" />
+          {label}
+        </button>
+      ) : (
+        <a className={stateButton.plain} href={href} onClick={follow}>
+          <ChevronLeft aria-hidden="true" />
+          {label}
+        </a>
+      )}
     </section>
   )
 }

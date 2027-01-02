@@ -117,13 +117,13 @@ export function ConversationSplit({ segments, list, thread, threadOpen = false, 
       {segments}
       <div
         className={cn(
-          'grid min-h-115',
+          'grid min-h-115 grid-rows-[minmax(0,1fr)]',
           device === 'desktop'
             ? 'grid-cols-[344px_minmax(0,1fr)] gap-5'
             : 'grid-cols-[330px_minmax(0,1fr)] gap-4',
           device === 'desktop'
             ? segments ? 'h-[calc(100dvh-228px)]' : 'h-[calc(100dvh-176px)]'
-            : segments ? 'h-[calc(100dvh-266px)]' : 'h-[calc(100dvh-214px)]',
+            : segments ? 'h-[calc(100dvh-307px)]' : 'h-[calc(100dvh-255px)]',
         )}
       >
         {list}
@@ -309,6 +309,10 @@ export interface ConversationThreadProps {
   title: ReactNode
   /** "6 people · Daniel, Ryan, Dominic, Rebecca, Jasmine and you", or a colleague's job. */
   sub?: ReactNode
+  /** Whom the line under the title is about: their face leads it. */
+  subFace?: ConversationFace
+  /** On a phone the thread is its own page: its title is then the page's heading. */
+  pageTitle?: boolean
   /** A group's members, first five shown at the head. */
   members?: readonly ConversationFace[]
   /** A direct conversation: the other person's face beside the title. */
@@ -339,6 +343,8 @@ function pageScroller(el: HTMLElement): HTMLElement {
 export function ConversationThread({
   title,
   sub,
+  subFace,
+  pageTitle = false,
   members,
   direct,
   notice,
@@ -365,12 +371,19 @@ export function ConversationThread({
     target.scrollTop = openAt === 'top' ? 0 : target.scrollHeight
   }, [phone, openAt, last?.id, last?.status])
 
+  const Title = phone && pageTitle ? 'h1' : 'h2'
+  const titleClass = cn(heading, phone && (pageTitle ? 'text-[1.375rem] leading-7 font-[650]' : 'text-2xl leading-7.5'))
   const head = direct ? (
     <div className="flex min-w-0 flex-1 items-center gap-3">
       <Face face={direct} className="h-10 w-10 flex-none" />
       <span className="min-w-0">
-        <h2 className={cn(heading, phone && 'text-2xl leading-7.5')}>{title}</h2>
-        {sub && <p className={cn('m-0 mt-0.5 text-phone-footnote leading-4.5', secondary)}>{sub}</p>}
+        <Title className={titleClass}>{title}</Title>
+        {sub && (
+          <p className={cn('m-0 mt-0.5 flex items-center gap-1.5 text-phone-footnote leading-4.5', secondary)}>
+            {subFace && <Face face={subFace} className="h-5 w-5 flex-none text-4xs" />}
+            <span className="min-w-0">{sub}</span>
+          </p>
+        )}
       </span>
     </div>
   ) : (
@@ -430,6 +443,7 @@ export function ConversationThread({
                 continued={i > 0 && day.messages[i - 1].from.id === m.from.id && !m.replyTo && !day.messages[i - 1].readBy?.length}
                 last={m === lastSent}
                 onReply={onReply}
+                replyShown={pageTitle}
                 onRetry={onRetry}
               />
             ))}
@@ -447,9 +461,11 @@ interface ConversationLineProps {
   last: boolean
   onReply?: (message: ConversationMessage) => void
   onRetry?: (message: ConversationMessage) => void
+  /** On a thread that is its own page, each message's Reply stays in sight on a phone. */
+  replyShown?: boolean
 }
 
-function ConversationLine({ message: m, continued, last, onReply, onRetry }: ConversationLineProps) {
+function ConversationLine({ message: m, continued, last, onReply, onRetry, replyShown }: ConversationLineProps) {
   const { t } = useTranslation('common')
   const touch = useMediaQuery('(pointer: coarse)')
   const desktop = useConversationDevice() === 'desktop'
@@ -471,7 +487,7 @@ function ConversationLine({ message: m, continued, last, onReply, onRetry }: Con
         <div className="min-w-0 flex-1">
           {!continued && (
             <p className="m-0 flex items-baseline gap-2 text-sm leading-5">
-              <b className="font-semibold text-[rgb(var(--text-primary))]">{m.mine ? you : m.from.name}</b>
+              <b className="whitespace-nowrap font-semibold text-[rgb(var(--text-primary))]">{m.mine ? you : m.from.name}</b>
               <time className={cn(/* allow-arbitrary-spacing: the approved screen's times are 12px; text-xs is larger here */ 'text-[12px] tabular-nums', secondary)}>{m.at}</time>
             </p>
           )}
@@ -511,7 +527,7 @@ function ConversationLine({ message: m, continued, last, onReply, onRetry }: Con
             onClick={() => onReply(m)}
             className={cn(
               'inline-flex min-h-8 flex-none cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent text-phone-footnote font-medium text-[rgb(var(--tint))]',
-              touch ? 'px-1.5 opacity-0 group-focus-within/msg:opacity-100' : 'px-2 opacity-0 group-hover/msg:opacity-100 focus-visible:opacity-100',
+              touch ? cn('px-1.5', !replyShown && 'opacity-0 group-focus-within/msg:opacity-100') : 'px-2 opacity-0 group-hover/msg:opacity-100 focus-visible:opacity-100',
               focusRing,
             )}
           >
@@ -572,6 +588,10 @@ export interface ConversationComposerProps {
   blocked?: boolean
   /** A line to read before typing, above the box. */
   caution?: ReactNode
+  /** Under the caution: whose name what you type goes out in. */
+  voice?: { face: ConversationFace; text: ReactNode }
+  /** The box's words where "Message {to}" is not what happens ("Reply as the school office"). */
+  placeholder?: string
   /** "Replying to Daniel · Booked. The office…", with a way to stop. */
   replying?: { name: ReactNode; text: ReactNode; onStop: () => void }
   /** Phone: Back beside the box, which takes the dock's place. */
@@ -579,7 +599,7 @@ export interface ConversationComposerProps {
   className?: string
 }
 
-export function ConversationComposer({ sendLabel, to, value, onChange, onSend, blocked, caution, replying, back, className }: ConversationComposerProps) {
+export function ConversationComposer({ sendLabel, voice, placeholder, to, value, onChange, onSend, blocked, caution, replying, back, className }: ConversationComposerProps) {
   const { t } = useTranslation('common')
   const device = useConversationDevice()
   const phone = device === 'phone'
@@ -619,6 +639,12 @@ export function ConversationComposer({ sendLabel, to, value, onChange, onSend, b
           <span>{caution}</span>
         </p>
       )}
+      {voice && (
+        <p className={cn('m-0 flex items-center gap-2 text-phone-footnote leading-4.5', secondary, phone ? 'px-2.5 pt-1' : 'px-1.5')}>
+          <Face face={voice.face} className="h-4.5 w-4.5 flex-none [&>*]:!h-4.5 [&>*]:!w-4.5" />
+          <span>{voice.text}</span>
+        </p>
+      )}
       {replying && (
         <div className={cn('flex items-center gap-2 text-phone-footnote leading-4.5', secondary, phone ? 'pt-0.5 pr-1 pl-2.5' : 'pr-1 pl-1.5')}>
           <Reply aria-hidden="true" className="h-3.5 w-3.5 flex-none" />
@@ -642,8 +668,8 @@ export function ConversationComposer({ sendLabel, to, value, onChange, onSend, b
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKey}
-          aria-label={t('conversation.messageTo', { to, defaultValue: 'Message {{to}}' })}
-          placeholder={t('conversation.messageTo', { to, defaultValue: 'Message {{to}}' })}
+          aria-label={placeholder ?? t('conversation.messageTo', { to, defaultValue: 'Message {{to}}' })}
+          placeholder={placeholder ?? t('conversation.messageTo', { to, defaultValue: 'Message {{to}}' })}
           className={cn(
             'min-w-0 flex-1 rounded-[22px] px-3.5 text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))] [caret-color:rgb(var(--tint))]',
             desktopField(device),
@@ -696,10 +722,10 @@ export function ConversationListSkeleton({ rows, title }: { rows?: number; title
     <ConversationListFrame title={title ?? t('conversation.conversations', 'Conversations')} busy>
       {Array.from({ length: n }, (_, i) => (
         <div key={i} aria-hidden="true" className="relative flex min-h-16 items-start gap-3 py-2.5 pr-3.5 pl-4 before:absolute before:top-0 before:right-0 before:left-17 before:h-[.5px] before:bg-[rgb(var(--separator))] first:before:hidden">
-          <span className="h-10 w-10 flex-none rounded-full bg-[rgb(var(--background-tertiary))]" />
+          <span data-skeleton="" className="h-10 w-10 flex-none rounded-full bg-[rgb(var(--background-tertiary))]" />
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="block h-3.5 rounded-[6px] bg-[rgb(var(--background-tertiary))]" style={{ width: `${40 + ((i * 13) % 30)}%` }} />
-            <span className="mt-2 block h-3 rounded-[6px] bg-[rgb(var(--background-tertiary))]" style={{ width: `${60 + ((i * 7) % 25)}%` }} />
+            <span data-skeleton="" className="block h-3.5 rounded-[6px] bg-[rgb(var(--background-tertiary))]" style={{ width: `${40 + ((i * 13) % 30)}%` }} />
+            <span data-skeleton="" className="mt-2 block h-3 rounded-[6px] bg-[rgb(var(--background-tertiary))]" style={{ width: `${60 + ((i * 7) % 25)}%` }} />
           </span>
         </div>
       ))}

@@ -91,7 +91,7 @@ test.describe('School year page — principal', () => {
       await page.goto('/academics/setup/year?manage=true')
       await expect(page.getByRole('heading', { level: 1, name: 'School year 2083' })).toBeVisible()
       // The way back is the dock's Back circle (DK-16, #1558).
-      await expect(page.locator('[data-dock] [data-dock-back]')).toHaveAccessibleName(/Academics/)
+      await expect(page.locator('[data-dock] [data-dock-back]')).toHaveAccessibleName(/Settings/)
       const terms = page.getByRole('region', { name: 'Terms' })
       await expect(terms.getByText('Now')).toBeVisible()
       await expect(terms.getByText('Done')).toHaveCount(2)

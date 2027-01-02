@@ -3,9 +3,10 @@
  * /academics/absence-notes; the queue is `?view=queue`). The office (admin,
  * staff) sends; leaders and teachers read the notes, a teacher their own classes.
  */
-import { useLayoutEffect } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { useConversationDevice } from '@edforge/ui'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
+import type { AppPath } from '@edforge/config/back'
 import { schoolToday } from '@edforge/date-utils'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
@@ -15,7 +16,7 @@ import { useAuthStore } from '../../../stores/auth.store'
 import { placeHref, v2Role } from '../../../config/nav-v2'
 import { PageTitle } from '../PageTitle'
 import { SchoolLine } from '../../../components/layout/SchoolLine'
-import { Refused } from './Refused'
+import { NOTES_REFUSED, Refused } from './Refused'
 import { NotesView } from './NotesView'
 import { QueueView } from './QueueView'
 
@@ -31,14 +32,16 @@ export default function AbsenceNotesPage() {
   const role = v2Role(user, schoolId)
   // Back goes to Messages once that page is served; until then, to Today.
   const messages = role ? placeHref('messages', role) : null
-  const back = messages ? { label: 'Messages', href: messages } : { label: 'Today', href: '/home' }
-  useDockPlace(device === 'desktop' ? null : { shape: 'list', kind: 'Student', places: false, back })
+  const back: { label: string; href: AppPath } = messages ? { label: 'Messages', href: '/messages' } : { label: 'Today', href: '/home' }
+  // A refusal is not a pushed page: it keeps the frame's own places, as drawn.
+  const [refused, setRefused] = useState(false)
+  useDockPlace(device === 'desktop' || refused ? null : { shape: 'list', kind: 'Student', places: false, back })
   // Pushed on the phone: the page draws its own title, the dock holds the way back.
   const phone = device === 'phone'
   useLayoutEffect(() => {
-    if (!phone) return
+    if (!phone || refused) return
     return publishPhoneChrome({ chrome: 'pushed', title: 'Today’s absence notes', hideTabBar: false, pageBack: { label: back.label, onPress: () => void navigate({ to: back.href as string }) } }).release
-  }, [phone, navigate, back.label, back.href])
+  }, [phone, refused, navigate, back.label, back.href])
   if (!schoolId || !role) return null
   const queue = view === 'queue'
   const sends = role === 'admin' || role === 'staff'
@@ -57,11 +60,11 @@ export default function AbsenceNotesPage() {
         <PageTitle title={title} />
       )}
       {!reads ? (
-        <Refused title="You can’t open absence notes" who="The school office sends them each morning, and leaders and teachers can read them." />
+        <Refused {...NOTES_REFUSED} />
       ) : queue ? (
-        <QueueView schoolId={schoolId} sends={sends} onSendNotes={() => go(undefined)} />
+        <QueueView schoolId={schoolId} date={schoolToday(settings.timezone)} sends={sends} onSendNotes={() => go(undefined)} />
       ) : (
-        <NotesView key={schoolId} back={back} schoolId={schoolId} date={schoolToday(settings.timezone)} sends={sends} mine={role === 'teacher'} onOpenQueue={() => go('queue')} />
+        <NotesView key={schoolId} back={back} schoolId={schoolId} date={schoolToday(settings.timezone)} sends={sends} mine={role === 'teacher'} onOpenQueue={() => go('queue')} onRefused={setRefused} />
       )}
     </>
   )

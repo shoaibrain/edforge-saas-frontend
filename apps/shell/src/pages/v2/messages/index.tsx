@@ -42,7 +42,7 @@ import { useActiveSchool, useSettings } from '../../../lib/shell-context'
 import { v2Role } from '../../../config/nav-v2'
 import { others, titleOf, viewerIn } from './conversation-model'
 import { NotePane } from './NotePane'
-import { asNote, newestFirst, schoolState } from './staff-inbox'
+import { asNote, inAppWords, newestFirst, schoolState } from './staff-inbox'
 import { SchoolLine } from '../../../components/layout/SchoolLine'
 import { PageTitle } from '../PageTitle'
 import { NoticesView } from './NoticesView'
@@ -56,6 +56,7 @@ import { Supervised } from './Supervised'
 import { useMyParty } from './useMyParty'
 import { listTime, type When } from './when'
 import { WriteOffice } from './WriteOffice'
+import { WriteTeacher } from './WriteTeacher'
 
 /** Kit `.ef-pill.on-page`, at the end of the segment bar (below it on a phone). */
 const supervisedPill =
@@ -91,7 +92,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const device = useConversationDevice()
   const phone = device === 'phone'
   const navigate = useNavigate()
-  const search = useRouterState({ select: (s) => s.location.search as { view?: unknown; c?: unknown; about?: unknown } })
+  const search = useRouterState({ select: (s) => s.location.search as { view?: unknown; c?: unknown; about?: unknown; to?: unknown } })
   const role = contextOf(persona)
   const staff = role === 'Staff'
   const me = useMyParty(persona)
@@ -107,11 +108,10 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const segments: readonly Segment[] = added ? [...own, 'school'] : own
   const asked = typeof search.view === 'string' ? search.view : null
   const segment = asked === 'school' && added ? 'school' : openingSegment(persona, asked)
-  const openId = typeof search.c === 'string' ? search.c : undefined
 
   const when: When = { timeZone: settings.timezone, language: i18n.language, today: schoolToday(settings.timezone), yesterdayWord: t('yesterday') }
   const talks = useConversations(schoolId, { role, canRead: segments.some((s) => s !== 'school') })
-  const schoolRows = newestFirst([...system.rows, ...sent.rows.map(asNote)])
+  const schoolRows = newestFirst([...system.rows.map((m) => ({ ...m, title: inAppWords(m.title) })), ...sent.rows.map(asNote)])
   const school = {
     rows: schoolRows,
     state: schoolState(systemState, staffState, schoolRows.length),
@@ -127,6 +127,10 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
     },
   }
   const sorted = sortIntoSegments(talks.rows, persona)
+  // A parent sent here to write to one teacher about one child opens the conversation they already have, if any.
+  const to = persona === 'parent' && typeof search.to === 'string' && typeof search.about === 'string' ? { staffId: search.to, studentId: search.about } : undefined
+  const theirs = to && talks.rows.find((c) => c.kind === 'direct' && c.studentId === to.studentId && c.members.some((m) => m.party.kind === 'staff' && m.party.id === to.staffId))
+  const openId = typeof search.c === 'string' ? search.c : theirs?.conversationId
   const unreadNotes = school.rows.filter((n) => !n.readAt).length
   const unreadOf = (s: Segment) => (s === 'school' ? unreadNotes : sorted.unread[s])
 
@@ -148,7 +152,8 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
     return () => clearInterval(tick)
   }, [online])
   const readAt = formatSchoolTime(lastOnline, { timeZone: when.timeZone, language: when.language })
-  const aboutOf = useAbout(schoolId, persona, list)
+  const childAbout = useAbout(schoolId, persona, list)
+  const aboutOf = childAbout.line
 
   const go = (next: { view?: string; c?: string; about?: string }) => void navigate({ to: '/messages', search: next as never, replace: false })
   const open = (c: string) => go({ view: shown, c })
@@ -211,11 +216,12 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   ) : undefined
 
   const brand = brandFromSchool({ ...(activeSchool ?? { name: schoolName }), branding }, PAPER.ink)
-  const schoolFace = { id: 'school', name: schoolName, node: <SchoolCrest brand={brand} colors={paperColors(brand)} size={32} label="" /> }
+  const crest = (size: number) => ({ id: 'school', name: schoolName, node: <SchoolCrest brand={brand} colors={paperColors(brand)} size={size} label="" /> })
+  const schoolFace = crest(32)
 
   // The frame draws no title on a phone yet, so the page draws the title and the school under it.
   const head = phone ? (
-    <div className="pb-3">
+    <div className="pb-3 pt-2 [&>button]:mt-4">
       <h1 className="ef-display m-0 text-3xl leading-9 font-[650]">{t('title')}</h1>
       <SchoolLine />
     </div>
@@ -262,7 +268,15 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
       </div>
     )
   }
-  if (about !== undefined && talks.state === 'ready') {
+  if (to && !openId && talks.state === 'ready') {
+    return (
+      <div>
+        <h1 className={cn('ef-display m-0 mb-4 text-3xl leading-9 font-[650]', !phone && 'touch:text-2xl')}>{t('title')}</h1>
+        <WriteTeacher key={`${to.staffId}:${to.studentId}`} schoolId={schoolId} staffId={to.staffId} studentId={to.studentId} me={me} onStarted={(c) => go({ view: 'teachers', c })} onBack={() => go({ view: 'teachers' })} />
+      </div>
+    )
+  }
+  if (!to && about !== undefined && talks.state === 'ready') {
     return (
       <div>
         <h1 className={cn('ef-display m-0 mb-4 text-3xl leading-9 font-[650]', !phone && 'touch:text-2xl')}>{t('office')}</h1>
@@ -361,7 +375,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   ) : note ? (
     <NotePane schoolId={schoolId} note={note} role={role} at={listTime(note.deliveredAt, when)} school={schoolName} onBack={back} onWriteOffice={writeOffice} />
   ) : conversation ? (
-    <ThreadPane notice={offlineLine} key={conversation.conversationId} about={aboutOf(conversation)} schoolId={schoolId} conversation={conversation} segment={shown} role={role} me={me} staff={staff} when={when} onBack={back} />
+    <ThreadPane officeFace={crest(30)} notice={offlineLine} key={conversation.conversationId} about={aboutOf(conversation)} pageTitle={phone && shown === 'office' && staff} aboutFull={phone && shown === 'office' && staff ? childAbout.full(conversation) : undefined} schoolId={schoolId} conversation={conversation} segment={shown} role={role} me={me} staff={staff} when={when} onBack={back} />
   ) : openId ? (
     <div>
       <ErrorState size="card" title={t('notHere')} />

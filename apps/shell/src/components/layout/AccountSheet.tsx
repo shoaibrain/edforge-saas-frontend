@@ -153,8 +153,8 @@ export function AccountSheet({ open, onClose, label, placement = 'phone' }: Acco
     )
   }
   return (
-    <Sheet open={shown} onClose={close} ariaLabel={label} padded={false} closeOnBack showCloseButton={false} height={view === 'language' ? 'full' : 'auto'}>
-      <div className={cn('ef-touch')}>{content}</div>
+    <Sheet open={shown} onClose={close} ariaLabel={label} panelElement="div" padded={false} closeOnBack showCloseButton={false} height={view === 'language' ? 'full' : 'auto'}>
+      <div data-account-sheet="" className={cn('ef-touch')}>{content}</div>
     </Sheet>
   )
 }

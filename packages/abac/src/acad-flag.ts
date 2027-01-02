@@ -10,9 +10,13 @@ const INTERNAL_TENANT_HASHES = internalTenantHashes(import.meta.env.PUBLIC_INTER
 // The mocked full suite runs a production build. Its placeholder user pool can sign nobody in, so
 // only that build may switch on the bus pages its specs cover.
 const MOCKED_BUILD = import.meta.env.VITE_COGNITO_USER_POOL_ID === 'us-west-2_e2e000'
+const RELEASED = import.meta.env.PROD === true && !MOCKED_BUILD
+// Outside a released build one browser spec can switch a page off for itself, so the way back stays tested.
+const OWN_OVERRIDES = RELEASED ? undefined : (globalThis.localStorage?.getItem('edforge-flag-overrides') ?? undefined)
 const FLAGS = withFlagOverrides(
-  import.meta.env.VITE_ACAD_UI_FLAG_OVERRIDES ?? (MOCKED_BUILD ? '{"acadBusPages":"all"}' : undefined),
-  import.meta.env.PROD === true && !MOCKED_BUILD,
+  OWN_OVERRIDES,
+  RELEASED,
+  withFlagOverrides(import.meta.env.VITE_ACAD_UI_FLAG_OVERRIDES ?? (MOCKED_BUILD ? '{"acadBusPages":"all"}' : undefined), RELEASED),
 )
 
 /** Whether an Academics Wave 1 flag is on for the signed-in tenant, per the frontend allowlist. */

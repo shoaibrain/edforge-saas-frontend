@@ -165,6 +165,17 @@ describe('Enter scores', () => {
     expect(await screen.findByText('78')).toBeInTheDocument()
   })
 
+  it('never says Saved while an impossible score sits on another row', async () => {
+    show(user('Principal', 'TenantAdmin'))
+    type(await box('Theory', 'Blake Bennett'), '58')
+    type(await box('Practical', 'Blake Bennett'), '20')
+    expect(await screen.findByText('Saved just now')).toBeInTheDocument()
+    const other = screen.getAllByRole('textbox', { name: /^Theory for / }).find((el) => !el.getAttribute('aria-label')!.includes('Blake Bennett'))!
+    type(other, '80')
+    expect(await screen.findByText('Theory is out of 75. Check the answer book.')).toBeInTheDocument()
+    expect(screen.queryByText(/^Saved/)).not.toBeInTheDocument()
+  })
+
   it('marks a student exempt from the row menu', async () => {
     show(user('Principal', 'TenantAdmin'))
     await box('Theory', 'Theo Richardson')

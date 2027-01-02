@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { TeacherPage } from '../TeacherPage'
 
-vi.mock('@edforge/abac', () => ({ useAcadFlag: () => false }))
+const may = vi.hoisted(() => ({ post: false }))
+vi.mock('@edforge/abac', () => ({ useAcadFlag: () => false, usePermissionCheck: () => () => may.post }))
 vi.mock('@edforge/config/dock-place', () => ({ useFramePage: vi.fn() }))
 const inbox = vi.hoisted(() => ({ items: [] as unknown[] }))
 vi.mock('@edforge/api-client/hooks', () => ({ useSchoolDocuments: () => ({ data: { items: [] } }), useApprovalsInbox: () => ({ data: { items: inbox.items } }), useStudentRecord: () => ({}) }))
@@ -14,6 +15,7 @@ vi.mock('../../PageTitle', () => ({ PageTitle: () => null }))
 vi.mock('../../../../hooks/useCurrentUserAvatar', () => ({ useCurrentUserProfile: () => ({ data: undefined }) }))
 vi.mock('../useSchoolClock', () => ({ useSchoolClock: () => '10:48' }))
 vi.mock('../useTermName', () => ({ useTermName: () => undefined }))
+vi.mock('../NoSchool', () => ({ NoSchool: () => <p>No school today</p> }))
 vi.mock('../useComingUp', () => ({ useComingUp: () => ({ state: 'loading' }) }))
 const HOMEROOM = {
   state: 'ready' as const,
@@ -38,16 +40,21 @@ describe('a teacher nobody has given a class yet', () => {
     today.value = { state, noClasses: true, view: { card: null, bell: null, day: null }, homeroom: null, context: { grades: new Set(), periodAt: () => undefined } }
     render(<TeacherPage schoolId="school" href={() => null} />)
     expect(screen.getByText('You have no classes yet')).toBeInTheDocument()
+    expect(screen.queryByText(/outside class/)).not.toBeInTheDocument()
     today.value = null
   })
 })
 
 describe('a teacher on a closed day', () => {
   it('is told there is no school, not shown a blank page', () => {
-    today.value = { state: 'no-school', noClasses: false }
-    render(<TeacherPage schoolId="school" href={() => null} />)
+    may.post = true
+    today.value = { state: 'no-school', noClasses: false, homeroom: { sectionId: 'home', name: '8 B' }, context: { grades: new Set(), periodAt: () => undefined } }
+    render(<TeacherPage schoolId="school" href={(to) => `/${to}`} />)
     expect(screen.getByText('No school today')).toBeInTheDocument()
+    expect(screen.getByText('Give homework')).toBeInTheDocument()
+    expect(screen.queryByText('Take attendance')).not.toBeInTheDocument()
     today.value = null
+    may.post = false
   })
 })
 
@@ -106,4 +113,26 @@ describe('a teacher whose attendance couldn’t be read', () => {
     expect(retry).toHaveBeenCalled()
     today.value = null
   })
+})
+
+describe('Give homework', () => {
+  const card = { eyebrow: 'Next', title: 'Grade 9 B, Math', line: '11:00 AM', sectionId: '9b', takeAttendance: false }
+  it.each([true, false])('is offered, opening a new post, only to someone who may write one (%s)', (post) => {
+    may.post = post
+    today.value = { ...HOMEROOM, view: { ...HOMEROOM.view, unmarked: [], card } }
+    render(<TeacherPage schoolId="school" href={(to) => `/${to}`} />)
+    const link = screen.queryByRole('link', { name: 'Give homework' })
+    if (post) expect(link).toHaveAttribute('href', '/classroom/stream?tab=classwork&mode=new&type=assignment')
+    else expect(link).not.toBeInTheDocument()
+    today.value = null
+    may.post = false
+  })
+
+  it('is offered to the class\u2019s own teacher, who can add work in the classroom too', () => {
+    today.value = { ...HOMEROOM, context: { sectionIds: new Set(['9b']) }, view: { ...HOMEROOM.view, unmarked: [], card } }
+    render(<TeacherPage schoolId="school" href={(to) => `/${to}`} />)
+    expect(screen.getByRole('link', { name: 'Give homework' })).toBeInTheDocument()
+    today.value = null
+  })
+
 })

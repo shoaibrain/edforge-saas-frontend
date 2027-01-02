@@ -20,6 +20,9 @@ const actions = vi.hoisted(() => ({ value: null as unknown }))
 const data = vi.hoisted(() => ({ value: null as unknown }))
 const touch = vi.hoisted(() => ({ value: false }))
 const absent = vi.hoisted(() => ({ byStudent: null as unknown, taken: null as unknown, asked: [] as boolean[], lateOnSheets: 0 }))
+const registers = vi.hoisted(() => ({ due: true }))
+vi.mock('../../../../hooks/useAttendanceDue', () => ({ useAttendanceDue: () => ({ due: registers.due, isLoading: false, isError: false }) }))
+
 vi.mock('../useAbsentToday', () => ({
   useAbsentToday: (_s: string, _y: string, { canRead }: { canRead: boolean }) => {
     absent.asked.push(canRead)
@@ -102,6 +105,7 @@ const PAIR: StudentPair = {
 const list = (rows: StudentRow[], pairs: StudentPair[] = [PAIR]): Data => ({
   rows,
   total: rows.length,
+  enrolled: rows.filter((r) => r.student.status === 'active').length,
   perGrade: new Map([
     ['8', 2],
     ['10', 1],
@@ -175,6 +179,13 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     await show()
     expect(screen.getByText('6 students enrolled · Winter term')).toBeInTheDocument()
     expect(preset(/^All7$/)).toBeInTheDocument()
+  })
+
+  it('takes "enrolled" from the school’s enrollments, not from the status on each record', async () => {
+    data.value = { ...list(ROWS), enrolled: 4 }
+    await show()
+    expect(screen.getByText('4 students enrolled · Winter term')).toBeInTheDocument()
+    expect(preset(/^All6$/)).toBeInTheDocument()
   })
 
   it.each(['Principal', 'VicePrincipal', 'Counselor', 'Nurse', 'Accountant', 'Staff'])('the %s reads the same totals, whether or not pairs can be read', async (role) => {
@@ -404,6 +415,20 @@ describe('Students, Absent today', { timeout: 20_000 }, () => {
     await show()
     expect(screen.getByRole('link', { name: 'Call Omar Carter' })).toHaveAttribute('href', 'tel:9705550199')
     expect(screen.queryByText(/Ruth/)).not.toBeInTheDocument()
+  })
+
+  it('lists no class as late with its attendance before the first period has ended', async () => {
+    registers.due = false
+    try {
+      search.value = { show: 'today' }
+      absent.byStudent = new Map()
+      absent.taken = { due: 2, waiting: ['s-8A', 's-8B'] }
+      await show()
+      expect(screen.queryByText(/taken attendance/)).not.toBeInTheDocument()
+      expect(screen.getByText('No attendance yet today')).toBeInTheDocument()
+    } finally {
+      registers.due = true
+    }
   })
 
   it('says when no attendance has been taken yet, never that everyone is in', async () => {

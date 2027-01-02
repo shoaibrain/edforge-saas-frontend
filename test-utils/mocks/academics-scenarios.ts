@@ -318,11 +318,15 @@ function admitWrites(mode: 'ok' | 'invalid' | 'error' | 'saving'): HttpHandler[]
 // ---------------------------------------------------------------------------
 // Failure states: the same screen reads, answered the way the state needs.
 
+/** A parent refused a page still reads their own children, which the menu counts bills from. */
+export const ownChildren = (request: Request) => request.headers.get('X-Role-Context') === 'Parent' && new URL(request.url).pathname === `/api/academics/students`
+
 const academicsPaths = [`${A}/*`, '/api/schools/:schoolId/locations', '/api/schools/:schoolId/class-periods']
 
 function failing(school: ReviewSchool, how: 'loading' | 'error' | 'offline' | 'no-access'): HttpHandler[] {
   const answer = async ({ request }: { request: Request }) => {
     const path = new URL(request.url).pathname
+    if (how === 'no-access' && ownChildren(request)) return undefined
     if (how === 'loading') return delay('infinite')
     if (how === 'offline') return HttpResponse.error()
     return how === 'error' ? serverError(path) : forbidden(path)

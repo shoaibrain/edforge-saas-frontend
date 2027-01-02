@@ -8,6 +8,7 @@ import { useProgressData } from '../useProgressData'
 
 const urls: string[] = []
 const roster = vi.hoisted(() => ({ students: [] as { studentId: string; studentName: string }[] }))
+vi.mock('@edforge/abac', () => ({ usePermission: () => true }))
 vi.mock('../../../../lib/api', () => ({
   api: {},
   apiGet: vi.fn(async (url: string) => {

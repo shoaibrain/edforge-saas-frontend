@@ -7,6 +7,8 @@
  *
  * `variant="list"` is the other drawn group, the kit's plain list
  * (.ef-group of .ef-rowitem, design 2.0.14): the chevron is in the text's ink.
+ * `variant="ruled"` is the academics list (`.lgrp` of `.li`): a hairline between
+ * rows and a 15/20 semibold title.
  */
 import { Children, createContext, useContext, useId, type MouseEvent, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
@@ -18,8 +20,8 @@ export const recordFocus = 'outline-none focus-visible:outline-2 focus-visible:o
 /** `now`: Needs attention (tinted, titles bold). `quiet`: paperwork (titles regular). */
 export type RecordGroupTone = 'default' | 'now' | 'quiet'
 
-/** `record`: a record page's rows. `list`: the plain list's, with the chevron in ink. */
-export type RecordGroupVariant = 'record' | 'list'
+/** `record`: a record page's rows. `list`: the plain list's, with the chevron in ink. `ruled`: hairlines and semibold titles. */
+export type RecordGroupVariant = 'record' | 'list' | 'ruled'
 
 const ToneContext = createContext<RecordGroupTone>('default')
 const VariantContext = createContext<RecordGroupVariant>('record')
@@ -60,7 +62,8 @@ export function RecordGroup({ heading, 'aria-label': ariaLabel, footer, tone = '
       <ul
         className={cn(
           variant === 'list' && 'ef-group',
-          // Rows carry no hairline between them: the group is one surface and clips its corners.
+          // The group is one surface and clips its corners. Only `ruled` draws a line between its rows.
+          variant === 'ruled' && 'divide-x-0 divide-y-[0.5px] divide-solid divide-separator',
           'm-0 list-none overflow-hidden rounded-xl p-0',
           tone === 'now'
             ? 'bg-[color-mix(in_srgb,rgb(var(--state-warning-mark))_10%,rgb(var(--background-secondary)))]'
@@ -118,7 +121,7 @@ const ROW = 'flex min-h-14 w-full items-center gap-3 border-0 px-4 py-2 text-lef
 
 export function RecordRow({ title, sub, subTone, lead, after, value, strongValue, job, href, onPress, light, className }: RecordRowProps) {
   const tone = useContext(ToneContext)
-  const list = useContext(VariantContext) === 'list'
+  const variant = useContext(VariantContext)
   const opens = href !== undefined || onPress !== undefined
   const body = (
     <>
@@ -126,8 +129,9 @@ export function RecordRow({ title, sub, subTone, lead, after, value, strongValue
       <span className="min-w-0 flex-1">
         <span
           className={cn(
-            'block text-base leading-5.5 text-text-primary',
-            light ? 'font-medium' : tone === 'now' ? 'font-semibold' : tone === 'quiet' ? 'font-normal' : 'font-medium',
+            'block text-text-primary',
+            variant === 'ruled' ? 'text-phone-subhead leading-5' : 'text-base leading-5.5',
+            variant === 'ruled' ? 'font-semibold' : light ? 'font-medium' : tone === 'now' ? 'font-semibold' : tone === 'quiet' ? 'font-normal' : 'font-medium',
           )}
         >
           {title}
@@ -169,7 +173,7 @@ export function RecordRow({ title, sub, subTone, lead, after, value, strongValue
     'focus-visible:-outline-offset-2! focus-visible:rounded-md!',
     className,
   )
-  const chevron = <ChevronRight aria-hidden="true" className={cn('flex-none', list ? 'h-4.5 w-4.5 text-text-primary' : 'h-5 w-5 text-text-tertiary')} />
+  const chevron = <ChevronRight aria-hidden="true" className={cn('flex-none', variant === 'list' ? 'h-4.5 w-4.5 text-text-primary' : variant === 'ruled' ? 'h-4.5 w-4.5 text-text-tertiary' : 'h-5 w-5 text-text-tertiary')} />
   if (href !== undefined) {
     const onClick = onPress
       ? (e: MouseEvent<HTMLAnchorElement>) => {

@@ -33,6 +33,12 @@ export function saveQueueKey(who: StorageOwner): string {
   return `${SAVE_QUEUE_PREFIX}${who.tenantId}:${who.userId}`
 }
 
+/** A notice being written, per person and school: `ef-notice-draft:<userId>:<schoolId>` (localStorage), owner-stamped. */
+export const NOTICE_DRAFT_PREFIX = 'ef-notice-draft:'
+export function noticeDraftKey(userId: string, schoolId: string): string {
+  return `${NOTICE_DRAFT_PREFIX}${userId}:${schoolId}`
+}
+
 /** The onboarding run in progress, per tenant (sessionStorage). */
 export const ONBOARDING_SESSION_PREFIX = 'edforge-onboarding-'
 export function onboardingSessionKey(tenantId: string): string {
@@ -69,6 +75,15 @@ export function searchRecentKey(schoolId: string): string {
   return `${SEARCH_RECENT_PREFIX}${schoolId}`
 }
 
+/** Which families this browser put on the text queue for one day's absence notes: ids only (localStorage). */
+export const ABSENCE_QUEUED_PREFIX = 'edforge-absence-queued:'
+export function absenceQueuedKey(schoolId: string, date: string): string {
+  return `${ABSENCE_QUEUED_PREFIX}${schoolId}:${date}`
+}
+
+/** Which staff papers a new one takes the place of, by document id, until the old ones are off the file (localStorage). */
+export const PAPER_RENEWALS_KEY = 'edforge-paper-renewals'
+
 /** Whose school context this tab resolved (sessionStorage). */
 export const SCHOOL_SESSION_KEY = 'edforge-school-session'
 
@@ -77,12 +92,15 @@ export const USER_SCOPED_KEY_PREFIXES: readonly string[] = [
   ATTENDANCE_DRAFT_PREFIX,
   MARK_DRAFT_PREFIX,
   SAVE_QUEUE_PREFIX,
+  NOTICE_DRAFT_PREFIX,
   ONBOARDING_SESSION_PREFIX, // also covers ONBOARDING_COMPLETED_PREFIX
   ONBOARDING_COMPLETED_PREFIX,
   PAYMENT_CALLBACK_PREFIX,
   WIZARD_DRAFT_PREFIX,
   ACTIVE_SCHOOL_PREFIX,
   SEARCH_RECENT_PREFIX,
+  ABSENCE_QUEUED_PREFIX,
+  PAPER_RENEWALS_KEY,
   SCHOOL_SESSION_KEY,
 ]
 
@@ -90,8 +108,8 @@ export function isUserScopedKey(key: string): boolean {
   return USER_SCOPED_KEY_PREFIXES.some((p) => key.startsWith(p))
 }
 
-/** Drafts of work not yet on the server: the roll calls, mark sheets and queued saves. */
-export const DRAFT_KEY_PREFIXES: readonly string[] = [ATTENDANCE_DRAFT_PREFIX, MARK_DRAFT_PREFIX, SAVE_QUEUE_PREFIX]
+/** Drafts of work not yet on the server: the roll calls, mark sheets, queued saves and a notice being written. */
+export const DRAFT_KEY_PREFIXES: readonly string[] = [ATTENDANCE_DRAFT_PREFIX, MARK_DRAFT_PREFIX, SAVE_QUEUE_PREFIX, NOTICE_DRAFT_PREFIX]
 
 function isDraftKey(key: string): boolean {
   return DRAFT_KEY_PREFIXES.some((p) => key.startsWith(p))
