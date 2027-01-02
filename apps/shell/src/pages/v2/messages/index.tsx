@@ -181,8 +181,9 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const startNew = newable && recipients.state === 'ready' && people.length > 0 ? () => setStarting(true) : undefined
   // Leaders, teachers and others reach Messages from Today, so on a phone it is a pushed page; it is in the office staff's and the counselor's dock.
   const pushed = staff && persona !== 'staff' && persona !== 'counselor' && device !== 'desktop'
-  // Where Messages is one of their own places, a new conversation is the dock's round button.
-  const newJob = phone && startNew && !openId && online && read.state === 'ready' && list.length > 0 ? { [t('newConversation')]: { onPress: startNew, icon: SquarePen, phoneGlyph: true } } : undefined
+  // Where Messages is one of their own places, a new conversation is the dock's round button. An
+  // empty Families list has no other way to start one.
+  const newJob = phone && startNew && !openId && online && read.state === 'ready' && (list.length > 0 || shown === 'families') ? { [t('newConversation')]: { onPress: startNew, icon: SquarePen, phoneGlyph: true } } : undefined
   useDockPlace(pushed ? { shape: 'list', kind: 'Conversation', places: false, back: { label: t('today'), href: '/home' }, jobs: newJob } : newJob ? { shape: 'list', kind: 'Conversation', jobs: newJob } : null)
   const leads = SUPERVISORS.includes(persona)
   const writeOffice = persona === 'parent' && talks.state === 'ready' ? () => go({ view: 'office', about: '' }) : undefined
