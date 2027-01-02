@@ -256,6 +256,8 @@ export function sectionDto(c: SampleClass): SectionResponseDto {
     academicYearId: SAMPLE.year.id,
     sectionNumber: c.section || 'A',
     sectionName: c.name,
+    // Grade 8 B's homeroom teacher has it for Math too, and its class page says so.
+    ...(c.key === '8B' && { courseName: 'Math' }),
     gradeLevel: c.gradeLevel,
     ...(teacher && { primaryTeacherId: teacher.id, primaryTeacherName: name(teacher) }),
     roomNumber: c.room,
