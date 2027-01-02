@@ -61,6 +61,7 @@ function renderDialog(onConfirm = vi.fn(async (_d: CreateRefundDto) => {})) {
 beforeEach(() => {
   h.fresh = undefined
   h.refetch.mockReset()
+  sessionStorage.clear()
 })
 afterEach(cleanup)
 
@@ -221,5 +222,78 @@ describe('RefundPaymentDialog', () => {
     fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
     expect(refundButton().disabled).toBe(true)
     expect(screen.getByText('Refunds need a connection.')).toBeTruthy()
+  })
+})
+
+describe('RefundPaymentDialog after a lost answer', () => {
+  const before = [{ id: 'r1', amount: 100, status: 'completed' }]
+  const recorded = payment({ refunds: [...before, { id: 'r2', amount: 100, status: 'completed' }] as never })
+  let keys: (string | undefined)[] = []
+  const lost = vi.fn(async (d: CreateRefundDto) => {
+    keys.push(d.idempotencyKey)
+    throw new Error('network timeout')
+  })
+  const send = async (reason = 'Bus fee') => {
+    fireEvent.change(amountField(), { target: { value: '100' } })
+    fireEvent.change(reasonField(), { target: { value: reason } })
+    await pressRefund()
+  }
+  /** Lose the answer to a refund of 100, then close the sheet. */
+  const loseThenClose = async () => {
+    keys = []
+    renderDialog(lost)
+    await send()
+    cleanup()
+    h.refetch.mockReset()
+  }
+  const reopen = async () => {
+    await act(async () => {
+      renderDialog(lost)
+    })
+  }
+
+  it('sends the same key from a reopened sheet while the receipt does not show the refund', async () => {
+    await loseThenClose()
+    h.refetch.mockResolvedValue({ data: payment() })
+    await reopen()
+    await send('Bus fee, sent again')
+    expect(keys[1]).toBe(keys[0])
+  })
+
+  it('reads the receipt before a reopened sheet can send', async () => {
+    await loseThenClose()
+    h.refetch.mockReturnValue(new Promise(() => {}))
+    await reopen()
+    fireEvent.change(reasonField(), { target: { value: 'Bus fee' } })
+    expect(h.refetch).toHaveBeenCalled()
+    expect(refundButton().disabled).toBe(true)
+    expect(screen.getByText('paymentsList.refundSheet.checking')).toBeTruthy()
+  })
+
+  it('sends nothing while that read fails', async () => {
+    await loseThenClose()
+    h.refetch.mockResolvedValue({ isError: true })
+    await reopen()
+    fireEvent.change(reasonField(), { target: { value: 'Bus fee' } })
+    expect(refundButton().disabled).toBe(true)
+    expect(screen.getByText('paymentsList.refundSheet.unread')).toBeTruthy()
+  })
+
+  it('says the refund went in once the receipt shows it, and a further one is new', async () => {
+    await loseThenClose()
+    h.refetch.mockResolvedValue({ data: recorded })
+    h.fresh = recorded
+    await reopen()
+    expect(screen.getByText('paymentsList.refundSheet.lastRecorded:NPR 100')).toBeTruthy()
+    await send()
+    expect(keys[1]).not.toBe(keys[0])
+  })
+
+  it('says a refund was already recorded when the server says its key was used', async () => {
+    const used = Object.assign(new Error('x'), { response: { status: 409, data: { code: 'IDEMPOTENCY_KEY_REUSED', message: 'used' } } })
+    renderDialog(vi.fn(async () => { throw used }))
+    await send()
+    expect(screen.getByRole('alert').textContent).toBe('paymentsList.refundSheet.alreadyRecorded')
+    expect(screen.queryByText('paymentsList.refundSheet.nothing')).toBeNull()
   })
 })

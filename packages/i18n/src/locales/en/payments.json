@@ -593,7 +593,11 @@
       "confirm": "Refund {{amount}}?",
       "confirmTo": "Refund {{amount}} to {{payer}}?",
       "final": "This can't be undone.",
-      "dont": "Don't refund"
+      "dont": "Don't refund",
+      "checking": "Checking whether the last refund went in.",
+      "unread": "The receipt couldn’t be read again. Close this and try once more.",
+      "lastRecorded": "The last refund, {{amount}}, was recorded.",
+      "alreadyRecorded": "That refund was already recorded. Check the receipt before sending another."
     },
     "refundPayment": "Refund payment",
     "refundPartial": "Refund part",

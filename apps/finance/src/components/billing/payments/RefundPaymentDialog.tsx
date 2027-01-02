@@ -30,6 +30,7 @@ import { formatPaymentGateway } from '../invoice-detail/gateway-label'
 import { markChargeAdjustmentsDisabled, useChargeAdjustmentsEnabled } from '../../../lib/charge-adjustments'
 import { useIsConcessionApprover } from '@edforge/abac'
 import { canReducePrice } from './refund-mode'
+import { keepSentRefunds, sentRefunds } from './refund-sent'
 
 const REFUSAL_KEYS: Record<string, string> = {
   PAYMENT_REFUND_EXCEEDS_AMOUNT: 'paymentsList.refundRefused.exceeds',
@@ -48,6 +49,9 @@ const REFUND_MODES: readonly RefundMode[] = ['return_money', 'price_reduced']
 
 // The drawn sheet's field: filled, with no line until it has the focus.
 const FILLED_FIELD = 'min-h-11 border-transparent bg-[rgb(var(--background-tertiary))] rounded-[var(--radius-md)]'
+
+const completedIds = (payment: Pick<Payment, 'refunds'>) =>
+  (payment.refunds ?? []).filter((r) => r.status === 'completed').map((r) => r.id)
 
 export function refundableOf(payment: Pick<Payment, 'amount' | 'refunds'>): number {
   const refunded = (payment.refunds ?? [])
@@ -108,16 +112,43 @@ export function RefundPaymentDialog({
   const priceReducedBlock = !approver ? 'approverOnly' : !singleInvoice ? 'singleInvoiceOnly' : null
   const mode: RefundMode = adjustmentsOn && !priceReducedBlock ? chosenMode : 'return_money'
   const [submitError, setSubmitError] = useState<string | null>(null)
-  const keyRef = useRef<{ signature: string; key: string } | null>(null)
+  // After a lost answer the receipt is read before anything can be sent, to learn whether that refund went in.
+  const [checking, setChecking] = useState<'reading' | 'failed' | null>(() => (sentRefunds(listed.id).length ? 'reading' : null))
+  const [landed, setLanded] = useState<number | null>(null)
+  useEffect(() => {
+    if (checking !== 'reading') return
+    let open = true
+    void (async () => {
+      const read = await fresh.refetch?.().catch(() => ({ isError: true, data: undefined }))
+      if (!open) return
+      if (read?.isError) return setChecking('failed')
+      const now = read?.data ?? payment
+      const sent = sentRefunds(listed.id)
+      const went = sent.filter((entry) =>
+        (now.refunds ?? []).some((r) => r.status === 'completed' && r.amount === entry.amount && !entry.before.includes(r.id)),
+      )
+      if (went.length) {
+        keepSentRefunds(listed.id, sent.filter((entry) => !went.includes(entry)))
+        setLanded(went[went.length - 1]!.amount)
+      }
+      setChecking(null)
+    })()
+    return () => {
+      open = false
+    }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const online = useOnlineStatus()
   const [confirming, setConfirming] = useState(false)
   // 'refused': the server said no. 'unknown': no answer to trust, so nothing is claimed either way.
-  const [failure, setFailure] = useState<'refused' | 'unknown' | null>(null)
+  // 'recorded': the server refused the key as already used, so that refund is in.
+  const [failure, setFailure] = useState<'refused' | 'unknown' | 'recorded' | null>(null)
 
   const parsedAmount = parseAmountInput(amount)
   const blocker = offline
     ? offline
-    : maxRefundable <= 0
+    : checking
+      ? t(checking === 'reading' ? 'paymentsList.refundSheet.checking' : 'paymentsList.refundSheet.unread')
+      : maxRefundable <= 0
       ? t('paymentsList.refundBlocked.nothingLeft')
       : !amount.trim() || parsedAmount <= 0
         ? t('paymentsList.refundBlocked.amount')
@@ -133,15 +164,20 @@ export function RefundPaymentDialog({
     setSubmitError(null)
     setFailure(null)
     const request = { paymentId: payment.id, amount: parsedAmount, reason: reason.trim(), mode }
-    const signature = JSON.stringify(request)
-    if (keyRef.current?.signature !== signature) keyRef.current = { signature, key: crypto.randomUUID() }
+    // The reason is left out of the match: the server refuses a used key with other words, rather than paying twice.
+    const same = (entry: { amount: number; mode: string }) => entry.amount === request.amount && entry.mode === mode
+    const entry = sentRefunds(payment.id).find(same) ?? { amount: request.amount, mode, key: crypto.randomUUID(), before: completedIds(payment) }
+    const settle = () => keepSentRefunds(payment.id, sentRefunds(payment.id).filter((other) => other.key !== entry.key))
+    // Asking moves no money and has its own keys.
+    if (!ask) keepSentRefunds(payment.id, [...sentRefunds(payment.id).filter((other) => !same(other)), entry])
     try {
       await onConfirm({
         amount: request.amount,
         reason: request.reason,
-        idempotencyKey: keyRef.current.key,
+        idempotencyKey: entry.key,
         ...(mode === 'price_reduced' && { mode }),
       })
+      settle()
     } catch (err) {
       const code = extractApiErrorCode(err) ?? ''
       const refusal = REFUSAL_KEYS[code]
@@ -151,7 +187,8 @@ export function RefundPaymentDialog({
       }
       // A refusal is the server's final answer for this request: a different
       // request (another amount) must not inherit its key.
-      if (refusal) keyRef.current = null
+      const used = code === 'IDEMPOTENCY_KEY_REUSED'
+      if (refusal || used) settle()
       // The explanation uses the server's figures: the refusal's own
       // refundable amount, else the payment as read again now.
       let current: Payment = payment
@@ -162,14 +199,16 @@ export function RefundPaymentDialog({
       }
       const params = (extractApiErrorBody(err)?.params ?? {}) as { refundableAmount?: unknown }
       const left = typeof params.refundableAmount === 'number' ? params.refundableAmount : refundableOf(current)
-      const message = refusal
-        ? t(refusal, {
-            amount: format(left),
-            status: t(`status.${current.status}`, { defaultValue: current.status.replace(/_/g, ' ') }),
-          })
-        : (extractApiMessage(err) ?? t('paymentsList.refundFailed'))
+      const message = used
+        ? t('paymentsList.refundSheet.alreadyRecorded')
+        : refusal
+          ? t(refusal, {
+              amount: format(left),
+              status: t(`status.${current.status}`, { defaultValue: current.status.replace(/_/g, ' ') }),
+            })
+          : (extractApiMessage(err) ?? t('paymentsList.refundFailed'))
       const status = (err as { response?: { status?: number } } | null)?.response?.status
-      setFailure(refusal || (status && status >= 400 && status < 500) ? 'refused' : 'unknown')
+      setFailure(used ? 'recorded' : refusal || (status && status >= 400 && status < 500) ? 'refused' : 'unknown')
       setSubmitError(message)
     }
   }
@@ -288,10 +327,16 @@ export function RefundPaymentDialog({
             </p>
           )}
 
+          {landed !== null && (
+            <p role="status" className="text-sm text-[rgb(var(--text-secondary))]">
+              {t('paymentsList.refundSheet.lastRecorded', { amount: format(landed) })}
+            </p>
+          )}
+
           {submitError && (
             <div className="rounded-lg border border-[rgb(var(--state-danger-border))] bg-[rgb(var(--state-danger-bg))] px-3 py-2 text-sm text-[rgb(var(--state-danger-fg))]">
               <p role="alert">{submitError}</p>
-              <p>{t(failure === 'refused' ? 'paymentsList.refundSheet.nothing' : 'paymentsList.refundSheet.unknown')}</p>
+              {failure !== 'recorded' && <p>{t(failure === 'refused' ? 'paymentsList.refundSheet.nothing' : 'paymentsList.refundSheet.unknown')}</p>}
             </div>
           )}
         </div>
