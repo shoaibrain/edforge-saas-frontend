@@ -388,7 +388,8 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
       <Section heading={k('paid')}>
         {rows.map((share) => {
           const single = rows.length === 1 && share.kind === 'invoice'
-          const settled = single && invoice?.amountDue === 0
+          // A bill cancelled or written off owes nothing without having been paid.
+          const settled = single && invoice?.amountDue === 0 && invoice.status !== 'cancelled' && invoice.status !== 'written_off'
           return (
             <Row
               key={share.invoiceId ?? `previous-${share.studentId}`}

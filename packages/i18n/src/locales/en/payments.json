@@ -20,7 +20,7 @@
     "otherYears": "Couldn’t search other years.",
     "overlaps": "Couldn’t check the other discount rules.",
     "requests": "Couldn’t check for a refund or void request.",
-    "bill": "Couldn’t load the bill, so credits and the balance are left out.",
+    "bill": "Couldn’t load the bill, so credits are left out.",
     "delivery": "Couldn’t check whether the receipt reached the family.",
     "receipt": "Couldn’t load the receipt.",
     "summary": "Couldn’t load the totals.",

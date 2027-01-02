@@ -302,6 +302,15 @@ describe('receipt paper', () => {
   })
 })
 
+describe('a voided receipt whose bill was then cancelled', () => {
+  it('does not call the bill paid', () => {
+    h.payment = { ...paid, status: 'cancelled' } as Payment
+    h.invoice = { id: 'i1', invoiceNumber: 'INV-2026-0398', amountDue: 0, status: 'cancelled', adjustments: [] }
+    render(<FinanceReceiptPage />)
+    expect(screen.queryByText(/nowPaid/)).toBeNull()
+  })
+})
+
 describe('receipt with no connection', () => {
   const buttons = () => screen.getAllByRole('button', { name: /receiptPage\.(print|share)$/ }) as HTMLButtonElement[]
 
