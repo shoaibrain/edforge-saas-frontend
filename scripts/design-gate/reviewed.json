@@ -1,17 +1,19 @@
 [
   {
-    "pr": 1672,
-    "head": "8ecb175104ba3017b0e845ce0c3928ef217f5a9f",
-    "verdict": "PR-1672-8ecb175.md",
+    "pr": 1462,
+    "head": "ac0f11e0e10ca6c87ed2ab2bf70bd3df69ff40f4",
+    "verdict": "PR-1462-ac0f11e.md",
     "pages": [
-      "pending-devices-punches",
-      "pending-student-leave-queue",
-      "people-attendance-attendance-month",
-      "people-attendance-staff-attendance-day",
-      "people-leave-ask-for-leave",
-      "people-leave-decide-leave",
-      "people-leave-leave",
-      "people-leave-record-leave"
+      "academics-classes-rollcall"
+    ]
+  },
+  {
+    "pr": 1468,
+    "head": "c0af95f588e431703681c336482cc67b52827b07",
+    "verdict": "PR-1468-c0af95f.md",
+    "pages": [
+      "academics-classes-list",
+      "academics-classes-add-section"
     ]
   },
   {
@@ -25,11 +27,18 @@
     ]
   },
   {
-    "pr": 1462,
-    "head": "ac0f11e0e10ca6c87ed2ab2bf70bd3df69ff40f4",
-    "verdict": "PR-1462-ac0f11e.md",
+    "pr": 1672,
+    "head": "8ecb175104ba3017b0e845ce0c3928ef217f5a9f",
+    "verdict": "PR-1672-8ecb175.md",
     "pages": [
-      "academics-classes-rollcall"
+      "pending-devices-punches",
+      "pending-student-leave-queue",
+      "people-attendance-attendance-month",
+      "people-attendance-staff-attendance-day",
+      "people-leave-ask-for-leave",
+      "people-leave-decide-leave",
+      "people-leave-leave",
+      "people-leave-record-leave"
     ]
   },
   {
@@ -49,12 +58,11 @@
     ]
   },
   {
-    "pr": 1468,
-    "head": "c0af95f588e431703681c336482cc67b52827b07",
-    "verdict": "PR-1468-c0af95f.md",
+    "pr": 1820,
+    "head": "c54f26f1a84c8fcd510b2502042fe9b801a69155",
+    "verdict": "PR-1820-c54f26f.md",
     "pages": [
-      "academics-classes-list",
-      "academics-classes-add-section"
+      "finance-payments-refund"
     ]
   },
   {
@@ -63,6 +71,15 @@
     "verdict": "PR-1902-1018d32.md",
     "pages": [
       "people-residence-warden-roll-call"
+    ]
+  },
+  {
+    "pr": 1955,
+    "head": "f4ec953f2f5a9e0ebe21a0ca00033c34dfba8810",
+    "verdict": "PR-1955-f4ec953.md",
+    "pages": [
+      "people-residence-out-passes",
+      "people-residence-residence-overview"
     ]
   },
   {
@@ -81,14 +98,6 @@
       "academics-classes-add-section",
       "academics-classes-list",
       "academics-classes-rollcall"
-    ]
-  },
-  {
-    "pr": 1820,
-    "head": "c54f26f1a84c8fcd510b2502042fe9b801a69155",
-    "verdict": "PR-1820-c54f26f.md",
-    "pages": [
-      "finance-payments-refund"
     ]
   },
   {
@@ -113,15 +122,6 @@
     ]
   },
   {
-    "pr": 1955,
-    "head": "f4ec953f2f5a9e0ebe21a0ca00033c34dfba8810",
-    "verdict": "PR-1955-f4ec953.md",
-    "pages": [
-      "people-residence-out-passes",
-      "people-residence-residence-overview"
-    ]
-  },
-  {
     "pr": 2345,
     "head": "7ae2eb3699eda60dac24d641affda27cb0f56316",
     "verdict": "PR-2345-7ae2eb3.md",
@@ -140,6 +140,18 @@
       "shell-calendar-schedule",
       "shell-calendar-term",
       "shell-calendar-week"
+    ]
+  },
+  {
+    "pr": 2508,
+    "head": "4618db578fbd45c004ffb151c2d3f05673fdafaa",
+    "verdict": "PR-2508-4618db578-pages.md",
+    "pages": [
+      "final-documents-staff-papers",
+      "pending-student-leave-queue",
+      "people-leave-decide-leave",
+      "people-leave-leave",
+      "people-staff-give-login"
     ]
   },
   {
