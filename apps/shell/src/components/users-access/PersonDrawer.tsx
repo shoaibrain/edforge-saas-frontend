@@ -126,6 +126,7 @@ export function PersonDrawer({ userId, row, isSelf, schools, schoolName, t, lang
             waiting={neverSignedIn({ accountStatus: status, lastLoginAt: person.lastLoginAt })}
             isSelf={isSelf}
             isLastAdmin={lastAdmin}
+            onRemoved={onClose}
             t={t}
           />
         }
@@ -171,6 +172,7 @@ function AccountFooter({
   waiting,
   isSelf,
   isLastAdmin,
+  onRemoved,
   t,
 }: {
   person: UserResponseDto
@@ -178,9 +180,10 @@ function AccountFooter({
   waiting: boolean
   isSelf: boolean
   isLastAdmin: boolean
+  onRemoved: () => void
   t: Translate
 }) {
-  const [confirming, setConfirming] = useState<'disable' | 'cancel' | null>(null)
+  const [confirming, setConfirming] = useState<'disable' | 'cancel' | 'remove' | null>(null)
   const { enable, enablingId } = useEnableAccount(t)
   const name = personName(person)
   const note = disabled
@@ -193,11 +196,18 @@ function AccountFooter({
           ? t('usersAccess.drawer.account.cancelNote')
           : t('usersAccess.drawer.account.disableNote')
 
+  const canPurgeUnused = !person.lastLoginAt && !person.staffId && !isSelf && !isLastAdmin
+
   return (
-    <div className="flex items-center justify-between gap-3 border-t border-[rgb(var(--border-secondary))] pt-4">
-      <p className="text-sm text-[rgb(var(--text-secondary))]">{note}</p>
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[rgb(var(--border-secondary))] pt-4">
+      <p className="min-w-48 flex-1 text-sm text-[rgb(var(--text-secondary))]">{note}</p>
       {disabled ? (
-        <Button variant="outline" className="flex-none" onClick={() => enable(person)} isLoading={enablingId === person.userId}>{t('usersAccess.drawer.account.enable')}</Button>
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+          {canPurgeUnused && (
+            <Button variant="danger" onClick={() => setConfirming('remove')}>{t('usersAccess.remove.action')}</Button>
+          )}
+          <Button variant="outline" onClick={() => enable(person)} isLoading={enablingId === person.userId}>{t('usersAccess.drawer.account.enable')}</Button>
+        </div>
       ) : waiting ? (
         <Button variant="danger" className="flex-none" disabled={isSelf} onClick={() => setConfirming('cancel')}>{t('usersAccess.actions.cancelInvite')}</Button>
       ) : (
@@ -205,6 +215,7 @@ function AccountFooter({
       )}
       {confirming === 'disable' && <DisableAccountDialog person={person} t={t} onClose={() => setConfirming(null)} />}
       {confirming === 'cancel' && <DeleteAccountDialog person={person} t={t} onClose={() => setConfirming(null)} />}
+      {confirming === 'remove' && <DeleteAccountDialog person={person} purge onRemoved={onRemoved} t={t} onClose={() => setConfirming(null)} />}
     </div>
   )
 }

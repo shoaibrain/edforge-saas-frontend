@@ -5,10 +5,12 @@
  */
 
 import { useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { apiDelete } from '@/lib/api'
 import { Button, InlineAlert, Modal, ModalFooter, RadioGroup } from '@edforge/ui'
 import type { GlobalRole } from '@edforge/types'
-import { useChangeGlobalRole, useDeleteUser, useUpdateUserStatus } from '@/hooks/useUsers'
+import { useChangeGlobalRole, useDeleteUser, userKeys, useUpdateUserStatus } from '@/hooks/useUsers'
 import { GLOBAL_ROLE_CHOICES, firstNameOf, personName, type Translate } from '@/lib/users-access'
 import type { UserResponseDto } from '@/services/users.service'
 import { useAccessRefusal } from './useAccountWrites'
@@ -107,29 +109,38 @@ export function DisableAccountDialog({ person, t, onClose }: { person: Person; t
 /**
  * Only for an account that never signed in. `DELETE /users/:id` disables the
  * account and ends every school role; the row stays, shown as disabled.
+ * With `purge` the account and its sign-in are deleted for good.
  */
-export function DeleteAccountDialog({ person, t, onClose }: { person: Person; t: Translate; onClose: () => void }) {
-  const mutation = useDeleteUser()
+export function DeleteAccountDialog({ person, t, onClose, purge, onRemoved }: { person: Person; t: Translate; onClose: () => void; purge?: boolean; onRemoved?: () => void }) {
+  const softDelete = useDeleteUser()
+  const queryClient = useQueryClient()
+  const purgeMutation = useMutation({
+    mutationFn: (userId: string) => apiDelete<void>(`/users/${userId}?purge=true`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: userKeys.all }),
+  })
+  const mutation = purge ? purgeMutation : softDelete
   const { fail, alert, clear } = useAccessRefusal({ person, t, onReloaded: onClose })
   const name = personName(person)
+  const copy = purge ? 'usersAccess.remove' : 'usersAccess.delete'
 
   const remove = () => {
     clear()
     mutation.mutate(person.userId, {
       onSuccess: () => {
-        toast.success(t('usersAccess.delete.done', { name }))
+        toast.success(t(`${copy}.done`, { name }))
         onClose()
+        onRemoved?.()
       },
       onError: fail,
     })
   }
 
   return (
-    <Modal presentation="auto" open onClose={() => !mutation.isPending && onClose()} title={t('usersAccess.delete.title', { name })} description={t('usersAccess.delete.body')} size="md">
+    <Modal presentation="auto" open onClose={() => !mutation.isPending && onClose()} title={t(`${copy}.title`, { name })} description={t(`${copy}.body`)} size="md">
       {alert}
       <ModalFooter>
         <Button variant="outline" onClick={onClose} disabled={mutation.isPending}>{t('usersAccess.dialog.cancel')}</Button>
-        <Button variant="danger" onClick={remove} isLoading={mutation.isPending}>{t('usersAccess.delete.submit')}</Button>
+        <Button variant="danger" onClick={remove} isLoading={mutation.isPending}>{t(`${copy}.submit`)}</Button>
       </ModalFooter>
     </Modal>
   )
