@@ -50,7 +50,7 @@ export function ClassStream({ schoolId, sectionId, siblings = NONE, courses, fee
   const { t, i18n } = useTranslation('portal')
   const feed = useClassFeed(schoolId, sectionId, siblings, { role, enabled: feedReady })
   const own = useFamilyScoreCards(schoolId, sectionId, teacher, role, reader)
-  // The stream opens on this month; each "Earlier in …" opens one more month that has something in it.
+  // The stream opens on its newest month; each "Earlier in …" opens one more month that has something in it.
   const [months, setMonths] = useState(1)
 
   if (feed.state === 'loading') return <StreamLoading aside={false} />
@@ -73,7 +73,8 @@ export function ClassStream({ schoolId, sectionId, siblings = NONE, courses, fee
     const day = schoolDayOf(entry.at) ?? today
     return { ...entry, day, month: monthOf(day) }
   })
-  const keys = [...new Set([monthOf(today).key, ...dated.map((e) => e.month.key)])]
+  // Newest month with anything in it first, so a month that has only just begun doesn't open on nothing.
+  const keys = [...new Set(dated.map((e) => e.month.key))]
   const shown = new Set(keys.slice(0, months))
   const entries = dated.filter((e) => shown.has(e.month.key))
   const next = dated.find((e) => !shown.has(e.month.key))

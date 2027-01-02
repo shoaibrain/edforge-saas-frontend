@@ -207,7 +207,7 @@ describe('Stream', () => {
         footnote="Also: no school on Wednesday 15 Poush."
       />,
     )
-    expect(screen.getAllByRole('listitem')).toHaveLength(3)
+    expect(screen.getAllByText(/^Item /)).toHaveLength(3)
     expect(screen.queryByText('Item 4')).toBeNull()
     expect(screen.getByText("You haven't booked a time yet")).toBeInTheDocument()
     expect(screen.getByText('Also: no school on Wednesday 15 Poush.')).toBeInTheDocument()

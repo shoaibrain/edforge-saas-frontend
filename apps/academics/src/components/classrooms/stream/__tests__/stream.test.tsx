@@ -9,7 +9,7 @@ const create = vi.fn(async () => ({}))
 const notice = vi.fn(async () => ({}))
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useSearch: () => ({ post: state.asked }) }))
-vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: state.leads }) }))
+vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: state.leads }), useIsTenantAdmin: () => false }))
 vi.mock('@edforge/api-client/features', () => ({ useFeature: (k: string) => (k === 'acadTeacherNotices' ? state.teachersWrite : state.noticesOn) }))
 vi.mock('../../../../hooks/useClassroomStaffWrite', () => ({ useClassroomStaffWrite: () => () => state.onStaff }))
 vi.mock('@edforge/api-client/hooks', () => ({ useCreateNotice: () => ({ mutateAsync: notice }) }))

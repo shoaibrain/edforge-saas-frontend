@@ -4,8 +4,9 @@ import { ClassStream } from '../ClassStream'
 
 const post = (o: object) => ({ kind: 'classwork', postId: 'p1', title: 'Read chapter 7', postedAt: '2027-02-10T15:00:00Z', authorId: 'u-admin', commentsOpen: false, commentCount: 0, canComment: false, ...o })
 const rows: object[] = []
-vi.mock('@edforge/api-client/hooks', async (orig) => ({ ...(await orig<object>()), useClassPosts: () => ({ state: 'ready', rows, hasMore: false }), usePostComments: () => ({ rows: [] }), useAddComment: () => ({}) }))
+vi.mock('@edforge/api-client/hooks', async (orig) => ({ ...(await orig<object>()), usePostComments: () => ({ rows: [] }), useAddComment: () => ({}) }))
 
+vi.mock('../useClassFeed', () => ({ useClassFeed: () => ({ state: 'ready', posts: rows.map((r) => ({ ...r, sectionId: 'sec-1' })), partial: false, hasMore: false, loadingMore: false, loadMore: vi.fn(), refetch: vi.fn() }) }))
 vi.mock('@edforge/api-client/features', () => ({ useFeature: () => false }))
 vi.mock('@tanstack/react-query', async (orig) => ({ ...(await orig<object>()), useQuery: () => ({}) }))
 

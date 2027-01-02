@@ -22,13 +22,18 @@ vi.mock('../../../stores/app.store', () => ({ useAppStore: (pick: (s: { activeSc
 vi.mock('../../../hooks/useParentChildren', () => ({ useParentChildren: () => ({ children: [{ studentId: 's1', firstName: 'Ethan' }], isLoading: false, error: null, refetch: vi.fn() }) }))
 vi.mock('../../../hooks/useStudentIdentity', () => ({ useStudentIdentity: () => ({ studentId: state.studentId, isLoading: false, error: null, refetch: vi.fn() }) }))
 vi.mock('../../../lib/api', () => ({ apiGet: vi.fn(async (path: string) => (path.endsWith('/stream') ? state.stream : state.sections)) }))
-vi.mock('@edforge/api-client', async (real) => ({ ...(await real<object>()), apiGet: vi.fn(async () => ({ items: state.scores })) }))
+vi.mock('@edforge/api-client', async (real) => ({
+  ...(await real<object>()),
+  apiGet: vi.fn(async (path: string, _params: unknown, meta?: { role?: string }) => {
+    if (!path.endsWith('/stream')) return { items: state.scores }
+    state.seenRole = meta?.role ?? ''
+    return { items: state.rows }
+  }),
+}))
 vi.mock('@edforge/api-client/hooks', () => ({
   useRecipients: () => ({ rows: [] }),
-  useClassPosts: (_s: string, _x: string, access: { role: string }) => {
-    state.seenRole = access.role
-    return { state: 'ready', rows: state.rows, hasMore: false, loadMore: vi.fn() }
-  },
+  metaFor: (role?: string) => (role ? { role } : undefined),
+  seg: encodeURIComponent,
   usePostComments: () => ({ state: state.comments, rows: [], hasMore: false, refetch: vi.fn() }),
   useAddComment: () => ({ mutate: sent, isPending: false, isError: false }),
 }))
