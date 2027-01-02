@@ -23,6 +23,11 @@ describe('manual methods (FIT-6)', () => {
     expect(manualMethodsFor(null)).toEqual(['cash', 'bank_transfer', 'cheque'])
   })
 
+  it('card is offered only where the server takes it', () => {
+    expect(manualMethodsFor('GENERIC', true)).toEqual(['cash', 'card', 'bank_transfer', 'cheque'])
+    expect(manualMethodsFor('PABSON', true).slice(0, 2)).toEqual(['cash', 'card'])
+  })
+
   it('every value is one the backend accepts; FonePay QR is `fonepay`, never `fonepay_qr`', () => {
     for (const m of manualMethodsFor('PABSON')) expect(manualPaymentGatewayEnum.safeParse(m).success).toBe(true)
     expect(WALLET_METHODS).toContain('fonepay')

@@ -69,24 +69,3 @@ export function paymentMoment(p: Pick<PaymentFigures, 'paidAt' | 'createdAt'>): 
   if (readable(p.createdAt)) return p.createdAt
   return readable(p.paidAt) ? p.paidAt : ''
 }
-
-export interface Drawer {
-  cashIn: number
-  cashRefunded: number
-  inDrawer: number
-}
-
-/** Cash in the drawer on a school day: cash received that day minus completed cash refunds made that day. */
-export function drawerOn(day: string, payments: readonly PaymentFigures[], timeZone: string | undefined): Drawer {
-  let cashIn = 0
-  let cashRefunded = 0
-  for (const p of payments) {
-    if (paymentMethod(p.gateway) !== 'cash' || isVoided(p)) continue
-    if (isReceived(p) && paymentDay(p, timeZone) === day) cashIn += p.amount
-    for (const r of p.refunds ?? []) {
-      if (r.status !== 'completed') continue
-      if (isoDateInTimeZone(timeZone, new Date(r.refundedAt ?? r.createdAt)) === day) cashRefunded += r.amount
-    }
-  }
-  return { cashIn, cashRefunded, inDrawer: cashIn - cashRefunded }
-}

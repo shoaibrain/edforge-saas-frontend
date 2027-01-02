@@ -32,6 +32,7 @@ vi.mock('../../../../components/billing/invoice-page/useVoidRequest', () => ({
 }))
 vi.mock('../../../../lib/share-receipt', () => ({ useShareInvoice: () => ({ mutate: vi.fn() }) }))
 vi.mock('@edforge/finance-services', () => ({
+  useFinanceSwitches: () => ({ data: undefined }),
   useInvoice: () =>
     h.offline
       ? { data: undefined, isLoading: false, isPending: true, fetchStatus: 'paused', error: null, refetch: vi.fn() }

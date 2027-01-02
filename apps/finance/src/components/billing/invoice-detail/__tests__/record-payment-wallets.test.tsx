@@ -16,6 +16,7 @@ const mutateAsync = vi.fn(async (dto: RecordManualPaymentDto): Promise<Payment> 
 })
 
 vi.mock('@edforge/finance-services', () => ({
+  useFinanceSwitches: () => ({ data: undefined }),
   useRecordManualPayment: () => ({ mutateAsync, isPending: false }),
   useRereadInvoice: () => vi.fn(),
   useInvoicePayments: () => ({ data: [] }),

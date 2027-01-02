@@ -2,46 +2,93 @@
  * The day the money was paid, today unless changed, and a note kept with the
  * payment. Quiet until asked for: most payments need neither.
  */
-import { useState } from 'react'
-import { ChevronDown } from 'lucide-react'
-import { DateInput, Textarea, cn } from '@edforge/ui'
+import { useEffect, useRef, useState } from 'react'
+import { Calendar, ChevronDown } from 'lucide-react'
+import { DateInput } from '@edforge/ui'
 import { useFinanceSettings } from '../../layouts/FinanceLayout'
-import { calendarKind } from '../../lib/finance'
 import type { Counter } from './useCounter'
 import { useCounterWords } from './words'
 
 export function PaidOn({ c }: { c: Counter }) {
   const { k, day } = useCounterWords()
   const settings = useFinanceSettings()
+  // The shared field takes the school's setting itself: it draws its own picker for Bikram Sambat.
+  const calendar = settings.calendarSystem
   const [open, setOpen] = useState(false)
   const held = c.state === 'unsure' || c.state === 'checking'
-  const label = [c.paidDate === c.today ? k('paidToday') : k('paidOnDay', { date: day(c.paidDate) }), c.notes.trim() ? k('noteAdded') : null]
-    .filter(Boolean)
-    .join(' · ')
+  const earlier = c.paidDate < c.today && !c.dateProblem
+  const note = c.notes.trim()
+  const noted = note !== ''
+  // The fields open below the fold on a long form: bring them up.
+  const fields = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    // Braces: a browser may hand back a promise, which an effect must not return.
+    fields.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [open, c.dateProblem, c.paidDate, noted])
+  const label = [earlier ? k('paidOnDay', { date: day(c.paidDate) }) : k('paidToday'), note ? k('noteAdded') : null].filter(Boolean).join(', ')
+  const problem =
+    c.dateProblem === 'future'
+      ? k('dayNotCome', { date: day(c.today) })
+      : c.dateProblem === 'early'
+        ? k('dayBeforeAccount', {
+            name: (c.lines.find((l) => l.studentId === c.accountStart?.studentId)?.studentName ?? '').split(' ')[0],
+            date: day(c.accountStart?.start ?? c.today),
+          })
+        : null
 
   return (
-    <div>
+    <div className="ct-when-block">
       <button
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
+        aria-controls="counter-when"
         disabled={held}
-        className="ef-press inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[rgb(var(--text-secondary))] disabled:opacity-45"
+        className={earlier || note ? 'ef-press ct-when ct-on' : 'ef-press ct-when'}
       >
-        {label}
-        <ChevronDown aria-hidden="true" className={cn('h-4 w-4', open && 'rotate-180')} />
+        <Calendar aria-hidden="true" />
+        <span>{label}</span>
+        <ChevronDown aria-hidden="true" />
       </button>
       {open && !held ? (
-        <div className="space-y-3">
-          <DateInput label={k('paidOn')} value={c.paidDate} onChange={c.setPaidDate} max={c.today} today={c.today} calendarSystem={calendarKind(settings.calendarSystem)} />
-          <p className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">
-            {c.method === 'cash' && c.paidDate < c.today ? k('receiptDayCash', { date: day(c.paidDate) }) : k('receiptDay')}
-          </p>
-          <label className="block">
-            <span className="mb-1 block text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">{k('note')}</span>
-            <Textarea value={c.notes} maxLength={500} rows={2} onChange={(e) => c.setNotes(e.target.value)} />
-            <span className="mt-1 block text-phone-footnote text-[rgb(var(--text-secondary))]">{k('noteHint')}</span>
-          </label>
+        <div id="counter-when" ref={fields} className="ct-wf">
+          <div className="ct-fld">
+            {calendar !== 'bikram_sambat' ? (
+              <>
+                <label className="ct-fld-label" htmlFor="counter-paid-on">
+                  {k('paidOn')}
+                </label>
+                <div className="ct-inp">
+                  <DateInput id="counter-paid-on" className="w-full" value={c.paidDate} onChange={c.setPaidDate} max={c.today} today={c.today} calendarSystem={calendar} />
+                </div>
+              </>
+            ) : (
+              <DateInput id="counter-paid-on" label={k('paidOn')} value={c.paidDate} onChange={c.setPaidDate} max={c.today} today={c.today} calendarSystem={calendar} />
+            )}
+            {problem ? (
+              <p role="alert" className="ct-hint ct-bad">
+                {problem}
+              </p>
+            ) : (
+              <p className="ct-hint">{c.method === 'cash' && earlier ? k('receiptDayCash', { date: day(c.paidDate) }) : k('receiptDay')}</p>
+            )}
+          </div>
+          <div className="ct-fld">
+            <span id="counter-note-label" className="ct-fld-label">
+              {k('note')}
+            </span>
+            <label className="ct-inp">
+              <input
+                // allow-native-form-control: the counter's drawn field
+                id="counter-note"
+                value={c.notes}
+                maxLength={500}
+                aria-labelledby="counter-note-label"
+                onChange={(e) => c.setNotes(e.target.value)}
+              />
+            </label>
+            <p className="ct-hint">{k('noteHint')}</p>
+          </div>
         </div>
       ) : null}
     </div>

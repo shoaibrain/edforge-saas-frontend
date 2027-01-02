@@ -19,7 +19,7 @@ export function useTakeHold(c: Counter) {
     case 'place-extra':
       return k('hold.place', { amount: money(c.sums.extra) })
     case 'nothing-over':
-      return k('nothingOver', { amount: money(c.sums.extra) })
+      return k('overBills', { amount: money(c.sums.extra) })
     case 'enter-cash-given':
       return k('hold.given')
     case 'cash-short':
@@ -43,51 +43,70 @@ export function useTakeLabel(c: Counter) {
   return c.recent ? k('takeAgain', { amount: money(c.sums.taken) }) : k('take', { amount: money(c.sums.taken) })
 }
 
-export function TakeCard({ c, studentName }: { c: Counter; studentName: string }) {
+/**
+ * What the money does to the cash on hand. The admin and principal see the
+ * counter's cash as the server counted it, before and after; an accountant's own
+ * drawer can't be read, so only what this adds is said.
+ */
+export function DrawerCash({ adds, before }: { adds: number; before: number | undefined }) {
+  const { k, money } = useCounterWords()
+  if (before === undefined) return <>{adds > 0 ? `+ ${money(adds)}` : k('noChange')}</>
+  return (
+    <>
+      {money(before)} <em>{adds > 0 ? '→' : k('noChangeAfter')}</em>
+      {adds > 0 ? ` ${money(before + adds)}` : null}
+    </>
+  )
+}
+
+export function TakeCard({ c, studentName, commits }: { c: Counter; studentName: string; commits: boolean }) {
   const { k, money } = useCounterWords()
   const hold = useTakeHold(c)
   const label = useTakeLabel(c)
   const unsure = c.state === 'unsure' || c.state === 'checking'
   const first = studentName.split(' ')[0] ?? studentName
   const { sums } = c
-  const row = (name: string, value: string) => (
-    <div className="flex items-baseline justify-between gap-3 border-b border-[rgb(var(--separator))] py-1.75 text-sm last:border-b-0">
-      <span className="text-[rgb(var(--text-secondary))]">{name}</span>
-      <b className="text-right font-semibold tabular-nums">{value}</b>
-    </div>
-  )
 
   return (
-    <div className="sticky bottom-4 mt-3 rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-4 shadow-raised">
+    <div className="ct-bar">
       {unsure ? (
-        <div role="alert" className="mb-3 flex items-start gap-2 text-sm">
-          <AlertCircle aria-hidden="true" className="mt-0.5 h-4.5 w-4.5 flex-none text-[rgb(var(--state-danger-fg))]" />
-          <span>
-            <b className="block">{k('mayBeRecorded')}</b>
-            {k('connectionDropped')}
-          </span>
+        <div role="alert" className="ct-unsure">
+          <AlertCircle aria-hidden="true" />
+          <p>
+            <b>{k('mayBeRecorded')}</b> {k('connectionDropped')}
+          </p>
         </div>
       ) : (
-        <div className="mb-3">
-          {row(k('account', { name: first }), sums.left > 0 ? k('owedAfter', { amount: money(sums.left) }) : k('paidUp'))}
-          {row(k('drawerCash'), sums.drawerCash > 0 ? `+ ${money(sums.drawerCash)}` : k('noChange'))}
+        <div className="ct-after">
+          <div>
+            <span>{k('account', { name: first })}</span>
+            <b>{sums.left > 0 ? k('owedAfter', { amount: money(sums.left) }) : k('paidUp')}</b>
+          </div>
+          <div>
+            <span>{k('drawerCash')}</span>
+            <b>
+              <DrawerCash adds={sums.drawerCash} before={c.cashInDrawer} />
+            </b>
+          </div>
         </div>
       )}
-      {hold && (!unsure || c.hold === 'offline') ? <p className="mt-0 mb-2.5 text-center text-sm">{hold}</p> : null}
-      <button
-        type="button"
-        data-task-commit=""
-        onClick={() => void (unsure ? c.check() : c.take())}
-        disabled={c.state === 'busy' || c.state === 'checking' || c.hold === 'offline' || (!unsure && !!hold) || (!unsure && c.lines.length === 0)}
-        aria-busy={c.state === 'busy' || c.state === 'checking' || undefined}
-        className={cn(
-          'ef-press inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[rgb(var(--tint))] px-4 text-phone-subhead font-semibold text-[rgb(var(--on-tint))] disabled:cursor-not-allowed disabled:opacity-45',
-          focusRingInset,
-        )}
-      >
-        {unsure ? <RefreshCw aria-hidden="true" className="h-4 w-4" /> : null}
-        {c.state === 'busy' ? k('taking') : label}
-      </button>
+      <div className="ct-bar-foot">
+        {hold && c.hold !== 'offline' && !unsure ? <p className="ct-why">{hold}</p> : null}
+        {/* On a phone and a tablet in the hand the foot holds the button. */}
+        {commits ? (
+          <button
+            type="button"
+            data-task-commit=""
+            onClick={() => void (unsure ? c.check() : c.take())}
+            disabled={c.state === 'busy' || c.state === 'checking' || c.hold === 'offline' || (!unsure && !!hold) || (!unsure && c.lines.length === 0)}
+            aria-busy={c.state === 'busy' || c.state === 'checking' || undefined}
+            className={cn('ef-press ct-btn ct-btn-filled', focusRingInset)}
+          >
+            {unsure ? <RefreshCw aria-hidden="true" /> : null}
+            {c.state === 'busy' ? k('taking') : label}
+          </button>
+        ) : null}
+      </div>
     </div>
   )
 }

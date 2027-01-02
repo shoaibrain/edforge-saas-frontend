@@ -38,7 +38,7 @@ import {
 import { Button, DateInput, Input, Textarea, cn, useOnlineStatus } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { Invoice, Payment } from '@edforge/types'
-import { useInvoicePayments, useRecordManualPayment, useRereadInvoice } from '@edforge/finance-services'
+import { useFinanceSwitches, useInvoicePayments, useRecordManualPayment, useRereadInvoice } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { useCurrentUserName } from '../../../hooks/useCurrentUserName'
@@ -112,7 +112,7 @@ export function RecordPaymentDrawer({
 
   const [amountText, setAmountText] = useState('')
   // FIT-6: the wallets only on PABSON schools.
-  const gateways = manualMethodsFor(useSchoolArchetype())
+  const gateways = manualMethodsFor(useSchoolArchetype(), useFinanceSwitches(schoolId).data?.finCounterCard === true)
   const [gateway, setGateway] = useState<ManualPaymentGateway>('cash')
   const wallet = isWalletMethod(gateway)
   const [reference, setReference] = useState('')

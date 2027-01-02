@@ -52,6 +52,8 @@ type ReminderNotDelivered =
 export interface FinanceSwitches {
   finRemindSend: boolean
   finDeliveryStatus: boolean
+  /** Card at the counter. The server doesn't answer it yet, so card stays off until it does. */
+  finCounterCard?: boolean
 }
 
 /** Which of these the school uses. For staff only: a family is refused. */

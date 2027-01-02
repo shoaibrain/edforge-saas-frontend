@@ -16,7 +16,7 @@ export interface FinanceWord {
   chip: boolean
 }
 
-const METHOD_KEYS: Record<PaymentGateway, string> = {
+const METHOD_KEYS: Record<PaymentGateway | 'card', string> = {
   cash: 'words.method.cash',
   esewa: 'words.method.esewa',
   khalti: 'words.method.khalti',
@@ -25,6 +25,7 @@ const METHOD_KEYS: Record<PaymentGateway, string> = {
   bank_transfer: 'words.method.bank',
   cheque: 'words.method.cheque',
   stripe: 'words.method.card',
+  card: 'words.method.card',
 }
 
 /** A payment method by its name ("Fonepay QR", "Bank transfer"); never a glyph. */

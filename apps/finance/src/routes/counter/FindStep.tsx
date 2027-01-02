@@ -4,51 +4,46 @@
  * that fails says so; it never reads as "nobody owes".
  */
 import { useMemo, useState } from 'react'
-import { Search, Banknote, Clock, Lock } from 'lucide-react'
-import { useFinanceFlag } from '@edforge/abac'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { Search, Clock } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, Skeleton, useIsPhone, Input, OfflineBanner } from '@edforge/ui'
+import { Avatar, Skeleton, useIsPhone, OfflineBanner } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
 import {
-  useCloseDrawer,
   useCollectionNotes,
-  useSchoolPaymentsInfinite,
   useSearchStudents,
+  useCurrentAcademicYear,
   useStudentAccountsInfinite,
 } from '@edforge/finance-services'
 import { useContactList } from '@edforge/api-client/hooks'
 import type { StudentAccount } from '@edforge/types'
-import { useSchoolTimeZone } from '../../hooks/useSchoolToday'
-import { CloseDrawerDialog } from '../../components/billing/payments-month/CloseDrawerDialog'
-import { drawerView, type DrawerView, momentOf } from './model'
-import { dayLabel, calendarKind } from '../../lib/finance'
-import { useFinanceSettings } from '../../layouts/FinanceLayout'
 import { useCounterWords, useReadTime } from './words'
+import { gradeAndSection } from './model'
 import { gradeLabelOf } from '../../components/billing/generate-invoice/labels'
-import { Card, ReadFailed, Row, SectionTitle } from './parts'
+import { Group, ReadFailed, Row, SectionHead } from './parts'
+import { Drawer } from './Drawer'
 
 const SHOWN = 6
 /** Digits and the marks people write between them: a phone number, not a name. */
 const DIALLED = /^\+?[\d\s().-]{4,}$/
-/** The drawer's methods, darkest first. */
-const SHADES = [1, 0.66, 0.42, 0.24]
 
 export interface FindStepProps {
   schoolId: string
   today: string
-  /** The cashier's user id when the drawer is their own; null shows the whole counter. */
-  own: string | null | undefined
+  /** An accountant closes a drawer of their own. */
+  ownsDrawer: boolean
   onPick: (studentId: string) => void
 }
 
-export function FindStep({ schoolId, today, own, onPick }: FindStepProps) {
+export function FindStep({ schoolId, today, ownsDrawer, onPick }: FindStepProps) {
   const { k, money } = useCounterWords()
   const { t } = useTranslation('payments')
   const phone = useIsPhone()
   const [query, setQuery] = useState('')
   const found = useSearchStudents(schoolId, query.trim())
-  const owing = useStudentAccountsInfinite(schoolId, { hasOutstandingBalance: true, enrollment: 'active', sort: 'daysLate', include: 'payerContact' })
+  const year = useCurrentAcademicYear(schoolId)
+  // The year is read first, so the list is asked for once, with its sections.
+  const filters = { hasOutstandingBalance: true, enrollment: 'active', sort: 'daysLate', include: 'payerContact', classSectionYear: year.data?.yearId } as const
+  const owing = useStudentAccountsInfinite(year.isLoading ? '' : schoolId, filters)
   const expected = useMemo(
     () => owing.items.filter((a) => a.promise?.state === 'pending' && a.promise.promisedDate.slice(0, 10) === today),
     [owing.items, today],
@@ -72,32 +67,41 @@ export function FindStep({ schoolId, today, own, onPick }: FindStepProps) {
       key={a.studentId}
       lead={<Avatar name={a.studentFullName ?? a.studentName} src={personPicture('student', a.studentId)} size="md" decorative />}
       title={a.studentFullName ?? a.studentName}
-      sub={a.gradeLevel ? gradeLabelOf(a.gradeLevel, t) : undefined}
+      sub={gradeAndSection(a.gradeLevel ? gradeLabelOf(a.gradeLevel, t) : undefined, a)}
       trailing={
-        <span className="flex flex-col items-end gap-0.5">
+        <>
           {money(a.balance)}
           {a.daysLate ? <Late days={a.daysLate} /> : null}
-        </span>
+        </>
       }
       onPress={() => onPick(a.studentId)}
     />
   )
 
   const readTime = useReadTime()
+  const expectedList = expected.length > 0 && (
+    <>
+      <SectionHead title={k('expected')} />
+      <Group>{expected.map((a) => <ExpectedRow key={a.studentId} schoolId={schoolId} account={a} onPick={onPick} />)}</Group>
+    </>
+  )
   const list = (
     <div>
       <OfflineBanner since={owing.updatedAt ? readTime(owing.updatedAt) : undefined} />
+      {year.isError && <ReadFailed message={k('sectionsFailed')} onRetry={year.refetch} />}
       {/* The drawn search is one filled box: the icon and the words together. */}
-      <Input
-        type="search"
-        autoFocus={!phone}
-        value={query}
-        placeholder={k('searchPlaceholder')}
-        aria-label={k('searchLabel')}
-        onChange={(e) => setQuery(e.target.value)}
-        prefix={<Search aria-hidden="true" className="h-5 w-5" />}
-        className={/* allow-arbitrary-spacing: the drawn 14px corner */ 'h-12 rounded-[14px] border-0 bg-[rgb(var(--background-tertiary))] shadow-none'}
-      />
+      <label className="ct-search">
+        <Search aria-hidden="true" />
+        <input
+          // allow-native-form-control: the counter's drawn search, one filled box
+          type="search"
+          autoFocus={!phone}
+          value={query}
+          placeholder={k('searchPlaceholder')}
+          aria-label={k('searchLabel')}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </label>
       {searching ? (
         found.isError ? (
           <ReadFailed message={k('searchFailed')} onRetry={() => void found.refetch()} />
@@ -107,7 +111,7 @@ export function FindStep({ schoolId, today, own, onPick }: FindStepProps) {
           <>
             {phoneMissed && <ReadFailed message={k('phoneSearchFailed')} onRetry={contacts.refetch} />}
             {matches.length ? (
-              <Card className="mt-4">
+              <Group className="mt-4">
                 {matches.map((m) => (
                   <Row
                     key={m.studentId}
@@ -117,42 +121,46 @@ export function FindStep({ schoolId, today, own, onPick }: FindStepProps) {
                     onPress={() => onPick(m.studentId)}
                   />
                 ))}
-              </Card>
+              </Group>
             ) : phoneMissed ? null : (
-              <p className="mx-1 mt-4 text-phone-subhead text-[rgb(var(--text-secondary))]">{k('noMatch', { query: query.trim() })}</p>
+              <>
+                <div className="ct-none">
+                  <span className="ct-none-icon">
+                    <Search aria-hidden="true" />
+                  </span>
+                  <h2>{k('noMatch', { query: query.trim() })}</h2>
+                  <p>{k('noMatchHelp')}</p>
+                </div>
+                {phone ? null : expectedList}
+              </>
             )}
           </>
         )
       ) : owing.error ? (
         <ReadFailed message={k('owingFailed')} onRetry={() => void owing.refetch()} />
-      ) : owing.isLoading ? (
+      ) : (year.isLoading || owing.isLoading) ? (
         <Skeleton className="mt-4 h-60 w-full" />
       ) : (
         <>
-          {expected.length > 0 && (
-            <>
-              <SectionTitle>{k('expected')}</SectionTitle>
-              <Card>{expected.map((a) => <ExpectedRow key={a.studentId} schoolId={schoolId} account={a} onPick={onPick} />)}</Card>
-            </>
-          )}
-          <SectionTitle>{k('owes')}</SectionTitle>
+          {expectedList}
+          <SectionHead title={k('owes')} />
           {owing.items.length === 0 ? (
             <p className="mx-1 text-phone-subhead text-[rgb(var(--text-secondary))]">{k('nobodyOwes')}</p>
           ) : (
-            <Card>{owing.items.slice(0, SHOWN).map((a) => account(a))}</Card>
+            <Group>{owing.items.slice(0, SHOWN).map((a) => account(a))}</Group>
           )}
         </>
       )}
     </div>
   )
 
-  if (phone) return list
+  if (phone) return <div className="ct">{list}</div>
   return (
-    <div className="md:grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:items-start md:gap-7">
+    <div className="ct ct-wide">
       {list}
-      {own === '' ? (
-        <ReadFailed message={k('drawerFailed')} onRetry={() => window.location.reload()} />
-      ) : own === undefined ? <Skeleton className="h-60 w-full" /> : <Drawer schoolId={schoolId} today={today} own={own} expected={expected} />}
+      <div className="ct-side">
+        <Drawer schoolId={schoolId} today={today} ownsDrawer={ownsDrawer} expected={owing.hasMore ? null : expected} />
+      </div>
     </div>
   )
 }
@@ -169,7 +177,7 @@ function ExpectedRow({ schoolId, account: a, onPick }: { schoolId: string; accou
     <Row
       lead={<Avatar name={a.studentFullName ?? a.studentName} src={personPicture('student', a.studentId)} size="md" decorative />}
       title={a.studentFullName ?? a.studentName}
-      sub={sub || (a.gradeLevel ? gradeLabelOf(a.gradeLevel, t) : undefined)}
+      sub={sub || gradeAndSection(a.gradeLevel ? gradeLabelOf(a.gradeLevel, t) : undefined, a)}
       trailing={money(a.balance)}
       onPress={() => onPick(a.studentId)}
     />
@@ -178,122 +186,12 @@ function ExpectedRow({ schoolId, account: a, onPick }: { schoolId: string; accou
 
 function Late({ days }: { days: number }) {
   const { k } = useCounterWords()
-  const tone = days > 30 ? 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]' : 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]'
   return (
-    <span className={`inline-flex items-center gap-1 rounded-md px-1.5 text-xs leading-[1.85] font-semibold ${tone}`}>
-      <Clock aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.25} />
-      {k('daysLate', { count: days })}
+    <span className="ct-badge-line">
+      <span className={`ct-badge ${days > 30 ? 'ct-danger' : 'ct-warning'}`}>
+        <Clock aria-hidden="true" />
+        {k('daysLate', { count: days })}
+      </span>
     </span>
-  )
-}
-
-function Drawer({ schoolId, today, own, expected }: { schoolId: string; today: string; own: string | null; expected: readonly StudentAccount[] }) {
-  const { k, money, method, gateway } = useCounterWords()
-  const { i18n } = useTranslation('payments')
-  const settings = useFinanceSettings()
-  const timeZone = useSchoolTimeZone()
-  const payments = useSchoolPaymentsInfinite(schoolId, {}, { limit: 50 })
-  const view: DrawerView = useMemo(() => drawerView(payments.items, today, timeZone, own), [payments.items, today, timeZone, own])
-  const contract = useFinanceFlag('finS6Contracts')
-  const close = useCloseDrawer(schoolId)
-  const [closing, setClosing] = useState(false)
-  const navigate = useNavigate()
-  const time = (at: string) => new Intl.DateTimeFormat(i18n.language, { hour: 'numeric', minute: '2-digit', timeZone }).format(new Date(at))
-
-  if (payments.error) return <ReadFailed message={k('drawerFailed')} onRetry={() => void payments.refetch()} />
-  if (payments.isLoading) return <Skeleton className="h-60 w-full" />
-  return (
-    <div>
-    <Card className="p-4.5" aria-labelledby="drawer-title">
-      <div id="drawer-title" className={/* allow-arbitrary-spacing: the counter's drawn sizes */ 'text-[13px] leading-[1.4] font-semibold text-[rgb(var(--text-secondary))]'}>
-        {own ? k('yourDrawer') : k('atCounter')}
-      </div>
-      <p className={/* allow-arbitrary-spacing: the counter's drawn sizes */ "mt-1 mb-0 font-display text-[28px] leading-[34px] font-[650] text-[rgb(var(--text-primary))] tabular-nums [font-variation-settings:'wdth'_88]"}>{money(view.total)}</p>
-      <p className={/* allow-arbitrary-spacing: the counter's drawn sizes */ 'm-0 text-[13px] leading-[1.4] text-[rgb(var(--text-secondary))]'}>{k('receipts', { count: view.count })}</p>
-      {view.total > 0 ? (
-        <div aria-hidden="true" className={/* allow-arbitrary-spacing: the counter's drawn sizes */ 'mt-3.5 mb-1 flex h-2.5 gap-[3px]'}>
-          {view.rows.map((r, i) => (r.amount > 0 ? <span key={r.method} className="min-w-1.5 rounded-[4px] bg-[rgb(var(--text-primary))]" style={{ flexGrow: r.amount, opacity: SHADES[i] }} /> : null))}
-        </div>
-      ) : null}
-      <dl className="mt-3.5 mb-1 border-t border-[rgb(var(--separator))]">
-        {view.rows.map((r, i) => (
-          <div key={r.method} className="flex items-baseline justify-between border-b border-[rgb(var(--separator))] py-2.25 text-sm">
-            <dt>
-              <span aria-hidden="true" className="mr-2.25 inline-block size-2.25 rounded-[3px] bg-[rgb(var(--text-primary))]" style={{ opacity: SHADES[i] }} />
-              {r.method === 'other' ? k('otherMethod') : method(r.method)}
-              <small className="ml-1.5 text-xs text-[rgb(var(--text-tertiary))]">{r.count}</small>
-            </dt>
-            <dd className="m-0 font-semibold tabular-nums">{money(r.amount)}</dd>
-          </div>
-        ))}
-      </dl>
-      {expected.length > 0 && (
-        <p className={/* allow-arbitrary-spacing: the counter's drawn sizes */ 'mt-2.5 mb-0 flex items-center gap-2 text-[13px] leading-[1.4] text-[rgb(var(--text-secondary))]'}>
-          <Clock aria-hidden="true" className="h-4 w-4" />
-          {k('moreExpected', { amount: money(expected.reduce((n, a) => n + (a.promise?.amount ?? 0), 0)), count: expected.length })}
-        </p>
-      )}
-      <p className={/* allow-arbitrary-spacing: the counter's drawn sizes */ 'mt-2.5 mb-0 flex items-center gap-2 text-[13px] leading-[1.4] text-[rgb(var(--text-secondary))]'}>
-        <Banknote aria-hidden="true" className="h-4 w-4" />
-        {k('cashToCount', { amount: money(view.cash) })}
-      </p>
-      {view.last?.receiptNumber && (
-        <p className={/* allow-arbitrary-spacing: the counter's drawn sizes */ 'mt-2.5 mb-0 flex items-center justify-between gap-2.5 text-[13px] leading-[1.4] text-[rgb(var(--text-secondary))]'}>
-          <span>
-          {k('lastReceipt')} <b className="text-[rgb(var(--text-primary))]">{view.last.receiptNumber}</b> · {view.last.studentName}
-          </span>
-          <Link
-            to="/payments/$paymentId/receipt"
-            params={{ paymentId: view.last.id }}
-            className="shrink-0 text-sm font-medium text-[rgb(var(--tint))]"
-          >
-            {k('printAgain')}
-          </Link>
-        </p>
-      )}
-      {own && contract && (
-        <button
-          type="button"
-          onClick={() => setClosing(true)}
-          className="ef-press mt-3 -ml-3 inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-md)] px-3 text-sm font-semibold text-[rgb(var(--tint))]"
-        >
-          <Lock aria-hidden="true" className="h-4 w-4" />
-          {k('closeDrawer')}
-        </button>
-      )}
-      {closing && (
-        <CloseDrawerDialog
-          onClose={() => setClosing(false)}
-          dayLabel={dayLabel(today, calendarKind(settings.calendarSystem), i18n.language === 'ne' ? 'ne' : 'en')}
-          inDrawer={view.cash}
-          money={money}
-          isPending={close.isPending}
-          onSubmit={(countedCash, note) => close.mutateAsync({ day: today, countedCash, ...(note ? { note } : {}) })}
-        />
-      )}
-    </Card>
-      {view.taken.length > 0 && (
-        <>
-          <div className="flex items-baseline justify-between">
-            <SectionTitle>{k('takenToday')}</SectionTitle>
-            <Link to="/payments" className="ef-press text-sm font-medium text-[rgb(var(--tint))]">
-              {k('allTaken', { count: view.count })}
-            </Link>
-          </div>
-          <Card>
-            {view.taken.slice(0, SHOWN).map((p) => (
-              <Row
-                key={p.id}
-                lead={<Avatar name={p.studentName} src={personPicture('student', p.studentId)} size="md" decorative />}
-                title={p.studentName}
-                sub={[p.receiptNumber, gateway(p.gateway), time(momentOf(p))].filter(Boolean).join(' · ')}
-                trailing={money(p.amount)}
-                onPress={() => void navigate({ to: '/payments/$paymentId/receipt', params: { paymentId: p.id } })}
-              />
-            ))}
-          </Card>
-        </>
-      )}
-    </div>
   )
 }

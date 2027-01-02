@@ -225,6 +225,25 @@ export const SWITCHES_ON = {
 }
 /** The switches this school holds, for a scenario that turns one more on. */
 export const switchesOn = () => SWITCHES_ON
+/**
+ * An account as the server answers a list read: the class section when a year is named (its
+ * finPageReads), and the payer contact's relationship with include=payerContact.
+ */
+function asAsked<T extends { studentId: string; payerContact?: { name: string; relationship?: string } | null }>(url: URL, rows: T[]) {
+  const year = url.searchParams.get('classSectionYear')
+  const contacts = url.searchParams.get('include') === 'payerContact'
+  return rows.map((a) => {
+    const s = SAMPLE.students.find((x) => x.id === a.studentId)
+    if (!s) return a
+    const relation = contacts && a.payerContact ? SAMPLE.families.find((f) => f.studentIds.includes(s.id))?.guardians.find((g) => name(g) === a.payerContact!.name)?.relation : undefined
+    const section = year ? SAMPLE.classes.find((c) => c.id === s.classId)?.section : undefined
+    return {
+      ...a,
+      ...(section ? { classSection: section } : {}),
+      ...(relation ? { payerContact: { ...a.payerContact!, relationship: a.payerContact!.relationship ?? relation } } : {}),
+    }
+  })
+}
 const conflict = (code: string) => HttpResponse.json({ code, message: 'Someone changed this first' }, { status: 409 })
 const refused = (code: string) => HttpResponse.json({ code, message: 'Permission denied' }, { status: 403 })
 /** Who the server lets read the school's money: no persona named is a test's own office reader. */
@@ -281,6 +300,15 @@ const thisMorning = () => {
   const byMethod: Record<string, number> = {}
   for (const p of PAYMENTS_TODAY) byMethod[p.gateway] = (byMethod[p.gateway] ?? 0) + p.amount
   return cashTodayOf(MONEY_TODAY.morning.total, MONEY_TODAY.morning.payments, byMethod)
+}
+const byGatewayThisMorning = () => {
+  const paymentsByGateway: Record<string, number> = {}
+  const paymentsByGatewayAmount: Record<string, number> = {}
+  for (const p of PAYMENTS_TODAY) {
+    paymentsByGateway[p.gateway] = (paymentsByGateway[p.gateway] ?? 0) + 1
+    paymentsByGatewayAmount[p.gateway] = (paymentsByGatewayAmount[p.gateway] ?? 0) + p.amount
+  }
+  return { paymentsByGateway, paymentsByGatewayAmount }
 }
 export const moneyDashboard = (cashToday: ReturnType<typeof cashTodayOf> = thisMorning()): Pick<DashboardSummary, 'invoicesByStatus' | 'overdue' | 'truncated' | 'cashToday'> => ({ invoicesByStatus: { overdue: MONEY_TODAY.late.count }, overdue: MONEY_TODAY.late.amount, truncated: false, cashToday })
 /** Every payment held here, the latest first: this morning's 14, February's three taken back, and the two receipts drawn. */
@@ -988,7 +1016,12 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return HttpResponse.json(paymentsSummary(q.get('from') ?? TODAY, q.get('to') ?? TODAY))
     }),
     // The year's figures are asked for by year; Today asks for the morning.
-    http.get('/api/finance/schools/:schoolId/dashboard/summary', ({ request }) => HttpResponse.json({ ...moneyDashboard(), ...(new URL(request.url).searchParams.get('academicYear') ? yearMoney() : {}) })),
+    http.get('/api/finance/schools/:schoolId/dashboard/summary', ({ request }) => {
+      const q = new URL(request.url).searchParams
+      // The counter asks for today: this morning's money by method, as the server counts it.
+      const day = q.get('from') === TODAY && q.get('to') === TODAY ? byGatewayThisMorning() : {}
+      return HttpResponse.json({ ...moneyDashboard(), ...day, ...(q.get('academicYear') ? yearMoney() : {}) })
+    }),
     // The payments the screens draw; the year's others are not held, so a question about one student, family or word is not answered.
     http.get('/api/finance/schools/:schoolId/payments', ({ request }) => {
       if (!readsMoney(persona)) return refused('FORBIDDEN')
@@ -1080,10 +1113,10 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       if (!readsMoney(persona)) return refused('FORBIDDEN')
       const url = new URL(request.url)
       const student = url.searchParams.get('studentId')
-      if (student === DRAWN_INVOICE.studentId) return HttpResponse.json({ items: [drawnAccount()], hasMore: false })
+      if (student === DRAWN_INVOICE.studentId) return HttpResponse.json({ items: asAsked(url, [drawnAccount()]), hasMore: false })
       if (student) {
         const account = accountOf(student)
-        return HttpResponse.json({ items: account ? [account] : [], hasMore: false })
+        return HttpResponse.json({ items: asAsked(url, account ? [account] : []), hasMore: false })
       }
       const sort = url.searchParams.get('sort')
       // The list with follow-up (edforge#1768) asks for the late ones by follow-up or amount. Here follow-up is days late.
@@ -1092,7 +1125,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       // Three families said they would pay today: their accounts carry that promise.
       const late = LATE_ACCOUNTS.map((a) => EXPECTED_ACCOUNTS.find((e) => e.studentId === a.studentId) ?? a)
       const rows = sort === 'daysLate' || sort === 'followUp' ? late : late.sort((a, b) => b.overdueAmount! - a.overdueAmount!)
-      return HttpResponse.json({ items: rows.slice(0, Number(url.searchParams.get('limit') ?? 20)), hasMore: false })
+      return HttpResponse.json({ items: asAsked(url, rows.slice(0, Number(url.searchParams.get('limit') ?? 20))), hasMore: false })
     }),
   ]
 }

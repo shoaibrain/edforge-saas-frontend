@@ -1,10 +1,12 @@
 /** The receipt filling in beside the form, and the same paper once it is taken. */
+import { useTranslation } from '@edforge/i18n'
 import { useQuery } from '@tanstack/react-query'
 import { apiGet } from '@edforge/api-client'
 import { ReceiptPaper } from '../../components/billing/receipt/ReceiptPaper'
 import { useCurrentUserName } from '../../hooks/useCurrentUserName'
 import { useAppStore } from '../../stores/app.store'
 import { amountInWords, dollarsInWords } from '../../utils/amount-in-words'
+import { gradeLabelOf } from '../../components/billing/generate-invoice/labels'
 import type { Counter } from './useCounter'
 import { useCounterWords } from './words'
 
@@ -15,7 +17,8 @@ interface SchoolHead {
 }
 
 export function CounterReceipt({ c, studentName }: { c: Counter; studentName: string }) {
-  const { k, money, day, method, currency } = useCounterWords()
+  const { k, money, figure, fullDay, weekday, method, currency } = useCounterWords()
+  const { t } = useTranslation('payments')
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const cashier = useCurrentUserName()
   const school = useQuery({
@@ -31,6 +34,9 @@ export function CounterReceipt({ c, studentName }: { c: Counter; studentName: st
   const got = paid?.paid ?? c.preview
   const words = currency === 'USD' ? dollarsInWords(sums.taken) : amountInWords(sums.taken)
   const s = school.data
+  // A day that can't be recorded is not printed as the day of the payment.
+  const date = paid?.date ?? (c.dateProblem ? c.today : c.paidDate)
+  const grade = (c.student as { currentGradeLevel?: string } | undefined)?.currentGradeLevel
 
   return (
     <ReceiptPaper
@@ -41,18 +47,20 @@ export function CounterReceipt({ c, studentName }: { c: Counter; studentName: st
       numberLabel={k('receipt')}
       number={taken?.map((p) => p.receiptNumber).filter(Boolean).join(', ') || k('onTake')}
       dateLabel={k('date')}
-      date={day(paid?.date ?? c.paidDate)}
+      date={fullDay(date)}
+      time={weekday(date)}
       fromLabel={k('receivedFrom')}
       from={
         <>
           {c.family?.primaryContact.name ? <b>{c.family.primaryContact.name} </b> : null}
           {c.family?.primaryContact.name ? `${k('for')} ` : ''}
           <b>{studentName}</b>
+          {grade ? `, ${gradeLabelOf(grade, t)}` : ''}
         </>
       }
       lines={lines
         .filter((l) => (got.get(l.key) ?? 0) > 0)
-        .map((l) => ({ label: l.kind === 'opening' ? k('opening') : l.title, amount: money(got.get(l.key)!) }))}
+        .map((l) => ({ label: l.kind === 'opening' ? k('opening') : l.title, amount: figure(got.get(l.key)!) }))}
       totalLabel={k('totalReceived')}
       total={money(sums.taken)}
       words={`${words} · ${method(paid?.method ?? c.method)}`}

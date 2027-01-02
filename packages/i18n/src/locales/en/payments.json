@@ -1910,7 +1910,8 @@
       "over": "Over by",
       "short": "Short by",
       "closed": "Drawer closed on {{count}} cash payments.",
-      "done": "Done"
+      "done": "Done",
+      "leadNoFigure": "Count the cash and type what is there; the school’s records decide what was expected."
     }
   },
   "bill": {
@@ -4507,7 +4508,8 @@
       "connectips": "connectIPS",
       "bank": "Bank transfer",
       "cheque": "Check",
-      "card": "Card"
+      "card": "Card",
+      "phoneWallet": "Apple Pay"
     },
     "notLate": "Not late",
     "daysLate_one": "{{count}} day late",
@@ -4816,6 +4818,7 @@
     }
   },
   "counterPage": {
+    "sectionsFailed": "The class sections didn’t load.",
     "receiptDay": "The receipt shows this day.",
     "receiptDayCash": "The receipt shows this day, and the cash counts for {{date}}.",
     "moreExpected_one": "{{amount}} more expected today from {{count}} family",
@@ -4884,10 +4887,10 @@
     "referenceHint": "Printed on the receipt, so it matches your statement.",
     "giveExtraBack": "Give {{amount}} back in cash",
     "receiptIsFor": "The receipt is for {{amount}}.",
-    "nothingOver": "{{amount}} is over the ticked bills. Extra money can’t yet be kept as credit or recorded as sent back, and only cash can be given back as change. Tick another bill or enter less.",
+    "nothingOver": "{{amount}} more than the ticked bills. The counter can’t keep the extra yet. Tick another bill, or take {{total}}.",
     "paidMinutes_one": "Paid {{count}} minute ago",
     "paidMinutes_other": "Paid {{count}} minutes ago",
-    "takeOnlyIfSecond": "{{amount}} was taken for one of these bills, receipt {{receipt}}. Take it again only if this is a second payment.",
+    "takeOnlyIfSecond": "{{amount}} was taken for one of these bills at {{time}}, receipt {{receipt}}. Take it again only if this is a second payment.",
     "notRecorded": "It was not recorded. You can take it again.",
     "theReceipt": "The receipt",
     "receiptPreview": "Receipt preview",
@@ -4908,7 +4911,7 @@
       "given": "Enter the cash given",
       "reference": "Enter the number from their slip",
       "discount": "Finish the discount",
-      "date": "Choose the day it was paid"
+      "date": "Check the day it was paid"
     },
     "checkRecorded": "Check if it was recorded",
     "take": "Take {{amount}}",
@@ -4938,11 +4941,30 @@
     "paidToday": "Paid today",
     "paidOnDay": "Paid {{date}}",
     "paidOn": "Paid on",
-    "note": "Note",
+    "note": "Note (optional)",
     "noteHint": "Kept with the payment on the bill.",
     "noteAdded": "note added",
     "discount": "Discount",
-    "discounted": "{{amount}} off"
+    "discounted": "{{amount}} off",
+    "takenFailed": "Today’s receipts didn’t load.",
+    "noMatchHelp": "Try the parent’s phone number, or part of the name.",
+    "addSibling": "Add {{name}}’s {{fee}}",
+    "giveBackSentence": "Give back {{amount}}.",
+    "giveBackWord": "Give back",
+    "changeDue": "Change",
+    "whereExtra": "Where the {{amount}} goes",
+    "openPayment": "Open the payment",
+    "noInternet": "No internet.",
+    "offlineWhy": "Taking a payment needs a connection. What you typed stays while this page is open.",
+    "whoStep": "Who is paying",
+    "methodBank": "Bank",
+    "noChangeAfter": "no change",
+    "receivedFromOn": "Received from {{name}} by {{method}} on {{date}}.",
+    "receivedOn": "Received by {{method}} on {{date}}.",
+    "nothingLeft": "Nothing left to pay",
+    "takeLoading": "Take payment",
+    "dayNotCome": "That day hasn’t come yet. Choose today, {{date}}, or an earlier day.",
+    "dayBeforeAccount": "{{name}}’s account starts on {{date}}. Choose that day or later."
   },
   "collectionsPage": {
     "all": "All {{count}}",

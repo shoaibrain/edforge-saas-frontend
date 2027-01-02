@@ -54,7 +54,7 @@ test.describe('Take a payment — brothers and sisters', () => {
   test('a bank transfer can not pay more than is owed', async ({ page }) => {
     const captured = await mockFinanceApi(page, { invoices: familyInvoices })
     await page.goto('/finance/counter?studentId=stu-aarav')
-    await page.getByText('Bank transfer', { exact: true }).click()
+    await page.getByRole('button', { name: 'Bank', exact: true }).click()
     await page.getByLabel('Amount received').fill('9000')
     await expect(page.getByRole('button', { name: /^Take NPR/ })).toBeDisabled()
     expect(captured.writes.filter((w) => w.url.includes('/payments/manual'))).toHaveLength(0)

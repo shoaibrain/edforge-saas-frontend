@@ -39,7 +39,7 @@ export function ReceiptPaper(p: ReceiptPaperProps) {
           <h4>{p.school}</h4>
           {p.schoolLine && <div className="sp-soft">{p.schoolLine}</div>}
         </div>
-        <span className={cn('sp-stamp', STAMP[p.stamp.tone])}>{p.stamp.word}</span>
+        {p.stamp.word ? <span className={cn('sp-stamp', STAMP[p.stamp.tone])}>{p.stamp.word}</span> : null}
       </div>
       <div className="mb-3 mt-4.5 flex justify-between gap-3">
         <div>

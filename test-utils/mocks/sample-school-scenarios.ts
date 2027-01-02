@@ -23,6 +23,7 @@ import { SAMPLE_OCCUPANCY, passesAt, sheetFor } from '../fixtures/sample-school/
 import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
 import { classroomGradebook } from '../fixtures/sample-school/stream'
 import { timetableHandlers, winterPaperHandlers } from './sample-school-timetable'
+import type { Payment } from '@aibrains/shared-types'
 import { MEETING_DAY, meetingTimes } from '../fixtures/sample-school/meetings'
 import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked, switchesOn, configuration } from './sample-school'
 import { LESSONS, MONEY_BIG } from '../fixtures/sample-school/drawn'
@@ -92,6 +93,27 @@ const bigCounter = [
   ),
   http.get(`${F}/refunds`, ({ request }) => (new URL(request.url).searchParams.get('status') === 'pending_approval' ? HttpResponse.json({ items: bigWaiting, hasMore: false }) : undefined)),
 ]
+
+const COUNTER = 'finance-counter-take-payment'
+const counterTaken = (over: Partial<Payment> = {}): Payment => ({
+  ...PAYMENTS_TODAY[0]!, id: relatedId(DRAWN_INVOICE.studentId, 'c1000000'), invoiceId: DRAWN_INVOICE.id, invoiceNumber: DRAWN_INVOICE.invoiceNumber, studentId: DRAWN_INVOICE.studentId, studentName: DRAWN_INVOICE.studentName,
+  payerName: 'Sarah Carter', amount: 4500, gateway: 'cash', paidWith: undefined, metadata: {}, receiptNumber: 'R-1215', paidAt: at(TODAY, '10:48'), createdAt: at(TODAY, '10:48'), updatedAt: at(TODAY, '10:48'), ...over,
+})
+/** The payment the drawn "paid" view names: Ethan Carter's January tuition, taken at the counter. */
+const counterTake = http.post(`${F}/payments/manual`, () => HttpResponse.json(counterTaken()))
+/** Paid four minutes before the capture's 10:48 AM, by his mother, for the same bill. */
+const paidFourMinutesAgo = http.get(`${F}/payments`, ({ request }) => {
+  const q = new URL(request.url).searchParams
+  return q.has('familyId') || q.has('studentId') ? HttpResponse.json({ items: [counterTaken({ paidAt: at(TODAY, '10:44'), createdAt: at(TODAY, '10:44'), receiptNumber: 'R-1215' })], hasMore: false }) : undefined
+})
+const noEarlierPayments = http.get(`${F}/payments`, ({ request }) => {
+  const q = new URL(request.url).searchParams
+  return q.has('familyId') || q.has('studentId') ? HttpResponse.json({ items: [], hasMore: false }) : undefined
+})
+const bigDay = { total: 211500, payments: 77, byGateway: { cash: 17, stripe: 44, cheque: 11, bank_transfer: 5 }, byMethod: { cash: 34400, stripe: 98800, cheque: 50100, bank_transfer: 28200 } }
+const bigDrawer = http.get(`${F}/dashboard/summary`, () =>
+  HttpResponse.json({ ...moneyDashboard(cashTodayOf(bigDay.total, bigDay.payments, bigDay.byMethod)), paymentsByGateway: bigDay.byGateway, paymentsByGatewayAmount: bigDay.byMethod }),
+)
 
 const DRIVER = 'people-transport-driver-trip'
 const PARENT = 'people-transport-parent-bus'
@@ -1516,6 +1538,11 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${CLASSES}:loading`]: [classes(held)],
 
   // The refund that waits and the two receipts not sent yet are in the school as it is.
+  ...Object.fromEntries(['default', 'student', 'overpaid', 'paid', 'error', 'offline', 'empty', 'paid-date', 'paid-earlier', 'paid-date-wrong'].map((st) => [`${COUNTER}:${st}`, [noEarlierPayments, counterTake]])),
+  [`${COUNTER}:duplicate`]: [paidFourMinutesAgo, counterTake],
+  [`${COUNTER}:loading`]: [noEarlierPayments, http.get(`${F}/invoices`, held)],
+  [`${COUNTER}:big`]: [bigDrawer, noEarlierPayments],
+  [`${COUNTER}:save-error`]: [noEarlierPayments, http.post(`${F}/payments/manual`, noNetwork)],
   [`${PAYMENTS}:default`]: [],
   [`${PAYMENTS}:selected`]: [],
   [`${PAYMENTS}:unsent`]: [],
