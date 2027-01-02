@@ -44,11 +44,11 @@ describe('Take attendance, Grade 8 B', () => {
     expect(sectionResponseSchema.parse(await (await capture(ROLL, state)(`${A}/sections/${section}?schoolId=${S}`)).json()).sectionName).toBe('Grade 8 B')
   })
 
-  it('saved: the roll saved at 9:41 AM, Owen Wright late at 9:36 AM and Simon Myers absent', async () => {
+  it('saved: the roll saved at 9:41 AM, Zoe Morris and Simon Myers absent and Owen Wright late at 9:36 AM', async () => {
     const marks = await roll('saved')
-    expect(marks.filter((m) => m.status !== 'present').map((m) => [m.studentName, m.status, m.checkInTime])).toEqual([['Owen Wright', 'late', '09:36'], ['Simon Myers', 'absent', undefined]])
+    expect(marks.filter((m) => m.status !== 'present').map((m) => [m.studentName, m.status, m.checkInTime])).toEqual([['Zoe Morris', 'absent', undefined], ['Owen Wright', 'late', '09:36'], ['Simon Myers', 'absent', undefined]])
     expect(new Set(marks.map((m) => m.updatedAt))).toEqual(new Set([at(TODAY, '09:41')]))
-    expect(marks).toHaveLength(16)
+    expect(marks).toHaveLength(17)
   })
 
   it('empty: no students and no marks', async () => {

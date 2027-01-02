@@ -1459,8 +1459,10 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   // Grade 8 B at 9:41 AM or later: the school's own marks are the saved roll (Owen Wright late at 9:36 AM, Simon Myers absent).
   [`${ROLL}:default`]: [],
   [`${ROLL}:alert`]: [nursesLine],
-  [`${ROLL}:saved`]: [],
-  [`${ROLL}:reason`]: [savedDay(TODAY, { 'Owen Wright': { status: 'late', checkInTime: '09:36' }, 'Simon Myers': { status: 'excused', excuseReason: 'sick' } }, '09:41')],
+  [`${ROLL}:saved`]: [savedDay(TODAY, { 'Zoe Morris': { status: 'absent' }, 'Owen Wright': { status: 'late', checkInTime: '09:36' }, 'Simon Myers': { status: 'absent' } }, '09:41')],
+  [`${ROLL}:reason`]: [savedDay(TODAY, { 'Zoe Morris': { status: 'absent' }, 'Owen Wright': { status: 'late', checkInTime: '09:36' }, 'Simon Myers': { status: 'excused', excuseReason: 'sick' } }, '09:41')],
+  // The absence sheet: the drawn day, with Zoe Morris away as well.
+  [`${ROLL}:reason-absent`]: [savedDay(TODAY, { 'Zoe Morris': { status: 'absent' }, 'Owen Wright': { status: 'late', checkInTime: '09:36' }, 'Simon Myers': { status: 'absent' } }, '09:41')],
   [`${ROLL}:changing`]: [],
   // The day before, reached from the saved page's date button.
   ...Object.fromEntries(['past', 'past-changing', 'past-menu', 'past-clear-ask', 'past-cleared'].map((state) => [`${ROLL}:${state}`, [dayBefore()]])),
