@@ -25,7 +25,8 @@ import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAske
 import { LESSONS, MONEY_BIG } from '../fixtures/sample-school/drawn'
 import { DRAWN_INVOICE, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, askedVoid, expectedNotes } from '../fixtures/sample-school/money'
 import { coverHandlers, drawnOffer } from './sample-school-cover'
-import { sampleAbsences } from '../fixtures/sample-school/absence-notes'
+import { invoicePaper, receiptPaper } from './sample-papers'
+import { HOLDS, sampleAbsences, sampleTextQueue } from '../fixtures/sample-school/absence-notes'
 import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
 
 const T = '/api/academics/transport'
@@ -710,6 +711,25 @@ const absentMorning: HttpHandler[] = [
     return HttpResponse.json(mine ? { ...all, items: all.items.filter((s) => TAUGHT.includes(s.sectionName ?? '')) } : all)
   }),
 ]
+/** The dry run, naming who it holds back and why. */
+const absenceDryRun = (holds: Readonly<Record<string, string>>) =>
+  http.post('/api/messages/guardians/absence', async ({ request }) => {
+    const body = (await request.json()) as { date: string; studentIds: string[] }
+    const names = new Map(sampleAbsences().map((r) => [r.studentId, r.studentName]))
+    return HttpResponse.json({ date: body.date, recipients: body.studentIds.map((studentId) => ({ studentId, reason: holds[names.get(studentId) ?? ''] })) })
+  })
+/** The morning with these homerooms' attendance not yet saved. */
+const unfinished = (rooms: string[]) => {
+  const ids = new Set(rooms.map(homeroomId))
+  return http.get(`${A}/attendance/overview`, () => {
+    const day = attendanceOverview()
+    return HttpResponse.json({ ...day, sectionCompletion: { ...day.sectionCompletion, sections: day.sectionCompletion.sections.map((s) => ({ ...s, isComplete: !ids.has(s.sectionId) })) } })
+  })
+}
+const switchedOff = (key: string) =>
+  http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { ...switchesOn(), [key]: false } }))
+/** The queue of `size` families after the first three have been opened. */
+const textQueue = (size: number) => http.get('/api/messages/whatsapp/queue', () => HttpResponse.json({ items: sampleTextQueue(size).items.slice(3) }))
 const RULES = 'people-transport-transport-rules'
 const rulesPath = '/api/academics/transport/rules'
 const rules = (over: Record<string, unknown> = {}) => ({ schoolId: configuration().schoolId, rules: { ...TRANSPORT_RULES, ...over } })
@@ -836,12 +856,27 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   'final-notices-board:empty': [http.get(`${A}/notices`, () => HttpResponse.json({ items: [] }))],
   'final-notices-board:error': [http.get(`${A}/notices`, failed('Notices'))],
   [`${ABSENCE}:default`]: absentMorning,
-  [`${TEXT_QUEUE}:default`]: absentMorning,
+  // A person who opened three this morning and comes back: the server lists only what is left.
+  ...Object.fromEntries(['default', 'offline'].map((st) => [`${TEXT_QUEUE}:${st}`, [textQueue(14)]])),
+  [`${TEXT_QUEUE}:opened`]: absentMorning,
   // Nobody absent, or a read that failed.
   [`${ABSENCE}:empty`]: [http.get(`${A}/attendance`, ({ request }) => (new URL(request.url).searchParams.get('status')?.includes('absent') ? HttpResponse.json({ items: [], hasMore: false }) : undefined)), ...absentMorning],
   [`${ABSENCE}:error`]: [http.get(`${A}/attendance`, ({ request }) => (new URL(request.url).searchParams.get('status')?.includes('absent') ? failed('Attendance')() : undefined)), ...absentMorning],
+  [`${ABSENCE}:loading`]: [http.get(`${A}/attendance`, held), ...absentMorning],
+  [`${ABSENCE}:changed`]: [absenceDryRun({ ...HOLDS, 'Naomi Wood': 'not_absent' }), ...absentMorning],
+  [`${ABSENCE}:not-final`]: [unfinished(['Grade 7 A', 'Grade 9 B']), ...absentMorning],
+  [`${ABSENCE}:queued`]: absentMorning,
+  [`${ABSENCE}:no-template`]: [http.get('/api/messages/guardians/absence/template', () => HttpResponse.json({ code: 'ABSENCE_TEMPLATE_NOT_FOUND', message: 'The school has no absence text yet' }, { status: 404 })), ...absentMorning],
+  [`${ABSENCE}:denied`]: [http.get('/api/messages/guardians/absence/template', () => HttpResponse.json({ code: 'ABSENCE_NOTE_NOT_ALLOWED', message: 'You cannot read the school\'s absence notes' }, { status: 403 })), ...absentMorning],
+  [`${ABSENCE}:off`]: [switchedOff('acadAbsenceTexts')],
   [`${TEXT_QUEUE}:empty`]: [http.get('/api/messages/whatsapp/queue', () => HttpResponse.json({ items: [], pending: 0 }))],
   [`${TEXT_QUEUE}:error`]: [http.get('/api/messages/whatsapp/queue', failed('The text queue'))],
+  [`${TEXT_QUEUE}:loading`]: [http.get('/api/messages/whatsapp/queue', held)],
+  [`${TEXT_QUEUE}:arriving`]: [http.get('/api/messages/whatsapp/queue', () => HttpResponse.json({ items: [], pending: 14 }))],
+  [`${TEXT_QUEUE}:big`]: [textQueue(28)],
+  [`${TEXT_QUEUE}:denied`]: [http.get('/api/messages/whatsapp/queue', () => HttpResponse.json({ code: 'FORBIDDEN', message: 'Only the school office texts families' }, { status: 403 }))],
+  [`${TEXT_QUEUE}:done`]: absentMorning,
+  [`${TEXT_QUEUE}:off`]: [switchedOff('acadWhatsappQueue')],
   ...Object.fromEntries(['default', 'start', 'family', 'invalid', 'no-access', 'health', 'health-filled', 'health-error'].map((st) => [`${ADMIT}:${st}`, []])),
   [`${ADMIT}:error`]: [http.get(`${A}/sections`, failed('The sections'))],
   [`${ADMIT}:loading`]: [http.get(`${A}/schools/:schoolId/families`, held)],
@@ -1290,8 +1325,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${FINANCE_HOME}:loading`]: [http.get('/api/finance/schools/:schoolId/dashboard/summary', held)],
 
   [`${INVOICE}:default`]: [],
-  [`${INVOICE}:paid`]: [invoiceAs(paidInvoice), settledSends, settledAccount, http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', () => HttpResponse.json([paidInvoicePayment()]))],
-  [`${INVOICE}:voided`]: [invoiceAs(voidedInvoice), settledSends, settledAccount],
+  [`${INVOICE}:paid`]: [invoiceAs(paidInvoice), invoicePaper('paid'), settledSends, settledAccount, http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', () => HttpResponse.json([paidInvoicePayment()]))],
+  [`${INVOICE}:voided`]: [invoiceAs(voidedInvoice), invoicePaper('voided'), settledSends, settledAccount],
   // The office asked; the principal has not decided.
   [`${INVOICE}:void-asked`]: [
     http.get('/api/finance/schools/:schoolId/money-requests', () => HttpResponse.json({ items: [askedVoid()], hasMore: false })),
@@ -1313,8 +1348,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${RECEIPT}:waiting`]: [],
   // The capture cuts the network once the receipt is read.
   [`${RECEIPT}:offline`]: [],
-  [`${RECEIPT}:refunded`]: [paymentAs(refundedPayment)],
-  [`${RECEIPT}:voided`]: [paymentAs(voidedPayment), voidedTrail, billOpenAgain],
+  [`${RECEIPT}:refunded`]: [paymentAs(refundedPayment), receiptPaper('refunded')],
+  [`${RECEIPT}:voided`]: [paymentAs(voidedPayment), receiptPaper('voided'), voidedTrail, billOpenAgain],
   [`${RECEIPT}:error`]: [bounced],
   [`${RECEIPT}:loading`]: [http.get('/api/finance/payments/:paymentId/receipt', held)],
 }

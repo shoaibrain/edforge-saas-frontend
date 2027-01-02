@@ -74,7 +74,7 @@ export function FinanceSheet({ title, children, failed, cancelLabel, confirmLabe
   if (phone) {
     return (
       // The drawn sheet stands clear of the screen's edges, rounded all round.
-      <Sheet open onClose={close} ariaLabel={title} closeDisabled={busy} padded={false} panel="section" className="left-2! right-2! bottom-2! rounded-(--radius-sheet)!">
+      <Sheet open onClose={close} ariaLabel={title} closeDisabled={busy} padded={false} panelElement="div" className="left-2! right-2! bottom-2! rounded-(--radius-sheet)!">
         {content(<h2 className={headingClass}>{title}</h2>)}
       </Sheet>
     )
