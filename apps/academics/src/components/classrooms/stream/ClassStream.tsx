@@ -49,16 +49,16 @@ const monthOf = (day: string) => {
   return { key: words.replace(/\b\d{1,2}\b/, ''), name: words.match(/[\p{L}\p{M}]+/u)?.[0] ?? '' }
 }
 
-export function ClassStream({ schoolId, sectionId, siblings = NONE, courses, feedReady = true, teacher, role, composer, extras, reader, comingUp, now, firstDay, firstNote, failedTitle }: { schoolId: string; sectionId: string; /** The class's other classrooms: their posts are the class's too. */ siblings?: readonly string[]; /** Subject by classroom, for a post from a sibling. */ courses?: ReadonlyMap<string, string>; /** False while the class's classrooms are still being found. */ feedReady?: boolean; teacher: ClassTeacher; role?: RoleContext; composer?: ReactNode; extras?: StreamExtra[]; reader?: ScoreReader; comingUp?: ReactNode; /** The clock now ("10:48 AM"), on a school day: draws the now line at the top of Today. */ now?: string; /** What stands under Today before anything has happened. */ firstDay?: ReactNode; firstNote?: string; failedTitle?: string }) {
+export function ClassStream({ schoolId, sectionId, siblings = NONE, courses, feedReady = true, teacher, role, composer, extras, reader, comingUp, now, firstDay, firstNote, failedTitle, above, composerOnlyWhenEmpty }: { schoolId: string; sectionId: string; /** The class's other classrooms: their posts are the class's too. */ siblings?: readonly string[]; /** Subject by classroom, for a post from a sibling. */ courses?: ReadonlyMap<string, string>; /** False while the class's classrooms are still being found. */ feedReady?: boolean; teacher: ClassTeacher; role?: RoleContext; composer?: ReactNode; extras?: StreamExtra[]; reader?: ScoreReader; comingUp?: ReactNode; /** The clock now ("10:48 AM"), on a school day: draws the now line at the top of Today. */ now?: string; /** What stands under Today before anything has happened. */ firstDay?: ReactNode; firstNote?: string; failedTitle?: string; /** What stands over a stream with something in it: a phone's class card. */ above?: ReactNode; composerOnlyWhenEmpty?: boolean }) {
   const { t, i18n } = useTranslation('portal')
   const feed = useClassFeed(schoolId, sectionId, siblings, { role, enabled: feedReady })
   const own = useFamilyScoreCards(schoolId, sectionId, teacher, role, reader)
   // The stream opens on its newest month; each "Earlier in …" opens one more month that has something in it.
   const [months, setMonths] = useState(1)
 
-  if (feed.state === 'loading') return <StreamLoading aside={false} />
+  if (feed.state === 'loading') return <>{above}<StreamLoading aside={false} /></>
   if (feed.state !== 'ready') {
-    return <StreamError title={failedTitle ?? t('classroom.failed')} onRetry={feed.refetch} />
+    return <>{above}<StreamError title={failedTitle ?? t('classroom.failed')} onRetry={feed.refetch} /></>
   }
 
   const today = schoolToday()
@@ -114,13 +114,16 @@ export function ClassStream({ schoolId, sectionId, siblings = NONE, courses, fee
   for (const entry of entries) days.set(entry.day, [...(days.get(entry.day) ?? []), entry.node])
 
   return (
-    <StreamFrame composer={composer} comingUp={comingUp} end={end}>
+    <>
+    {above}
+    <StreamFrame composer={composerOnlyWhenEmpty ? undefined : composer} comingUp={comingUp} end={end}>
       {[...days].map(([day, nodes]) => (
         <StreamDay key={day} title={day === today ? t('classroom.today') : weekday(day, i18n.language)} date={day === today ? dayWords(day, i18n.language) : formatSchoolDate(day, 'monthDay')}>
           {nodes}
         </StreamDay>
       ))}
     </StreamFrame>
+    </>
   )
 }
 

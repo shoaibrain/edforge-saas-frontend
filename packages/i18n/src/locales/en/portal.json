@@ -275,6 +275,12 @@
     "noTeacher": "No class teacher yet",
     "stream": "Stream",
     "post": {
+      "subject": "Subject",
+      "sending": "Posting…",
+      "offline": "No internet. You can post when you're back online.",
+      "dueOn": "Due {{day}}",
+      "audience_one": "To {{count}} student and their family",
+      "audience": "To {{count}} students and their families",
       "title": "New post in {{name}}",
       "kind": "Kind of post",
       "kinds": {
