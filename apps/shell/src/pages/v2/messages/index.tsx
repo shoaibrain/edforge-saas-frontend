@@ -71,10 +71,11 @@ export default function MessagesPage() {
     void loadNamespaces('messages').then(() => setReady(true))
   }, [])
   useFramePage({ wide: true })
+  const view = useRouterState({ select: (s) => (s.location.search as { view?: unknown }).view })
   if (!schoolId || !role || !ready) return null
   // The design gate reads which view this address drew; the box must be real, not display:contents.
   return (
-    <div data-unit="pending-messages-segments">
+    <div data-unit={view === 'supervised' ? 'pending-messages-supervised' : 'pending-messages-segments'}>
       <Messages schoolId={schoolId} persona={role} />
     </div>
   )
