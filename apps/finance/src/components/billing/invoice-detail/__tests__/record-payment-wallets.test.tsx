@@ -56,10 +56,10 @@ afterEach(() => {
 })
 
 describe('Record Payment: record-only Nepal wallets (FIT-6)', () => {
-  it('a GENERIC school is offered cash, bank transfer and cheque only', async () => {
+  it('a GENERIC school is offered cash, card, bank transfer and cheque only', async () => {
     setArchetype('GENERIC')
     render(<RecordPaymentDrawer open onClose={vi.fn()} invoice={invoice} schoolId="school-1" />)
-    expect(methodNames()).toEqual(['words.method.cash', 'words.method.bank', 'words.method.cheque'])
+    expect(methodNames()).toEqual(['words.method.cash', 'words.method.card', 'words.method.bank', 'words.method.cheque'])
     await act(async () => {})
   })
 
@@ -75,6 +75,7 @@ describe('Record Payment: record-only Nepal wallets (FIT-6)', () => {
     render(<RecordPaymentDrawer open onClose={vi.fn()} invoice={invoice} schoolId="school-1" />)
     expect(methodNames()).toEqual([
       'words.method.cash',
+      'words.method.card',
       'words.method.bank',
       'words.method.cheque',
       'words.method.esewa',

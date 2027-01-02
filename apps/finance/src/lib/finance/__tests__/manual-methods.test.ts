@@ -18,9 +18,9 @@ const t = (key: string) => ({ 'gateway.fonepay': 'FonePay QR', 'gateway.esewa': 
 
 describe('manual methods (FIT-6)', () => {
   it('PABSON schools get the four wallets; other or unknown archetypes do not', () => {
-    expect(manualMethodsFor('PABSON')).toEqual(['cash', 'bank_transfer', 'cheque', 'esewa', 'khalti', 'fonepay', 'connectips'])
-    expect(manualMethodsFor('GENERIC')).toEqual(['cash', 'bank_transfer', 'cheque'])
-    expect(manualMethodsFor(null)).toEqual(['cash', 'bank_transfer', 'cheque'])
+    expect(manualMethodsFor('PABSON')).toEqual(['cash', 'card', 'bank_transfer', 'cheque', 'esewa', 'khalti', 'fonepay', 'connectips'])
+    expect(manualMethodsFor('GENERIC')).toEqual(['cash', 'card', 'bank_transfer', 'cheque'])
+    expect(manualMethodsFor(null)).toEqual(['cash', 'card', 'bank_transfer', 'cheque'])
   })
 
   it('every value is one the backend accepts; FonePay QR is `fonepay`, never `fonepay_qr`', () => {

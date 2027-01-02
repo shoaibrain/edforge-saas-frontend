@@ -1,6 +1,6 @@
 /**
- * FIT-6 — the methods a cashier records by hand. Cash, bank transfer and
- * cheque everywhere; on PABSON schools also the Nepal wallets (eSewa, Khalti,
+ * FIT-6 — the methods a cashier records by hand. Cash, card, bank transfer
+ * and cheque everywhere; on PABSON schools also the Nepal wallets (eSewa, Khalti,
  * FonePay QR, ConnectIPS), recorded after the money arrived. Nothing calls a
  * wallet: the wallet's transaction id, when typed, goes as `referenceNumber`.
  *
@@ -12,7 +12,7 @@ import { paymentMethod } from './payments'
 
 export type ManualMethod = ManualPaymentGateway
 
-const OFFLINE_METHODS = ['cash', 'bank_transfer', 'cheque'] as const satisfies readonly ManualMethod[]
+const OFFLINE_METHODS = ['cash', 'card', 'bank_transfer', 'cheque'] as const satisfies readonly ManualMethod[]
 export const WALLET_METHODS = ['esewa', 'khalti', 'fonepay', 'connectips'] as const satisfies readonly ManualMethod[]
 
 export type WalletMethod = (typeof WALLET_METHODS)[number]
@@ -39,6 +39,7 @@ type T = (key: string, options?: Record<string, unknown>) => string
 
 /** The method's name: a wallet by its own name (`gateway.*`), the rest as Payments names them. */
 export function manualMethodLabel(t: T, method: ManualMethod): string {
+  if (method === 'card') return t('words.method.card')
   return isWalletMethod(method) ? t(`gateway.${method}`) : t(`paymentsMonth.methods.${method}`)
 }
 
@@ -55,5 +56,6 @@ export function manualMethodWord(t: T, method: ManualMethod): string {
  */
 export function paymentMethodLabel(t: T, gateway: string): string {
   const g = gateway.toLowerCase()
+  if (g === 'card') return t('words.method.card')
   return isWalletMethod(g) ? t(`gateway.${g}`) : t(`paymentsMonth.methods.${paymentMethod(gateway)}`)
 }
