@@ -547,10 +547,11 @@ if (!STATIC) {
     ]
     return { ran: swept.length > 0, found: found.map((f) => ({ id: f.id, full: f.line + f.detail, shown: f.line + (PUBLIC ? (f.count ?? '') : f.detail) })) }
   }
+  const NO_SWEEP = 'the sweep recorded nothing (see the run above)'
   const sweepLines = []
   if (captures.length) {
     const head = sweep(join(OUT, 'sweep'), captures)
-    if (!head.ran) sweepLines.push('the sweep recorded nothing (see the run above)')
+    if (!head.ran) sweepLines.push({ full: NO_SWEEP, shown: NO_SWEEP })
     let found = head.found
     const older = found.filter((f) => mappedBefore(map, baseMap, f.id))
     const url = COMPARE && older.length ? await baseApp() : null
@@ -565,15 +566,16 @@ if (!STATIC) {
         return false
       })
     }
-    sweepLines.push(...found.map((f) => f.shown))
+    sweepLines.push(...found)
   }
   // A finding the approved frame itself has (calibration.json sweep.inTheFrame) is shown, not failed:
-  // a page built exactly to its frame must not fail for the frame's own gap.
+  // a page built exactly to its frame must not fail for the frame's own gap. An entry is read against the
+  // finding in full, so one that names the element excuses that element only.
   const inTheFrame = JSON.parse(readFileSync(join(ROOT, 'scripts/design-parity/calibration.json'), 'utf8')).expect.sweep.inTheFrame ?? []
-  const inFrame = sweepLines.filter((l) => inTheFrame.some((k) => l.startsWith(k.finding)))
+  const inFrame = sweepLines.filter((l) => inTheFrame.some((k) => l.full.startsWith(k.finding)))
   const sweepFails = sweepLines.filter((l) => !inFrame.includes(l))
   if (sweepFails.length) failures.push(`sweep: ${sweepFails.length}`)
-  section('4. Sweep (machine checks on the built screens)', [...sweepFails, ...inFrame.map((l) => `${l} (in the approved frame too, not failed)`)])
+  section('4. Sweep (machine checks on the built screens)', [...sweepFails.map((l) => l.shown), ...inFrame.map((l) => `${l.shown} (in the approved frame too, not failed)`)])
 }
 
 if (COMPARE) section('5. Already failing the same way without this change (not counted)', inherited.length ? inherited : ['none'])
