@@ -101,6 +101,8 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /inquire/$token
 /login
 /messages
+/messages/sent
+/messages/sent/$sendId
 /onboarding
 /parent-portal
 /parent-portal/attendance
