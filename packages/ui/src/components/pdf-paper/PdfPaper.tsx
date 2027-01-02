@@ -20,12 +20,14 @@ export interface PdfPaperProps {
   offline?: boolean
   onRetry?: () => void
   className?: string
+  /** The file carries the school's own colour or letterhead, which a drawn page can't be measured for. */
+  marked?: boolean
 }
 
 /** Sharp on a phone without a canvas too large for iOS to hold. */
 const MAX_DENSITY = 3
 
-export function PdfPaper({ file, label, failed, offline, onRetry, className }: PdfPaperProps) {
+export function PdfPaper({ file, label, failed, offline, onRetry, className, marked }: PdfPaperProps) {
   const { t } = useTranslation('common')
   const box = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -96,7 +98,7 @@ export function PdfPaper({ file, label, failed, offline, onRetry, className }: P
       aria-label={label}
       aria-busy={!ready && !unreadable && !offline}
       data-clarity-mask="true"
-      data-surface="light"
+      data-surface={marked ? 'light' : undefined}
       className={cn('sp-receipt relative w-full overflow-hidden p-0! shadow-raised', !ready && 'aspect-[595/842]', className)}
     >
       <canvas ref={canvas} aria-hidden="true" className={cn('block h-auto w-full', !ready && 'invisible absolute')} />
