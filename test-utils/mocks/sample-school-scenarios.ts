@@ -296,6 +296,19 @@ function quietRooms() {
     return { ...home, sectionId: relatedId(home.sectionId, `ab00000${i}`), courseName: subject, keepsDailyRegister: false }
   })
 }
+/** The day's overview with no register asked of one class: it doesn't meet today. */
+const noRegisterToday = (className: string) =>
+  http.get('/api/academics/attendance/overview', () => {
+    const unowed = sectionsSummary().items.find((c) => c.sectionName === className)!.sectionId
+    const day = attendanceOverview()
+    const sections = day.sectionCompletion.sections.map((s) => {
+      if (s.sectionId !== unowed) return s
+      const { presentCount: _, takenAt: __, ...line } = s
+      return { ...line, recordedCount: 0, isComplete: false, meetsToday: false, expected: false }
+    })
+    return HttpResponse.json({ ...day, sectionCompletion: { ...day.sectionCompletion, sections } })
+  })
+
 const noClasswork = [
   http.get('/api/academics/sections', ({ request }) => {
     if (new URL(request.url).searchParams.has('view')) return undefined
@@ -1505,6 +1518,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${CLASSES}:grade-picked`]: [],
   [`${CLASSES}:offline`]: [],
   [`${CLASSES}:no-classwork`]: noClasswork,
+  // Nothing owed in Kindergarten today, as drawn: the day's overview asks no register of the drawing's first class.
+  [`${CLASSES}:none-owed`]: [noRegisterToday('Kindergarten'), ...noClasswork],
   [`${CLASSES}:reminded`]: reminders,
   // As drawn: 42 courses with History for Grades 9 and 10, and a school that offers Grades 6 to 10.
   ['academics-curriculum-add-course:default']: [
