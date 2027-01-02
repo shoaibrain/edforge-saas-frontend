@@ -8,12 +8,12 @@ import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { useOnlineStatus } from '@edforge/ui'
 import { useAskForMoneyChange, useAskForRefund, useCreateRefund, useVoidPayment } from '@edforge/finance-services'
-import type { CreateRefundDto, Payment } from '@edforge/types'
+import type { Payment } from '@edforge/types'
 import { decides, reversalRight, type FinancePersona, type Reversal } from '../../../lib/money/rights'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { showErrorToast } from '../../../lib/requestIdToast'
 import { paymentShareRows } from '../receipt/receipt-shares'
-import { RefundPaymentDialog } from './RefundPaymentDialog'
+import { RefundPaymentDialog, type RefundSend } from './RefundPaymentDialog'
 import { VoidReceiptAlert } from './VoidReceiptAlert'
 
 export const canRefund = (p: Pick<Payment, 'status'>) => p.status === 'completed' || p.status === 'partially_refunded'
@@ -71,7 +71,7 @@ export function usePaymentReversals(schoolId: string, { personas, rulesOn, askLi
       showErrorToast(financeErrorMessage(err, t) ?? t('paymentsList.voidFailed'), err)
     }
   }
-  const confirmRefund = async (data: CreateRefundDto) => {
+  const confirmRefund = async (data: RefundSend) => {
     if (!refunding) return
     const { payment, mode } = refunding
     // A refusal is explained inside the dialog, which stays open.

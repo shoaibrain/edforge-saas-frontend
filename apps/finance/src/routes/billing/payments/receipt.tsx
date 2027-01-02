@@ -38,7 +38,7 @@ import {
   useWithdrawRefund,
 } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
-import type { CreateRefundDto, Payment, Receipt } from '@edforge/types'
+import type { Payment, Receipt } from '@edforge/types'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { usePrincipalName } from '../../../hooks/usePrincipalName'
@@ -52,7 +52,7 @@ import { amountInWords, dollarsInWords } from '../../../utils/amount-in-words'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { showErrorToast } from '../../../lib/requestIdToast'
 import { formatPaymentGateway } from '../../../components/billing/invoice-detail/gateway-label'
-import { RefundPaymentDialog } from '../../../components/billing/payments/RefundPaymentDialog'
+import { RefundPaymentDialog, type RefundSend } from '../../../components/billing/payments/RefundPaymentDialog'
 import { VoidReceiptAlert } from '../../../components/billing/payments/VoidReceiptAlert'
 import { canRefund } from '../../../components/billing/payments/usePaymentReversals'
 import { ReceiptPaper } from '../../../components/billing/receipt/ReceiptPaper'
@@ -542,7 +542,7 @@ function ReceiptView({ schoolId, receipt, payment, readAt, rereading }: { school
           rules={askLive}
           isPending={refundNow.isPending || askRefund.isPending}
           onCancel={() => setRefunding(null)}
-          onConfirm={async (data: CreateRefundDto) => {
+          onConfirm={async (data: RefundSend) => {
             // A refusal is explained inside the dialog, which stays open.
             if (refunding === 'ask') await askRefund.mutateAsync({ paymentId: payment.id, ...(data.bills ? { bills: data.bills } : { invoiceId: invoiceId ?? '', amount: data.amount }), returnMethod: data.returnMethod, reason: data.reason })
             else await refundNow.mutateAsync({ paymentId: payment.id, data })

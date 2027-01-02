@@ -18,7 +18,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { RefundBill, RefundReturnMethod } from '@aibrains/shared-types'
+import type { CreateRefundWithModeDto, RefundBill, RefundReturnMethod } from '@aibrains/shared-types'
 import { Check, WifiOff } from 'lucide-react'
 import { RadioGroup, Segmented, Skeleton, cn, useOnlineStatus } from '@edforge/ui'
 import { Input } from '@edforge/ui/forms'
@@ -58,6 +58,9 @@ const LABEL = 'text-phone-footnote font-semibold leading-[1.4]'
 const LIST = 'overflow-hidden rounded-xl bg-[rgb(var(--background-tertiary))] text-sm leading-[1.55] text-text-primary'
 const ROW = 'flex min-h-12 items-center justify-between gap-3 px-4'
 const ROW_VALUE = 'flex-none text-phone-footnote leading-[1.4] text-text-secondary tabular-nums'
+
+/** A refund as sent: with the money rules on it also names the bills and how it goes back. */
+export type RefundSend = CreateRefundDto & Pick<CreateRefundWithModeDto, 'bills' | 'returnMethod'>
 
 /**
  * The ways the server can give money back. `original_method` is the only one
@@ -102,7 +105,7 @@ export function RefundPaymentDialog({
   /** Why it can't be sent, when the connection went while this was open. */
   offline?: string
   /** Records the refund; rejects with the API error when the server refuses. */
-  onConfirm: (data: CreateRefundDto) => Promise<void>
+  onConfirm: (data: RefundSend) => Promise<void>
   onCancel: () => void
 }) {
   const { t } = useTranslation('payments')
