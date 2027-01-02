@@ -4,6 +4,7 @@
  * "Coming up" holds the assignments due in the next week. Pure.
  */
 import type { OverviewBellPeriod } from '@edforge/ui'
+import { addIsoDays, formatSchoolDate, weekdayName } from '@edforge/date-utils'
 import { minutesOf } from '../../../../lib/teacher-day'
 import type { BellSlot } from './teacher-today'
 
@@ -171,10 +172,75 @@ export interface CourseMark {
 export interface ScoreRow {
   key: string
   title: string
-  termId: string
+  /** A final mark's term; a shared score says its own line in `sub`. */
+  termId?: string
+  sub?: string
   /** The day it was published, in the school's calendar; absent when the server doesn't say. */
   day?: string
   value: string
+}
+
+export interface TestScore {
+  sectionId: string
+  assignmentId: string
+  sharedAt: string
+  name: string
+  date?: string
+  earnedPoints?: number
+  possiblePoints: number
+  isMissing?: true
+  isExcused?: true
+}
+
+const weekStart = (today: string) => addIsoDays(today, -new Date(`${today}T00:00:00Z`).getUTCDay())
+
+/** The two scores shared last: "18 of 20". A score with no points to show is left to Your scores. */
+export function testScores(scores: readonly TestScore[], teachers: ReadonlyMap<string, string>, today: string, language: string, w: Words, dayOf: (at: string) => string): { rows: ScoreRow[]; thisWeek: boolean } {
+  const since = weekStart(today)
+  const shown = scores
+    .filter((s) => typeof s.earnedPoints === 'number' && !s.isExcused && !s.isMissing)
+    .sort((a, b) => b.sharedAt.localeCompare(a.sharedAt) || (b.date ?? '').localeCompare(a.date ?? ''))
+    .slice(0, 2)
+  const said = (date: string) => date >= since && date <= today
+    ? weekdayName(new Date(`${date}T00:00:00Z`).getUTCDay(), language)
+    : formatSchoolDate(date, 'monthDay', { language })
+  return {
+    rows: shown.map((s) => ({
+      key: `${s.sectionId}-${s.assignmentId}`,
+      title: s.name,
+      sub: [teachers.get(s.sectionId), said(s.date?.slice(0, 10) ?? dayOf(s.sharedAt))].filter(Boolean).join(' · '),
+      value: w.t('studentToday.scoreOf', { score: w.n(s.earnedPoints!), max: w.n(s.possiblePoints) }),
+    })),
+    thisWeek: shown.length > 0 && shown.every((s) => dayOf(s.sharedAt) >= since),
+  }
+}
+
+export interface CalendarDay {
+  date: string
+  events: readonly { eventType: string; description?: string; startTime?: string; gradeLevelScope?: readonly string[] }[]
+}
+
+export interface ExamStart {
+  date: string
+  title: string
+  start?: string
+}
+
+/** The span read for Coming up: a few days back, so an exam period already on is not said to begin. */
+export const calendarSpan = (today: string) => [addIsoDays(today, -3), addIsoDays(today, 6)] as const
+
+/** From the calendar the student reads: the events of the next seven days, and the first exam day ahead for their grade. */
+export function ahead(days: readonly CalendarDay[], today: string, now: string, grade: string | undefined): { count: number; exam?: ExamStart } {
+  const sorted = [...days].map((d) => ({ ...d, date: d.date.slice(0, 10) })).sort((a, b) => a.date.localeCompare(b.date))
+  const examsOn = (d: CalendarDay) => d.events
+    .filter((e) => e.eventType === 'exam_window' && (!e.gradeLevelScope?.length || (!!grade && e.gradeLevelScope.includes(grade))))
+    .sort((a, b) => (a.startTime ?? '').localeCompare(b.startTime ?? ''))
+  const next = sorted.filter((d) => d.date >= today)
+  const count = next.reduce((n, d) => n + d.events.length, 0)
+  const first = sorted.find((d) => examsOn(d).length > 0)
+  const event = first && examsOn(first)[0]
+  if (!first || !event?.description || first.date < today || (first.date === today && (event.startTime ?? '') <= now)) return { count }
+  return { count, exam: { date: first.date, title: event.description, start: event.startTime?.slice(0, 5) } }
 }
 
 /** The two latest final marks, newest first. A mark still being worked on is never shown. */

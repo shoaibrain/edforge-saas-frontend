@@ -40,6 +40,7 @@ export function useStaffToday(schoolId: string, today: string, userId: string) {
   const ownUnread = unread(own.state)
   const failed = ownUnread || (!!staffId && unread(leave.state))
   return {
+    staffId,
     leave: {
       loading: own.state === 'loading' || (!!staffId && leave.state === 'loading'),
       failed,

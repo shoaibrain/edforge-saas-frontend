@@ -3,8 +3,7 @@
  * only the blocks the server can fill. The nurse's health room, the health
  * notes and the counselor's meetings join when their reads exist.
  */
-import { useMemo, useRef } from 'react'
-import { useAttendanceFollowUps } from '@edforge/api-client/hooks'
+import { useRef } from 'react'
 import { Avatar, ErrorState, OfflineBanner, OverviewSection, Skeleton, useOnlineStatus } from '@edforge/ui'
 import { schoolToday } from '@edforge/date-utils'
 import { useFramePage } from '@edforge/config/dock-place'
@@ -14,9 +13,9 @@ import { PageTitle } from '../PageTitle'
 import { longDay } from '../long-day'
 import type { PlaceHref } from './LeaderPage'
 import { COMING_UP_TITLE } from './model/coming-up'
-import { followUpRows } from './model/follow-ups'
 import { clock, plural } from './model/words'
 import { useComingUp } from './useComingUp'
+import { useCounselorFollowUps } from './useCounselorFollowUps'
 import { useSchoolClock } from './useSchoolClock'
 import { useTermName } from './useTermName'
 
@@ -31,17 +30,13 @@ export function StaffLensPage({ lens, schoolId, href }: { lens: 'nurse' | 'couns
   const now = useSchoolClock(zone)
   const term = useTermName(schoolId, today)
   const userId = useAuthStore((s) => s.user?.id)
-  const follow = useAttendanceFollowUps(schoolId, { canRead: lens === 'counselor' })
+  const follow = useCounselorFollowUps(schoolId, { canRead: lens === 'counselor' })
   const up = useComingUp(schoolId, today, now, userId ?? '', NO_CLASSES, { withExams: false })
-  const followed = useMemo(() => (follow.data ? followUpRows(follow.data) : []), [follow.data])
   // The time the page's figures are from: the last moment it was read while online.
   const online = useOnlineStatus()
   const readAt = useRef<string | null>(null)
   if (online && up.state === 'ready') readAt.current = now
-  const loading = up.state === 'loading' || follow.state === 'loading'
-  // A refresh that failed, or a page that is short, is not the whole list: it can never read as empty.
-  const short = follow.stale || !!follow.data?.partial || !!follow.data?.hasMore
-  const noList = follow.state === 'failed' || (follow.state === 'ready' && short && followed.length === 0)
+  const loading = up.state === 'loading' || follow.loading
   const calendar = href('calendar/week') ?? href('calendar/day')
 
   return (
@@ -58,23 +53,18 @@ export function StaffLensPage({ lens, schoolId, href }: { lens: 'nurse' | 'couns
         </div>
       ) : (
         <>
-          {noList && (
-            <OverviewSection title={FOLLOW_UP_TITLE} rows={[]} error={<ErrorState size="inline" title="Couldn't load who needs following up. The rest of Today is up to date." onRetry={() => void follow.refetch()} />} />
+          {follow.failed && (
+            <OverviewSection title={FOLLOW_UP_TITLE} rows={[]} error={<ErrorState size="inline" title="Couldn't load who needs following up. The rest of Today is up to date." onRetry={follow.retry} />} />
           )}
-          {!noList && follow.state === 'ready' && follow.data && (
+          {follow.list && (
             <OverviewSection
               title={FOLLOW_UP_TITLE}
-              // Only absences are read (referrals and students who ask are not recorded yet), so the empty line speaks of absences alone.
-              summary={
-                followed.length === 0 ? 'No absences are waiting for a note.'
-                : follow.stale || follow.data.partial ? 'This list may be missing students.'
-                : follow.data.hasMore ? `${followed.length} of ${plural(follow.data.total, 'student')}.`
-                : undefined
-              }
-              rows={followed.map((r) => ({
-                key: r.studentId, round: true, lead: <Avatar name={r.name} personKind="student" />, title: r.title, sub: r.sub, subTone: 'warning' as const,
+              summary={follow.list.summary}
+              rows={follow.list.rows.map((r) => ({
+                key: r.studentId, round: true, lead: <Avatar name={r.name} personKind="student" />, title: r.title, sub: r.sub, subTone: r.flagged ? 'warning' as const : undefined,
                 href: href('student-record', { studentId: r.studentId }) ?? undefined,
               }))}
+              foot={follow.list.foot && { ...follow.list.foot, href: href('students') ?? undefined }}
             />
           )}
           {up.state === 'failed' && (

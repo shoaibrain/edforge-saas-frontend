@@ -286,7 +286,7 @@ function receiptDelivery(paymentId: string): object[] {
 const STAMPED = '2027-02-01T15:00:00.000Z'
 
 const LEADER_PERSONAS = new Set(['admin', 'principal', 'vice-principal'])
-const ownSections = () => STUDENT_DAY.map((c, i) => ({ sectionId: `own-${i + 1}`, sectionName: c.subject, courseId: `own-course-${i + 1}`, courseName: c.subject, teacherName: c.teacher }))
+export const ownSections = () => STUDENT_DAY.map((c, i) => ({ sectionId: `own-${i + 1}`, sectionName: c.subject, courseId: `own-course-${i + 1}`, courseName: c.subject, teacherName: c.teacher }))
 
 /** The fall term's final marks, published at its end; the winter term's are not final yet. */
 const ownGrades = (studentId: string) => ({

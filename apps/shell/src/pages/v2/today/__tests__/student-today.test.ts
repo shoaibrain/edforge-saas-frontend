@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { initI18n } from '@edforge/i18n'
 import { clockText } from '../../clock-text'
-import { dueDays, latestScores, studentToday, type StudentPeriod } from '../model/student-today'
+import { ahead, dueDays, latestScores, studentToday, testScores, type StudentPeriod } from '../model/student-today'
 
 const at = (n: number, start: string, end: string, courseName: string): StudentPeriod => ({
   classPeriodId: `p${n}`, periodName: `Period ${n}`, startTime: start, endTime: end, sectionId: `s${n}`, sectionName: '8 B', courseName, room: `Room ${200 + n}`,
@@ -75,5 +75,26 @@ describe('latest scores', () => {
 
   it('leaves out a final row that carries no mark', () => {
     expect(latestScores([{ ...mark, courseId: 'a', courseName: 'Art', numericGrade: null }], dayOf)).toEqual([])
+  })
+})
+
+describe('shared scores and the days ahead', () => {
+  const day = (at: string) => at.slice(0, 10)
+  const score = (name: string, over: object = {}) => ({ sectionId: 's3', assignmentId: name, sharedAt: '2027-02-08T15:00:00Z', name, date: '2027-02-08', earnedPoints: 18, possiblePoints: 20, ...over })
+
+  it('lists the two shared last as points, by teacher and day, leaving out ones with none', () => {
+    const got = testScores([score('Excused', { isExcused: true }), score('Old', { sharedAt: '2027-02-01T15:00:00Z', date: '2027-01-29' }), score('Quiz'), score('Listening', { sharedAt: '2027-02-09T15:00:00Z', date: '2027-02-05' })], new Map([['s3', 'Brenda Shepherd']]), '2027-02-10', 'en', words, day)
+    expect(got.rows.map((r) => [r.title, r.sub, r.value])).toEqual([['Listening', 'Brenda Shepherd · Feb 5', '18 of 20'], ['Quiz', 'Brenda Shepherd · Monday', '18 of 20']])
+    expect(got.thisWeek).toBe(true)
+  })
+
+  const exam = (date: string, grade: string) => ({ date, events: [{ eventType: 'exam_window', description: `Exams, Grade ${grade}`, startTime: '13:00', gradeLevelScope: [grade] }] })
+
+  it('counts the next seven days and names the first exam day for their grade', () => {
+    expect(ahead([exam('2027-02-12', '8'), exam('2027-02-12', '9'), exam('2027-02-08', '6')], '2027-02-10', '10:48', '8')).toEqual({ count: 2, exam: { date: '2027-02-12', title: 'Exams, Grade 8', start: '13:00' } })
+  })
+
+  it('never says an exam period already on begins', () => {
+    expect(ahead([exam('2027-02-09', '8'), exam('2027-02-11', '8')], '2027-02-10', '10:48', '8').exam).toBeUndefined()
   })
 })
