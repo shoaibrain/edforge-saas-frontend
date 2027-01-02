@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { CalendarOff, ChartColumn, ChevronRight, Clock, ListChecks, type LucideIcon, Megaphone, Pencil, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -397,15 +397,37 @@ export function StreamAttachment({ title, detail, href, onOpen }: StreamAttachme
   )
 }
 
-/** One comment under a post (backend: comments on classwork are not available yet). */
-export function StreamComment({ author, timeLabel, children }: { author: StreamPerson; timeLabel?: string; children: ReactNode }) {
-  return (
-    <div className="flex items-start gap-2.5 text-sm leading-5 text-[rgb(var(--text-primary))]">
+/**
+ * One comment under a post. With `answer` the line is a button that opens the
+ * answering field; at rest it looks the same.
+ */
+export function StreamComment({ author, timeLabel, answer, children }: { author: StreamPerson; timeLabel?: string; answer?: { description: string; open: boolean; onPress: (line: HTMLButtonElement) => void }; children: ReactNode }) {
+  const hint = useId()
+  const name = useId()
+  const line = 'flex items-start gap-2.5 text-sm leading-5 text-[rgb(var(--text-primary))]'
+  const inner = (
+    <>
       <Avatar name={author.name} src={author.avatarSrc} decorative className="size-7 shrink-0 text-xs" />
-      <div>
+      <span>
         <b className="font-semibold">{author.name}</b> {children}
         {timeLabel && <span className={cn('text-xs', faint)}> · {timeLabel}</span>}
-      </div>
+      </span>
+    </>
+  )
+  if (!answer) return <div className={line}>{inner}</div>
+  // The button lies over the line and takes its name from it, so the words stay set as a comment.
+  return (
+    <div className="relative">
+      <div id={name} className={line}>{inner}</div>
+      <button
+        type="button"
+        aria-labelledby={name}
+        aria-describedby={hint}
+        aria-expanded={answer.open}
+        onClick={(e) => answer.onPress(e.currentTarget)}
+        className={cn('absolute inset-0 w-full cursor-pointer rounded-[8px] border-0 bg-transparent p-0', focusRing)}
+      />
+      <span id={hint} hidden>{answer.description}</span>
     </div>
   )
 }

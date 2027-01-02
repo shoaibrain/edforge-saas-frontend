@@ -4,13 +4,16 @@
  * of the same address; the server decides what each sees and who may comment.
  */
 
-import { useRef, useState, type ReactNode } from 'react'
+import { Fragment, useContext, useRef, useState, type ReactNode } from 'react'
 import { CalendarDays } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
+import { ABACContext } from '@edforge/abac'
+import { readApiError } from '@edforge/api-client/errors'
 import { useAddComment, usePostComments } from '@edforge/api-client/hooks'
 import { formatSchoolDate, formatSchoolTime, schoolDayOf, schoolToday } from '@edforge/date-utils'
 import { PlainInput } from '@edforge/ui/forms'
 import {
+  Avatar,
   Button,
   ErrorState,
   StreamAttachment,
@@ -162,19 +165,99 @@ function Post({ post, schoolId, courseName, role, family }: { post: ClassPost; s
 
 function Comments({ post, schoolId, sectionId, role, family }: { post: ClassPost; schoolId: string; sectionId: string; role?: RoleContext; family: boolean }) {
   const { t, i18n } = useTranslation('portal')
+  const viewer = useContext(ABACContext)?.user?.name ?? ''
   const ref = { kind: post.kind, postId: post.postId }
   const comments = usePostComments(schoolId, sectionId, post.commentCount > 0 ? ref : undefined, { role })
   const add = useAddComment(schoolId, sectionId, ref, role)
   const [text, setText] = useState('')
+  // Staff write only as an answer to a student's comment; this is the one being answered.
+  const [answering, setAnswering] = useState<string>()
+  const opener = useRef<HTMLButtonElement | null>(null)
   // Enter can arrive again before the button's disabled state is drawn: one send at a time.
   const sending = useRef(false)
+  const close = () => {
+    setAnswering(undefined)
+    setText('')
+    add.reset?.()
+    opener.current?.focus()
+  }
+  const send = (done: () => void) => {
+    if (!text.trim() || sending.current) return
+    sending.current = true
+    add.mutate(text.trim(), { onSuccess: done, onSettled: () => void (sending.current = false) })
+  }
+  // No status: nothing answered, so the connection is what failed.
+  const failure = add.isError && (
+    <p role="alert" className="m-0 text-[rgb(var(--state-danger-fg))]">
+      {t(!family && readApiError(add.error).status === undefined ? 'classroom.notSent' : 'classroom.sendFailed')}
+    </p>
+  )
+  const field = (label: string, done: () => void, answer: boolean) => (
+    <form
+      className="flex min-w-0 flex-1 items-center gap-2"
+      onSubmit={(e) => {
+        e.preventDefault()
+        send(done)
+      }}
+      onKeyDown={answer ? (e) => {
+        if (e.key !== 'Escape') return
+        e.stopPropagation()
+        close()
+      } : undefined}
+    >
+      <PlainInput
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        maxLength={1000}
+        autoFocus={answer}
+        aria-label={label}
+        placeholder={label}
+        className="min-h-11 min-w-0 flex-1 rounded-full border-0 bg-[rgb(var(--background-tertiary))] px-4 text-phone-subhead text-[rgb(var(--text-primary))]"
+      />
+      {text.trim() && (
+        <Button type="submit" size="sm" disabled={add.isPending}>
+          {t('classroom.send')}
+        </Button>
+      )}
+    </form>
+  )
   const list = (
     <>
-      {comments.rows.map((c) => (
-        <StreamComment key={c.commentId} author={{ name: c.authorName || t('classroom.someone') }} timeLabel={formatSchoolTime(c.createdAt, { language: i18n.language })}>
-          {c.text}
-        </StreamComment>
-      ))}
+      {comments.rows.map((c) => {
+        const name = c.authorName || t('classroom.someone')
+        const answerable = !family && post.canComment && c.authorRole === 'Student' && !c.mine
+        const open = answerable && answering === c.commentId
+        return (
+          <Fragment key={c.commentId}>
+            <StreamComment
+              author={{ name }}
+              timeLabel={formatSchoolTime(c.createdAt, { language: i18n.language })}
+              answer={answerable ? {
+                description: t('classroom.answerOpens', { name }),
+                open,
+                onPress: (line) => {
+                  opener.current = line
+                  if (open) return close()
+                  setText('')
+                  add.reset?.()
+                  setAnswering(c.commentId)
+                },
+              } : undefined}
+            >
+              {c.text}
+            </StreamComment>
+            {open && (
+              <div className="flex items-start gap-2.5">
+                <Avatar name={viewer} decorative className="mt-2 size-7 shrink-0 text-xs" />
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm leading-5">
+                  {field(t('classroom.answer', { name }), close, true)}
+                  {failure}
+                </div>
+              </div>
+            )}
+          </Fragment>
+        )
+      })}
       {comments.state === 'failed' && <ErrorState size="inline" onRetry={comments.refetch} />}
       {comments.hasMore && (
         <Button variant="ghost" size="sm" className="self-start" onClick={comments.loadMore}>
@@ -183,37 +266,12 @@ function Comments({ post, schoolId, sectionId, role, family }: { post: ClassPost
       )}
     </>
   )
-  // Staff read the thread under the post as drawn, and keep the box where the server lets them answer.
-  const Thread = family ? StreamFooter : 'div'
+  if (!family) return <div className="mt-3 flex flex-col gap-2.5">{list}</div>
   return (
-    <Thread className={family ? 'flex-col items-stretch' : 'mt-3 flex flex-col gap-2.5'}>
+    <StreamFooter className="flex-col items-stretch">
       {list}
-      {post.canComment && (
-        <form
-          className="flex items-center gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (!text.trim() || sending.current) return
-            sending.current = true
-            add.mutate(text.trim(), { onSuccess: () => setText(''), onSettled: () => void (sending.current = false) })
-          }}
-        >
-          <PlainInput
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            maxLength={1000}
-            aria-label={t('classroom.comment')}
-            placeholder={t('classroom.comment')}
-            className="min-h-11 min-w-0 flex-1 rounded-full border-0 bg-[rgb(var(--background-tertiary))] px-4 text-phone-subhead text-[rgb(var(--text-primary))]"
-          />
-          {text.trim() && (
-            <Button type="submit" size="sm" disabled={add.isPending}>
-              {t('classroom.send')}
-            </Button>
-          )}
-        </form>
-      )}
-      {add.isError && <p role="alert" className="m-0 text-[rgb(var(--state-danger-fg))]">{t('classroom.sendFailed')}</p>}
-    </Thread>
+      {post.canComment && field(t('classroom.comment'), () => setText(''), false)}
+      {failure}
+    </StreamFooter>
   )
 }
