@@ -51,7 +51,7 @@ import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 import { usePrincipalName } from '../../../hooks/usePrincipalName'
 import { useSchoolTimeZone, useSchoolToday } from '../../../hooks/useSchoolToday'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { NOT_CASH, calendarKind, dayLabel, moneyIn, monthKey, monthName, monthOf, monthsPeriod, paidAndTakenBy, parseMonthKey, paymentDay, paymentMoment, takenBack, type PaymentPreset, type PaymentRow, type PaymentsSearch } from '../../../lib/finance'
+import { NOT_CASH, calendarKind, dayLabel, isVoided, moneyIn, monthKey, monthName, monthOf, monthsPeriod, paidAndTakenBy, parseMonthKey, paymentDay, paymentMoment, takenBack, type PaymentPreset, type PaymentRow, type PaymentsSearch } from '../../../lib/finance'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { decides, isFinancePersona, moneyRight } from '../../../lib/money/rights'
 import { useCanMoney } from '../../../lib/money/useCanMoney'
@@ -283,9 +283,11 @@ function Payments({ schoolId }: { schoolId: string }) {
   const lineOf = (): string | undefined => {
     if (search) return k('line.found')
     if (preset === 'all') return narrowed ? undefined : k('line.all')
-    if (asked && preset === 'month' && !narrowed && shown === 'received') return k('line.month', { month: monthLabel })
+    if (asked && preset === 'month' && !narrowed && shown === 'received' && !data.list.earlierFailed) return k('line.month', { month: monthLabel })
     if (shown === 'waiting') return decides(refundRight) ? k('line.waitsForYou') : k('line.waits', { name: approver })
-    if (narrowed) return data.list.reached ? paymentsLine(shown === 'reversed' ? 'reversed' : 'payments', rows.length, total) : undefined
+    // A voided row stays on an earlier month's list and counts as no payment.
+    const counted = shown === 'reversed' ? rows.length : picked.filter((p) => !isVoided(p)).length
+    if (narrowed) return data.list.reached ? paymentsLine(shown === 'reversed' ? 'reversed' : 'payments', counted, total) : undefined
     if (shown === 'reversed') return data.takenBack && paymentsLine('reversed', data.takenBack.count, data.takenBack.amount)
     if (ownDay) return !data.todayRead ? undefined : paymentsLine(preset, rows.length, total)
     const sums = preset === 'today' ? data.today : monthSums
