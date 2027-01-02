@@ -433,7 +433,8 @@ export function AddStaffPage() {
   return (
     <TaskPage variant={phoneLayout || touch ? 'bring-in' : 'task'} className={phoneLayout || touch ? 'pt-3' : undefined}>
       {!phoneLayout && !touch ? <PageHead title={title} sub={t('addStaff.sub')} /> : null}
-      <TaskLayout side={side}>
+      {/* The card stays beside the steps as they scroll, as drawn. */}
+      <TaskLayout side={side} className="md:[&>[data-task-side]]:sticky md:[&>[data-task-side]]:top-18">
         {!online ? (
           <OfflineLine
             offline
