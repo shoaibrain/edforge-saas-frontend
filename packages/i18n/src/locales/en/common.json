@@ -448,6 +448,7 @@
     "justNow": "Just now",
     "asOf": "As of {{time}}",
     "offline": "offline",
+    "noInternet": "No internet · as of {{time}}",
     "waiting_one": "{{n}} waiting to send",
     "waiting_other": "{{n}} waiting to send",
     "keptOffline": "Saved on this phone · sends when online",

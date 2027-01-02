@@ -645,7 +645,8 @@ export function RollCall({
       {footBar && (
           <>
             <div aria-hidden="true" className="ef-savebar-room" />
-            {outsidePage(safety || device !== 'desktop', (
+            {/* The kit draws its bar beside the page, not in it; on touch it is the task dock. */}
+            {createPortal(
               <div
                 ref={barRef}
                 className="ef-savebar"
@@ -691,8 +692,9 @@ export function RollCall({
                     </>
                   )}
                 </button>
-              </div>
-            ))}
+              </div>,
+              document.body,
+            )}
           </>
         )}
 
@@ -1362,12 +1364,6 @@ function Reasons({
       )}
     </>
   )
-}
-
-/** On touch the bar is the task dock, a sibling of the page rather than part of it. */
-/** The kit draws its bar beside the page, not in it: always on touch, and for a safety roll on a desktop too. */
-function outsidePage(outside: boolean, bar: ReactNode): ReactNode {
-  return outside ? createPortal(bar, document.body) : bar
 }
 
 function MarkMenu({

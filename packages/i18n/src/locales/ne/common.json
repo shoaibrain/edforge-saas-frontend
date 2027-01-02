@@ -448,6 +448,7 @@
     "justNow": "भर्खरै",
     "asOf": "{{time}} सम्म",
     "offline": "अफलाइन",
+    "noInternet": "इन्टरनेट छैन · {{time}} सम्म",
     "waiting_one": "{{n}} पठाउन बाँकी",
     "waiting_other": "{{n}} पठाउन बाँकी",
     "keptOffline": "यही फोनमा सुरक्षित · इन्टरनेट आएपछि जान्छ",
