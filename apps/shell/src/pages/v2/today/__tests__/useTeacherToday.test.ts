@@ -41,7 +41,14 @@ describe('an absent student', () => {
     expect(row()).toMatchObject({ sub: 'Absent, no note yet', warning: true })
   })
 
-  it.each(['error', 'loading', 'off'])('is only absent while the leave read is %s', (state) => {
+  it('says the leave read failed, with a way to ask again', () => {
+    leave = { state: 'failed' }
+    const read = renderHook(() => useTeacherToday('school', '2027-02-10', '10:48')).result.current
+    expect(read.state !== 'loading' && read.state !== 'no-school' && read.leaveUnread).toBeTypeOf('function')
+    expect(row()).toMatchObject({ sub: 'Absent', unexplained: true })
+  })
+
+  it.each(['failed', 'loading', 'off'])('is only absent while the leave read is %s', (state) => {
     leave = { state }
     expect(row()?.sub).toBe('Absent')
     expect(row()?.warning).toBeUndefined()

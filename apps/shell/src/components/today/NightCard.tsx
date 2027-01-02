@@ -12,7 +12,11 @@ import type { NightCheck } from '../../pages/v2/today/useNightCheck'
 
 const attendance = (residenceId: string, night: string) => `/people/residence/night-attendance?residence=${encodeURIComponent(residenceId)}&night=${night}`
 
-const button = (variant: 'filled' | 'tonal') => cn(buttonVariants({ variant }), 'h-auto min-h-10 justify-center py-1.5 text-center no-underline whitespace-normal touch:min-h-11')
+const button = (variant: 'filled' | 'tonal') => cn(
+  buttonVariants({ variant: variant === 'filled' ? 'filled' : 'plain' }),
+  'h-auto min-h-10 justify-center py-1.5 text-center no-underline whitespace-normal touch:min-h-11',
+  variant === 'filled' ? 'touch:text-base phone:text-base' : 'rounded-full bg-tint-soft text-tint-ink touch:text-phone-subhead touch:leading-[1.45] phone:text-phone-subhead phone:leading-[1.45]',
+)
 
 export function NightCard({ night, buses = [], busHref, className }: { night: NightCheck; buses?: readonly BusCheckItem[]; busHref?: string; className?: string }) {
   const { t, i18n } = useTranslation('dashboard')
@@ -45,17 +49,17 @@ export function NightCard({ night, buses = [], busHref, className }: { night: Ni
           </p>
           {missing.map((group) => (
             <Block key={group.residenceId}>
-              <ul className="m-0 flex list-none flex-wrap gap-x-7 gap-y-3 p-0 phone:flex-col">
+              <div className="flex flex-wrap gap-x-7 gap-y-3 phone:flex-col">
                 {group.students.map((s) => (
-                  <li key={s.studentId} className="flex items-center gap-3" data-clarity-mask="true">
+                  <div key={s.studentId} className="flex items-center gap-3" data-clarity-mask="true">
                     <Avatar name={s.name ?? t('todayPage.missingBoarders.unnamed')} personKind="student" aria-hidden="true" />
                     <span>
-                      <span className="block text-base font-semibold leading-5">{s.name ?? t('todayPage.missingBoarders.unnamed')}</span>
-                      <span className="block text-sm leading-4.5 text-[rgb(var(--text-secondary))]">{group.residenceName}</span>
+                      <span className="block text-phone-subhead font-semibold leading-5">{s.name ?? t('todayPage.missingBoarders.unnamed')}</span>
+                      <span className="block text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{group.residenceName}</span>
                     </span>
-                  </li>
+                  </div>
                 ))}
-              </ul>
+              </div>
               <a
                 className={button(oneFilled ? 'filled' : 'tonal')}
                 href={attendance(group.residenceId, group.night)}
@@ -96,18 +100,18 @@ export function NightCard({ night, buses = [], busHref, className }: { night: Ni
         </p>
       )}
       {unchecked && (
-        <section role="alert" className="flex flex-wrap items-start gap-3 rounded-xl bg-[rgb(var(--background-secondary))] px-4 py-3.5">
-          <CircleAlert aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-[rgb(var(--state-danger-fg))]" />
-          <p className="m-0 min-w-0 flex-[1_1_16rem] text-sm">
+        <section role="alert" className="flex flex-wrap items-start gap-3 rounded-2xl border-[0.5px] border-[rgb(var(--separator))] bg-[rgb(var(--background-secondary))] px-4 py-3.5">
+          <CircleAlert aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-[rgb(var(--text-secondary))]" />
+          <p className="m-0 min-w-0 flex-[1_1_16rem] text-sm leading-[1.45] text-[rgb(var(--text-primary))]">
             <b className="block font-semibold">{t('todayPage.missingBoarders.uncheckedTitle')}</b>
             {t('todayPage.missingBoarders.uncheckedBody')}
           </p>
           <span className="flex flex-wrap items-center gap-2">
-            <button type="button" className={cn(buttonVariants({ variant: 'plain' }), 'gap-2')} onClick={() => night.retry?.()}>
-              <RefreshCw aria-hidden="true" className="h-4 w-4" />
+            <button type="button" className={cn(buttonVariants({ variant: 'plain' }), 'gap-2 leading-[1.45] [&_svg]:size-5')} onClick={() => night.retry?.()}>
+              <RefreshCw aria-hidden="true" />
               {t('todayPage.missingBoarders.retry')}
             </button>
-            <a className={button('tonal')} href="/people/residence/night-attendance">
+            <a className={cn(button('tonal'), 'leading-[1.45] phone:leading-[1.35] touch:leading-[1.35]')} href="/people/residence/night-attendance">
               {t('todayPage.missingBoarders.openLastNight')}
             </a>
           </span>
@@ -123,7 +127,7 @@ function Card({ tone, title, children }: { tone: 'danger' | 'warning'; title: st
     <section
       role="alert"
       aria-labelledby={id}
-      className={cn('rounded-xl border bg-[rgb(var(--background-secondary))] px-4.5 pb-4.5 pt-4', tone === 'danger' ? 'border-[rgb(var(--state-danger-fg))]' : 'border-[rgb(var(--state-warning-fg))]')}
+      className={cn('rounded-2xl border bg-[rgb(var(--background-secondary))] px-4.5 pb-4.5 pt-4 shadow-raised dark:shadow-none', tone === 'danger' ? 'border-[rgb(var(--state-danger-fg))]' : 'border-[rgb(var(--state-warning-fg))]')}
     >
       <h2 id={id} className={cn('m-0 flex items-start gap-2.5 text-xl font-semibold leading-6.5', tone === 'danger' ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--state-warning-fg))]')}>
         <CircleAlert aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />

@@ -65,13 +65,13 @@ vi.mock('../useThisWeek', () => ({
 vi.mock('../useExamsToWrite', () => ({
   useExamsToWrite: (_s: string, _d: string, { canRead }: { canRead: boolean }) => (!canRead ? null : attendance.quiet ? [] : [{ examName: 'Winter term exams', startDate: '2027-02-12', papersNotWritten: 4, papersWithoutWriter: 4 }]),
 }))
-const waits = vi.hoisted(() => ({ asked: [] as { canRead: boolean; refunds: boolean }[], on: false, answered: true }))
+const waits = vi.hoisted(() => ({ asked: [] as { canRead: boolean; refunds: boolean }[], on: false, answered: true, unread: { results: false, refunds: false }, retry: vi.fn() }))
 vi.mock('../useWaitingDecisions', () => ({
   useWaitingDecisions: (_s: string, { canRead, refunds }: { canRead: boolean; refunds: boolean }) => {
     waits.asked.push({ canRead, refunds })
     return canRead && waits.on
-      ? { results: { key: 'results-to-publish', title: 'Unit test 2 results are ready to publish', action: { label: 'Check and publish', to: 'exam', params: { examId: 'e' } } }, refunds: refunds ? { key: 'refunds-waiting', title: '1 refund is waiting', action: { label: 'Review 1 refund', to: 'approvals' } } : null, answered: true }
-      : { results: null, refunds: null, answered: canRead && waits.answered }
+      ? { results: { key: 'results-to-publish', title: 'Unit test 2 results are ready to publish', action: { label: 'Check and publish', to: 'exam', params: { examId: 'e' } } }, refunds: refunds ? { key: 'refunds-waiting', title: '1 refund is waiting', action: { label: 'Review 1 refund', to: 'approvals' } } : null, answered: true, unread: waits.unread, retry: waits.retry }
+      : { results: null, refunds: null, answered: canRead && waits.answered, unread: waits.unread, retry: waits.retry }
   },
 }))
 vi.mock('../useStaffAway', () => ({
@@ -377,10 +377,20 @@ describe('LeaderPage, decisions with no hour', () => {
     expect(screen.getByText('Unit test 2 results are ready to publish')).toBeTruthy()
     expect(screen.queryByText('1 refund is waiting')).toBeNull()
   })
-  it('gives the admin results to publish and no refunds', () => {
+  it('gives the admin results to publish and the refund they may approve', () => {
     draw('admin')
     expect(screen.getByRole('link', { name: 'Check and publish' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Review 1 refund' })).toBeTruthy()
+  })
+  it('keeps a source the inbox couldn’t read in its place, with a way to ask again', () => {
+    waits.unread = { results: false, refunds: true }
+    draw('principal')
+    waits.unread = { results: false, refunds: false }
+    expect(screen.getByText('Couldn’t check refunds just now')).toBeTruthy()
+    expect(screen.getByText(/^One may be waiting\./)).toBeTruthy()
     expect(screen.queryByText('1 refund is waiting')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(waits.retry).toHaveBeenCalled()
   })
 })
 

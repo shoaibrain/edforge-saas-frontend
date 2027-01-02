@@ -19,6 +19,7 @@ const switches = new Set<string>()
 vi.mock('@edforge/api-client/features', () => ({ useFeature: (key: string) => switches.has(key) }))
 vi.mock('../../../../hooks/useClassPeriods', () => ({ useClassPeriods: () => reads.bell }))
 
+import { quietWords } from '../model/words'
 import { useLeaderDay } from '../useLeaderDay'
 
 const P1 = { classPeriodId: 'p1', periodName: 'Period 1', startTime: '09:30', endTime: '10:15' }
@@ -48,6 +49,14 @@ beforeEach(() => {
 describe('useLeaderDay', () => {
   const ask = (approve: boolean) => ({ studentLeave: { studentId: 'x' }, ...(approve ? { approve: { method: 'PATCH', path: '/x' } } : {}) })
   const end = (decidesLeave = true) => renderHook(() => useLeaderDay('s', '2027-02-10', '10:48', { decidesLeave })).result.current.rows.at(-1)
+
+  it('leaves it off a day that does not decide it there, without calling dismissal quiet', () => {
+    switches.add('acadStudentLeave')
+    reads.inbox = { state: 'ready', data: { items: [ask(true)] } }
+    const row = renderHook(() => useLeaderDay('s', '2027-02-10', '10:48', { studentLeaveHere: false })).result.current.rows.at(-1)
+    expect(row?.items.some((i) => i.asks)).toBe(false)
+    expect(row?.quiet).not.toBe(quietWords.dismissal)
+  })
 
   it('puts the student leave this person may decide at dismissal, and opens the panel', () => {
     switches.add('acadStudentLeave')

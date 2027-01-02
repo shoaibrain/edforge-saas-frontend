@@ -123,27 +123,42 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
     const title = home?.view.title ?? (ownName ? `Your class, ${ownName.replace(/^Grade\s+/, '')}` : 'Your class')
     // A request for other days says nothing about today, so that child's own row stays.
     const asking = new Set(asks.rows.filter((r) => r.coversToday).map((r) => r.child))
+    // The request takes the child's own row, so it says they are away (pending/today/needs-you).
+    const away = new Set((home?.view.rows ?? []).filter((r) => r.sub.startsWith('Absent')).map((r) => r.studentId))
     const askRows = asks.rows.map((r) => ({
       key: r.id, title: r.title,
       body: (
         <div data-clarity-mask="true">
-          {asks.draw(r)}
+          {asks.draw(r.coversToday && away.has(r.child) ? { ...r, title: `${r.title} · Absent today` } : r)}
           <p className="m-0 mt-2 text-phone-footnote leading-4.5 text-text-secondary">Approving doesn’t change attendance. It shows the leave beside today’s mark.</p>
         </div>
       ),
     }))
-    const classRows = (home?.view.rows ?? []).filter((r) => !asking.has(r.studentId)).map((r) => ({
-      key: r.key, round: true, lead: <Avatar name={r.name} personKind="student" />, title: r.name, sub: r.sub, subTone: r.warning ? 'warning' as const : undefined,
-      href: href('student-record', { studentId: r.studentId }) ?? undefined,
-    }))
-    const yourClass = (home || asks.rows.length > 0) && (
+    // A failed read of the requests, or of the leave they become, is said on the class: it is never "no request".
+    const own = read.ownClass
+    const leaveRetry = own && (read.leaveUnread || asks.retry)
+      ? () => { read.leaveUnread?.(); asks.retry?.() }
+      : undefined
+    const classRows = (home?.view.rows ?? []).filter((r) => !asking.has(r.studentId)).map((r) => {
+      const face = { key: r.key, round: true, lead: <Avatar name={r.name} personKind="student" />, title: r.name }
+      if (leaveRetry && r.unexplained) return { ...face, sub: 'Absent · couldn’t check leave requests just now', subTone: undefined, value: <OverviewPill onSelect={leaveRetry}>Try again</OverviewPill> }
+      return { ...face, sub: r.sub, subTone: r.warning ? 'warning' as const : undefined, href: href('student-record', { studentId: r.studentId }) ?? undefined }
+    })
+    const leaveLine = leaveRetry && !home?.view.rows.some((r) => r.unexplained && !asking.has(r.studentId))
+      ? <ErrorState size="inline" title="Couldn’t check leave requests just now." onRetry={leaveRetry} />
+      : null
+    const classLine = read.classFailed && <ErrorState size="inline" title="Couldn't load attendance." onRetry={read.classFailed} />
+    const yourClass = (home || asks.rows.length > 0 || leaveLine || classLine) && (
       <OverviewSection
         title={title}
         summary={[home?.view.summary, asks.waiting > 0 && `${plural(asks.waiting, 'leave request waits', 'leave requests wait')} for you.`].filter(Boolean).join(' ') || undefined}
         // As drawn: the child nobody has explained, then the requests to decide, then the rest.
         rows={[...classRows.filter((r) => r.subTone), ...askRows, ...classRows.filter((r) => !r.subTone)]}
         foot={home && openClass ? { text: home.view.foot, label: `Open ${title.replace('Your class, ', '')}`, href: openClass } : undefined}
-      />
+      >
+        {classLine}
+        {leaveLine}
+      </OverviewSection>
     )
     if (read.state === 'failed') {
       return (

@@ -5,8 +5,8 @@ import { TeacherPage } from '../TeacherPage'
 const may = vi.hoisted(() => ({ post: false }))
 vi.mock('@edforge/abac', () => ({ useAcadFlag: () => false, usePermissionCheck: () => () => may.post }))
 vi.mock('@edforge/config/dock-place', () => ({ useFramePage: vi.fn() }))
-const inbox = vi.hoisted(() => ({ items: [] as unknown[] }))
-vi.mock('@edforge/api-client/hooks', () => ({ useSchoolDocuments: () => ({ data: { items: [] } }), useApprovalsInbox: () => ({ data: { items: inbox.items } }), useStudentRecord: () => ({}) }))
+const inbox = vi.hoisted(() => ({ items: [] as unknown[], unavailable: [] as string[], refetch: vi.fn() }))
+vi.mock('@edforge/api-client/hooks', () => ({ useSchoolDocuments: () => ({ data: { items: [] } }), useApprovalsInbox: () => ({ data: { items: inbox.items, unavailable: inbox.unavailable }, refetch: inbox.refetch }), useStudentRecord: () => ({}) }))
 vi.mock('@edforge/api-client/features', () => ({ useFeature: () => true }))
 vi.mock('@edforge/api-client/save-queue', () => ({ enqueueSave: vi.fn(), queuedSaves: () => [], registerSaveHandler: () => {}, useWaitingSaves: () => [], retrySave: vi.fn(), discardSave: vi.fn() }))
 vi.mock('@tanstack/react-query', async (orig) => ({ ...(await orig<object>()), useQueryClient: () => ({ invalidateQueries: vi.fn() }) }))
@@ -86,7 +86,9 @@ describe('a homeroom teacher with a family’s request', () => {
     inbox.items = [{ id: 'l1', kind: 'student_leave', studentLeave: { studentId: 's1', studentName: 'Zoe Morris', category: 'sick', fromDate: '2000-01-01', toDate: '2099-12-31', days: 3, requestedVia: 'guardian' }, approve: { method: 'PATCH', path: '/x' }, reject: { method: 'PATCH', path: '/x' } }]
     render(<TeacherPage schoolId="school" href={() => null} />)
     expect(screen.getByText('1 is absent today. 1 leave request waits for you.')).toBeInTheDocument()
-    expect(screen.getAllByText('Zoe Morris')).toHaveLength(1)
+    // Their row became the request, which says they are away.
+    expect(screen.getAllByText(/Zoe Morris/)).toHaveLength(1)
+    expect(screen.getByText('Zoe Morris · Absent today')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Approve 3 days' })).toBeInTheDocument()
     today.value = null
     inbox.items = []
@@ -126,5 +128,39 @@ describe('Give homework', () => {
     else expect(link).not.toBeInTheDocument()
     today.value = null
     may.post = false
+  })
+})
+
+describe('a homeroom teacher whose leave requests couldn’t be read', () => {
+  const absent = { key: 's1', studentId: 's1', name: 'Zoe Morris', sub: 'Absent', unexplained: true }
+  const homeroom = { sectionId: 'home', view: { ...HOMEROOM.homeroom.view, summary: '1 is absent today.', rows: [absent] } }
+  const own = { sectionId: 'home', name: '8 B' }
+
+  it.each(['the leave read', 'the inbox'])('is told on the child’s row and can ask again (%s)', (which) => {
+    const retry = vi.fn()
+    inbox.refetch.mockClear()
+    inbox.unavailable = which === 'the inbox' ? ['student_leave'] : []
+    today.value = { ...HOMEROOM, homeroom, ownClass: own, leaveUnread: which === 'the leave read' ? retry : undefined }
+    render(<TeacherPage schoolId="school" href={() => null} />)
+    expect(screen.getByText('Absent · couldn’t check leave requests just now')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(which === 'the inbox' ? inbox.refetch : retry).toHaveBeenCalled()
+    today.value = null
+    inbox.unavailable = []
+  })
+
+  it('is told under the card when no row can say it', () => {
+    today.value = { ...HOMEROOM, ownClass: own, leaveUnread: vi.fn() }
+    render(<TeacherPage schoolId="school" href={() => null} />)
+    expect(screen.getByText('Couldn’t check leave requests just now.')).toBeInTheDocument()
+    today.value = null
+  })
+
+  it('keeps the class card when its marks or roster didn’t come', () => {
+    today.value = { ...HOMEROOM, homeroom: null, ownClass: own, classFailed: vi.fn(), context: { ...HOMEROOM.context, homeroom: { name: '8 B' } } }
+    render(<TeacherPage schoolId="school" href={() => null} />)
+    expect(screen.getByText('Your class, 8 B')).toBeInTheDocument()
+    expect(screen.getByText("Couldn't load attendance.")).toBeInTheDocument()
+    today.value = null
   })
 })

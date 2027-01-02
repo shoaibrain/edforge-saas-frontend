@@ -16,7 +16,7 @@ import { hangDay } from './model/hang'
 import { eventItems } from './model/day-events'
 import { eventSpan } from './model/coming-up'
 import { useAllStaff } from './useAllStaff'
-import { busAideItems, coverItems, coverUnreadItems, leaveItem, noTeacherItems, notMarkedItems, ownClassItems, studentLeaveItem, type StaffMark } from './model/leader-items'
+import { busAideItems, closedLeaveNeed, coverItems, coverUnreadItems, leaveItem, noTeacherItems, notMarkedItems, ownClassItems, studentLeaveItem, type StaffMark } from './model/leader-items'
 import { leaderRows, type LeaderItem, type LeaderRowView } from './model/leader-view'
 import { QUIET_FOLD, quietWords } from './model/words'
 
@@ -34,6 +34,8 @@ export interface LeaderDay {
   unread?: string[]
   /** False while any of the day's reads is still out. */
   settled?: boolean
+  /** Staff leave still waiting on a day with no school, which has no home time to hang it on. */
+  closedLeave?: ReturnType<typeof closedLeaveNeed>
 }
 
 const ok = (s: ReadState) => s === 'ready'
@@ -41,7 +43,7 @@ const lost = (s: ReadState) => s === 'failed' || s === 'missing'
 // A refusal with an error is the server or a firewall saying no; without one, this person was never meant to ask.
 const broke = (r: { state: ReadState; error?: unknown }) => r.state === 'failed' || (r.state === 'refused' && !!r.error)
 
-export function useLeaderDay(schoolId: string, today: string, now: string, { canStaff = true, yearId, later = true, timeless = false, decidesLeave = true, teaches }: { canStaff?: boolean; yearId?: string; later?: boolean; timeless?: boolean; decidesLeave?: boolean; teaches?: string } = {}): LeaderDay {
+export function useLeaderDay(schoolId: string, today: string, now: string, { canStaff = true, yearId, later = true, timeless = false, decidesLeave = true, studentLeaveHere = true, teaches }: { canStaff?: boolean; yearId?: string; later?: boolean; timeless?: boolean; decidesLeave?: boolean; /** False where the drawing leaves student leave to the panel (an admin's day). */ studentLeaveHere?: boolean; teaches?: string } = {}): LeaderDay {
   const timetable = useSchoolTimetable(schoolId, today)
   const bell = useClassPeriods(schoolId)
   const classes = useSectionsSummary(schoolId, { date: today })
@@ -68,7 +70,10 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
   return useMemo(() => {
     if (timetable.state === 'loading' || bell.isLoading) return { state: 'loading', rows: [], offClock: [] }
     if (!ok(timetable.state) || !timetable.data) return { state: 'failed', rows: [], offClock: [] }
-    if (timetable.data.isSchoolDay === false) return { state: 'no-school', rows: [], offClock: [] }
+    if (timetable.data.isSchoolDay === false) {
+      const closedLeave = decidesLeave && ok(waiting.state) && waiting.data ? closedLeaveNeed(waiting.data.items, today) : null
+      return { state: 'no-school', rows: [], offClock: [], closedLeave, unread: broke(waiting) ? ['leave requests'] : undefined }
+    }
 
     const periods = timetable.data.periods
     const spine = daySpine(withDatedTimes(bell.data?.items ?? [], timetable.data.periods), now)
@@ -120,7 +125,9 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
     // A vice principal decides no staff leave and may still decide a student's: the server says which.
     if (studentLeaveOn && inboxRead) {
       const it = studentLeaveItem(inboxRead.items.filter((i) => i.studentLeave && i.approve).length)
-      if (it) items.push(it)
+      // Left off the day, a waiting request still means dismissal is not quiet.
+      if (it && studentLeaveHere) items.push(it)
+      else if (it) known.waiting = false
     }
     items.push(...busAideItems(aideGaps))
 
@@ -173,5 +180,5 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
     // False while any of the day's reads is still out: until then an empty row is not a quiet one.
     const settled = [classes, register, marks, away, waiting, events, inbox].every((r) => r.state !== 'loading')
     return { state: 'ready', rows: leaderRows(hung, now, breakLines, quiet, timeless), offClock: hung.offClock, inSession, attendanceFailed, unread, settled }
-  }, [register, timetable.state, timetable.data, bell.isLoading, bell.data, classes, marks, away, waiting, events, dayItems, agendas, notSeen, aideGaps, staffList.rows, today, now, decidesLeave, teaches, timeless, studentLeaveOn, inbox])
+  }, [register, timetable.state, timetable.data, bell.isLoading, bell.data, classes, marks, away, waiting, events, dayItems, agendas, notSeen, aideGaps, staffList.rows, today, now, decidesLeave, teaches, timeless, studentLeaveOn, studentLeaveHere, inbox])
 }
