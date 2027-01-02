@@ -77,7 +77,7 @@ test.describe('People › Staff on the sample school — a leader on a desktop',
     const mark = paige.getByRole('button', { name: 'Mark Paige Lawson in' })
     await expect(mark).toBeVisible({ timeout: 15_000 })
     await context.setOffline(true)
-    await expect(page.getByText(/· offline · changes save on this phone$/)).toBeVisible()
+    await expect(page.getByText(/^No internet · as of .* · changes save on this phone$/)).toBeVisible()
     await mark.click()
     await expect(paige.getByText('Saved on this phone · sends when online')).toBeVisible()
     await expect(page.getByRole('button', { name: /^Not marked\s*1$/ })).toBeVisible()

@@ -1,6 +1,6 @@
 /**
  * FR-1 on the staff list, leave board and staff attendance day: no line while
- * online with nothing waiting; offline, one "As of … · offline" line.
+ * online with nothing waiting; offline, one "No internet · as of …" line.
  */
 import '@testing-library/jest-dom/vitest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -32,7 +32,7 @@ describe('OfflineFresh', () => {
   it('says how old the page is once offline', () => {
     online = false
     render(<OfflineFresh asOf={AS_OF} />)
-    expect(screen.getByText(/As of .* · offline/)).toBeInTheDocument()
+    expect(screen.getByText(/^No internet · as of /)).toBeInTheDocument()
   })
 
   it('draws nothing offline before anything was read', () => {
