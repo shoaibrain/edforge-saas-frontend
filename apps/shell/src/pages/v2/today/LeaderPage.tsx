@@ -259,7 +259,8 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
     ([late.count, late.amount].some((f) => f.state === 'unavailable') || oldest.isError) && 'late invoices',
     (collected.isError || latest.isError) && 'payments',
     inboxOn && waiting.failed && 'approvals',
-  ].filter((x): x is string => !!x))]
+    // The Staff away block names its own failed read.
+  ].filter((x): x is string => !!x && !(x === 'staff attendance' && away.state === 'failed')))]
   const unreadLine = unreadParts.length ? `Couldn't load ${unreadParts.length > 1 ? `${unreadParts.slice(0, -1).join(', ')} and ${unreadParts.at(-1)}` : unreadParts[0]}.` : undefined
   const readAgain = useCallback(() => void client.refetchQueries({ type: 'active', predicate: (q) => q.state.status === 'error' }), [client])
 

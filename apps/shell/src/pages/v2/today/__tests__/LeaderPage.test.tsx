@@ -147,6 +147,16 @@ describe('LeaderPage (admin)', () => {
     school.staffFailed = false
   })
 
+  it('names a failed staff read once, in the Staff away block', () => {
+    school.staffFailed = true
+    awayRead.failed = true
+    render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByText('Couldn\'t load staff attendance. The rest of Today is up to date.')).toBeInTheDocument()
+    expect(screen.getAllByText(/Couldn't load staff attendance/)).toHaveLength(1)
+    school.staffFailed = false
+    awayRead.failed = false
+  })
+
   it('draws the title, the lead, the figures, the day, the jobs, late invoices and the counter', () => {
     render(<LeaderPage persona="admin" schoolId="s" href={(to) => `/${to}`} />)
     expect(screen.getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument()
