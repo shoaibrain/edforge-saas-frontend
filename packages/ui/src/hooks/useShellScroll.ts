@@ -134,6 +134,8 @@ class ShellScrollStore {
   private settle: ReturnType<typeof setTimeout> | undefined
   private barH = -1
   private boxes: MutationObserver | null = null
+  private content: ResizeObserver | null = null
+  private swaps: MutationObserver | null = null
   private probed: { band: HTMLElement | null; flat: boolean; top: number; dock: Look; bar: Look; titled: boolean; theme: string } | null = null
 
   get = (): ShellScrollState => this.state
@@ -196,6 +198,13 @@ class ShellScrollStore {
       this.boxes = new MutationObserver(this.remeasure)
       this.boxes.observe(document.body, { childList: true })
     }
+    // Rows that arrive after the first paint put something else under the dock: measure again when the page's height changes.
+    if (typeof ResizeObserver !== 'undefined' && typeof MutationObserver !== 'undefined') {
+      this.content = new ResizeObserver(this.settleSoon)
+      this.swaps = new MutationObserver(this.watchContent)
+      this.swaps.observe(pane, { childList: true })
+      this.watchContent()
+    }
     document.addEventListener('transitionend', this.onBoxSettled)
     this.schedule()
   }
@@ -207,6 +216,10 @@ class ShellScrollStore {
     document.removeEventListener('transitionend', this.onBoxSettled)
     this.boxes?.disconnect()
     this.boxes = null
+    this.content?.disconnect()
+    this.content = null
+    this.swaps?.disconnect()
+    this.swaps = null
     cancelAnimationFrame(this.frame)
     clearTimeout(this.restore)
     clearTimeout(this.settle)
@@ -227,9 +240,18 @@ class ShellScrollStore {
     clearTimeout(this.restore)
     this.restore = setTimeout(() => this.set({ condensed: false }), DOCK_RESTORE_MS)
     // One full frame once the scroll stops, so the band and the looks end exact.
+    this.settleSoon()
+    this.schedule()
+  }
+
+  private watchContent = () => {
+    this.content?.disconnect()
+    for (const el of this.pane?.children ?? []) this.content?.observe(el)
+  }
+
+  private settleSoon = () => {
     clearTimeout(this.settle)
     this.settle = setTimeout(this.remeasure, PROBE_MS)
-    this.schedule()
   }
 
   private remeasure = () => {
