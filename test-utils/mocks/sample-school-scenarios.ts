@@ -28,6 +28,7 @@ import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAske
 import { LESSONS, MONEY_BIG } from '../fixtures/sample-school/drawn'
 import { DRAWN_INVOICE, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, askedVoid, expectedNotes } from '../fixtures/sample-school/money'
 import { coverHandlers, drawnOffer } from './sample-school-cover'
+import { invoicePaper, receiptPaper } from './sample-papers'
 import { HOLDS, sampleAbsences, sampleTextQueue } from '../fixtures/sample-school/absence-notes'
 import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
 import { formsList } from '../fixtures/sample-school/forms-list'
@@ -1537,8 +1538,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${FINANCE_HOME}:loading`]: [http.get('/api/finance/schools/:schoolId/dashboard/summary', held)],
 
   [`${INVOICE}:default`]: [],
-  [`${INVOICE}:paid`]: [invoiceAs(paidInvoice), settledSends, settledAccount, http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', () => HttpResponse.json([paidInvoicePayment()]))],
-  [`${INVOICE}:voided`]: [invoiceAs(voidedInvoice), settledSends, settledAccount],
+  [`${INVOICE}:paid`]: [invoiceAs(paidInvoice), invoicePaper('paid'), settledSends, settledAccount, http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', () => HttpResponse.json([paidInvoicePayment()]))],
+  [`${INVOICE}:voided`]: [invoiceAs(voidedInvoice), invoicePaper('voided'), settledSends, settledAccount],
   // The office asked; the principal has not decided.
   [`${INVOICE}:void-asked`]: [
     http.get('/api/finance/schools/:schoolId/money-requests', () => HttpResponse.json({ items: [askedVoid()], hasMore: false })),
@@ -1553,8 +1554,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${RECEIPT}:waiting`]: [],
   // The capture cuts the network once the receipt is read.
   [`${RECEIPT}:offline`]: [],
-  [`${RECEIPT}:refunded`]: [paymentAs(refundedPayment)],
-  [`${RECEIPT}:voided`]: [paymentAs(voidedPayment)],
+  [`${RECEIPT}:refunded`]: [paymentAs(refundedPayment), receiptPaper('refunded')],
+  [`${RECEIPT}:voided`]: [paymentAs(voidedPayment), receiptPaper('voided')],
   [`${RECEIPT}:error`]: [bounced],
   [`${RECEIPT}:loading`]: [http.get('/api/finance/payments/:paymentId/receipt', held)],
 }
