@@ -57,73 +57,71 @@ export interface WeekCourseGridProps {
   className?: string
 }
 
-/** Each course against the school days, a dot per period, today's column inked, the week's count at the end. */
+/**
+ * Each course against the school days, a dot per period, today's column inked, the week's count at the end.
+ * A list: each row is read as one sentence, and the drawn cells are hidden from screen readers.
+ */
 export function WeekCourseGrid({ courses, days, lite, className }: WeekCourseGridProps) {
   const { t } = useTranslation('common')
   const n = useLocalNumber()
-  const cols = lite
-    ? 'grid-cols-[minmax(0,1fr)_repeat(var(--days),minmax(26px,48px))_28px] gap-x-2 gap-y-3.5'
-    : 'grid-cols-[32px_minmax(0,1fr)_repeat(var(--days),26px)_28px] gap-x-1.5 gap-y-2.5'
+  const row = cn(
+    'grid items-center',
+    lite
+      ? 'grid-cols-[minmax(0,1fr)_repeat(var(--days),minmax(26px,48px))_28px] gap-x-2'
+      : 'grid-cols-[32px_minmax(0,1fr)_repeat(var(--days),26px)_28px] gap-x-1.5',
+  )
+  const periods = (count: number) => t('streamKit.week.periods', { count, n: n(count) })
   return (
     <div
-      role="table"
-      aria-label={t('streamKit.week.gridLabel')}
       // allow-presentation-style: the number of school days sets the grid's columns
       style={{ ['--days' as string]: days.length }}
-      className={cn('grid items-center', cols, className)}
+      className={cn('flex flex-col', lite ? 'gap-3.5' : 'gap-2.5', className)}
     >
-      <div role="row" className="contents">
-        {!lite && <span aria-hidden="true" />}
-        <span role="columnheader">
-          <span className="sr-only">{t('streamKit.week.course')}</span>
-        </span>
+      <div aria-hidden="true" className={row}>
+        {!lite && <span />}
+        <span />
         {days.map((d) => (
-          <span
-            key={d.label}
-            role="columnheader"
-            aria-current={d.isToday ? 'date' : undefined}
-            className={cn('text-center text-2xs leading-3.5', d.isToday ? 'font-bold text-[rgb(var(--text-primary))]' : muted)}
-          >
+          <span key={d.label} className={cn('text-center text-2xs leading-3.5', d.isToday ? 'font-bold text-[rgb(var(--text-primary))]' : muted)}>
             {d.label}
           </span>
         ))}
-        <span role="columnheader">
-          <span className="sr-only">{t('streamKit.week.perWeek')}</span>
-        </span>
+        <span />
       </div>
-      {courses.map((c) => {
-        const total = c.periodsPerDay.reduce((a, b) => a + b, 0)
-        return (
-          <div role="row" key={c.courseTitle} className="contents">
-            {!lite && (
-              <span aria-hidden="true">
-                <Avatar size="sm" name={c.staffName} src={c.staffAvatarSrc} decorative />
+      <ul aria-label={t('streamKit.week.gridLabel')} className={cn('m-0 flex list-none flex-col p-0', lite ? 'gap-3.5' : 'gap-2.5')}>
+        {courses.map((c) => {
+          const total = c.periodsPerDay.reduce((a, b) => a + b, 0)
+          return (
+            <li key={c.courseTitle}>
+              <span className="sr-only">
+                {[
+                  lite ? c.courseTitle : `${c.courseTitle}, ${c.staffName}`,
+                  ...c.periodsPerDay.map((count, i) => `${days[i]?.name ?? days[i]?.label}: ${periods(count)}`),
+                  `${t('streamKit.week.perWeek')}: ${n(total)}`,
+                ].join('. ')}
               </span>
-            )}
-            <span role="rowheader" className="flex min-w-0 flex-col">
-              <span className="truncate text-phone-subhead leading-5 font-semibold">{c.courseTitle}</span>
-              {!lite && <span className={cn('truncate text-xs leading-4', muted)}>{c.staffName}</span>}
-            </span>
-            {c.periodsPerDay.map((count, i) => (
-              <span
-                key={days[i]?.label ?? i}
-                role="cell"
-                aria-label={t('streamKit.week.periods', { count, n: n(count) })}
-                className="flex justify-center gap-0.75"
-              >
-                {Array.from({ length: count }, (_, k) => (
-                  <i
-                    key={k}
-                    aria-hidden="true"
-                    className={cn('size-1.75 rounded-full', days[i]?.isToday ? 'bg-[rgb(var(--tint))]' : 'bg-[rgb(var(--text-secondary))]')}
-                  />
+              <span aria-hidden="true" className={row}>
+                {!lite && (
+                  <span>
+                    <Avatar size="sm" name={c.staffName} src={c.staffAvatarSrc} decorative />
+                  </span>
+                )}
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate text-phone-subhead leading-5 font-semibold">{c.courseTitle}</span>
+                  {!lite && <span className={cn('truncate text-xs leading-4', muted)}>{c.staffName}</span>}
+                </span>
+                {c.periodsPerDay.map((count, i) => (
+                  <span key={days[i]?.label ?? i} className="flex justify-center gap-0.75">
+                    {Array.from({ length: count }, (_, k) => (
+                      <i key={k} className={cn('size-1.75 rounded-full', days[i]?.isToday ? 'bg-[rgb(var(--tint))]' : 'bg-[rgb(var(--text-secondary))]')} />
+                    ))}
+                  </span>
                 ))}
+                <span className="text-end text-phone-subhead font-semibold tabular-nums">{n(total)}</span>
               </span>
-            ))}
-            <span role="cell" className="text-end text-phone-subhead font-semibold tabular-nums">{n(total)}</span>
-          </div>
-        )
-      })}
+            </li>
+          )
+        })}
+      </ul>
     </div>
   )
 }

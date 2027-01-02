@@ -84,7 +84,7 @@ export function ClassSchedule({ section, schoolId }: { section: SectionResponseD
         classPeriods={periods}
         nowMinutes={now}
         courses={courses}
-        days={week.map((dow) => ({ label: short(dow), isToday: dow === weekday }))}
+        days={week.map((dow) => ({ label: short(dow), name: weekdayName(dow, i18n.language, 'long'), isToday: dow === weekday }))}
       />
     </>
   )

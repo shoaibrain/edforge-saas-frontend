@@ -34,6 +34,8 @@ export interface WeekCourse {
 export interface WeekDay {
   /** Short weekday ("Wed"), already localized. */
   label: string
+  /** The weekday in full ("Wednesday"), for screen readers. */
+  name?: string
   isToday?: boolean
 }
 

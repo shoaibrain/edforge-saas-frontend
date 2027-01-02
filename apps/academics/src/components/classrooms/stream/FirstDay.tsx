@@ -45,7 +45,7 @@ export function FirstDay({ section, schoolId }: { section: SectionResponseDto; s
             <p className="m-0 mb-3.5 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">
               {mine ? t('classroom.schedule.yourWeekSummary', { count }) : t('classroom.schedule.weekSummary', { count })}
             </p>
-            <WeekCourseGrid lite courses={shown} days={week.map((dow) => ({ label: weekdayName(dow, i18n.language, 'short'), isToday: dow === weekday }))} />
+            <WeekCourseGrid lite courses={shown} days={week.map((dow) => ({ label: weekdayName(dow, i18n.language, 'short'), name: weekdayName(dow, i18n.language, 'long'), isToday: dow === weekday }))} />
           </StreamCard>
         </StreamEvent>
       )}
