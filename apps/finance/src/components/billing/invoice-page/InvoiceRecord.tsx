@@ -257,7 +257,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
           <WifiOff aria-hidden="true" size={20} strokeWidth={1.75} />
           <span>
             <b>{k('offline')}</b> {kept ? k('offlineKept') : k('offlineDetail')}
-            {readAt && settings.timezone ? ` ${k('offlineAsOf', { time: readClock(readAt) })}` : ''}
+            {!kept && readAt && settings.timezone ? ` ${k('offlineAsOf', { time: readClock(readAt) })}` : ''}
           </span>
         </div>
       )}

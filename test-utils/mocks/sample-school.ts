@@ -1089,6 +1089,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       if (status !== 'overdue') return undefined
       return HttpResponse.json(page(LATE_INVOICES.filter((i) => !student || i.studentId === student), url))
     }),
+    http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/pdf', () => (readsMoney(persona) ? new HttpResponse('%PDF-1.4', { headers: { 'content-type': 'application/pdf' } }) : refused('FORBIDDEN'))),
     http.get('/api/finance/schools/:schoolId/invoices/:invoiceId', ({ params }) => {
       const invoice = LATE_INVOICES.find((i) => i.id === params.invoiceId) ?? DRAWN_RECEIPTS.find((r) => r.invoice.id === params.invoiceId)?.invoice
       return !readsMoney(persona) ? refused('FORBIDDEN') : invoice && HttpResponse.json(invoice)
