@@ -7,7 +7,8 @@
 import { useMemo } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { isUserId } from '@edforge/finance-services'
-import { userDetailQuery } from './useUsers'
+import { getUser } from '@/services/users.service'
+import { userKeys } from './useUsers'
 
 type Names = Record<string, string | undefined>
 
@@ -22,12 +23,13 @@ export function useNamesakeNames(names: Names): Names {
 
   const results = useQueries({
     queries: shared.map((id) => ({
-      ...userDetailQuery(id),
+      queryKey: [...userKeys.all, 'sign-in-email', id],
+      queryFn: async () => (await getUser(id)).email ?? '',
       staleTime: 10 * 60_000,
       retry: false,
     })),
   })
-  const emails = results.map((r) => r.data?.email ?? '').join('|')
+  const emails = results.map((r) => r.data ?? '').join('|')
 
   return useMemo(() => {
     if (!emails) return names
