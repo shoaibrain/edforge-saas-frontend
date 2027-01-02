@@ -12,6 +12,7 @@
 import { useBreakpoint } from '@edforge/ui'
 import { Navigate, Outlet, useLocation } from '@tanstack/react-router'
 import { PhoneSettingsRoot } from './settings/phone/PhoneSettingsRoot'
+import DevicesPage from './DevicesPage'
 import StudentPhotosPage from './StudentPhotosPage'
 import TransportRulesPage from './TransportRulesPage'
 
@@ -23,6 +24,7 @@ export default function SettingsPage() {
   // The student-photos place (design: settings/student-photos), at the Settings address.
   if ((location.search as { view?: string } | undefined)?.view === 'student-photos') return <StudentPhotosPage />
   if ((location.search as { view?: string } | undefined)?.view === 'transport-rules') return <TransportRulesPage />
+  if ((location.search as { view?: string } | undefined)?.view === 'devices') return <DevicesPage />
   if (layout === 'phone') return <PhoneSettingsRoot />
   return <Navigate to="/settings/account" replace />
 }

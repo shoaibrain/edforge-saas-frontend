@@ -44,6 +44,7 @@ import {
   Building2,
   UserCheck,
   FileSignature,
+  IdCard,
 } from 'lucide-react'
 import { v2FrameOn } from './nav-v2'
 import type { PlaceGlyphId } from '@edforge/ui'
@@ -363,6 +364,16 @@ const settingsModule: ModuleConfig = {
           visibleTo: canSeeActivity,
           requiresActiveSchool: true,
           requiresAcadFlag: 'acadTransportRules',
+        },
+        {
+          id: 'devices',
+          label: 'Attendance devices',
+          icon: IdCard,
+          href: '/settings?view=devices',
+          permission: { action: 'view', resource: 'settings' },
+          tenantRoles: ['TenantAdmin'],
+          requiresActiveSchool: true,
+          requiresAnySwitch: ['acadDevices'],
         },
         {
           // The new frame's Academics places carry no Setup, so it is reached from Settings there.

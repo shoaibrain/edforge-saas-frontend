@@ -1336,5 +1336,89 @@
       "titlesOnly": "Titles only.",
       "behindSignIn": "What a note says stays inside EdForge, behind your sign-in."
     }
+  },
+  "devices": {
+    "title": "Attendance devices",
+    "back": "Settings",
+    "add": "Add a device",
+    "close": "Close",
+    "noAccessTitle": "Attendance devices are for the organization admin",
+    "noAccessWho": "The organization admin adds and removes the school’s devices. Ask them if a device needs changing.",
+    "how": "Students who tap or scan in are marked present. Staff taps are times only; the principal still marks staff attendance.",
+    "gateTimes": "See today’s gate times",
+    "loadFailed": "Couldn't load the school’s devices",
+    "emptyLead": "No devices yet",
+    "off": {
+      "title": "This school takes attendance in the app",
+      "body": "Card readers and QR scanners at the gate aren’t part of this school’s EdForge."
+    },
+    "sample": {
+      "head": "A reader shows here like this",
+      "name": "Main gate card reader",
+      "line": "Card reader · Main gate"
+    },
+    "adding": {
+      "head": "Adding a reader",
+      "one": "Name it and say where it stands.",
+      "two": "EdForge gives it a <b>key, shown once</b>. Type or paste it into the device’s setup screen.",
+      "three": "The first tap shows here as <b>Seen just now</b>."
+    },
+    "lead": {
+      "devices_one": "{{n}} device",
+      "devices_other": "{{n}} devices",
+      "ways_one": "{{n}} way in",
+      "ways_other": "{{n}} ways in",
+      "atWays": "{{devices}} at {{ways}}.",
+      "only": "{{devices}}.",
+      "allSent": "All of them sent taps this morning.",
+      "quietYesterday": "The {{name}} hasn’t been seen since yesterday at {{time}}.",
+      "quietSince": "The {{name}} hasn’t been seen since {{date}}."
+    },
+    "kind": {
+      "card": "Card reader",
+      "qr": "QR scanner"
+    },
+    "addedBy": "added by {{name}}",
+    "keyGiven": "Key given {{date}}",
+    "keyGivenOnce": "Key given {{date}}, not shown again",
+    "seen": {
+      "now": "Seen just now",
+      "at": "Seen {{time}}",
+      "sinceYesterday": "Not seen since yesterday",
+      "since": "Not seen since {{date}}",
+      "last": "Last {{time}}, {{date}}"
+    },
+    "fixAt": "Taps at the {{place}} aren’t arriving. Check that the reader has power and is on the school Wi-Fi.",
+    "fix": "Check that the reader has power and is on the school Wi-Fi.",
+    "moreFor": "More for {{name}}",
+    "offlineNote": "you can’t make changes until you’re back online",
+    "offlineAdd": "Adding a device needs the internet: its key comes from EdForge.",
+    "panel": {
+      "name": "Name",
+      "where": "Where it stands",
+      "elsewhere": "Somewhere else",
+      "kind": "Kind",
+      "kindHelp": "Students’ and staff’s school cards work on both.",
+      "sum": "Its key is shown <b>once</b>, right after this. Have the reader’s setup screen open.",
+      "submit": "Add reader and show its key"
+    },
+    "key": {
+      "title": "The {{name}}’s key",
+      "addedNow": "added just now",
+      "label": "Device key",
+      "spaces": "The spaces are only there to make it easier to read.",
+      "copy": "Copy key",
+      "done": "Done",
+      "copied": "Copied at {{time}}. Paste it into the reader now.",
+      "copyFailed": "Couldn't copy the key",
+      "once": "This is the only time it’s shown. When you close this, EdForge keeps no copy it can show again.",
+      "lost": "Lost it before it’s entered? Revoke this reader and add it again for a new key."
+    },
+    "revoke": {
+      "title": "Revoke the {{name}}?",
+      "body": "Its key stops working right away. Taps it already sent stay in attendance and gate times. To use it again, add it as a new device.",
+      "cancel": "Cancel",
+      "action": "Revoke reader"
+    }
   }
 }

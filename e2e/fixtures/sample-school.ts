@@ -101,6 +101,7 @@ export function sampleRoute(screen: string, route: string, search?: string): str
   // Settings places drawn as sections of /settings are views of it; the locked map names only the address.
   const view = route === '/settings' && /^(?:pending-settings|people-transport)-(student-photos|transport-rules)/.exec(screen)?.[1]
   if (view) return `/settings?view=${view}`
+  if (route === '/settings' && screen.startsWith('pending-devices-devices')) return '/settings?view=devices'
   const ethan = studentNamed('Ethan Carter')
   const record: Record<string, string> = { sectionId: classByKey('8B').id, studentId: ethan.id, familyId: ethan.familyId, staffId: staffNamed('Claire Greene').id, ...DRAWN_ON.find(([start]) => screen.startsWith(start))?.[1]() }
   const path = (BUILT_AT[screen] ?? route).replace(/\$(\w+)/g, (written, key: string) => record[key] ?? written)
