@@ -64,8 +64,6 @@ function heldSecondRead() {
       return undefined
     }),
     http.get('/api/finance/payments/:paymentId', async () => (++reads > 1 ? held() : undefined)),
-    // The drawing's paper is not ready either.
-    http.get('/api/finance/payments/:paymentId/receipt/pdf', held),
   ]
 }
 
