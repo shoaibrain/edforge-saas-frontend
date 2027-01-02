@@ -67,7 +67,7 @@ export function AbsenceList({ absences, note, noteIcon }: AbsenceListProps) {
         <div key={a.studentUniqueId} className="flex items-center gap-3 border-t-[0.5px] border-[rgb(var(--separator))] py-2.5">
           <Avatar size="sm" name={a.name} src={a.avatarSrc} decorative />
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-[13px] leading-4.5 font-semibold text-[rgb(var(--text-primary))]">{a.name}</span>
+            <span className="text-phone-footnote leading-4.5 font-semibold text-[rgb(var(--text-primary))]">{a.name}</span>
             <span className={cn('text-xs leading-4', a.tone === 'warning' ? 'text-[rgb(var(--state-warning-fg))]' : muted)}>
               {a.attendanceEventReason}
             </span>

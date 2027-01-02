@@ -78,16 +78,16 @@ export function ComingUp({ title, items, footnote }: ComingUpProps) {
             <>
               <span className={cn('flex min-h-11 w-16 shrink-0 flex-col items-center justify-center rounded-[12px]', look?.tile ?? 'bg-[rgb(var(--background-tertiary))]')}>
                 <b className="ef-display text-xl leading-5.5 tracking-normal tabular-nums">{n(it.day)}</b>
-                <small className={cn('text-[11px] leading-3.5 whitespace-nowrap', muted)}>{it.weekday}</small>
+                <small className={cn('text-2xs leading-3.5 whitespace-nowrap', muted)}>{it.weekday}</small>
               </span>
               <span className="min-w-0 flex-1 text-start">
-                <span className="block text-[15px] leading-5 font-semibold">
+                <span className="block text-phone-subhead leading-5 font-semibold">
                   {look && <look.Icon className={cn('me-1.5 inline size-[15px] align-[-2px]', look.mark)} aria-hidden="true" />}
                   {it.title}
                 </span>
                 <span
                   className={cn(
-                    'block text-[13px] leading-4.5',
+                    'block text-phone-footnote leading-4.5',
                     it.tone === 'warning' ? 'font-medium text-[rgb(var(--state-warning-fg))]' : muted,
                   )}
                 >
@@ -136,7 +136,7 @@ export function StreamDay({ title, date, children }: StreamDayProps) {
     <section className="mt-7" aria-label={`${title}, ${date}`}>
       <h2 className={cn('m-0 mb-1.5 ms-1 flex items-baseline gap-2.5 font-semibold', pastTimes)}>
         <span className="ef-display text-lg leading-6.5 font-semibold tracking-normal">{title}</span>
-        <span className={cn('text-[15px] leading-5.5 font-normal', muted)}>{date}</span>
+        <span className={cn('text-phone-subhead leading-5.5 font-normal', muted)}>{date}</span>
       </h2>
       {children}
     </section>
@@ -256,7 +256,7 @@ export function StreamCard({ author, timeLabel, title, children, footer, tag, wa
 
 /** Body text of a post. Bold with <b>. */
 export function StreamBody({ children, className }: { children: ReactNode; className?: string }) {
-  return <p className={cn('mt-2.5 mb-0 text-[15px] leading-5.5 text-[rgb(var(--text-primary))] [&_b]:font-semibold', className)}>{children}</p>
+  return <p className={cn('mt-2.5 mb-0 text-phone-subhead leading-5.5 text-[rgb(var(--text-primary))] [&_b]:font-semibold', className)}>{children}</p>
 }
 
 /** The line under a post: receipts, a privacy note, one action. */
@@ -339,11 +339,11 @@ export function StreamSystemEvent({ icon: Icon, head, detail, timeLabel, variant
         <Icon className="size-4.5" aria-hidden="true" />
       </span>
       <div className="min-w-0 flex-1">
-        <div className={cn('[&_b]:font-semibold', strip ? cn('pt-0.5 text-sm leading-5', muted, '[&_b]:text-[rgb(var(--text-primary))]') : 'pt-1.25 text-[15px] leading-5.5')}>
+        <div className={cn('[&_b]:font-semibold', strip ? cn('pt-0.5 text-sm leading-5', muted, '[&_b]:text-[rgb(var(--text-primary))]') : 'pt-1.25 text-phone-subhead leading-5.5')}>
           {head}
           {isPhone && timeLabel && <span className={cn('text-xs', faint)}> · {timeLabel}</span>}
         </div>
-        {detail && <div className={cn(strip ? 'text-sm leading-4.5' : 'text-[13px] leading-4.5', muted)}>{detail}</div>}
+        {detail && <div className={cn(strip ? 'text-sm leading-4.5' : 'text-phone-footnote leading-4.5', muted)}>{detail}</div>}
         {children}
       </div>
     </div>
@@ -379,7 +379,7 @@ export function StreamAttachment({ title, detail, href, onOpen }: StreamAttachme
         <b className="mx-auto mt-0.5 size-3.5 rounded-full ring-[1.5px] ring-[rgb(var(--text-primary)/0.45)] ring-inset" />
       </span>
       <span className="flex min-w-0 flex-col text-start">
-        <span className="text-[13px] leading-4.5 font-semibold">{title}</span>
+        <span className="text-phone-footnote leading-4.5 font-semibold">{title}</span>
         <span className={cn('text-xs leading-4', muted)}>{detail}</span>
       </span>
     </>
@@ -445,7 +445,7 @@ export function StreamComposer({ author, prompt, onCompose, jobs, children }: St
           type="button"
           onClick={() => onCompose()}
           className={cn(
-            'min-h-11 flex-1 cursor-text rounded-full border-0 bg-[rgb(var(--background-tertiary))] px-4 text-start text-[15px] leading-5',
+            'min-h-11 flex-1 cursor-text rounded-full border-0 bg-[rgb(var(--background-tertiary))] px-4 text-start text-phone-subhead leading-5',
             muted,
             focusRing,
           )}

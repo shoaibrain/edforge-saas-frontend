@@ -85,14 +85,14 @@ export function ScoreCard({ card, time, author, course, sectionName, teacherName
                 e.preventDefault()
                 void navigate({ search: { tab: 'progress' } as never })
               }}
-              className="inline-flex min-h-11 items-center gap-2 rounded-[12px] px-4 text-sm leading-[18px] font-semibold whitespace-nowrap text-[rgb(var(--tint))] no-underline lg:min-h-8"
+              className="inline-flex min-h-11 items-center gap-2 rounded-[12px] px-4 text-sm leading-4.5 font-semibold whitespace-nowrap text-[rgb(var(--tint))] no-underline lg:min-h-8"
             >
               {t('classroom.scores.open')}
               <ChevronRight className="size-4.5" aria-hidden="true" />
             </a>
             {share && own && online && (
               // A failed write is asked again in the same direction: share what is unshared, stop what is still shared.
-              <Button variant={share.kind === 'shared' ? 'ghost' : 'secondary'} size="sm" className="min-h-11 rounded-[12px] px-4 text-sm leading-[18px] font-semibold lg:min-h-8" onClick={() => onShare(share.kind === 'staff')}>
+              <Button variant={share.kind === 'shared' ? 'ghost' : 'secondary'} size="sm" className="min-h-11 rounded-[12px] px-4 text-sm leading-4.5 font-semibold lg:min-h-8" onClick={() => onShare(share.kind === 'staff')}>
                 {share.failed ? t('classroom.scores.retry') : share.kind === 'shared' ? t('classroom.scores.stop') : t('classroom.scores.share', { name: sectionName })}
               </Button>
             )}
@@ -123,15 +123,15 @@ export function ScoreCard({ card, time, author, course, sectionName, teacherName
           })}
           {passing !== null && (
             <span aria-hidden="true" className="absolute -top-1.5 bottom-0 w-0 border-l-[1.5px] border-dashed border-[rgb(var(--state-warning-mark))]" style={{ left: place(passing) }}>
-              <em className="absolute -top-3.5 right-1 text-[11px] leading-3.5 font-semibold whitespace-nowrap text-[rgb(var(--state-warning-fg))] not-italic">{t('classroom.scores.passingMark', { score: passing })}</em>
+              <em className="absolute -top-3.5 right-1 text-2xs leading-3.5 font-semibold whitespace-nowrap text-[rgb(var(--state-warning-fg))] not-italic">{t('classroom.scores.passingMark', { score: passing })}</em>
             </span>
           )}
           <span aria-hidden="true" className="absolute -top-1.5 bottom-0 w-0 border-l-[1.5px] border-[rgb(var(--text-primary))]" style={{ left: place(average) }}>
-            <em className="absolute -top-3.5 left-1 text-[11px] leading-3.5 font-semibold whitespace-nowrap text-[rgb(var(--text-secondary))] not-italic">{t('classroom.scores.averageMark', { average })}</em>
+            <em className="absolute -top-3.5 left-1 text-2xs leading-3.5 font-semibold whitespace-nowrap text-[rgb(var(--text-secondary))] not-italic">{t('classroom.scores.averageMark', { average })}</em>
           </span>
           <span aria-hidden="true" className="absolute inset-x-0 -bottom-5.5 h-4 border-t-[0.5px] border-[rgb(var(--separator))]">
             {[0, 1, 2, 3, 4].map((quarter) => (
-              <span key={quarter} className="absolute top-1 -translate-x-1/2 text-[11px] tabular-nums text-[rgb(var(--text-tertiary))]" style={{ left: `${quarter * 25}%` }}>
+              <span key={quarter} className="absolute top-1 -translate-x-1/2 text-2xs tabular-nums text-[rgb(var(--text-tertiary))]" style={{ left: `${quarter * 25}%` }}>
                 {(possible * quarter) / 4}
               </span>
             ))}

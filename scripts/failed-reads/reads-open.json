@@ -44,7 +44,6 @@
   "apps/academics/src/components/classrooms/stream/useScoreCards.tsx useCourse": 1,
   "apps/academics/src/components/classrooms/stream/useScoreCards.tsx useGradingPolicies": 1,
   "apps/academics/src/components/classrooms/stream/useScoreCards.tsx useQuery": 1,
-  "apps/academics/src/components/classrooms/stream/useScoreCards.tsx useSectionGrades": 1,
   "apps/academics/src/components/classrooms/stream/useScoreCards.tsx useSectionRoster": 1,
   "apps/academics/src/components/classrooms/stream/useScoreSharing.ts useQuery": 1,
   "apps/academics/src/components/curriculum/add-course/AddCoursePage.tsx useCurrentAcademicYear": 1,

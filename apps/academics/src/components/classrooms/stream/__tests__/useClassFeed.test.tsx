@@ -23,7 +23,9 @@ const read = (answers: Record<string, unknown>) => {
 }
 
 describe('the posts of a whole class', () => {
-  beforeEach(() => get.mockReset())
+  beforeEach(() => {
+    get.mockReset()
+  })
 
   it('puts the classrooms’ posts in one list, a notice to the grade once', async () => {
     const { result } = read({ home: { items: [post('n', '2027-02-09T08:00:00Z')] }, math: { items: [post('w', '2027-02-10T10:00:00Z', 'classwork'), post('n', '2027-02-09T08:00:00Z')] } })

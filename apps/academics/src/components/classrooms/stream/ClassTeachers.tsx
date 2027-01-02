@@ -26,22 +26,22 @@ export function ClassTeachers({ section }: { section: SectionResponseDto }) {
             <div key={line.key} className="flex min-h-14 items-center gap-3 border-t-[0.5px] border-[rgb(var(--separator))] px-4 py-2 first:border-t-0">
               <Avatar size="sm" name={line.teacher} decorative />
               <span className="min-w-0 flex-1">
-                <span className="block text-[15px] leading-5 font-semibold text-[rgb(var(--text-primary))]">{line.subject}</span>
-                <span className="block text-[13px] leading-4.5 text-[rgb(var(--text-secondary))]">
+                <span className="block text-phone-subhead leading-5 font-semibold text-[rgb(var(--text-primary))]">{line.subject}</span>
+                <span className="block text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">
                   {line.homeroom ? t('classroom.homeroomTeacher', { name: line.teacher }) : line.teacher}
                 </span>
               </span>
-              {line.periods > 0 && <span className="text-sm leading-[22px] whitespace-nowrap tabular-nums text-[rgb(var(--text-secondary))]">{line.periods}</span>}
+              {line.periods > 0 && <span className="text-sm leading-5.5 whitespace-nowrap tabular-nums text-[rgb(var(--text-secondary))]">{line.periods}</span>}
             </div>
           ))}
         </div>
       ) : section.primaryTeacherName ? (
         <div className="flex items-center gap-3">
           <Avatar size="sm" name={section.primaryTeacherName} decorative />
-          <span className="text-[15px] leading-5 font-semibold">{section.primaryTeacherName}</span>
+          <span className="text-phone-subhead leading-5 font-semibold">{section.primaryTeacherName}</span>
         </div>
       ) : (
-        <p className="m-0 text-[13px] leading-4.5 text-[rgb(var(--text-secondary))]">{t('classroom.noTeacher')}</p>
+        <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{t('classroom.noTeacher')}</p>
       )}
     </section>
   )

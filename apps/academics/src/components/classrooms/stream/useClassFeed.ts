@@ -25,7 +25,7 @@ interface Part {
 const retry = retryTransient(2)
 
 /** One list from the parts, holding back what an unread page could still come before. */
-export function mergeFeed(pages: readonly Part[][]): ClassPost[] {
+function mergeFeed(pages: readonly Part[][]): ClassPost[] {
   const read = new Map<string, { oldest: string; more: boolean }>()
   for (const part of pages.flat()) {
     if (part.failed) continue
