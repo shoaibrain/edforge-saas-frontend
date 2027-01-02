@@ -28,10 +28,18 @@ afterEach(() => {
 describe('PdfPaper', () => {
   it('draws page one at the paper width and reads its words', async () => {
     const { container } = render(<PdfPaper file={file} label="Invoice INV-0001" />)
-    expect(await screen.findByText('Fee invoice')).toBeTruthy()
-    expect(screen.getByText('INV-0001')).toBeTruthy()
+    await waitFor(() => expect(container.querySelector('.sr-only')).toBeTruthy())
+    // One hidden block, a line to a line: not a paragraph each, and not run together.
+    const words = container.querySelector('.sr-only')!
+    expect(Array.from(words.childNodes, (n) => (n.nodeName === 'BR' ? '\n' : n.textContent)).join('')).toBe('Fee invoice\nINV-0001\n')
+    expect(words.querySelector('p')).toBeNull()
     expect(container.querySelector('canvas')!.width).toBe(500)
     expect(renderPage).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves the dock to measure the paper, unless the file has the school\u2019s own colour', () => {
+    expect(render(<PdfPaper label="Receipt" />).container.firstElementChild).not.toHaveAttribute('data-surface')
+    expect(render(<PdfPaper label="ID card" marked />).container.firstElementChild).toHaveAttribute('data-surface', 'light')
   })
 
   it('says it is loading and fetches nothing before there is a file', () => {
@@ -56,12 +64,12 @@ describe('PdfPaper', () => {
     vi.mocked(loadPdfjs).mockRejectedValueOnce(new Error('chunk'))
     render(<PdfPaper file={file} label="Invoice" />)
     await userEvent.click(await screen.findByRole('button', { name: 'Try again' }))
-    await waitFor(() => expect(screen.getByText('Fee invoice')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText(/Fee invoice/)).toBeTruthy())
   })
 
   it('lets the document go when it leaves the page', async () => {
     const view = render(<PdfPaper file={file} label="Invoice" />)
-    await screen.findByText('Fee invoice')
+    await screen.findByText(/Fee invoice/)
     view.unmount()
     expect(destroy).toHaveBeenCalled()
   })

@@ -126,7 +126,7 @@ describe('Invoices cancel guard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'invoicesMonth.quick.cancel' }))
     const reason = await screen.findByRole('textbox')
     fireEvent.change(reason, { target: { value: 'Billed twice' } })
-    const confirm = screen.getAllByRole('button').filter((b) => /cancel/i.test(b.textContent ?? '') && b.closest('[role="dialog"]')).at(-1)!
+    const confirm = screen.getByRole('button', { name: 'invoices.voidConfirm' })
     fireEvent.click(confirm)
     await waitFor(() => expect(toastError).toHaveBeenCalled())
     const options = toastError.mock.calls.at(-1)?.[1] as { action?: { label: string } }

@@ -16,6 +16,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@headlessui/react": "^2.2.0",
     "@aibrains/shared-types": "~0.131.0",
     "@edforge/abac": "workspace:*",
     "@edforge/api-client": "workspace:*",

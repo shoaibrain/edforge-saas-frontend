@@ -239,6 +239,9 @@ importers:
       '@edforge/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@headlessui/react':
+        specifier: ^2.2.0
+        version: 2.2.10(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
       '@tanstack/react-query':
         specifier: 5.99.2
         version: 5.99.2(react@19.2.5)

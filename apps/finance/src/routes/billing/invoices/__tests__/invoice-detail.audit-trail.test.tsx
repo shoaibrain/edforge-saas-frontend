@@ -31,6 +31,7 @@ vi.mock('../../../../components/billing/invoice-page/useVoidRequest', () => ({
   useVoidRequest: () => h.voidRequest,
 }))
 vi.mock('../../../../lib/share-receipt', () => ({ useShareInvoice: () => ({ mutate: vi.fn() }) }))
+vi.mock('../../../../lib/useKeptInvoicePdf', () => ({ useKeptInvoicePdf: () => ({ data: undefined, isError: false, keep: vi.fn(), retry: vi.fn() }) }))
 vi.mock('@edforge/finance-services', () => ({
   useInvoice: () =>
     h.offline
@@ -38,6 +39,7 @@ vi.mock('@edforge/finance-services', () => ({
       : { data: h.invoice, isLoading: false, isPending: false, error: null, refetch: vi.fn() },
   useInvoicePayments: () => ({ data: h.payments }),
   useIssueInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useFinanceSwitches: () => ({ data: undefined }),
   useCancelInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useAdjustInvoiceCharge: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useApplyCreditNote: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -105,15 +107,6 @@ describe('InvoiceDetailPage audit trail (FIN-4.9)', () => {
     fireEvent.click(screen.getByText('invoicePage.auditTrail'))
     expect(screen.getByRole('region', { name: 'auditTrail.title' })).toBeTruthy()
     expect(h.auditCalls.at(-1)).toEqual(['school-1', 'INVOICE', 'inv-7'])
-  })
-})
-
-describe('line tax on the drawn invoice', () => {
-  it('names the tax on a taxed line', () => {
-    h.invoice.lineItems = [{ id: 'l1', description: 'Tuition', amount: 100, quantity: 1, taxAmount: 13, total: 113 }] as never[]
-    render(<InvoiceDetailPage />)
-    expect(screen.getByText('invoicePage.taxed')).toBeTruthy()
-    h.invoice.lineItems = []
   })
 })
 
