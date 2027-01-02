@@ -289,7 +289,7 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
     return frame(
       <>
         {offline}
-        <InlineAlert variant="neutral" role={undefined} icon={<CircleCheck aria-hidden="true" className="h-4.5 w-4.5 text-text-secondary" />} className="mb-5 items-center py-2.5">
+        <InlineAlert variant="neutral" role={undefined} aria-live="polite" icon={<CircleCheck aria-hidden="true" className="h-4.5 w-4.5 text-text-secondary" />} className="mb-5 items-center py-2.5">
           <span className="flex items-center gap-3">
             <span className="min-w-0 flex-1">{head ? coveredBanner(sub, head) : `${sub} is covering the class.`}</span>
             {head?.endTime && now >= head.endTime ? null : (
