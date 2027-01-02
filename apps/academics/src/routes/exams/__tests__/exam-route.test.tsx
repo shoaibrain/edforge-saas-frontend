@@ -36,3 +36,12 @@ describe('the scores tab of an exam being scored', () => {
     expect(screen.getByText('exam page')).toBeInTheDocument()
   })
 })
+
+describe('an exam not yet read', () => {
+  it('stands on the schedule page, loading or failed, so the older page never reads it a second time', () => {
+    search.current = {}
+    read.current = stage({ scorer: false, exam: undefined })
+    render(<ExamDetailModule />)
+    expect(screen.getByText('schedule')).toBeInTheDocument()
+  })
+})

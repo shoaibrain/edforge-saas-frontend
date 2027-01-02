@@ -70,6 +70,17 @@ async function fillBasics() {
   next(2)
 }
 
+describe('A read that failed', () => {
+  it('draws no edit form without the saved papers: saving one would drop them', async () => {
+    params.current = { examId: 'dr' }
+    const answer = examsApi((url) => (url === '/academics/exams/dr' ? makeExam({ examId: 'dr', examName: 'Exam X', status: 'draft', gradeLevels: ['9'] }) : undefined))
+    apiGet.mockImplementation((url: string, p?: Record<string, unknown>) => (url === '/academics/exams/dr/courses' ? Promise.reject({ response: { status: 500 } }) : answer(url, p)))
+    renderPage(<ExamEditPage />)
+    expect(await screen.findByRole('button', { name: /try again/i })).toBeInTheDocument()
+    expect(screen.queryByLabelText(/^Exam name/)).not.toBeInTheDocument()
+  })
+})
+
 describe('Create exam', () => {
   it('offers the school grade codes as stored, including custom ones', async () => {
     renderPage(<ExamCreatePage />)

@@ -26,6 +26,8 @@ export function ExamDetailModule() {
   if (tab && !(tab === 'marks' && teacherScores)) return <ExamDetailPage />
   if (teacherScores && stage !== 'schedule') return <TeacherScoring read={read} examId={examId} />
   if (!read.scorer && read.on && stage !== 'schedule' && read.ctx.perms.transition && read.exam?.status === 'in_progress') return <CheckScores read={read} examId={examId} paper={paper} section={section} />
+  // Until the exam is read, one page stands here: the older page would read it again and the two would take turns.
+  if (read.on && !read.exam) return <ScheduleStage read={read} examId={examId} />
   if (read.on && read.ctx.perms.viewCards && (read.exam?.status === 'closed' || read.exam?.status === 'published')) return <ResultsStage read={read} examId={examId} />
   const unsat = read.exam?.status === 'draft' || read.exam?.status === 'scheduled'
   if (read.on && (unsat || (stage === 'schedule' && read.exam?.status === 'in_progress'))) return <ScheduleStage read={read} examId={examId} />
