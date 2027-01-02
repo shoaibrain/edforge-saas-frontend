@@ -58,7 +58,14 @@ import type { SectionWave1 } from '../../../types/wave1'
 import { useSectionAttendanceRecords } from '../../../hooks/useSectionAttendance'
 import { useRollCall } from '../../../components/classrooms/progress/steps/attendance/useRollCall'
 import { ConflictNotice } from '../../../components/classrooms/progress/steps/attendance/ConflictNotice'
+import { useTermLine } from '../../../hooks/useTermLine'
 import type { SectionResponseDto } from '@aibrains/shared-types'
+
+function RefusedRoll({ title }: { title: string }) {
+  const { t } = useAcademicsI18n()
+  const term = useTermLine()
+  return <NoAccess page={title} title={t('takeAttendance.denyWhat')} who={t('takeAttendance.denyWhoAny')} line={term} />
+}
 
 export function TakeAttendancePage() {
   const { sectionId } = useParams({ strict: false }) as { sectionId: string }
@@ -77,7 +84,7 @@ export function TakeAttendancePage() {
     return <Navigate to="/classrooms/$sectionId" params={{ sectionId }} search={{ tab: 'progress', mode: 'attendance' } as never} replace />
   }
   if (!canTake) {
-    return <NoAccess page={title} title={t('takeAttendance.denyWhat')} who={t('takeAttendance.denyWhoAny')} />
+    return <RefusedRoll title={title} />
   }
   // Offline with nothing kept the read only waits: say so rather than load for ever.
   if (section.isError || (!section.data && section.fetchStatus === 'paused')) {

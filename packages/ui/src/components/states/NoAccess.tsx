@@ -7,9 +7,12 @@
 import type { MouseEvent, ReactNode } from 'react'
 import { ChevronLeft, Lock } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useFramePage } from '@edforge/config/dock-place'
 import { appLinkClick, navigateApp } from '@edforge/config/school-context-channel'
 import type { AppPath } from '@edforge/config/back'
 import { cn } from '../../utils'
+import { useIsPhone } from '../../hooks/useBreakpoint'
+import { MobilePageFrame } from '../hig/MobilePageFrame'
 import { PageHero } from '../page-kit/PageHero'
 import { StateCircle } from './EmptyState'
 import { stateButton } from './state-button'
@@ -33,17 +36,48 @@ export interface NoAccessProps {
    * that title as its heading and the block under it at level 2.
    */
   page?: ReactNode
+  /**
+   * The line the drawing writes under that title ("Winter term"). Passing it, or
+   * null when there is none to say, draws the page as a list page heads itself.
+   */
+  line?: ReactNode
   className?: string
 }
 
-export function NoAccess({ page, ...props }: NoAccessProps) {
+export function NoAccess({ page, line, ...props }: NoAccessProps) {
   if (page == null) return <NoAccessBlock {...props} />
+  if (line !== undefined) return <ListRefusal page={page} line={line} {...props} />
   return (
     <div className="flex flex-col p-6 max-sm:px-4">
       <PageHero variant="page" title={page} />
       <NoAccessBlock {...props} level={2} />
     </div>
   )
+}
+
+function ListRefusal({ page, line, ...props }: Omit<NoAccessProps, 'page' | 'line'> & { page: ReactNode; line: ReactNode }) {
+  const phone = useIsPhone()
+  if (phone) {
+    return (
+      <MobilePageFrame title={String(page)} chrome="root" state="ready" className="bg-transparent">
+        {line && <p className="-mt-3 mb-0 text-phone-subhead leading-5.5 text-text-secondary">{line}</p>}
+        <NoAccessBlock {...props} level={2} />
+      </MobilePageFrame>
+    )
+  }
+  return (
+    <div className="flex flex-col gap-4 pb-24">
+      <FrameMargins />
+      <PageHero variant="page" title={page} description={line} descriptionBelow />
+      <NoAccessBlock {...props} level={2} />
+    </div>
+  )
+}
+
+/** As the list pages do from 768 px: the frame's margins, none of their own. */
+function FrameMargins() {
+  useFramePage({ wide: true })
+  return null
 }
 
 function NoAccessBlock({ title, who, back, level = 2, className }: Omit<NoAccessProps, 'page'>) {

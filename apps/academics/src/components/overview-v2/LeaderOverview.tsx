@@ -19,6 +19,7 @@ import { useCurrentAcademicYear, useGradingPeriods } from '../../hooks/useSchool
 import { useYearExams } from '../../hooks/useExams'
 import { useExamPermissions } from '../../hooks/useExamsContext'
 import { useAttendanceDue } from '../../hooks/useAttendanceDue'
+import { useTermLine } from '../../hooks/useTermLine'
 import { usePhoneClasses } from '../school/classrooms/usePhoneClasses'
 import { classNames, earlyGrades } from '../school/classes/classes-model'
 import { useAcademicsI18n } from '../../lib/i18n'
@@ -56,6 +57,21 @@ function Loading() {
         {[0, 1, 2].map((i) => <SkeletonRow key={i} index={i} kind="today" lead="tile" />)}
       </div>
     </div>
+  )
+}
+
+/** Someone Academics has nothing for (the nurse): the drawn refusal under the overview's title. */
+export function OverviewRefused() {
+  const w = useWords()
+  const today = useSchoolToday()
+  const term = useTermLine()
+  return (
+    <NoAccess
+      page={w.t('title', 'Academics')}
+      line={[w.long(today), term].filter(Boolean).join(' · ')}
+      title={w.t('noAccessTitle', "Academics isn't part of your work here")}
+      who={w.t('noAccessWho', 'You can still open Students. Ask your school admin if you need more.')}
+    />
   )
 }
 
