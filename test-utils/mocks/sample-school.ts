@@ -96,12 +96,19 @@ const A = '/api/academics'
 const TODAY = SAMPLE.now.date
 
 export interface SampleSchoolOptions {
+  /** False where the drawn page has no family's leave request waiting (the shell's Today drawing). */
+  studentLeave?: boolean
   /** Who is signed in: a teacher reads the students of their own classes, leaders also read possible second records. */
   persona?: string
   /** Lists come in the order the approved screens draw them, whatever sort the page asks for: for captures only. */
   drawn?: boolean
   /** The moment the page is read (ISO), when it isn't the school's own `now`: it decides which bus trip is running. */
   now?: string
+}
+
+function withoutStudentLeave(inbox: ReturnType<typeof approvalsInbox>) {
+  const items = inbox.items.filter((i) => i.kind !== 'student_leave')
+  return { ...inbox, items, total: items.length, counts: { ...inbox.counts, student_leave: 0 } }
 }
 
 function page<T>(rows: readonly T[], url: URL, fallbackLimit = 50) {
@@ -315,7 +322,7 @@ function childMarks() {
   }))
 }
 
-export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.iso }: SampleSchoolOptions = {}): HttpHandler[] {
+export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.iso, studentLeave = true }: SampleSchoolOptions = {}): HttpHandler[] {
   const students = SAMPLE.students
   const view = studentsViewOf(persona)
   const me = persona && persona !== 'visitor' ? sessionPersona(persona).persona : undefined
@@ -569,7 +576,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return exam ? HttpResponse.json(exam) : notFound(url.pathname)
     }),
 
-    http.get(`${A}/approvals/inbox`, () => (family ? refused('FORBIDDEN') : HttpResponse.json(approvalsInbox(persona, view)))),
+    http.get(`${A}/approvals/inbox`, () => (family ? refused('FORBIDDEN') : HttpResponse.json(studentLeave ? approvalsInbox(persona, view) : withoutStudentLeave(approvalsInbox(persona, view))))),
     http.get(`${A}/schools/:schoolId/search`, search((q, limit) => schoolSearch.academics(q, limit, view))),
     http.get('/api/schools/:schoolId/search', search(schoolSearch.identity)),
     http.get('/api/finance/schools/:schoolId/search', (info) => (readsMoney(persona) ? search(schoolSearch.finance)(info) : refused('SEARCH_NOT_PERMITTED'))),
