@@ -71,10 +71,12 @@ export interface ConversationSplitProps {
   threadOpen?: boolean
   /** Phone: the pushed thread's name for the shell's bar, which hides the dock while the message box has the foot. */
   threadTitle?: string
+  /** Phone: the pushed thread has no message box (read only), so the shell's bar stays, with its Back. */
+  keepsDock?: boolean
   className?: string
 }
 
-export function ConversationSplit({ segments, list, thread, threadOpen = false, threadTitle = '', className }: ConversationSplitProps) {
+export function ConversationSplit({ segments, list, thread, threadOpen = false, threadTitle = '', keepsDock = false, className }: ConversationSplitProps) {
   const device = useConversationDevice()
   const phone = device === 'phone'
   const listScroll = useRef(0)
@@ -95,10 +97,10 @@ export function ConversationSplit({ segments, list, thread, threadOpen = false, 
   }, [phone, pushed])
 
   useLayoutEffect(() => {
-    if (!pushed) return
+    if (!pushed || keepsDock) return
     const handle = publishPhoneChrome({ title: threadTitle, hideTabBar: true })
     return () => handle.release()
-  }, [pushed, threadTitle])
+  }, [pushed, keepsDock, threadTitle])
 
   if (phone) {
     return (
@@ -183,7 +185,7 @@ export function ConversationList({ title, newAction, summary, find, more, label,
             phone ? 'mb-2.5 h-11 bg-[rgb(var(--background-secondary))]' : 'mx-3 mt-2 mb-1.5 h-9.5 bg-[rgb(var(--background-tertiary))]',
           )}
         >
-          <Search aria-hidden="true" className="h-4 w-4 flex-none" />
+          <Search aria-hidden="true" className="h-4.5 w-4.5 flex-none" />
           <PlainInput
             type="search"
             aria-label={find.label}
@@ -328,6 +330,10 @@ export interface ConversationThreadProps {
   foot?: ReactNode
   /** Where the thread opens: at the newest message, or at the top once earlier days are loaded. @default 'latest' */
   openAt?: 'latest' | 'top'
+  /** Phone: the thread is the page, so its title is the page's heading. */
+  pageHeading?: boolean
+  /** Phone: the foot is a line that ends the page, not the message box fixed over it, so no room is kept under the last message. */
+  footInFlow?: boolean
   className?: string
 }
 
@@ -349,6 +355,8 @@ export function ConversationThread({
   onRetry,
   foot,
   openAt = 'latest',
+  pageHeading = false,
+  footInFlow = false,
   className,
 }: ConversationThreadProps) {
   const { t } = useTranslation('common')
@@ -365,18 +373,24 @@ export function ConversationThread({
     target.scrollTop = openAt === 'top' ? 0 : target.scrollHeight
   }, [phone, openAt, last?.id, last?.status])
 
+  const Title = phone && pageHeading ? 'h1' : 'h2'
+  const titleClass = cn(
+    heading,
+    phone && 'text-2xl leading-7.5',
+    phone && pageHeading && /* allow-arbitrary-spacing: the approved thread page's title is 22px at 650 */ 'text-[22px] leading-7 font-[650]',
+  )
   const head = direct ? (
     <div className="flex min-w-0 flex-1 items-center gap-3">
       <Face face={direct} className="h-10 w-10 flex-none" />
       <span className="min-w-0">
-        <h2 className={cn(heading, phone && 'text-2xl leading-7.5')}>{title}</h2>
+        <Title className={titleClass}>{title}</Title>
         {sub && <p className={cn('m-0 mt-0.5 text-phone-footnote leading-4.5', secondary)}>{sub}</p>}
       </span>
     </div>
   ) : (
     <>
       <div className="min-w-0 flex-1">
-        <h2 className={cn(heading, phone && 'text-2xl leading-7.5')}>{title}</h2>
+        <Title className={titleClass}>{title}</Title>
         {sub && <p className={cn('m-0 mt-0.5 text-phone-footnote leading-4.5', secondary)}>{sub}</p>}
       </div>
       {members && members.length > 0 && !phone && (
@@ -406,7 +420,7 @@ export function ConversationThread({
         ref={scroller}
         tabIndex={0}
         aria-label={t('conversation.messages', 'Messages')}
-        className={cn('flex flex-col', phone ? 'pb-[150px]' : 'min-h-0 flex-1 overflow-y-auto px-4.5 pt-2 pb-3', focusRingInset)}
+        className={cn('flex flex-col', phone ? !footInFlow && 'pb-[150px]' : 'min-h-0 flex-1 overflow-y-auto px-4.5 pt-2 pb-3', focusRingInset)}
       >
         <div className="mt-auto" />
         {earlier && (

@@ -9,7 +9,7 @@ import { mergeMessages, myReadSeq, others, partyKey, quoteOf, readMarks, titleOf
 import { senderOf } from './sender'
 import { NOTHING_UNSENT, threadKey, useUnsent, type Outgoing } from './unsent'
 import { canReply, type Segment } from './segments'
-import type { When } from './when'
+import { dayDate, type When } from './when'
 
 type Line = ConversationPage['items'][number]
 
@@ -30,12 +30,6 @@ export interface ThreadPaneProps {
   onBack: () => void
 }
 
-/** Today's line reads "Wednesday, Feb 10"; an older day already leads with its weekday. */
-const dayDate = (day: string, when: When) => {
-  const style = { language: when.language, timeZone: when.timeZone }
-  const monthDay = formatSchoolDate(day, 'monthDay', style)
-  return day === when.today ? `${formatSchoolDate(day, 'weekday', style).split(',')[0]}, ${monthDay}` : monthDay
-}
 
 export function ThreadPane({ composerTo, notice, about: aboutLine, schoolId, conversation, segment, role, me, staff, when, onBack }: ThreadPaneProps) {
   const { t } = useTranslation('messages')
