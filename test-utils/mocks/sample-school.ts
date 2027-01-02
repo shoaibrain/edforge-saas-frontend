@@ -35,6 +35,7 @@ import {
   workspaceSettingsDto,
   sectionDto,
   studentNamed,
+  studentsOf,
 } from '../fixtures/sample-school'
 import { healthAlerts, studentAttendance, studentFamily, studentProfileDto } from '../fixtures/sample-school/student-record'
 import { LEAVING_PUPIL } from '../fixtures/sample-school/leaving'
@@ -159,6 +160,7 @@ const policy = (): AttendancePolicyResponseDto => ({ schoolId: SAMPLE.school.id,
  * switches (residence, library) join with its data: on without it, its pages would only fail.
  */
 export const SWITCHES_ON = {
+  acadIdCards: true,
   acadCoverOffers: true,
   acadInquiries: true,
   acadStudentLeave: true,
@@ -221,7 +223,18 @@ const refused = (code: string) => HttpResponse.json({ code, message: 'Permission
 const leads = (persona?: string) => !persona || ['admin', 'principal', 'vice-principal'].includes(persona)
 const readsMoney = (persona?: string) => !persona || ['admin', 'principal', 'vice-principal', 'accountant'].includes(persona)
 
+/** Grade 9 A as the Print ID cards view draws it: a photo on file for everyone but these three. */
+const NO_PHOTO_YET = new Set(['Nora Wright', 'Chloe Greene', 'Diego Thompson'])
+const cardPhoto = (studentId: string) => {
+  const holder = studentsOf(classByKey('9A')).find((x) => x.id === studentId)
+  return holder && !NO_PHOTO_YET.has(`${holder.firstName} ${holder.lastName}`)
+    ? [{ documentId: `${studentId}-photo`, studentId, schoolId: SAMPLE.school.id, documentType: 'photo' as const, fileName: 'photo.jpg', fileType: 'image/jpeg', fileSize: 120_000, status: 'ready' as const, uploadedAt: '2025-08-25T09:00:00.000Z', uploadedBy: 'system' }]
+    : []
+}
+
 const studentPapers = (studentId: string) => {
+  const drawn = cardPhoto(studentId)
+  if (drawn.length) return drawn
   const s = studentNamed('Ethan Carter')
   if (studentId !== s.id) return []
   return (['birth_certificate', 'transfer_certificate', 'photo', 'other'] as const).map((documentType, i) => ({

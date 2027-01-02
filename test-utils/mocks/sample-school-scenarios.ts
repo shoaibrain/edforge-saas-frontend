@@ -685,7 +685,18 @@ const RULES_SCENARIOS: Record<string, readonly HttpHandler[]> = {
   [`${RULES}:loading`]: [http.get(rulesPath, held)],
 }
 
+const CARDS = 'final-papers-id-cards'
+const cardRoster = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/sections/:sectionId/students', answer)
+// A school with the server's ID card switch off.
+const cardsOff = http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: {}, featureSwitches: { ...SWITCHES_ON, acadIdCards: false } }))
+const cardsRefused = http.get('/api/academics/sections/:sectionId/id-cards.pdf', () => HttpResponse.json({ code: 'ID_CARDS_FORBIDDEN', message: 'Only the school administration prints ID cards' }, { status: 403 }))
+
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  ...Object.fromEntries(['default', 'choose', 'chosen', 'single', 'another-day', 'offline'].map((st) => [`${CARDS}:${st}`, []])),
+  [`${CARDS}:loading`]: [cardRoster(held)],
+  [`${CARDS}:error`]: [cardRoster(failed('The class list'))],
+  [`${CARDS}:off`]: [cardsOff],
+  [`${CARDS}:denied`]: [cardsRefused],
   'academics-classes-add-section:default': ADD_SECTION,
   ...Object.fromEntries(['default', 'offline'].map((st) => [`finance-reports-collections:${st}`, [collectionsDashboard(false)]])),
   'finance-reports-collections:big': [collectionsDashboard(true)],

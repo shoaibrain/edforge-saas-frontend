@@ -115,3 +115,24 @@ describe('Students sheet while brothers and sisters are not checked', () => {
     }
   })
 })
+
+describe('Students sheet, Print ID cards', () => {
+  const action = (c: Partial<StudentsSheetContext>) => (studentsSheet('admin', { ...ctx, ...c }).bulk as unknown as { id: string; disabledReason?: (rows: StudentRow[]) => string | undefined }[])
+
+  it('sits between Move class and Export, as the design draws it', () => {
+    expect(action({ onPrintCards: () => undefined }).map((a) => a.id)).toEqual(['move', 'cards', 'export'])
+  })
+
+  it('is not offered while ID cards are switched off', () => {
+    expect(action({}).map((a) => a.id)).toEqual(['move', 'export'])
+  })
+
+  it('takes one class at a time, as the server prints them', () => {
+    const cards = action({ onPrintCards: () => undefined })[1]
+    const other = { ...row, id: 'st-2', section: { ...row.section, sectionId: 's-8A' } } as StudentRow
+    expect(cards.disabledReason!([row, row])).toBeUndefined()
+    expect(cards.disabledReason!([row, other])).toBe('studentsList.cards.oneClass')
+    expect(cards.disabledReason!([{ ...row, section: null }])).toBe('studentsList.cards.noClass')
+    expect(cards.disabledReason!(Array.from({ length: 101 }, () => row))).toBe('studentsList.cards.tooMany')
+  })
+})

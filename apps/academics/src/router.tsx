@@ -61,6 +61,7 @@ const EnterScoresPage = lazyRouteComponent(() => import(/* webpackChunkName: "ac
 const ClassroomsModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms'), 'ClassroomsModule')
 const ClassroomDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classroom-detail" */ './routes/classrooms/$sectionId'), 'ClassroomDetailPage')
 const SectionCreatePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-section-create" */ './routes/classrooms/create'), 'SectionCreatePage')
+const IdCardsPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-id-cards" */ './components/school/id-cards/IdCardsPage'), 'IdCardsPage')
 const TakeAttendancePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-take-attendance" */ './components/attendance/take-attendance/TakeAttendancePage'), 'TakeAttendancePage')
 const SectionEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-section-edit" */ './routes/classrooms/$sectionId.edit'), 'SectionEditPage')
 
@@ -220,6 +221,14 @@ const takeAttendanceRoute = createRoute({
 // Old academics URLs (scheduling, gradebooks, courses…) are answered by the
 // shell's legacy table (apps/shell/src/router/legacy-redirects.ts, S2-02).
 
+// Print: a classroom's student ID cards, /print?section=
+const printRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/print',
+    component: IdCardsPage,
+    validateSearch: (search: Record<string, unknown>): { section?: string } => (typeof search.section === 'string' && search.section ? { section: search.section } : {}),
+})
+
 const examsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/exams',
@@ -304,6 +313,7 @@ const routeTree = rootRoute.addChildren([
     studentEnrollmentRoute,
     studentLeaveRoute,
     studentProfileRoute,
+    printRoute,
     // Classrooms (nested tree)
     classroomsLayoutRoute.addChildren([
         classroomsIndexRoute,

@@ -1220,7 +1220,7 @@ export async function getSectionRosterPdf(sectionId: string, schoolId: string, q
 }
 
 /** A refused blob request carries its error envelope as a Blob; read it back so `readApiError` sees the code. */
-async function withJsonErrorBody(err: unknown): Promise<unknown> {
+export async function withJsonErrorBody(err: unknown): Promise<unknown> {
   const response = (err as { response?: { data?: unknown } })?.response
   if (!response || !(response.data instanceof Blob)) return err
   try {

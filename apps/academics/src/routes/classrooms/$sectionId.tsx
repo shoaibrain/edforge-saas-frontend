@@ -32,6 +32,7 @@ import { ENDED_EMPLOYMENT, flattenStaffData, useSchoolStaff } from '../../hooks/
 import { courseKeys, useCourse } from '../../hooks/useCourses'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useClassroomStaffWrite } from '../../hooks/useClassroomStaffWrite'
+import { useMayPrintIdCards } from '../../components/school/id-cards/useMayPrintIdCards'
 import { ClassroomActionsMenu } from '../../components/classrooms/ClassroomActionsMenu'
 import { ClosedClassroomBanner } from '../../components/classrooms/ClosedClassroomBanner'
 import { CloseClassroomPage } from '../../components/classrooms/people/CloseClassroomPage'
@@ -179,6 +180,8 @@ function ClassroomDetail() {
 
   // ABAC
   const schedPerms = useResourcePermissions('scheduling')
+  const idCards = useMayPrintIdCards(schoolId)
+  const printIdCards = idCards.on && idCards.allowed ? () => navigate({ to: '/print', search: { section: sectionId } }) : undefined
   const gradePerms = useResourcePermissions('grades')
   const canTakeAttendance = usePermission('create', 'attendance')
   const isOnStaff = useClassroomStaffWrite()
@@ -308,11 +311,12 @@ function ClassroomDetail() {
   if (streamOn && search.mode === 'post' && !closed) return <NewPost section={section} schoolId={schoolId} />
 
   if (isPhone && !(streamOn && activeTab === 'overview' && !search.mode)) {
-    const actions = schedPerms.edit ? (
+    const actions = schedPerms.edit || printIdCards ? (
       <ClassroomActionsMenu
-        onEdit={closed ? undefined : () => navigate({ to: `/classrooms/${sectionId}/edit` })}
+        onEdit={closed || !schedPerms.edit ? undefined : () => navigate({ to: `/classrooms/${sectionId}/edit` })}
         onRosterPdf={() => navigate({ search: { tab: 'people', mode: 'roster' } as never })}
-        onClose={offerClose ? () => navigate({ search: { tab: activeTab, mode: 'close' } as never }) : undefined}
+        onIdCards={printIdCards}
+        onClose={offerClose && schedPerms.edit ? () => navigate({ search: { tab: activeTab, mode: 'close' } as never }) : undefined}
         onDelete={schedPerms.delete ? () => setConfirmDelete(true) : undefined}
         canDelete={section.currentEnrollment === 0}
       />
@@ -347,11 +351,12 @@ function ClassroomDetail() {
   // The page head (P-5 `classroom`, S11-01): the system's head in place of the dark cover hero.
   // Grade · class teacher above the classroom's name (L-16); Take attendance and Enter marks beside it.
   const markable = !closed && (gradePerms.create || onStaff)
-  const actions = schedPerms.edit ? (
+  const actions = schedPerms.edit || printIdCards ? (
     <ClassroomActionsMenu
-      onEdit={closed ? undefined : () => navigate({ to: `/classrooms/${sectionId}/edit` })}
+      onEdit={closed || !schedPerms.edit ? undefined : () => navigate({ to: `/classrooms/${sectionId}/edit` })}
       onRosterPdf={() => navigate({ search: { tab: 'people', mode: 'roster' } as never })}
-      onClose={offerClose ? () => navigate({ search: { tab: activeTab, mode: 'close' } as never }) : undefined}
+        onIdCards={printIdCards}
+      onClose={offerClose && schedPerms.edit ? () => navigate({ search: { tab: activeTab, mode: 'close' } as never }) : undefined}
       onDelete={schedPerms.delete ? () => setConfirmDelete(true) : undefined}
       canDelete={section.currentEnrollment === 0}
     />

@@ -2393,7 +2393,8 @@
       "saving": "Saving...",
       "closeClassroom": "Close classroom…",
       "deleteClassroom": "Delete",
-      "deleteOnlyEmpty": "Only a classroom with no students"
+      "deleteOnlyEmpty": "Only a classroom with no students",
+      "printIdCards": "Print ID cards"
     },
     "aria": {
       "tabs": "Classrooms tabs",
@@ -6245,6 +6246,7 @@
     "done": "Done",
     "bulk": {
       "move": "Move class",
+      "cards": "Print ID cards",
       "export": "Export"
     },
     "move": {
@@ -6391,6 +6393,12 @@
           "body": "Absent students show here as each class saves."
         }
       }
+    },
+    "cards": {
+      "noClass": "Give these students a classroom first",
+      "oneClass": "Choose students from one classroom",
+      "tooMany": "Choose at most {{max}} students",
+      "failed": "Couldn’t make the ID cards. Try again."
     }
   },
   "takeAttendance": {
@@ -7562,5 +7570,84 @@
     },
     "missing_one": "{{n}} class hasn’t taken attendance",
     "missing_other": "{{n}} classes haven’t taken attendance"
+  },
+  "idCards": {
+    "title": "ID cards",
+    "classes": "Classes",
+    "sub_one": "{{name}} · {{n}} student",
+    "sub_other": "{{name}} · {{n}} students",
+    "cards_one": "{{n}} card",
+    "cards_other": "{{n}} cards",
+    "sheets_one": "{{n}} sheet",
+    "sheets_other": "{{n}} sheets",
+    "studentsCount_one": "{{n}} student",
+    "studentsCount_other": "{{n}} students",
+    "lead": {
+      "sheet": "{{cards}} on {{sheets}}.",
+      "single": "{{cards}}, one to a page.",
+      "chosen": "{{students}} chosen: {{cards}} on {{sheets}}.",
+      "missing_one": "{{n}} student has no photo yet.",
+      "missing_other": "{{n}} students have no photo yet.",
+      "missingChosen_one": "{{n}} of them has no photo yet.",
+      "missingChosen_other": "{{n}} of them have no photo yet."
+    },
+    "who": {
+      "label": "Who",
+      "all_one": "All {{n}} student",
+      "all_other": "All {{n}} students",
+      "choose": "Choose students",
+      "chosen": "{{n}} chosen"
+    },
+    "paper": {
+      "label": "Paper",
+      "sheet": "9 to an A4 sheet",
+      "single": "One card per page"
+    },
+    "valid": {
+      "label": "Valid until",
+      "year": "{{date}} · end of the year",
+      "yearUnknown": "End of the year",
+      "other": "Another day",
+      "choose": "Choose the day the cards are valid until.",
+      "past": "Choose today or a later day."
+    },
+    "print": {
+      "sheet": "Print {{cards}} · {{sheets}}",
+      "single": "Print {{cards}}",
+      "note": "Opens a PDF to print or save."
+    },
+    "offline": "Making the cards needs the internet.",
+    "photos": {
+      "title": "No photo yet",
+      "row": "{{id}} · prints an empty photo box",
+      "failed": "Couldn’t check who has a photo."
+    },
+    "how": {
+      "sheet": "Fronts print first, then the backs on the next page, for two-sided printing on the long edge.",
+      "single": "Each card is its own page, front then back, for a card printer."
+    },
+    "choose": {
+      "title": "Choose students",
+      "help": "For a lost card or a new student. Up to {{max}} at a time.",
+      "summary": "{{cards}} on {{sheets}}",
+      "print_one": "Print {{n}} card",
+      "print_other": "Print {{n}} cards"
+    },
+    "off": {
+      "title": "ID cards aren’t printed from EdForge here",
+      "body": "Student photos and details are on each student’s record."
+    },
+    "denied": {
+      "title": "The school office prints ID cards",
+      "body": "Only the principal, the vice principal or an organization admin prints a class’s cards. For a lost card, ask the office."
+    },
+    "empty": {
+      "title": "No students here yet",
+      "body": "ID cards print for the students of a classroom."
+    },
+    "error": {
+      "title": "Couldn't load the class list",
+      "body": "Check your connection and try again. Nothing you saved is lost."
+    }
   }
 }
