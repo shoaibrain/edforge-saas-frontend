@@ -1,5 +1,6 @@
 // The design's accountant at Alder Ridge School on Wednesday February 10 2027: two receipts not yet sent.
 import { renderHook, waitFor } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
@@ -46,5 +47,13 @@ describe('a leader’s search before typing', () => {
     server.use(...sampleSchoolHandlers({ persona: 'admin' }))
     const { result } = renderHook(() => useNeedsYou('admin', true), { wrapper: Fresh })
     await waitFor(() => expect(result.current.needs.map((n) => n.title)).toContain('2 classes haven’t taken attendance'), { timeout: 8000 })
+  }, 15000)
+
+  it('says so when the year can’t be read, not that nothing waits', async () => {
+    server.use(...sampleSchoolHandlers({ persona: 'admin' }))
+    server.use(http.get('*/api/schools/:schoolId/academic-years*', () => new HttpResponse(null, { status: 500 })), http.get('*/api/schools/:schoolId/academic-years/current', () => new HttpResponse(null, { status: 500 })))
+    const own = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const { result } = renderHook(() => useNeedsYou('admin', true), { wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={own}>{children}</QueryClientProvider> })
+    await waitFor(() => expect(result.current.needs.map((n) => n.title)).toContain("Today's attendance could not be loaded."), { timeout: 12000 })
   }, 15000)
 })
