@@ -29,9 +29,20 @@ interface ServerNote {
   acknowledgedAt: string | null
 }
 
+type Request = ReturnType<typeof usePortalRequest>
+
+/** Each path is written out so the school check can read it. */
 const SOURCES = {
-  health: { list: '/academics/health-room/family', one: '/academics/health-room/visits', off: 'HEALTH_ROOM_DISABLED' },
-  incident: { list: '/academics/incidents/family', one: '/academics/incidents', off: 'INCIDENTS_DISABLED' },
+  health: {
+    off: 'HEALTH_ROOM_DISABLED',
+    list: (studentId: string, request: Request) => apiGet<{ items: ServerNote[] }>('/academics/health-room/family', { studentId }, request),
+    read: (id: string, studentId: string, request: Request) => apiPost<ServerNote>(`/academics/health-room/visits/${id}/acknowledge`, { studentId }, request),
+  },
+  incident: {
+    off: 'INCIDENTS_DISABLED',
+    list: (studentId: string, request: Request) => apiGet<{ items: ServerNote[] }>('/academics/incidents/family', { studentId }, request),
+    read: (id: string, studentId: string, request: Request) => apiPost<ServerNote>(`/academics/incidents/${id}/acknowledge`, { studentId }, request),
+  },
 } as const
 const KINDS = ['health', 'incident'] as const
 
@@ -51,7 +62,7 @@ export function useChildNotes(studentId: string) {
       queryKey: ['portal-child-notes', kind, studentId],
       queryFn: async (): Promise<ChildNote[] | 'off'> => {
         try {
-          const { items } = await apiGet<{ items: ServerNote[] }>(SOURCES[kind].list, { studentId }, request)
+          const { items } = await SOURCES[kind].list(studentId, request)
           return items.map((n) => toNote(kind, n))
         } catch (error) {
           if (readDomainCode(error) === SOURCES[kind].off) return 'off' as const
@@ -88,7 +99,7 @@ export function useReadNote(studentId: string, note: ChildNote) {
   const request = usePortalRequest()
   const client = useQueryClient()
   return useMutation({
-    mutationFn: () => apiPost<ServerNote>(`${SOURCES[note.kind].one}/${note.id}/acknowledge`, { studentId }, request),
+    mutationFn: () => SOURCES[note.kind].read(note.id, studentId, request),
     onSuccess: (saved) => {
       client.setQueryData<ChildNote[] | 'off'>(['portal-child-notes', note.kind, studentId], (held) =>
         Array.isArray(held) ? held.map((n) => (n.id === note.id ? toNote(note.kind, saved) : n)) : held,
