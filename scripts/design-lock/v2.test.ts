@@ -53,6 +53,16 @@ describe('design 2 lock and map (v2.mjs)', () => {
     expect(map.screens['shell-today-today--as-vp'].persona).toBe('vp')
   })
 
+  it('judges a refused page as the person it refuses, not as the first persona', async () => {
+    const dir = design()
+    const places = JSON.parse(readFileSync(join(dir, 'places/places.json'), 'utf8'))
+    Object.assign(places.places[0].views[0], { states: ['default', 'empty', 'denied'], statePersona: { denied: 'vice-principal' } })
+    writeFileSync(join(dir, 'places/places.json'), JSON.stringify(places))
+    const { map } = await build(dir, record)
+    expect(map.screens['shell-today-today--denied'].persona).toBe('vp')
+    expect(map.screens['shell-today-today--empty'].persona).toBe('admin')
+  })
+
   it('keeps a capture a builder mapped while its screen is unchanged, and resets it when redrawn', async () => {
     const dir = design()
     const mapped = { status: 'mapped', design: 'screens/shell/today/today.html', place: 'today/today', route: '/home', scenario: 'x' }
