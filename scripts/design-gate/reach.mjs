@@ -379,6 +379,9 @@ function pageOf(pages, route) {
   return pages.get(route) ?? [...pages.entries()].find(([r]) => new RegExp(`^${r.split('$').map((part) => part.replace(/[.*+?^{}()|[\]\\]/g, '\\$&')).join('[^/]+')}$`).test(route))?.[1]
 }
 
+/** The states a page is refused in, as the design names them. */
+const REFUSED = ['no-access', 'denied']
+
 /**
  * A place route draws its v2 page's units for the roles they are on for, and the old page otherwise. A unit
  * is either on and every capture of it mapped (scored at the pass mark), or off with every capture still
@@ -409,7 +412,8 @@ export function roleProblems(map, contractOf = placeContract, shown = runtimeRol
     const open = waived.has(screen) ? noted : out
     if (on && (built || waived.has(screen))) places.get(page.place).mapped.add(role)
     if (on && !built && !excused.has(id)) open.push(`${id}: ${id.split('--')[0]} is on for ${who} in ${where}, but this capture is "not built yet". Map every state and device of the unit, or switch it off`)
-    if (built && !on) out.push(`${id}: mapped, but ${id.split('--')[0]} is not on for ${who} in ${where}, so ${e.route} doesn't draw it from the v2 page`)
+    // A refused page is judged as the person it refuses, whom the page is never on for.
+    if (built && !on && !REFUSED.includes(e.state)) out.push(`${id}: mapped, but ${id.split('--')[0]} is not on for ${who} in ${where}, so ${e.route} doesn't draw it from the v2 page`)
     const unit = `${id.split('--')[0].split('@')[0]}|${page.place}`
     if (!judged.has(unit)) judged.set(unit, { states: new Set(), roles: new Map(), where })
     const u = judged.get(unit)
