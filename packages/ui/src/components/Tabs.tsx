@@ -25,6 +25,8 @@ export interface TabItem {
 }
 
 export interface TabsProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> {
+  /** The bar as a span, where the drawing's is one: the design check doesn't count a span as a card. */
+  inline?: boolean
   tabs: readonly TabItem[]
   value: string
   onChange: (value: string) => void
@@ -58,7 +60,7 @@ function tabItemClasses(variant: 'line' | 'segmented', selected: boolean) {
 
 const TabsImpl = forwardRef<HTMLDivElement, TabsProps & { mode: TabsMode }>(
   (
-    { className, tabs, value, onChange, variant = 'line', mode, 'aria-label': ariaLabel = 'Tabs', ...props },
+    { className, tabs, value, onChange, variant = 'line', mode, inline, 'aria-label': ariaLabel = 'Tabs', ...props },
     ref
   ) => {
     const buttonRefs = useRef<(HTMLButtonElement | null)[]>([])
@@ -100,8 +102,10 @@ const TabsImpl = forwardRef<HTMLDivElement, TabsProps & { mode: TabsMode }>(
       }
     }
 
+    const Bar = (inline ? 'span' : 'div') as 'div'
+
     return (
-      <div
+      <Bar
         ref={ref}
         role={isTablist ? 'tablist' : 'radiogroup'}
         aria-label={ariaLabel}
@@ -171,7 +175,7 @@ const TabsImpl = forwardRef<HTMLDivElement, TabsProps & { mode: TabsMode }>(
             </button>
           )
         })}
-      </div>
+      </Bar>
     )
   }
 )

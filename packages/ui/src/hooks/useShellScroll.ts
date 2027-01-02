@@ -72,11 +72,13 @@ interface Surface {
   marked: boolean
 }
 
-/** The relative luminance of the paper under `el`, or the mark it carries (`data-surface="dark" | "light"`). */
+/** The relative luminance of the paper under `el`, or the mark it carries (`data-surface="dark" | "light"`).
+ *  `data-surface="paper"` is a picture measured as white paper, since it has no colour to read. */
 function surfaceOf(start: Element | null): Surface {
   for (let el = start; el && el !== document.documentElement; el = el.parentElement) {
     const mark = el.getAttribute('data-surface')
     if (mark === 'dark' || mark === 'light') return { L: mark === 'dark' ? 0 : 1, marked: true }
+    if (mark === 'paper') return { L: 1, marked: false }
     const bg = getComputedStyle(el).backgroundColor
     const m = bg.match(/[\d.]+(e-?\d+)?/g)
     if (!m || (m.length > 3 && +m[3] < 0.5)) continue
@@ -192,6 +194,8 @@ class ShellScrollStore {
     this.pane = pane
     this.last = pane.scrollTop
     pane.addEventListener('scroll', this.onScroll, { passive: true })
+    // A picture that loads into a box already its size changes what is under the glass without resizing anything.
+    pane.addEventListener('load', this.settleSoon, true)
     window.addEventListener('resize', this.schedule)
     // A box that opens or closes over the page brings or takes its scrim; boxes mount at the end of the body.
     if (typeof MutationObserver !== 'undefined') {
@@ -212,6 +216,7 @@ class ShellScrollStore {
   private detach() {
     if (!this.pane) return
     this.pane.removeEventListener('scroll', this.onScroll)
+    this.pane.removeEventListener('load', this.settleSoon, true)
     window.removeEventListener('resize', this.schedule)
     document.removeEventListener('transitionend', this.onBoxSettled)
     this.boxes?.disconnect()

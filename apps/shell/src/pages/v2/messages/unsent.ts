@@ -56,15 +56,33 @@ export interface Outgoing {
   clientMessageId: string
   text: string
   replyToSeq?: number
+  attachmentIds?: string[]
   status: 'sending' | 'failed'
+}
+
+/** A photo or PDF on its way to being sent: waiting for a connection, uploading, being checked, or refused. */
+export interface DraftFile {
+  key: string
+  name: string
+  type: string
+  size: number
+  status: 'waiting' | 'uploading' | 'checking' | 'ready' | 'rejected' | 'failed' | 'wrongType' | 'tooBig'
+  /** Gone once uploaded. */
+  file?: File
+  /** How much of it has reached storage, once the browser says. */
+  percent?: number
+  /** The chosen file, kept for its small picture above the message box. */
+  preview?: Blob
+  attachmentId?: string
 }
 
 export interface ThreadUnsent {
   draft: string
   replyTo: ConversationPage['items'][number] | null
   outbox: Outgoing[]
+  files: DraftFile[]
 }
 
-export const NOTHING_UNSENT: ThreadUnsent = { draft: '', replyTo: null, outbox: [] }
+export const NOTHING_UNSENT: ThreadUnsent = { draft: '', replyTo: null, outbox: [], files: [] }
 
 export const threadKey = (schoolId: string, role: RoleContext, me: string, conversationId: string) => unsentKey('thread', schoolId, role, me, conversationId)

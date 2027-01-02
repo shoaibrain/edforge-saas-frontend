@@ -20,12 +20,14 @@ export interface PdfPaperProps {
   offline?: boolean
   onRetry?: () => void
   className?: string
+  /** A thumbnail beside the file's name: the page's words aren't repeated. */
+  silent?: boolean
 }
 
 /** Sharp on a phone without a canvas too large for iOS to hold. */
 const MAX_DENSITY = 3
 
-export function PdfPaper({ file, label, failed, offline, onRetry, className }: PdfPaperProps) {
+export function PdfPaper({ file, label, failed, offline, onRetry, className, silent }: PdfPaperProps) {
   const { t } = useTranslation('common')
   const box = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -102,7 +104,7 @@ export function PdfPaper({ file, label, failed, offline, onRetry, className }: P
       <canvas ref={canvas} aria-hidden="true" className={cn('block h-auto w-full', !ready && 'invisible absolute')} />
       {ready ? (
         <div className="sr-only">
-          {drawn.words.map((line, i) => (
+          {(silent ? [] : drawn.words).map((line, i) => (
             <p key={i}>{line}</p>
           ))}
         </div>
