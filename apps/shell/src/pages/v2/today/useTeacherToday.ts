@@ -14,6 +14,8 @@ const PAUSES = new Set(['lunch', 'recess', 'break', 'assembly'])
 
 /** What "Coming up" needs from the day: the grades taught, the homeroom and the bell. */
 export interface TeacherContext {
+  /** The classes they are on the staff of. */
+  sectionIds?: ReadonlySet<string>
   grades: ReadonlySet<string>
   homeroom?: { name: string; studentCount: number; studentIds: readonly string[] }
   periodAt: (hhmm: string) => string | undefined
@@ -85,6 +87,7 @@ export function useTeacherToday(schoolId: string, today: string, now: string, ti
     const periods = timetable?.periods ?? []
     const slots = withDatedTimes(bellData?.items ?? [], periods).map((p) => ({ periodId: p.periodId, name: p.classPeriodName, startTime: p.startTime, endTime: p.endTime, pause: PAUSES.has(p.periodType) }))
     const context: TeacherContext = {
+      sectionIds: new Set(classes.state === 'ready' ? (classes.data?.items ?? []).map((c) => c.sectionId) : []),
       grades: new Set(classes.state === 'ready' ? (classes.data?.items ?? []).flatMap((c) => (c.gradeLevel ? [c.gradeLevel] : [])) : []),
       homeroom: home?.sectionName && roster.state === 'ready' && roster.data
         ? { name: home.sectionName, studentCount: home.studentCount, studentIds: roster.data.students.map((st) => st.studentId) }

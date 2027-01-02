@@ -20,7 +20,7 @@ import { secondRecords, studentListItem, studentsListed } from '../fixtures/samp
 import { SAMPLE_ROUTES, TRANSPORT_RULES, childBus, tripAt } from '../fixtures/sample-school/transport'
 import { PHOTO_FORM, TRIP_FORM, sentResponse } from '../fixtures/sample-school/forms'
 import { SAMPLE_OCCUPANCY, passesAt, sheetFor } from '../fixtures/sample-school/residence'
-import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
+import { PAID_RECEIPT, refundedPayment, reopenedBill, voidedAudit, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
 import { classroomGradebook } from '../fixtures/sample-school/stream'
 import { timetableHandlers, winterPaperHandlers } from './sample-school-timetable'
 import { MEETING_DAY, meetingTimes } from '../fixtures/sample-school/meetings'
@@ -44,16 +44,28 @@ const noNetwork = () => HttpResponse.error()
 
 const INVOICE = 'finance-billing-invoice'
 const invoiceAs = (answer: typeof paidInvoice) => http.get('/api/finance/schools/:schoolId/invoices/:invoiceId', ({ params }) => (params.invoiceId === DRAWN_INVOICE.id ? HttpResponse.json(answer()) : undefined))
-const settledSends = http.get('/api/finance/schools/:schoolId/billing-messages', ({ request }) => (new URL(request.url).searchParams.get('kind') === 'invoice' ? HttpResponse.json({ items: [invoiceDelivery(true)] }) : undefined))
 /** The family's account once that bill is paid or voided: nothing owing. */
-const settledAccount = http.get('/api/finance/schools/:schoolId/accounts', ({ request }) => (new URL(request.url).searchParams.get('studentId') === DRAWN_INVOICE.studentId ? HttpResponse.json({ items: [{ ...drawnAccount(), balance: 0, overdueAmount: 0, openInvoiceCount: 0, oldestDueDate: undefined, daysLate: 0 }], hasMore: false }) : undefined))
+const settledAccount = http.get('/api/finance/schools/:schoolId/student-accounts', ({ request }) => (new URL(request.url).searchParams.get('studentId') === DRAWN_INVOICE.studentId ? HttpResponse.json({ items: [{ ...drawnAccount(), balance: 0, overdueAmount: 0, openInvoiceCount: 0, oldestDueDate: undefined, daysLate: 0 }], hasMore: false }) : undefined))
 const RECEIPT = 'finance-payments-receipt'
 /** Amelia's payment in another state; any other payment falls through to the school. */
 const paymentAs = (answer: typeof refundedPayment) => http.get('/api/finance/payments/:paymentId', ({ params }) => (params.paymentId === PAID_RECEIPT.payment.id ? HttpResponse.json(answer()) : undefined))
+const voidedTrail = http.get('/api/finance/schools/:schoolId/audit', ({ request }) => (new URL(request.url).searchParams.get('entityId') === PAID_RECEIPT.payment.id ? HttpResponse.json({ items: [voidedAudit()], hasMore: false }) : undefined))
+const billOpenAgain = http.get('/api/finance/schools/:schoolId/invoices/:invoiceId', ({ params }) => (params.invoiceId === PAID_RECEIPT.invoice.id ? HttpResponse.json(reopenedBill()) : undefined))
 /** The receipt's message was sent and bounced. */
 const bounced = http.get('/api/finance/schools/:schoolId/billing-messages', () =>
   HttpResponse.json({ items: [{ kind: 'receipt', id: PAID_RECEIPT.payment.id, state: 'failed', deliveryKnown: true, messages: [] }] }),
 )
+
+function heldSecondRead() {
+  let reads = 0
+  return [
+    http.get('/api/finance/payments/:paymentId/receipt', () => {
+      reads = 0
+      return undefined
+    }),
+    http.get('/api/finance/payments/:paymentId', async () => (++reads > 1 ? held() : undefined)),
+  ]
+}
 
 const PAYMENTS = 'finance-payments-payments'
 const F = '/api/finance/schools/:schoolId'
@@ -1547,25 +1559,36 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${FINANCE_HOME}:error`]: [http.get('/api/finance/schools/:schoolId/dashboard/summary', failed('This term’s figures')), homeAccounts(DRAWN_MONEY.usual), reminding],
   [`${FINANCE_HOME}:loading`]: [http.get('/api/finance/schools/:schoolId/dashboard/summary', held)],
 
-  [`${INVOICE}:default`]: [],
-  [`${INVOICE}:paid`]: [invoiceAs(paidInvoice), invoicePaper('paid'), settledSends, settledAccount, http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', () => HttpResponse.json([paidInvoicePayment()]))],
-  [`${INVOICE}:voided`]: [invoiceAs(voidedInvoice), invoicePaper('voided'), settledSends, settledAccount],
+  [`${INVOICE}:default`]: [reminding],
+  [`${INVOICE}:paid`]: [invoiceAs(paidInvoice), invoicePaper('paid'), settledAccount, http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', () => HttpResponse.json([paidInvoicePayment()]))],
+  [`${INVOICE}:voided`]: [invoiceAs(voidedInvoice), invoicePaper('voided'), settledAccount],
   // The office asked; the principal has not decided.
   [`${INVOICE}:void-asked`]: [
+    reminding,
     http.get('/api/finance/schools/:schoolId/money-requests', () => HttpResponse.json({ items: [askedVoid()], hasMore: false })),
     http.get('/api/finance/schools/:schoolId/approvals', () => HttpResponse.json({ items: [{ id: askedVoid().id, kind: 'invoice_void', canDecide: false, canWithdraw: false }], truncated: false })),
   ],
   // The capture cuts the network once the bill is read.
-  [`${INVOICE}:offline`]: [],
-  [`${INVOICE}:error`]: [http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', failed('Payments'))],
+  [`${INVOICE}:offline`]: [reminding],
+  [`${INVOICE}:void-sheet`]: [reminding],
+  // The void does not save, and the server says nothing about why.
+  [`${INVOICE}:void-failed`]: [reminding, http.patch('/api/finance/schools/:schoolId/invoices/:invoiceId', () => new HttpResponse(null, { status: 400 }))],
+  [`${INVOICE}:error`]: [reminding, http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', failed('Payments'))],
   [`${INVOICE}:loading`]: [http.get('/api/finance/schools/:schoolId/invoices/:invoiceId', held)],
+  // The sheet opens over the receipt as the school has it; the capture cuts the network for offline.
+  ['finance-payments-refund:confirm']: [],
+  ['finance-payments-refund:error']: [],
+  ['finance-payments-refund:offline']: [],
+  ['finance-payments-refund:save-error']: [http.post('/api/finance/schools/:schoolId/payments/:paymentId/refund', () => HttpResponse.json({}, { status: 409 }))],
+  // The page reads the payment once; the sheet reads it again as it opens, and that read is held.
+  ['finance-payments-refund:loading']: heldSecondRead(),
   [`${RECEIPT}:default`]: [],
   // Blake's receipt, with the refund that waits: both are in the school as it is.
   [`${RECEIPT}:waiting`]: [],
   // The capture cuts the network once the receipt is read.
   [`${RECEIPT}:offline`]: [],
   [`${RECEIPT}:refunded`]: [paymentAs(refundedPayment), receiptPaper('refunded')],
-  [`${RECEIPT}:voided`]: [paymentAs(voidedPayment), receiptPaper('voided')],
+  [`${RECEIPT}:voided`]: [paymentAs(voidedPayment), receiptPaper('voided'), voidedTrail, billOpenAgain],
   [`${RECEIPT}:error`]: [bounced],
   [`${RECEIPT}:loading`]: [http.get('/api/finance/payments/:paymentId/receipt', held)],
 }

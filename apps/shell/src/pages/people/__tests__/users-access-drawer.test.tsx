@@ -470,6 +470,40 @@ describe('Users & Access person drawer', () => {
     expect(within(open).getByText("They haven't signed in yet. Cancelling stops their sign-in link.")).toBeInTheDocument()
   })
 
+  it('cancels an invitation by disabling the account, as the dialog says', async () => {
+    const user = userEvent.setup()
+    mock(apiDelete).mockResolvedValue(undefined)
+    renderAt('/settings/organization/access?person=user-b')
+    await user.click(within(await drawer()).getByRole('button', { name: 'Cancel invitation…' }))
+    const dialog = await screen.findByRole('dialog', { name: "Cancel Blake Example's invitation?" })
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel invitation' }))
+    await waitFor(() => expect(mock(apiDelete).mock.calls.map(([u]) => u)).toContain('/users/user-b'))
+    expect(mock(apiDelete).mock.calls.map(([u]) => u)).not.toContain('/users/user-b?purge=true')
+  })
+
+  it('removes a disabled account that never signed in, saying it is for good', async () => {
+    const user = userEvent.setup()
+    mock(apiDelete).mockResolvedValue(undefined)
+    renderAt('/settings/organization/access?person=user-d')
+    await user.click(within(await drawer()).getByRole('button', { name: 'Remove account…' }))
+    const dialog = await screen.findByRole('dialog', { name: "Remove Drew Example's account?" })
+    expect(within(dialog).getByText(/it can't be undone/)).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Remove account' }))
+    await waitFor(() => expect(apiDelete).toHaveBeenCalledWith('/users/user-d?purge=true'))
+    // The account is gone, so its panel closes.
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Enable account' })).not.toBeInTheDocument())
+  })
+
+  it('says why an account cannot be removed', async () => {
+    const user = userEvent.setup()
+    mock(apiDelete).mockRejectedValue(refused(409, 'USER_HAS_PORTAL_ACCESS', '/users/user-d'))
+    renderAt('/settings/organization/access?person=user-d')
+    await user.click(within(await drawer()).getByRole('button', { name: 'Remove account…' }))
+    const dialog = await screen.findByRole('dialog', { name: "Remove Drew Example's account?" })
+    await user.click(within(dialog).getByRole('button', { name: 'Remove account' }))
+    expect(await within(dialog).findByText("This account gives Drew parent or student access, so it can't be removed.")).toBeInTheDocument()
+  })
+
   it("shows no two-step state for another person until the server keeps it (BA1), and no reset control (BA2)", async () => {
     renderAt('/settings/organization/access?person=user-a')
     const open = await drawer()
