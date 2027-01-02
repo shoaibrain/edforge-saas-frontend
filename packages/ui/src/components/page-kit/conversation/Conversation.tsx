@@ -138,8 +138,8 @@ export function ConversationSplit({ segments, list, thread, threadOpen = false, 
 export interface ConversationListProps {
   /** "Colleagues", "Families": the segment's name. Not drawn on a phone, where the dock carries New. */
   title: ReactNode
-  /** The plain New button beside the title. */
-  newAction?: ConversationAction & { shortLabel?: string }
+  /** The plain New button beside the title. Disabled while nothing can be sent. */
+  newAction?: ConversationAction & { shortLabel?: string; disabled?: boolean }
   /** "2 unread in one conversation · As of 10:48 AM". */
   summary?: ReactNode
   /** Big lists: a find field above the rows. */
@@ -154,7 +154,7 @@ export interface ConversationListProps {
 
 function ListNew({ action }: { action: NonNullable<ConversationListProps['newAction']> }) {
   return (
-    <button type="button" className={cn(stateButton.plain, 'touch:text-base touch:leading-[1.4]', focusRing)} aria-label={action.label} onClick={action.onPress}>
+    <button type="button" className={cn(stateButton.plain, 'touch:text-base touch:leading-[1.4] disabled:cursor-default disabled:opacity-45', focusRing)} aria-label={action.label} disabled={action.disabled} onClick={action.onPress}>
       <SquarePen aria-hidden="true" />
       {action.shortLabel ?? action.label}
     </button>
@@ -826,7 +826,7 @@ export function ConversationEmpty({ title, body, near, action }: ConversationEmp
         </ul>
       )}
       {action && (
-        <button type="button" className={cn(stateButton.filled, focusRing)} onClick={action.onPress}>
+        <button type="button" className={cn(stateButton.filled, 'touch:text-base touch:leading-[1.4]', focusRing)} onClick={action.onPress}>
           <SquarePen aria-hidden="true" />
           {action.label}
         </button>
