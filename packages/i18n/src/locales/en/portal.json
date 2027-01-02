@@ -361,7 +361,11 @@
       "weekTitle": "{{name}}, week by week",
       "weekSummary": "{{count}} periods a week.",
       "weekSummary_one": "{{count}} period a week.",
-      "today": "Today, {{date}}"
+      "today": "Today, {{date}}",
+      "bellIn": "{{period}} · bell in {{minutes}} min",
+      "own_was": "Your <b>{{course}}</b> with {{name}} was at {{time}}",
+      "own_now": "Your <b>{{course}}</b> with {{name}} is now",
+      "own_at": "Your <b>{{course}}</b> with {{name}} is at {{time}}"
     },
     "coming": {
       "title": "Coming up",

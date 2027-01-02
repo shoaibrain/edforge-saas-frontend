@@ -361,7 +361,11 @@
       "weekTitle": "{{name}}, हप्ताभर",
       "weekSummary": "हप्तामा {{count}} घण्टी।",
       "weekSummary_one": "हप्तामा {{count}} घण्टी।",
-      "today": "आज, {{date}}"
+      "today": "आज, {{date}}",
+      "bellIn": "{{period}} · {{minutes}} मिनेटमा घण्टी",
+      "own_was": "{{name}} सँग तपाईंको <b>{{course}}</b> {{time}} मा थियो",
+      "own_now": "{{name}} सँग तपाईंको <b>{{course}}</b> अहिले चल्दै छ",
+      "own_at": "{{name}} सँग तपाईंको <b>{{course}}</b> {{time}} मा छ"
     },
     "coming": {
       "title": "आउँदै",

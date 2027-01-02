@@ -1,13 +1,14 @@
 /**
  * The class's day and week for the schedule bar. A school leader reads the
- * school's timetable, which knows the day's own bell and who is covering. The
- * server does not let a teacher read other teachers' periods, so theirs has a
- * bar only when their own classrooms fill the whole week (a self-contained
- * class) and the day runs on the usual bell. No cover is said there.
+ * school's timetable, which knows the day's own bell and who is covering. A
+ * teacher reads the class's day, where the school has it turned on; their bar
+ * names only their own courses and every other period by its name. Without that
+ * read they have a bar only when their own classrooms fill the whole week.
  */
 
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { useSchoolTimetable, useTimetable } from '@edforge/api-client/hooks'
+import { readApiError } from '@edforge/api-client/errors'
 import type { SectionResponseDto, TimetablePeriodDto } from '@aibrains/shared-types'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { DAY_IDS } from '../../../lib/classroom-rules'
@@ -38,8 +39,11 @@ export function useClassTimetable(section: SectionResponseDto, schoolId: string)
   const week = schoolDays.days.map((d) => DAY_IDS.indexOf(d))
   const bell = useSchoolClassPeriods(schoolId)
   const school = useSchoolTimetable(schoolId, today, { canRead: leader })
-  const own = useTimetable(schoolId, { sectionId: section.sectionId }, today, { canRead: !leader })
-  const day = leader ? school : own
+  const classDay = useTimetable(schoolId, { classOf: section.sectionId }, today, { canRead: !leader })
+  const classDayOff = readApiError(classDay.error).code === 'CLASS_DAY_DISABLED'
+  const own = useTimetable(schoolId, { sectionId: section.sectionId }, today, { canRead: !leader && classDayOff })
+  const day = leader ? school : classDayOff ? own : classDay
+  const wholeClass = !leader && !classDayOff
 
   const ready = day.state === 'ready' && !!day.data && day.data.isSchoolDay !== false && !group.classes.loading
   const ownBell = day.data?.bell?.source === 'calendar_date'
@@ -55,14 +59,29 @@ export function useClassTimetable(section: SectionResponseDto, schoolId: string)
     const unique = [...new Map(skeleton.map((p) => [p.periodId, p])).values()]
     const used = ownBell ? new Set(mine.map((p) => p.classPeriodId)) : new Set([...periodsUsed(group.rows, week), ...mine.map((p) => p.classPeriodId)])
     periods = classPeriods(unique, used, mine.map(fromServer), i18n.language)
+  } else if (ready && wholeClass) {
+    const theirs = day.data!.periods
+    const skeleton = ownBell
+      ? theirs.flatMap((p) => (p.startTime && p.endTime ? [{ periodId: p.classPeriodId, classPeriodName: p.periodName ?? '', startTime: p.startTime, endTime: p.endTime }] : []))
+      : items
+    const unique = [...new Map(skeleton.map((p) => [p.periodId, p])).values()]
+    const ownTaught = new Map(theirs.filter((p) => group.ids.includes(p.sectionId)).map((p) => [p.classPeriodId, fromServer(p)]))
+    const taught = theirs.map((p) => ownTaught.get(p.classPeriodId) ?? { periodId: p.classPeriodId, course: p.periodName ?? '' })
+    periods = classPeriods(unique, new Set(theirs.map((p) => p.classPeriodId)), taught, i18n.language)
   } else if (ready && !ownBell && wholeWeek(items, group.rows, week)) {
     periods = classPeriods(items, periodsUsed(group.rows, week), taughtOn(group.rows, weekday), i18n.language)
   }
 
   return {
-    failed: bell.isError,
-    retry: () => void bell.refetch(),
+    failed: bell.isError || (day.state === 'failed' && !leader),
+    retry: () => {
+      void bell.refetch()
+      day.refetch()
+    },
+    /** Set for a teacher: the courses they take with the class, today. */
+    mine: leader ? undefined : new Set(group.rows.filter((r) => group.ids.includes(r.id)).map((r) => r.subject)),
     name: group.name,
+    shortName: group.shortName,
     today,
     weekday,
     timeZone,

@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from 'react'
 import { periodClockLabel, weekdayName } from '@edforge/date-utils'
-import { useTranslation } from '@edforge/i18n'
+import { Trans, useTranslation } from '@edforge/i18n'
 import { ErrorState, SchedulePattern, WeekSheet, type ClassPeriod } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { clockMinutes } from '../../../lib/teacher-classes'
@@ -29,7 +29,7 @@ export const clock = (minutes: number, language: string) => periodClockLabel(`${
 
 export function ClassSchedule({ section, schoolId }: { section: SectionResponseDto; schoolId: string }) {
   const { t, i18n } = useTranslation('portal')
-  const { name, today, weekday, timeZone, periods, courses, week, failed, retry } = useClassTimetable(section, schoolId)
+  const { name, shortName, today, weekday, timeZone, periods, mine, courses, week, failed, retry } = useClassTimetable(section, schoolId)
   const now = useNowMinutes(timeZone)
   const [open, setOpen] = useState(false)
   if (failed) return <ErrorState size="inline" onRetry={retry} />
@@ -42,6 +42,22 @@ export function ClassSchedule({ section, schoolId }: { section: SectionResponseD
   const said = t('classroom.schedule.day', { name, count: lessons.length, from: clock(periods[0].beginMinutes, i18n.language), to: clock(periods[periods.length - 1].endMinutes, i18n.language) })
   const short = (dow: number) => weekdayName(dow, i18n.language, 'short')
 
+  // A teacher is told the bell, then their own lesson with the class.
+  const ownLessons = mine ? periods.filter((p) => p.courseTitle && mine.has(p.courseTitle)) : []
+  const own = ownLessons.find((p) => p.endMinutes > now) ?? ownLessons.at(-1)
+  const when = !own || now >= own.endMinutes ? 'was' : now >= own.beginMinutes ? 'now' : 'at'
+  const teacherSays = mine && {
+    sentence: current ? t('classroom.schedule.bellIn', { period: current.classPeriodName, minutes: current.endMinutes - now }) : undefined,
+    trailing: own ? (
+      <Trans
+        i18nKey={`classroom.schedule.own_${when}`}
+        ns="portal"
+        values={{ course: own.courseTitle, name: shortName ?? name, time: own.startTimeLabel }}
+        components={{ b: <b className="font-semibold text-[rgb(var(--text-primary))]" /> }}
+      />
+    ) : undefined,
+  }
+
   return (
     <>
       <SchedulePattern
@@ -52,6 +68,7 @@ export function ClassSchedule({ section, schoolId }: { section: SectionResponseD
         current={current ? { classPeriodName: current.classPeriodName, courseTitle: current.courseTitle!, staffName: who(current), minutesToBell: current.endMinutes - now } : undefined}
         next={next ? { courseTitle: next.courseTitle!, staffName: who(next) } : undefined}
         onOpenWeek={() => setOpen(true)}
+        {...teacherSays}
         exception={
           covered.length > 0
             ? covered.map((p) => t('classroom.schedule.cover', { staff: p.substitute!.staffName, course: p.courseTitle, time: p.startTimeLabel, absent: p.substitute!.forStaffName })).join(' ')

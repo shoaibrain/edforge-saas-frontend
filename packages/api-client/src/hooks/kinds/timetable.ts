@@ -10,7 +10,7 @@ const SECTIONS = '/academics/sections'
 const PAGE = 500
 
 /** Whose day it is: exactly one of these. */
-export type TimetableOf = { mine: true } | { staffId: string } | { studentId: string } | { sectionId: string }
+export type TimetableOf = { mine: true } | { staffId: string } | { studentId: string } | { sectionId: string } | { classOf: string }
 export type TimetableScope = 'me' | 'classes' | 'school'
 
 export const timetableKeys = {

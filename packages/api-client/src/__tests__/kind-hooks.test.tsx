@@ -336,6 +336,7 @@ const day = { schoolId: S, view: 'timetable', date: DAY }
 const timetable = [
   read('useTimetable', () => kinds.useTimetable(S, { mine: true }, DAY), '/academics/sections', { ...day, teacher: 'me' }),
   read('useTimetable', () => kinds.useTimetable(S, { studentId: 'st1' }, DAY), '/academics/sections', { ...day, studentId: 'st1' }),
+  read('useTimetable', () => kinds.useTimetable(S, { classOf: 'sec1' }, DAY), '/academics/sections', { ...day, classOf: 'sec1' }),
   read('useSchoolTimetable', () => kinds.useSchoolTimetable(S, DAY, { coverNeeded: true }), '/academics/sections', { ...day, scope: 'school', cover: 'needed', limit: 500 }),
   read('useTimetableRange', () => kinds.useTimetableRange(S, 'classes', week), '/academics/sections', { schoolId: S, view: 'timetable', ...week, scope: 'classes' }),
   read('useSetupAttention', () => kinds.useSetupAttention(S), '/academics/sections', { schoolId: S, view: 'attention' }),

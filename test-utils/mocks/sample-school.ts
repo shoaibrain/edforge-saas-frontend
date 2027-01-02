@@ -346,12 +346,14 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     const studentId = q.get('studentId') ?? self?.id
     const classId = studentId ? classOf.get(studentId) ?? '' : null
     const section = q.get('sectionId')
+    const classDay = SAMPLE.classes.find((c) => c.id === q.get('classOf'))?.name
     const key = classId ? SAMPLE.classes.find((c) => c.id === classId)?.name : undefined
     const periods = periodsOn(date).filter(
       (p) =>
         (staffId === null || p.staff.some((t) => t.staffId === staffId) || p.cover?.substituteStaffId === staffId) &&
         (classId === null || p.sectionName === key) &&
         (!section || p.sectionId === section) &&
+        (!classDay || p.sectionName === classDay) &&
         (q.get('cover') !== 'needed' || !!p.coverNeeded),
     )
     if (!self || studentId !== self.id) return periods
