@@ -485,9 +485,9 @@ export function staffSummary(): StaffSummaryDto {
 }
 
 /** When each person was last on EdForge. Someone with no login, or who never used it, is not in the answer. */
-export function staffLastSeen(): Array<{ userId: string; lastSeenAt: string }> {
+export function staffLastSeen(asOf: string = SAMPLE.now.iso): Array<{ userId: string; lastSeenAt: string }> {
   const seenOf = new Map([...STAFF_LIST, NOT_IN_YET].map((d) => [d.name, d.seen]))
-  const now = Date.parse(SAMPLE.now.iso)
+  const now = Date.parse(asOf)
   const ago = (min: number) => new Date(now - min * 60_000 - 30_000).toISOString()
   return SAMPLE.staff.flatMap((p, i) => {
     const seen = seenOf.get(name(p)) ?? { minutes: 40 + (i % 20) }

@@ -45,6 +45,7 @@ export function TodayCard({
   coverOf,
   findCover,
   countNotIn,
+  startsAt,
   onSeeAll,
 }: {
   counts: DayCounts
@@ -56,6 +57,8 @@ export function TodayCard({
   findCover?: boolean
   /** False until the school day has started and someone has been marked: nobody is "not in" before that. */
   countNotIn: boolean
+  /** The school day's start in words, said beside whoever isn't in yet. */
+  startsAt?: string
   onSeeAll: () => void
 }) {
   const { t, i18n } = useTranslation('people')
@@ -113,8 +116,7 @@ export function TodayCard({
               <StaffAvatar decorative name={r.row.name || '?'} size="md" staffId={r.row.id} photoUrl={r.row.staff.photoUrl} />
               <span className="flex min-w-0 flex-1 flex-col phone:basis-4/5" data-clarity-mask="true">
                 <b className="text-phone-subhead font-semibold leading-5 text-[rgb(var(--text-primary))]">{r.row.name}</b>
-                {/* The staff start time ("· staff start at 9:00 AM") waits on a read of the school's day routine. */}
-                <small className={cn(SMALL, 'text-[rgb(var(--text-secondary))]')}>{r.place === 'unmarked' ? t('staffDir.card.notInYet') : words.line(r.away ?? { kind: 'away' }, r.back)}</small>
+                <small className={cn(SMALL, 'text-[rgb(var(--text-secondary))]')}>{r.place !== 'unmarked' ? words.line(r.away ?? { kind: 'away' }, r.back) : startsAt ? t('staffDir.card.notInYetStarts', { time: startsAt }) : t('staffDir.card.notInYet')}</small>
                 {gap ? (
                   <small id={needId} className={cn(SMALL, 'text-[rgb(var(--state-warning-fg))]')}>{cover.needs(gap)}</small>
                 ) : goes ? (

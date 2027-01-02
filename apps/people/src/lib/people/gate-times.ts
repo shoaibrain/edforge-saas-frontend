@@ -3,6 +3,7 @@
  * last tap out, joined to who was expected. Tap times are the school's wall
  * clock ("HH:MM"), as the punch read sends them.
  */
+import { localDigits } from '@edforge/date-utils'
 
 export interface GatePunch {
   personId: string
@@ -31,8 +32,17 @@ export function minutesOf(clock: string | null | undefined): number | null {
   return m ? Number(m[1]) * 60 + Number(m[2]) : null
 }
 
-/** Who tapped in, earliest first, and who was expected and didn't. `due` null: nobody is called late. */
-export function gateDay(people: readonly GatePerson[], punches: readonly GatePunch[], due: number | null): { inn: GateTap[]; away: GatePerson[] } {
+/** Minutes after midnight in the reader's words; `bare` drops the AM or PM, as "after the 9:00 start" is written. */
+export function wallTime(minutes: number, language: string, bare = false): string {
+  const format = new Intl.DateTimeFormat(language.startsWith('ne') ? 'ne-NP' : 'en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' })
+  const parts = format.formatToParts(new Date(Date.UTC(2000, 0, 1, Math.floor(minutes / 60), minutes % 60)))
+  const words = parts.filter((p) => !bare || p.type !== 'dayPeriod').map((p) => p.value)
+  // Parts keep the narrow no-break space that `format` writes as a plain one.
+  return localDigits(words.join('').replace(/\u202f/g, ' ').trim(), language)
+}
+
+/** Who tapped in, earliest first, and who was expected and didn't. `isLate` says whom to draw late. */
+export function gateDay(people: readonly GatePerson[], punches: readonly GatePunch[], isLate: (id: string, at: number) => boolean): { inn: GateTap[]; away: GatePerson[] } {
   const byId = new Map(punches.map((p) => [p.personId, p]))
   const inn: GateTap[] = []
   const away: GatePerson[] = []
@@ -40,7 +50,7 @@ export function gateDay(people: readonly GatePerson[], punches: readonly GatePun
     const punch = byId.get(person.id)
     const at = minutesOf(punch?.firstIn)
     if (at === null) away.push(person)
-    else inn.push({ ...person, in: at, out: minutesOf(punch?.lastOut), late: due !== null && at > due })
+    else inn.push({ ...person, in: at, out: minutesOf(punch?.lastOut), late: isLate(person.id, at) })
   }
   inn.sort((a, b) => a.in - b.in || a.name.localeCompare(b.name))
   return { inn, away }

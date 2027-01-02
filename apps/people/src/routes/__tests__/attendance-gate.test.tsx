@@ -1,7 +1,7 @@
 /**
  * Gate times (screen pending-devices-punches): who tapped in when, read only.
- * Staff are never drawn late (no start time is on record) and a staff tap
- * never marks attendance.
+ * Staff are drawn late only where the day's attendance record says so, and a
+ * staff tap never marks attendance.
  */
 import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
@@ -47,6 +47,8 @@ const person = (id: string, first: string, last: string) => ({
 const STAFF = [person('s1', 'Ada', 'Cole'), person('s2', 'Ben', 'Ortiz'), person('s3', 'Cora', 'Page')]
 const LEAVE = [{ leaveId: 'l1', staffId: 's3', schoolId: SCHOOL, status: 'approved', leaveType: 'sick', startDate: TODAY, endDate: TODAY, totalDays: 1, durationType: 'full_day' }]
 let punches: Array<{ personId: string; firstIn?: string; lastOut?: string }>
+let marks: Array<{ staffId: string; status: string; checkIn?: string }>
+let startTime: string
 
 function renderUi() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -64,10 +66,13 @@ beforeEach(() => {
   lead.is = true
   devices.on = true
   punches = [{ personId: 's2', firstIn: '09:20' }, { personId: 's1', firstIn: '08:02', lastOut: '10:20' }]
+  marks = []
+  startTime = '09:00'
   api.apiGet.mockImplementation(async (url: string) => {
     if (url === '/academics/devices/punches') return { items: punches }
     if (url === '/staff') return { items: STAFF, hasMore: false }
-    if (url === `/schools/${SCHOOL}/configuration`) return { schoolId: SCHOOL, schoolDays: [1, 2, 3, 4, 5], startTime: '09:00', features: { staffAttendance: true } }
+    if (url === `/schools/${SCHOOL}/configuration`) return { schoolId: SCHOOL, schoolDays: [1, 2, 3, 4, 5], startTime, features: { staffAttendance: true } }
+    if (url === `/schools/${SCHOOL}/staff-attendance`) return { enabled: true, days: marks.length ? [{ schoolId: SCHOOL, date: TODAY, entries: marks, markedBy: 'u', markedAt: '', version: 1 }] : [] }
     if (url === `/schools/${SCHOOL}/leave`) return { items: LEAVE, truncated: false }
     return { items: [] }
   })
@@ -82,11 +87,30 @@ describe('Gate times', () => {
     const rows = within(screen.getByRole('region', { name: 'Tapped in · 2' })).getAllByRole('listitem')
     expect(rows.map((r) => r.textContent)).toEqual([expect.stringMatching(/Ada Cole.*8:02 AM.*10:20 AM/), expect.stringMatching(/Ben Ortiz.*9:20 AM.*No out yet/)])
     expect(within(screen.getByRole('region', { name: 'No tap · 1' })).getByRole('listitem')).toHaveTextContent('Cora PageOn leave · sick')
-    // The school's start time is the students' bell: nobody on the staff is drawn late by it.
+    // A tap after the school's start makes nobody on the staff late: only the attendance record does.
     expect(document.querySelector('[data-late]')).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Mark staff attendance' }))
     expect(route.navigate).toHaveBeenCalledWith({ to: '/attendance', search: {} })
     expect(api.apiPut).not.toHaveBeenCalled()
+  })
+
+  it('draws late whoever the attendance record says, against the school day start', async () => {
+    marks = [{ staffId: 's2', status: 'late', checkIn: '09:20' }]
+    renderUi()
+    expect(await screen.findByText('2 of 3 staff tapped in this morning. Ben Ortiz came at 9:20 AM, after the 9:00 start.')).toBeInTheDocument()
+    expect(document.querySelector('[data-late]')).not.toBeNull()
+    expect(screen.getByText('Staff start 9:00 AM')).toBeInTheDocument()
+    expect(screen.getByText('After the start time')).toBeInTheDocument()
+  })
+
+  it('does not say a tap was after a start it came before', async () => {
+    marks = [{ staffId: 's2', status: 'late', checkIn: '09:20' }]
+    startTime = '09:30'
+    renderUi()
+    expect(await screen.findByText('2 of 3 staff tapped in this morning.')).toBeInTheDocument()
+    expect(document.querySelector('[data-late]')).not.toBeNull()
+    expect(screen.getByText('Marked late')).toBeInTheDocument()
+    expect(screen.queryByText('After the start time')).not.toBeInTheDocument()
   })
 
   it('says no reader has sent a tap, not that everyone is missing', async () => {

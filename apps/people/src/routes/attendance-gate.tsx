@@ -3,7 +3,7 @@
  * Who came through the gate when this morning, for staff and for students.
  * Read only: staff taps never mark staff attendance.
  */
-import { useEffect, useMemo, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, type ReactNode } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, UserCheck } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
@@ -33,7 +33,7 @@ import {
   useOnlineStatus,
 } from '@edforge/ui'
 import { useActiveSchoolId } from '../stores/app.store'
-import { useGatePunches, usePeopleRoster, useSchoolClosedDays, useSchoolConfig, useSchoolDays, useSchoolLeave } from '../hooks/usePeopleData'
+import { useGatePunches, usePeopleRoster, useSchoolClosedDays, useSchoolConfig, useSchoolDays, useSchoolLeave, useStaffAttendance } from '../hooks/usePeopleData'
 import { TileButton } from '../components/people-ui/kit'
 import { StaffAvatar } from '../components/people-ui/StaffAvatar'
 import { OfflineFresh } from '../components/people-ui/OfflineFresh'
@@ -50,6 +50,7 @@ import {
   jobWords,
   leaveTypeKey,
   minutesOf,
+  wallTime,
   weekdayOf,
   type AttendanceSearch,
   type GatePerson,
@@ -69,21 +70,6 @@ const STAFF_MORNING = { from: 390, to: 600 }
 const STUDENT_MORNING = { from: 510, to: 600 }
 /** The whole school's bars start ten minutes sooner, as drawn. */
 const WHOLE_MORNING = { from: 500, to: 600 }
-
-function useClockWords() {
-  const { i18n } = useTranslation('people')
-  return useMemo(() => {
-    const ne = i18n.language.startsWith('ne')
-    const f = new Intl.DateTimeFormat(ne ? 'ne-NP' : 'en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' })
-    // `bare` drops the AM or PM, as the sentence about the bell is written.
-    return (minutes: number, bare = false) => {
-      const parts = f.formatToParts(new Date(Date.UTC(2000, 0, 1, Math.floor(minutes / 60), minutes % 60)))
-      const words = parts.filter((p) => !bare || p.type !== 'dayPeriod').map((p) => p.value)
-      // Parts keep the narrow no-break space that `format` writes as a plain one.
-      return localDigits(words.join('').replace(/\u202f/g, ' ').trim(), i18n.language)
-    }
-  }, [i18n.language])
-}
 
 export default function AttendanceGatePage() {
   const schoolId = useActiveSchoolId()
@@ -106,7 +92,7 @@ function Gate({ schoolId, on, asking }: { schoolId: string; on: boolean; asking:
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
   const online = useOnlineStatus()
   const search = useSearch({ strict: false }) as AttendanceSearch
-  const time = useClockWords()
+  const time = useCallback((minutes: number, bare?: boolean) => wallTime(minutes, i18n.language, bare), [i18n.language])
   const n = (v: number) => localDigits(v, i18n.language)
   const students = search.who === 'students'
   const date = search.date && search.date <= today ? search.date : today
@@ -130,6 +116,7 @@ function Gate({ schoolId, on, asking }: { schoolId: string; on: boolean; asking:
   const punches = useGatePunches(schoolId, date, students ? 'student' : 'staff', on)
   const roster = usePeopleRoster(schoolId, {})
   const leave = useSchoolLeave(schoolId, date, date, on && !students)
+  const attendance = useStaffAttendance(schoolId, date, date, on && !students)
   const list = useStudentList(schoolId, { include: ['classSection'], status: 'active', limit: 200 }, { canRead: on && students })
   const config = useSchoolConfig(schoolId)
   const { hasMore, loadingMore, moreFailed, loadMore } = list
@@ -152,18 +139,23 @@ function Gate({ schoolId, on, asking }: { schoolId: string; on: boolean; asking:
   const chosen = students ? classes.find((c) => c.key === search.class) : undefined
   const people = students ? (chosen ? kids.filter((k) => classKey(k.grade, k.section) === chosen.key) : kids) : staffPeople
   const whole = students && !chosen
-  // A school's start is its own bell; staff have no start time on record, so no one is drawn late.
-  const due = students ? minutesOf(config.data?.startTime) : null
-  const { inn, away } = useMemo(() => gateDay(people, punches.data?.items ?? [], due), [people, punches.data, due])
+  // The school day's start, for students and staff alike: no start time is kept per person.
+  const due = minutesOf(config.data?.startTime)
+  // Students are late by the bell; staff by what the day's attendance record says, never by a tap.
+  const marked = attendance.data?.days.find((d) => d.date === date)
+  const { inn, away } = useMemo(() => {
+    const lateStaff = new Set(marked?.entries.filter((e) => e.status === 'late').map((e) => e.staffId))
+    return gateDay(people, punches.data?.items ?? [], (id, at) => (students ? due !== null && at > due : lateStaff.has(id)))
+  }, [people, punches.data, students, due, marked])
   const classLabel = (grade: string, section: string) => {
     if (!grade) return t('gateTimes.noClass')
     return /^\d+$/.test(grade) ? t('gateTimes.class', { grade: n(Number(grade)), section }).trim() : `${grade} ${section}`.trim()
   }
 
-  const peopleReady = students ? list.state === 'ready' && !list.hasMore : roster.ready && !leave.isPending
+  const peopleReady = !config.isPending && (students ? list.state === 'ready' && !list.hasMore : roster.ready && !leave.isPending && !attendance.isPending)
   const failed =
     (punches.isError && !punches.data) ||
-    (students ? list.state === 'failed' || list.moreFailed : (!!roster.error && !roster.rows.length) || (leave.isError && !leave.data))
+    (students ? list.state === 'failed' || list.moreFailed : (!!roster.error && !roster.rows.length) || (leave.isError && !leave.data) || (attendance.isError && !attendance.data))
   const refused = isRefusal(punches.error)
   const loading = asking || (on && !failed && (punches.isPending || !peopleReady))
   const retry = () => {
@@ -172,6 +164,7 @@ function Gate({ schoolId, on, asking }: { schoolId: string; on: boolean; asking:
     else {
       roster.refetch()
       void leave.refetch()
+      void attendance.refetch()
     }
   }
 
@@ -240,6 +233,8 @@ function Gate({ schoolId, on, asking }: { schoolId: string; on: boolean; asking:
     </div>
   )
 
+  const startLine = (at: number) => ({ at, label: t(students ? 'gateTimes.bell' : 'gateTimes.staffStart', { time: time(at) }) })
+
   const body = () => {
     if (!on && !asking)
       return <Calm title={t('gateTimes.off.title')}>{t('gateTimes.off.body')}</Calm>
@@ -270,7 +265,7 @@ function Gate({ schoolId, on, asking }: { schoolId: string; on: boolean; asking:
             <p className="mt-1.5 text-phone-footnote leading-4.5 text-text-secondary">{t('gateTimes.empty.how')}</p>
           </div>
           <div aria-hidden="true" className={cn(CARD, 'px-5 pb-3 pt-4.5 opacity-50')}>
-            <GateLine taps={[]} from={390} to={600} due={null} ticks={[390, 480, 600]} time={time} label="" />
+            <GateLine taps={[]} from={390} to={600} due={due !== null && due > 390 && due < 600 ? startLine(due) : null} ticks={[390, 480, 600]} time={time} label="" />
           </div>
           <Calm title={t('gateTimes.empty.readers')}>{t('gateTimes.empty.meanwhile')}</Calm>
         </>
@@ -289,12 +284,18 @@ function Gate({ schoolId, on, asking }: { schoolId: string; on: boolean; asking:
     const count = chosen
       ? t(date === today ? 'gateTimes.leadClassToday' : 'gateTimes.leadClass', { in: n(inn.length), all: n(people.length), class: classLabel(chosen.grade, chosen.section), day })
       : t(students ? 'gateTimes.leadStudents' : 'gateTimes.leadStaff', { in: n(inn.length), all: n(people.length), day })
-    const after =
-      due === null || !late.length
-        ? ''
-        : late.length <= 2
-          ? t('gateTimes.afterNamed', { names: late.map((r) => r.name.split(' ')[0]).join(t('gateTimes.and')), bell: time(due, true) })
-          : t('gateTimes.afterCount', { n: n(late.length), bell: time(due, true) })
+    const firstNames = (who: readonly GateTap[]) => who.map((r) => r.name.split(' ')[0]).join(t('gateTimes.and'))
+    // A record can call someone late whose tap is not after the school's start: the sentence counts only those it is true of.
+    const past = due === null ? [] : late.filter((r) => r.in > due)
+    let after = ''
+    if (due !== null && past.length) {
+      const start = time(due, true)
+      if (past.length > 2) after = t(students ? 'gateTimes.afterCount' : 'gateTimes.afterStaffCount', { n: n(past.length), bell: start })
+      else if (students) after = t('gateTimes.afterNamed', { names: firstNames(past), bell: start })
+      else if (past.length === 2) after = t('gateTimes.afterStaffNamed', { names: firstNames(past), bell: start })
+      else after = t('gateTimes.afterStaffOne', { name: past[0]!.name, at: time(past[0]!.in), bell: start })
+    }
+    const lateKey = students ? 'gateTimes.key.after' : due !== null && past.length === late.length ? 'gateTimes.key.afterStart' : 'gateTimes.key.markedLate'
 
     const onLeave = new Map((leave.data?.items ?? []).filter((l) => isTaken(l.status) && covers(l, date)).map((l) => [l.staffId, l]))
     const why = (p: GatePerson) => {
@@ -362,14 +363,14 @@ function Gate({ schoolId, on, asking }: { schoolId: string; on: boolean; asking:
             bars={whole}
             from={span.from}
             to={span.to}
-            due={due === null ? null : { at: due, label: t('gateTimes.bell', { time: time(due) }) }}
+            due={due === null ? null : { ...startLine(due), after: !students && !phone }}
             ticks={ticks}
             time={time}
             label={t('gateTimes.chart', { from: time(span.from), to: time(span.to), in: n(inn.length) })}
           />
           <div className="mt-2 flex flex-wrap gap-x-4.5 gap-y-1.5 text-phone-footnote leading-4.5 text-text-secondary">
             <Key className={cn('bg-[rgb(var(--text-secondary))]', whole && 'rounded-[3px]')}>{t(whole ? 'gateTimes.key.each' : students ? 'gateTimes.key.present' : 'gateTimes.key.first')}</Key>
-            {due !== null && <Key className={whole ? 'rounded-[3px] bg-[rgb(var(--state-warning-mark))]' : 'shadow-[inset_0_0_0_2px_rgb(var(--state-warning-mark))]'}>{t('gateTimes.key.after')}</Key>}
+            {(due !== null || late.length > 0) && <Key className={whole ? 'rounded-[3px] bg-[rgb(var(--state-warning-mark))]' : 'shadow-[inset_0_0_0_2px_rgb(var(--state-warning-mark))]'}>{t(lateKey)}</Key>}
           </div>
         </div>
         <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22.5rem] xl:gap-6">

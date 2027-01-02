@@ -1927,7 +1927,8 @@
       "cantSignIn_other": "{{n}} of {{of}} have no login yet",
       "notIn_one": "{{n}} of {{of}} not in today",
       "notIn_other": "{{n}} of {{of}} not in today",
-      "showAll": "Show all"
+      "showAll": "Show all",
+      "starts": "Staff start at {{time}}."
     },
     "people_one": "{{n}} person",
     "people_other": "{{n}} people",
@@ -2044,6 +2045,7 @@
       "both": "{{a}} and {{b}}.",
       "one": "{{a}}.",
       "notInYet": "Not in yet",
+      "notInYetStarts": "Not in yet · staff start at {{time}}",
       "seeAll": "See all {{n}}",
       "noSchool": "No school today."
     },
@@ -2535,11 +2537,17 @@
     "leadClass": "{{in}} of {{all}} in {{class}} tapped in {{day}}.",
     "afterNamed": "{{names}} came after the {{bell}} bell.",
     "afterCount": "{{n}} came after the {{bell}} bell.",
+    "afterStaffOne": "{{name}} came at {{at}}, after the {{bell}} start.",
+    "afterStaffNamed": "{{names}} came after the {{bell}} start.",
+    "afterStaffCount": "{{n}} came after the {{bell}} start.",
     "and": " and ",
     "bell": "Bell {{time}}",
+    "staffStart": "Staff start {{time}}",
     "chart": "First taps from {{from}} to {{to}}: {{in}} people.",
     "key": {
       "first": "First tap in",
+      "afterStart": "After the start time",
+      "markedLate": "Marked late",
       "present": "First tap in · marked present",
       "each": "Students tapping in, each 5 minutes",
       "after": "After the bell"

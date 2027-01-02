@@ -135,7 +135,7 @@ function Month({ schoolId, today, month }: { schoolId: string; today: string; mo
       ))}
     </span>
   )
-  const who = (l: MonthLine) => <Who face={<StaffFace row={l.row} />} name={l.row.name} sub={jobOf(l.row)} />
+  const who = (l: MonthLine) => <Who face={<StaffFace row={l.row} size="sm" />} name={l.row.name} sub={jobOf(l.row)} />
 
   const sheet: TableSheet<MonthLine> = {
     id: 'people.attendance.month',
@@ -292,7 +292,7 @@ function Month({ schoolId, today, month }: { schoolId: string; today: string; mo
         </div>
       )}
       {/* The phone's line above a list holds nothing here: the dock searches and the presets are the row above. */}
-      <div className={cn(phone && '[&_[data-table-toolbar]]:hidden')}>
+      <div className={cn(phone && '[&_[data-table-toolbar]]:hidden [&_[data-table]_li+li]:-mt-px')}>
         <DataTable
           sheet={phone ? { ...sheet, presets: undefined } : sheet}
           rows={rows}

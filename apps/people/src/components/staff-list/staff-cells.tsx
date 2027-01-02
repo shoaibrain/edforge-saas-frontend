@@ -15,7 +15,7 @@ import { StaffAvatar } from '../people-ui/StaffAvatar'
 import { TodayChip } from '../people-ui/parts'
 import { useCoverWords } from './away-words'
 
-export function StaffFace({ row, on, size = 'md', className }: { row: PersonRow; on?: boolean; size?: 'md' | 'lg' | 'xl'; className?: string }) {
+export function StaffFace({ row, on, size = 'md', className }: { row: PersonRow; on?: boolean; size?: 'sm' | 'md' | 'lg' | 'xl'; className?: string }) {
   const { t } = useTranslation('people')
   return (
     <span className={cn('relative inline-flex flex-none', className)} title={on ? t('staffDir.seen.now') : undefined}>

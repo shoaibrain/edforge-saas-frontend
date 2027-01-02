@@ -10,7 +10,7 @@
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import { GRADE_LEVEL_OPTIONS, type SectionAttendanceResponseDto, type SendStaffMessageDto, type StaffMessageSendDto, type StaffResponseDto } from '@aibrains/shared-types'
 import { SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, type SampleStaff, studentsOf, workspaceSettingsDto, classByKey, userIdOf, academicYearDto, schoolDto, sessionPersona } from '../fixtures/sample-school'
-import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay, SECTIONS, STAFF_LEAVE, staffInOrder, staffLeaveBetween, staffSummary, lessonSectionDto, courseDto, staffRef } from '../fixtures/sample-school/day'
+import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay, SECTIONS, STAFF_LEAVE, staffInOrder, staffLeaveBetween, staffSummary, lessonSectionDto, courseDto, staffRef, staffLastSeen } from '../fixtures/sample-school/day'
 import { calendarEventDtos } from '../fixtures/sample-school/calendar'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
@@ -438,6 +438,8 @@ function gateMorning(): HttpHandler {
 }
 
 const STAFF = 'people-staff-staff'
+/** The frames draw staff starting at 9:00; no start time is kept per person, so their school day starts then. */
+const staffStartAtNine = http.get('/api/schools/:schoolId/configuration', () => HttpResponse.json({ ...configuration(), startTime: '09:00' }))
 /** Everyone in: the day marks all 48 present and nobody has leave today. */
 function staffAllIn(): HttpHandler[] {
   const day = staffAttendanceDay()
@@ -867,10 +869,10 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${STAFF_MONTH}:empty`]: [monthRead(() => [])],
   [`${STAFF_MONTH}:loading`]: [staffDay(held)],
   [`${STAFF_MONTH}:error`]: [staffDay(failed('Staff attendance'))],
-  ...Object.fromEntries(['default', 'offline'].map((s) => [`${GATE}:${s}`, staffRead()])),
+  ...Object.fromEntries(['default', 'offline'].map((s) => [`${GATE}:${s}`, [staffStartAtNine, ...staffRead()]])),
   [`${GATE}:big`]: [gateMorning(), ...staffRead()],
   [`${GATE}:students`]: [gateStudents()],
-  [`${GATE}:empty`]: [gateRead(() => HttpResponse.json({ items: [] }))],
+  [`${GATE}:empty`]: [staffStartAtNine, gateRead(() => HttpResponse.json({ items: [] }))],
   [`${GATE}:loading`]: [gateRead(held)],
   [`${GATE}:error`]: [gateRead(failed('Gate times'))],
   [`${GATE}:off`]: [http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { ...SWITCHES_ON, acadDevices: false } }))],
@@ -946,9 +948,11 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   ...RULES_SCENARIOS,
   // A state the person reaches by pressing a preset or typing reads the school as it is.
   ...Object.fromEntries(PREFS_STATES.flatMap((state) => Object.keys(NOTES).map((persona) => [`${PREFS}:${state}@${persona}`, prefsScenario(state, persona)]))),
-  ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline'].map((s) => [`${STAFF}:${s}`, staffRead()])),
-  [`${STAFF}:big`]: staffBig(),
-  [`${STAFF}:all-in`]: staffAllIn(),
+  ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered'].map((s) => [`${STAFF}:${s}`, [staffStartAtNine, ...staffRead()]])),
+  // Offline is drawn on what was read at 9:40: who was on then is counted from that time.
+  [`${STAFF}:offline`]: [staffStartAtNine, ...staffRead(), http.get('/api/users/summary', () => HttpResponse.json({ items: staffLastSeen(at(TODAY, '09:40')) }))],
+  [`${STAFF}:big`]: [staffStartAtNine, ...staffBig()],
+  [`${STAFF}:all-in`]: [staffStartAtNine, ...staffAllIn()],
   'people-residence-residence-overview:default': [careEvening],
   'people-residence-out-passes:default': [passesAfterSix],
   [`${STAFF}:empty`]: [staffList(() => HttpResponse.json({ items: [], hasMore: false, total: 0 }))],

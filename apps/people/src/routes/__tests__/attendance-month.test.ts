@@ -66,6 +66,16 @@ describe('a month of staff attendance', () => {
     expect(lee.marks.map((m) => m.mark)).toEqual(['in', 'unmarked', 'none', 'none', 'none', 'none', 'none'])
   })
 
+  it('among equal marks, puts whoever began leave latest first', () => {
+    const lines = monthLines({
+      ...base,
+      rows: [row('a', 'Ann'), row('b', 'Bo'), row('c', 'Cy')],
+      days: [day('2027-02-01', [['a', 'on_leave'], ['b', 'present'], ['c', 'present']]), day('2027-02-02', [['a', 'on_leave'], ['b', 'on_leave'], ['c', 'present']])],
+      leaves: [],
+    })
+    expect(lines.map((l) => l.row.name)).toEqual(['Bo', 'Ann', 'Cy'])
+  })
+
   it('puts the most absent first, then the most late, and leaves out people not on the roll', () => {
     const lines = monthLines({
       ...base,

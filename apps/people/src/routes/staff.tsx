@@ -75,9 +75,11 @@ import {
   lastSeenOf,
   leaveToday,
   matchesSearch,
+  minutesOf,
   presetCounts,
   staffCoverOf,
   todayRows,
+  wallTime,
   type DayPlace,
   type DayWord,
   type LastSeen,
@@ -131,6 +133,9 @@ export default function StaffPage() {
   const presence = usePresenceSummary()
   const config = useSchoolConfig(schoolId)
   const takesAttendance = leader && config.data?.features?.staffAttendance === true
+  // The school day's start: no start time is kept per person.
+  const startsAt = minutesOf(config.data?.startTime)
+  const startsWords = startsAt === null ? undefined : wallTime(startsAt, i18n.language)
   const attendance = useStaffAttendance(schoolId, today, today, takesAttendance)
   const mark = useMarkStaffAttendance(schoolId ?? '')
   const schoolDays = useSchoolDays(schoolId)
@@ -542,6 +547,7 @@ export default function StaffPage() {
       <TodayCard
         counts={dayCounts(onStaff, placeOf)}
         rows={todayRows(onStaff, placeOf, awayOf, awayOrder)}
+        startsAt={startsWords}
         asOf={!connected && figuresAt ? formatSchoolTime(new Date(figuresAt), { timeZone, language: i18n.language }) : undefined}
         coverOf={coverOf}
         findCover={coverOn}
@@ -585,6 +591,7 @@ export default function StaffPage() {
     lineKey && !state ? (
       <>
         {t(`staffDir.line.${lineKey}`, { count: rows.length, n: n(rows.length), of: n(counts[''] ?? onStaff.length) })}
+        {lineKey === 'unmarked' && startsWords && ` ${t('staffDir.line.starts', { time: startsWords })}`}
         {' · '}
         <LineLink onPress={() => url.setPreset(undefined)}>
           {t('staffDir.line.showAll')}

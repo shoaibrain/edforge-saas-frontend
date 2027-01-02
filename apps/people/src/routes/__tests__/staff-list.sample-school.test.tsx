@@ -264,7 +264,7 @@ describe('the sample day adds up', () => {
     await dayRead()
     await waitFor(() => expect([...card()!.querySelectorAll('[data-today-row]')][0].textContent).toContain('has no cover'), { timeout: 5000 })
     const rows = [...card()!.querySelectorAll('[data-today-row]')].map((li) => li.textContent)
-    expect(rows[0]).toBe('Paige LawsonNot in yetArt, 6 A, Period 2 in Room 107 has no coverFind a cover')
+    expect(rows[0]).toBe('Paige LawsonNot in yet · staff start at 9:30 AMArt, 6 A, Period 2 in Room 107 has no coverFind a cover')
     expect(rows.slice(1).sort()).toEqual([
       'Allison PorterSick leave · back tomorrow, Feb 115 A goes to Kyle Lindgren',
       'Jasmine GarciaMorning off · back today11 B goes to Angelina Turner',

@@ -10,8 +10,8 @@ export interface GateLineProps {
   taps: readonly GateTap[]
   from: number
   to: number
-  /** The start line, when the school has one. */
-  due: { at: number; label: string } | null
+  /** The start line, when the school has one; its words sit before it unless `after` says otherwise. */
+  due: { at: number; label: string; after?: boolean } | null
   ticks: readonly number[]
   time: (minutes: number) => string
   /** The chart in words, for a screen reader. */
@@ -92,7 +92,7 @@ export function GateLine({ taps, from, to, due, ticks, time, label, bars = false
         ))}
         {due && (
           <span className="absolute -bottom-1.5 -top-6.5 w-0 border-l-[1.5px] border-dashed border-[rgb(var(--text-primary))]" style={{ left: pc(due.at) }}>
-            <span className="absolute right-1.5 top-0 whitespace-nowrap text-phone-footnote font-semibold leading-4.5 text-text-primary">{due.label}</span>
+            <span className={cn('absolute top-0 whitespace-nowrap text-phone-footnote font-semibold leading-4.5 text-text-primary', due.after ? 'left-1.5' : 'right-1.5')}>{due.label}</span>
           </span>
         )}
       </div>

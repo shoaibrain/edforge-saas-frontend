@@ -37,6 +37,18 @@ export function monthSchoolDays({ days, dates, today, openWeekdays, closed }: Om
   return dates.filter((d) => d <= today && (marked.has(d) || (openWeekdays.includes(weekdayOf(d)) && !closed.has(d))))
 }
 
+/** The first day of the latest spell of leave; days the school is closed don't break a spell. */
+function latestLeave(marks: MonthLine['marks']): string {
+  let start = ''
+  let away = false
+  for (const m of marks) {
+    if (m.mark === 'closed') continue
+    if (m.mark === 'leave' && !away) start = m.date
+    away = m.mark === 'leave'
+  }
+  return start
+}
+
 export function monthLines(input: MonthInput): MonthLine[] {
   const { rows, days, leaves, dates, today } = input
   const school = new Set(monthSchoolDays(input))
@@ -61,5 +73,5 @@ export function monthLines(input: MonthInput): MonthLine[] {
       const count = (m: MonthMark) => marks.filter((x) => x.mark === m).length
       return { row, marks, in: count('in'), late: count('late'), absent: count('absent'), leave: count('leave') }
     })
-    .sort((a, b) => Number(b.late >= OFTEN_LATE) - Number(a.late >= OFTEN_LATE) || b.absent - a.absent || b.late - a.late || b.leave - a.leave || a.row.name.localeCompare(b.row.name))
+    .sort((a, b) => Number(b.late >= OFTEN_LATE) - Number(a.late >= OFTEN_LATE) || b.absent - a.absent || b.late - a.late || latestLeave(b.marks).localeCompare(latestLeave(a.marks)) || a.row.name.localeCompare(b.row.name))
 }

@@ -12,10 +12,10 @@ describe('gate times', () => {
 
   it('orders taps by time and names who did not tap; late only after a start the school has', () => {
     const punches = [{ personId: 'b', firstIn: '09:20', lastOut: '10:20' }, { personId: 'a', firstIn: '08:00' }]
-    const day = gateDay([person('a'), person('b'), person('c')], punches, 540)
+    const day = gateDay([person('a'), person('b'), person('c')], punches, (_, at) => at > 540)
     expect(day.inn.map((t) => [t.id, t.late, t.out])).toEqual([['a', false, null], ['b', true, 620]])
     expect(day.away.map((p) => p.id)).toEqual(['c'])
-    expect(gateDay([person('b')], punches, null).inn[0]!.late).toBe(false)
+    expect(gateDay([person('b')], punches, () => false).inn[0]!.late).toBe(false)
   })
 
   it('widens the drawn morning to hold an early and a late tap, on the half hour', () => {
@@ -33,7 +33,7 @@ describe('gate times', () => {
       { id: '2', grade: '9', section: 'B' },
       { id: '3', grade: '9', section: 'B' },
     ]
-    const taps = gateDay([person('2')], [{ personId: '2', firstIn: '10:00' }], 570).inn
+    const taps = gateDay([person('2')], [{ personId: '2', firstIn: '10:00' }], (_, at) => at > 570).inn
     expect(gateClasses(students, taps).map((c) => [c.key, c.inn, c.total, c.late])).toEqual([['9-B', 1, 2, 1], ['10-A', 0, 1, 0]])
   })
 })
