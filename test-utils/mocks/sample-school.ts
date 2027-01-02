@@ -493,7 +493,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       // A parent's read of their own child carries the home address and the health record, as the server sends them.
       if (s && persona === 'parent' && ownChildren?.has(s.id)) {
         const { contactInfo, medicalInfo } = studentProfileDto(s)
-        return HttpResponse.json({ ...studentDto(s), ...(contactInfo && { contactInfo }), ...(medicalInfo && { medicalInfo }) })
+        return HttpResponse.json({ ...studentDto(s), ...(contactInfo && { contactInfo }), ...(medicalInfo && { medicalInfo }), ...(s.id === ethan?.id && { residency: 'day_scholar', homeLanguage: 'English' }) })
       }
       if (s) return HttpResponse.json(studentDto(s))
       if (view === 'leader' && params.studentId === LEAVING_PUPIL.studentId) return HttpResponse.json(LEAVING_PUPIL)
