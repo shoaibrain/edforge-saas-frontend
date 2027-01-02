@@ -20,7 +20,7 @@ import {
   getBsSupportedRange,
   isBsYearSupported,
 } from '@aibrains/shared-types'
-import { adMonthShort, bsMonthMatrix, bsMonthName, formatSchoolDate, localDigits, weekdayName } from '@edforge/date-utils'
+import { adMonthShort, bsMonthMatrix, bsMonthName, localDigits, weekdayName } from '@edforge/date-utils'
 import { CalendarGrid } from './calendar/CalendarGrid'
 import { focusRingInset } from '../utils'
 import { bsTypedText, parseBsTypedDate, type BsTypedDateError } from './bs-typed-date'
@@ -489,7 +489,7 @@ export function DateInput({ id, value, onChange, calendarSystem = 'gregorian', l
           onClick={() => !disabled && setShowPicker(!showPicker)}
           className={`
             w-full flex items-center text-left transition-all border bg-[rgb(var(--background-secondary))]
-            ${compact ? 'h-8 gap-1.5 px-2.5 rounded-lg text-sm whitespace-nowrap phone:h-11' : 'min-h-10 gap-2 px-3 py-2 rounded-[var(--radius-sm)] text-sm touch:min-h-11 touch:text-base phone:min-h-11 phone:text-base'}
+            ${compact ? 'h-8 gap-1.5 px-2.5 rounded-lg text-sm whitespace-nowrap phone:h-11' : 'gap-2 px-3 py-2 rounded-xl text-sm phone:min-h-11 phone:text-base'}
             ${showPicker
               ? 'border-[rgb(var(--border-focus))] ring-2 ring-[rgb(var(--border-focus)/0.24)]'
               : 'border-[rgb(var(--border-primary))] hover:border-[rgb(var(--border-secondary))]'
@@ -570,25 +570,17 @@ export function DateInput({ id, value, onChange, calendarSystem = 'gregorian', l
   return (
     <div className={className}>
       {label && <label htmlFor={fieldId} className="block text-xs font-medium text-[rgb(var(--text-secondary))] mb-1.5">{label}</label>}
-      {/* At rest the field reads as the school writes dates ("Feb 10, 2027"); with focus the native parts show, to type into. */}
-      <span className="group relative block">
-        <input
-          // allow-native-form-control: the date picker's own control, built into the shared calendar
-          id={fieldId}
-          type="date"
-          value={value || ''}
-          max={max}
-          onChange={(e) => onChange(e.target.value)}
-          disabled={disabled}
-          // 16px on phones so iOS Safari does not zoom into the field.
-          className={`block w-full min-h-10 px-3 py-2 rounded-[var(--radius-sm)] border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-sm touch:min-h-11 touch:text-base phone:min-h-11 phone:text-base transition-all ${value ? '[&:not(:focus)]:text-transparent [&:not(:focus)::-webkit-datetime-edit]:opacity-0' : ''} ${focusRingInset}`}
-        />
-        {value ? (
-          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 right-10 flex items-center truncate text-sm leading-5.5 text-[rgb(var(--text-primary))] touch:text-base phone:text-base group-focus-within:hidden">
-            {formatSchoolDate(value, 'medium', { calendar: 'gregorian', language: i18n.language })}
-          </span>
-        ) : null}
-      </span>
+      <input
+        // allow-native-form-control: the date picker's own control, built into the shared calendar
+        id={fieldId}
+        type="date"
+        value={value || ''}
+        max={max}
+        onChange={(e) => onChange(e.target.value)}
+        disabled={disabled}
+        // 16px on phones so iOS Safari does not zoom into the field.
+        className={`w-full px-3 py-2 rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-sm phone:min-h-11 phone:text-base transition-all ${focusRingInset}`}
+      />
       {error && <p className="text-xs text-[rgb(var(--state-danger-fg))] mt-1">{error}</p>}
     </div>
   )

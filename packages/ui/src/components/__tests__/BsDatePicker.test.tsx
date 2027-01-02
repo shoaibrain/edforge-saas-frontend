@@ -267,20 +267,3 @@ describe('DateInput popup on a short screen', () => {
     expect(style.overflowY).toBe('auto')
   })
 })
-
-describe('DateInput on the Gregorian calendar', () => {
-  it('reads the date as the school writes it, over the native field', () => {
-    const onChange = vi.fn()
-    const { container } = render(<DateInput id="starts" value="2027-02-10" onChange={onChange} />)
-    expect(screen.getByText('Feb 10, 2027')).toHaveAttribute('aria-hidden', 'true')
-    const field = container.querySelector<HTMLInputElement>('input[type="date"]')!
-    expect(field.value).toBe('2027-02-10')
-    fireEvent.change(field, { target: { value: '2027-02-12' } })
-    expect(onChange).toHaveBeenCalledWith('2027-02-12')
-  })
-
-  it('leaves the native field alone while there is no date', () => {
-    const { container } = render(<DateInput value="" onChange={vi.fn()} />)
-    expect(container.querySelector('[aria-hidden="true"]')).toBeNull()
-  })
-})
