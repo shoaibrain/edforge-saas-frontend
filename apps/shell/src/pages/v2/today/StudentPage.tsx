@@ -5,9 +5,9 @@
  */
 import { formatSchoolDate } from '@edforge/date-utils'
 import { useAcadFlag } from '@edforge/abac'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { FileText, House, Presentation } from 'lucide-react'
-import { ErrorState, OfflineBanner, OverviewBell, OverviewPair, OverviewSection, OverviewTask, Skeleton, SkeletonRow } from '@edforge/ui'
+import { ErrorState, OfflineBanner, OverviewBell, OverviewPair, OverviewSection, OverviewTask, Skeleton, SkeletonRow, useOnlineStatus } from '@edforge/ui'
 import { useFeatureSwitches } from '@edforge/api-client/features'
 import { useFramePage } from '@edforge/config/dock-place'
 import { addIsoDays, localDigits, schoolToday } from '@edforge/date-utils'
@@ -26,6 +26,7 @@ import { NoSchool } from './NoSchool'
 import { useStudentToday } from './useStudentToday'
 import { useTermName, useTerms } from './useTermName'
 import { roomLabel } from '../../../lib/room-label'
+import { clock } from './model/words'
 
 const EYEBROW_TILE = 'grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-tile text-on-badge [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2'
 /** The old portal page, still the way to every mark and to attendance until the student's own pages replace it. */
@@ -178,12 +179,17 @@ function Student({ schoolId, href }: Props) {
   const today = schoolToday(zone)
   const term = useTermName(schoolId, today)
   const { studentId, isLoading, error, refetch } = useStudentIdentity()
+  // The time the page is from: the last moment it was read while online.
+  const online = useOnlineStatus()
+  const now = useSchoolClock(zone)
+  const readAt = useRef<string | null>(null)
+  if (online && studentId) readAt.current = now
 
   return (
     <>
       <PageTitle today title={t('familyToday.title')} line={term ? <>{date} <span className="text-text-tertiary">· {term}</span></> : date} />
       <div data-page-offline="" className="contents">
-        <OfflineBanner className="mb-5" />
+        <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} limits className="mb-5" />
       </div>
       {isLoading && <Loading />}
       {!!error && <ErrorState size="page" title={t('studentToday.recordError')} onRetry={() => void refetch()} />}
