@@ -55,6 +55,7 @@ import { ClassroomStreamView } from '../../components/classrooms/stream/Classroo
 import { NewPost } from '../../components/classrooms/stream/NewPost'
 import { ClassPageHead } from '../../components/classrooms/stream/ClassPageHead'
 import { ClassSchedule } from '../../components/classrooms/stream/ClassSchedule'
+import { ClassUnreadable } from '../../components/classrooms/stream/ClassUnreadable'
 
 // --- Overview ---
 import { OverviewTab } from '../../components/classrooms/overview/OverviewTab'
@@ -255,6 +256,7 @@ function ClassroomDetail() {
   // A failed or offline read says so; only the server's own answer says there is no such classroom.
   const gone = !isValidId || [403, 404].includes(readApiError(error).status ?? 0)
   if (!gone && !section && (error || fetchStatus === 'paused')) {
+    if (streamOn) return <ClassUnreadable sectionId={sectionId} offline={fetchStatus === 'paused'} onRetry={() => void refetch()} />
     return (
       <div className="min-h-full flex items-center justify-center p-6">
         <ErrorState onRetry={() => void refetch()} />
@@ -430,7 +432,7 @@ function ClassroomDetail() {
 
       {streamOn && !online && (
         <div data-page-offline="">
-          <OfflineBanner message={t('portal:classroom.offline', { time: formatSchoolTime(new Date(dataUpdatedAt).toISOString(), { language: i18n.language }) })} />
+          <OfflineBanner className="mb-0 [&_svg]:size-4.5" message={t('portal:classroom.offline', { time: formatSchoolTime(new Date(dataUpdatedAt).toISOString(), { language: i18n.language }) })} />
         </div>
       )}
       {closed && !showClose && <ClosedClassroomBanner section={section} schoolId={schoolId} canReopen={schedPerms.delete} />}
@@ -545,7 +547,7 @@ function ClassroomDetail() {
   if (streamOn && isPhone) {
     return (
       <MobilePageFrame chrome="root" title={title}>
-        {page}
+        <div className="flex flex-col gap-4">{page}</div>
       </MobilePageFrame>
     )
   }

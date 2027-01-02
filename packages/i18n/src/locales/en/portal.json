@@ -413,6 +413,7 @@
     },
     "earlierIn": "Earlier in {{month}}",
     "failedNamed": "{{name}} couldn't open",
+    "failedBody": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again.",
     "firstStaff": "Homework, notices, scores and each day's attendance for {{name}} show here as they happen, newest first. Families see what is meant for them.",
     "offline": "No internet. Showing what was here at {{time}}. You can’t make changes until you’re back online."
   },

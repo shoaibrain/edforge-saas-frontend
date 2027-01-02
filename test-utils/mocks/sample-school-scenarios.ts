@@ -706,7 +706,7 @@ const firstDay = [
 ]
 const STREAM_SCENARIOS: Record<string, readonly HttpHandler[]> = {
   [`${STREAM}:empty`]: [streamSettings, ...firstDay],
-  [`${STREAM}:error`]: [...STREAM_PAGE, http.get(`${A}/sections/:sectionId/stream`, failed("The class's posts"))],
+  [`${STREAM}:error`]: [...STREAM_PAGE, http.get(`${A}/sections/${classByKey('8B').id}`, failed('The class'))],
   // The students are the class's own teachers' to read: the page says so and keeps the class's name.
   [`${STREAM}:no-access`]: [streamSettings, http.get(`${A}/sections/:sectionId/students`, () => HttpResponse.json({ code: 'SECTION_OUT_OF_SCOPE', message: 'Not your class' }, { status: 403 }))],
   [`${STREAM}:default`]: STREAM_PAGE,

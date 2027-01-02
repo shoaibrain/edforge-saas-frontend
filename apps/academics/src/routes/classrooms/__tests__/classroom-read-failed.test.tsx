@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react
 import { initI18n } from '@edforge/i18n'
 import { ClassroomDetailPage } from '../$sectionId'
 
-const read = vi.hoisted(() => ({ fail: undefined as unknown, section: undefined as unknown }))
+const read = vi.hoisted(() => ({ fail: undefined as unknown, section: undefined as unknown, stream: false }))
 vi.mock('@tanstack/react-router', () => ({
   useParams: () => ({ sectionId: '22222222-2222-2222-2222-222222222222' }),
   useNavigate: () => vi.fn(),
@@ -18,6 +18,9 @@ vi.mock('@edforge/abac', async () => ({
   usePermission: (action: string, resource: string) => action === 'view' && resource === 'scheduling',
   useResourcePermissions: () => ({ view: true, create: false, edit: false, delete: false }),
 }))
+vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<object>()), useFeature: () => read.stream }))
+vi.mock('../../../components/school/classrooms/usePhoneClasses', () => ({ usePhoneClasses: () => ({ sections: [{ grade: '8', letter: 'B', classroomIds: ['22222222-2222-2222-2222-222222222222'] }] }) }))
+vi.mock('../../../hooks/useSections', async (orig) => ({ ...(await orig<object>()), useAllSchoolSections: () => ({ sections: [] }) }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../lib/api', () => ({
   api: {},
@@ -42,6 +45,7 @@ describe('a classroom that could not be read', () => {
   afterEach(() => {
     onlineManager.setOnline(true)
     read.section = undefined
+    read.stream = false
   })
 
   it('says the page did not load, and offers to try again, when the read fails', async () => {
@@ -49,6 +53,14 @@ describe('a classroom that could not be read', () => {
     show()
     expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument()
     expect(screen.queryByText('Classroom not found')).toBeNull()
+  })
+
+  it('names the class that could not open, from the class list', async () => {
+    read.stream = true
+    read.fail = new Error('network')
+    show()
+    expect(await screen.findByRole('heading', { name: 'Grade 8 B couldn\'t open' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
   })
 
   it('says the same offline', async () => {

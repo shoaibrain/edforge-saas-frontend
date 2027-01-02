@@ -16,6 +16,36 @@ import { useEnterMarks } from '../classroom-page/useEnterMarks'
 import { useClassGroup } from './useClassGroup'
 import { usePostKinds } from './usePostKinds'
 
+/** Who takes the class, where, and how many: the line under its name. */
+export function useClassLine(section: SectionResponseDto | undefined) {
+  const { t } = useTranslation('portal')
+  if (!section) return ''
+  const teacher = section.primaryTeacherName
+  const room = section.roomNumber || section.locationRoomNumber
+  return [
+    teacher && t(section.keepsDailyRegister ? 'classroom.homeroomBy' : 'classroom.takenBy', { name: teacher }),
+    // A room kept as a number is named as one; a name ("Science lab") stands alone.
+    room && (/^\d/.test(room) ? t('classroom.room', { room }) : room),
+    t('classroom.students', { count: section.currentEnrollment }),
+  ].filter(Boolean).join(' · ')
+}
+
+/** The head in the hand. On a phone the shell's header draws the name and the school. */
+export function ClassHandheldHead({ name, about }: { name: string; about: string }) {
+  const isPhone = useIsPhone()
+  return (
+    <header>
+      {!isPhone && (
+        <>
+          <h1 className="large-title m-0 tracking-[-0.005em] md:touch:text-2xl md:touch:leading-7.5">{name}</h1>
+          <PageSchoolLine className="[&>button]:mt-0.5" />
+        </>
+      )}
+      <p className="m-0 max-md:-mt-2 md:mt-0.75 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))] md:text-sm md:leading-[1.45]">{about}</p>
+    </header>
+  )
+}
+
 export function ClassPageHead({ section, schoolId, closed, markable, refused = false, state, more = [], onTakeAttendance, onPost }: {
   section: SectionResponseDto
   schoolId: string
@@ -43,14 +73,8 @@ export function ClassPageHead({ section, schoolId, closed, markable, refused = f
   const glance = useClassroomGlance(section, refused ? '' : schoolId)
   const enterMarks = useEnterMarks(section.sectionId, glance)
   const canPost = usePostKinds(section).length > 0 && !closed
-  const teacher = section.primaryTeacherName
-  const room = section.roomNumber || section.locationRoomNumber
-  const about = state ?? [
-    teacher && t(section.keepsDailyRegister ? 'classroom.homeroomBy' : 'classroom.takenBy', { name: teacher }),
-    // A room kept as a number is named as one; a name ("Science lab") stands alone.
-    room && (/^\d/.test(room) ? t('classroom.room', { room }) : room),
-    t('classroom.students', { count: section.currentEnrollment }),
-  ].filter(Boolean).join(' · ')
+  const line = useClassLine(section)
+  const about = state ?? line
 
   const attendance = onTakeAttendance && { label: t('classroom.takeAttendance'), icon: UserCheck, onPress: onTakeAttendance }
   const scores = markable && { label: t('classroom.enterScores'), icon: Sheet, onPress: enterMarks }
@@ -76,16 +100,7 @@ export function ClassPageHead({ section, schoolId, closed, markable, refused = f
 
   if (handheld) {
     return (
-      <header>
-        {/* On a phone the shell's header draws the name and the school. */}
-        {!isPhone && (
-          <>
-            <h1 className="large-title m-0 tracking-[-0.005em] md:touch:text-2xl md:touch:leading-7.5">{name}</h1>
-            <PageSchoolLine className="[&>button]:mt-2.75" />
-          </>
-        )}
-        <p className="m-0 max-md:-mt-2 md:mt-2 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))] md:text-sm">{about}</p>
-      </header>
+      <ClassHandheldHead name={name} about={about} />
     )
   }
   return (
