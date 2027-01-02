@@ -50,4 +50,12 @@ describe('ClassroomActionsMenu', () => {
     await user.click(screen.getByRole('button', { name: 'Classroom actions' }))
     expect(screen.queryByRole('menuitem', { name: /Delete/ })).toBeNull()
   })
+
+  it('offers Print ID cards only when the page passes it', async () => {
+    const user = userEvent.setup()
+    const props = setup({ onIdCards: vi.fn() })
+    await user.click(screen.getByRole('button', { name: 'Classroom actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Print ID cards' }))
+    expect(props.onIdCards).toHaveBeenCalled()
+  })
 })

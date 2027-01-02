@@ -5,13 +5,14 @@
  * is gone: the update endpoint ignores it. A closed classroom can't be edited.
  */
 import { useState } from 'react'
-import { Archive, FileDown, MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
+import { Archive, FileDown, IdCard, MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
 import { cn } from '@edforge/ui'
 import { useAcademicsI18n } from '../../lib/i18n'
 
 export function ClassroomActionsMenu({
   onEdit,
   onRosterPdf,
+  onIdCards,
   onClose,
   onDelete,
   canDelete,
@@ -19,6 +20,8 @@ export function ClassroomActionsMenu({
   /** Omitted for a closed classroom. */
   onEdit?: () => void
   onRosterPdf: () => void
+  /** Only for the roles the server lets print them, while ID cards are on. */
+  onIdCards?: () => void
   /** Omitted while closing classrooms is switched off (acadSectionClosedLock). */
   onClose?: () => void
   /** Missing when the user can't delete classrooms. */
@@ -61,6 +64,12 @@ export function ClassroomActionsMenu({
               <FileDown className="w-4 h-4" aria-hidden="true" />
               {t('classrooms.actions.printRoster')}
             </button>
+            {onIdCards && (
+              <button type="button" role="menuitem" onClick={pick(onIdCards)} className={plain}>
+                <IdCard className="w-4 h-4" aria-hidden="true" />
+                {t('classrooms.actions.printIdCards')}
+              </button>
+            )}
             <div className="border-t border-border-secondary my-1" role="separator" />
             {onClose && (
               <button type="button" role="menuitem" onClick={pick(onClose)} className={danger}>

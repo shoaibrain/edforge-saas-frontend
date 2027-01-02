@@ -51,6 +51,8 @@ const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<str
   ['finance-payments-refund', () => ({ paymentId: PAID_RECEIPT.payment.id })],
   // The public inquiry link: any token opens the sample school's form.
   ['final-inquiries-public-form', () => ({ schoolSlug: 'sample' })],
+  // Print ID cards is drawn for Grade 9 A.
+  ['final-papers-id-cards', () => ({ sectionId: classByKey('9A').id })],
   // A printed paper's check: any token opens the sample school's paper.
   ['final-verify-paper', () => ({ paperId: 'sample' })],
   ['finance-payments-receipt--waiting', () => ({ paymentId: WAITING_RECEIPT.payment.id })],

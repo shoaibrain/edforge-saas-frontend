@@ -60,6 +60,8 @@ export const ACAD_UI_FLAGS = {
   acadTransportHandovers: 'internal',
   /** The residence pages' menu entries, on the builds that draw them on trial (nav-v2 TRIAL_ON_UAT). */
   acadResidential: 'internal',
+  // Printing ID cards. The server prints list numbers and "Class" on them (renderer wording), so real schools wait.
+  acadIdCards: 'internal',
   // Drawn on the Staff page with nothing behind them yet: Cover a class (#2392) and a staff import.
   // Classes, To fix: moving a student to another grade's class and correcting the enrolled grade.
   // Each needs one all-or-nothing server write that isn't deployed yet.
