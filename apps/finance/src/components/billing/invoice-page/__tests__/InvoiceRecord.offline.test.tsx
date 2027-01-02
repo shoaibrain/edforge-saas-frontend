@@ -22,7 +22,7 @@ vi.mock('@edforge/config/dock-place', () => ({
     h.jobs = place.jobs
   },
 }))
-vi.mock('@edforge/ui', async (importOriginal) => ({ ...(await importOriginal<typeof Ui>()), useOnlineStatus: () => h.online, useIsPhone: () => true }))
+vi.mock('@edforge/ui', async (importOriginal) => ({ ...(await importOriginal<typeof Ui>()), PdfPaper: () => null, useOnlineStatus: () => h.online, useIsPhone: () => true }))
 vi.mock('@edforge/types/use-currency', () => ({ useCurrency: () => ({ format: String, formatWhole: String }) }))
 vi.mock('@edforge/finance-services', () => ({
   useDownloadInvoicePdf: () => ({ mutate: vi.fn() }),
@@ -33,12 +33,11 @@ vi.mock('@edforge/finance-services', () => ({
 }))
 vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2027-02-10' }))
 vi.mock('../../invoice-detail/useInvoiceEvents', () => ({ useInvoiceEvents: () => [] }))
-vi.mock('../InvoicePaper', () => ({ InvoicePaper: () => null }))
 vi.mock('../../../../lib/share-receipt', () => ({
   useShareInvoice: () => ({ mutate: (vars: { kept?: Blob }) => h.shared.push(vars) }),
   savePdfCopy: (...args: unknown[]) => h.saved.push(args),
 }))
-vi.mock('../../../../lib/useKeptInvoicePdf', () => ({ useKeptInvoicePdf: () => ({ data: h.kept, isError: false, keep: vi.fn() }) }))
+vi.mock('../../../../lib/useKeptInvoicePdf', () => ({ useKeptInvoicePdf: () => ({ data: h.kept, isError: false, keep: vi.fn(), retry: vi.fn() }) }))
 
 import { InvoiceRecord } from '../InvoiceRecord'
 
