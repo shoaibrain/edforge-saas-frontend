@@ -138,7 +138,7 @@ export function Supervised({ schoolId, openId, persona, school, when, online, re
 
 const firstName = (name: string) => name.split(' ')[0]!
 
-type Page = NonNullable<ReturnType<typeof useConversationMessages>['data']>
+type Page = Pick<NonNullable<ReturnType<typeof useConversationMessages>['data']>, 'items' | 'nextBefore'>
 const linesOf = (p: Page) => `${p.items[0]?.seq}-${p.items[p.items.length - 1]?.seq}`
 const merge = (a: Page['items'], b: Page['items']) => [...a.filter((m) => !b.some((x) => x.seq === m.seq)), ...b].sort((x, y) => x.seq - y.seq)
 
