@@ -60,3 +60,6 @@ export function bodyOf(d: Draft, elapsedMs: number): PublicInquirySubmitDto {
     elapsedMs: Math.min(Math.max(0, Math.round(elapsedMs)), 86_400_000),
   }
 }
+
+/** How the drawing says how many things are left: "Two things to fix above". */
+export const SPOKEN_COUNTS = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight']
