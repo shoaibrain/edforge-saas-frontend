@@ -1469,7 +1469,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   // The day before, reached from the saved page's date button.
   ...Object.fromEntries(['past', 'past-changing', 'past-menu', 'past-clear-ask', 'past-cleared'].map((state) => [`${ROLL}:${state}`, [dayBefore()]])),
   [`${ROLL}:pick`]: [drawnDay],
-  [`${ROLL}:clear-ask`]: [],
+  // The drawing behind the clear-mark question has no sick-leave line, unlike the page's main drawing (#2718).
+  [`${ROLL}:clear-ask`]: [http.get(`${A}/leave-requests`, () => HttpResponse.json({ items: [] }))],
   // February 8: nothing was saved.
   [`${ROLL}:past-blank`]: [],
   [`${ROLL}:past-blank-marked`]: [],
