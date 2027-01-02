@@ -627,7 +627,11 @@
       "goesToBy": "{{amount}} goes back to {{payer}} {{how}}.",
       "goesBackBy": "{{amount}} goes back to the family {{how}}.",
       "askHow": "When they approve, {{amount}} goes back {{how}}.",
-      "forBills": "Refund for {{bills}}."
+      "forBills": "Refund for {{bills}}.",
+      "checking": "Checking whether the last refund went in.",
+      "lastRecorded": "The last refund, {{amount}}, was recorded.",
+      "alreadyRecorded": "That refund was already recorded. Check the receipt before sending another.",
+      "closeFirst": "Close this and check the receipt before refunding again."
     },
     "refundPayment": "Refund payment",
     "refundPartial": "Refund part",

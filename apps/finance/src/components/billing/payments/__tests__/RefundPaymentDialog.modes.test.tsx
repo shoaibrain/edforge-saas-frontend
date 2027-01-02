@@ -63,6 +63,7 @@ function renderDialog(payment: Payment, onConfirm = vi.fn(async (_d: CreateRefun
 }
 
 beforeEach(() => {
+  sessionStorage.clear()
   vi.stubEnv('PUBLIC_FINANCE_CHARGE_ADJUSTMENTS', 'true')
   resetChargeAdjustmentsForTests()
   approver.value = true
