@@ -20,6 +20,9 @@ export interface ThreadPaneProps {
   composerTo?: string
   /** Whom a family conversation is about. */
   about?: string
+  /** Set when the thread is a page of its own and the office is answering: the child in full. */
+  aboutFull?: { line: string; face: { id: string; name: string } }
+  pageTitle?: boolean
   /** The school's crest, under which office replies go out. */
   officeFace?: ConversationFace
   schoolId: string
@@ -39,7 +42,7 @@ const dayDate = (day: string, when: When) => {
   return day === when.today ? `${formatSchoolDate(day, 'weekday', style).split(',')[0]}, ${monthDay}` : monthDay
 }
 
-export function ThreadPane({ officeFace, composerTo, notice, about: aboutLine, schoolId, conversation, segment, role, me, staff, when, onBack }: ThreadPaneProps) {
+export function ThreadPane({ officeFace, composerTo, notice, about: aboutLine, aboutFull, pageTitle, schoolId, conversation, segment, role, me, staff, when, onBack }: ThreadPaneProps) {
   const { t } = useTranslation('messages')
   const online = useOnlineStatus()
   const id = conversation.conversationId
@@ -182,8 +185,10 @@ export function ThreadPane({ officeFace, composerTo, notice, about: aboutLine, s
           notice
         )
       }
-      sub={conversation.kind === 'group' ? t('groupSub', { count: conversation.members.length, names: people.map((p) => p.name.split(' ')[0]).join(', ') }) : aboutLine ?? (job ? t(`job.${job}`, { defaultValue: '' }) || undefined : undefined)}
+      sub={conversation.kind === 'group' ? t('groupSub', { count: conversation.members.length, names: people.map((p) => p.name.split(' ')[0]).join(', ') }) : aboutFull?.line ?? aboutLine ?? (job ? t(`job.${job}`, { defaultValue: '' }) || undefined : undefined)}
       start={started}
+      subFace={aboutFull?.face}
+      pageTitle={pageTitle}
       members={conversation.kind === 'group' ? people.map((p) => ({ id: partyKey(p.party), name: p.name })) : undefined}
       direct={conversation.kind === 'direct' && about ? { id: partyKey(about.party), name: about.name } : undefined}
       earlier={nextBefore ? { label: t('earlier'), onPress: () => setBefore(nextBefore) } : undefined}

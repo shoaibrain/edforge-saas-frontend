@@ -83,6 +83,7 @@
   "writeOffice": "Write to the office",
   "about": "About",
   "oneEach": "One conversation for each child",
+  "studentNumber": "ID {{number}}",
   "aboutChild": "About {{name}}",
   "aboutWhich": "About which child",
   "noneYet": "No messages yet",
