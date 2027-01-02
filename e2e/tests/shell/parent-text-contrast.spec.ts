@@ -41,6 +41,25 @@ test('a course name reads on its dark head in light mode', async ({ page }) => {
   expect(await contrast(page, '.fp-sch-course-head h2', [41, 56, 139])).toBeGreaterThanOrEqual(4.5)
 })
 
+test('the room line on a timetable card reads in both modes', async ({ page }) => {
+  await page.route('**/schools/*/bell-schedules', (route) =>
+    route.fulfill({
+      json: [{ bellScheduleId: 'b-1', isDefault: true, isActive: true, classPeriods: [{ periodNumber: 1, classPeriodName: 'Period 1', startTime: '09:00', endTime: '09:45', periodType: 'class', isAcademic: true }] }],
+    }),
+  )
+  await page.route('**/academics/students/stu-aarav/sections?*', (route) =>
+    route.fulfill({ json: [{ sectionId: 's-1', periodId: 'Period 1', courseName: 'Science', room: '204', teacherName: 'Priya Shah' }] }),
+  )
+  for (const scheme of ['light', 'dark'] as const) {
+    await child(page, scheme)
+    await page.goto('/parent-portal/schedule')
+    const line = '.fp-tt-block:not(.empty) span'
+    await expect(page.locator(line).first()).toBeVisible()
+    // The darkest card tint in light, and the page under the tint in dark.
+    expect(await contrast(page, line, scheme === 'light' ? [222, 226, 245] : [39, 44, 66])).toBeGreaterThanOrEqual(4.5)
+  }
+})
+
 test('the school-days note reads on the dark attendance banner in light mode', async ({ page }) => {
   await child(page, 'light')
   await page.route('**/attendance/summary?*', (route) =>
