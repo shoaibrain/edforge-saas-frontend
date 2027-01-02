@@ -78,7 +78,7 @@ export function usePageHeading(enabled: boolean): string {
  * name and, on a phone without a save bar, the one filled button; no dock.
  * The page names the task through its frame; Cancel goes back by default.
  */
-function ShellTaskBar({ variant, chrome, v2 }: { variant: 'phone' | 'tablet'; chrome: ReturnType<typeof usePhoneChrome>; v2: boolean }) {
+function ShellTaskBar({ variant, chrome, v2, glass }: { variant: 'phone' | 'tablet'; chrome: ReturnType<typeof usePhoneChrome>; v2: boolean; glass: boolean }) {
   const router = useRouter()
   useLayoutEffect(() => {
     setShellTaskBar(true)
@@ -90,7 +90,7 @@ function ShellTaskBar({ variant, chrome, v2 }: { variant: 'phone' | 'tablet'; ch
   const flushHead = usePagePart('[data-page-head="flush"]', v2)
   // A v2 task (the page said so through the dock place): the title alone; its foot carries Cancel. A page that draws
   // its own head (the task kit's PageHead on a phone or a tablet) is not named twice.
-  if (v2) return <TaskTitleBar variant={variant} title={ownHead ? null : title} flush={flushHead} />
+  if (v2) return <TaskTitleBar variant={variant} title={ownHead ? null : title} flush={flushHead} glass={glass} />
   const done = chrome?.task?.done
   return (
     <TaskBar
@@ -114,7 +114,8 @@ export function AppShell({ children }: AppShellProps) {
     select: (s) => isTaskScreen(s.location.pathname, s.location.search as Record<string, unknown>),
   })
   // A v2 page says it is a task (DK-16), whatever its route.
-  const v2Task = useDockPlaceValue()?.shape === 'task'
+  const dockPlace = useDockPlaceValue()
+  const v2Task = dockPlace?.shape === 'task'
   const framePage = useFramePageValue()
   // A v2 page that says it is pushed, with its way back, is a pushed screen even on a task route: no task bar.
   const pushedPage = !!framePage && chrome?.chrome === 'pushed' && !!chrome.pageBack
@@ -202,7 +203,7 @@ export function AppShell({ children }: AppShellProps) {
       aria-label="Main content"
     >
       {(isPhone || touchWide) && onTaskScreen ? (
-        <ShellTaskBar variant={isPhone ? 'phone' : 'tablet'} chrome={chrome} v2={v2Task} />
+        <ShellTaskBar variant={isPhone ? 'phone' : 'tablet'} chrome={chrome} v2={v2Task} glass={dockPlace?.titleBar === 'glass'} />
       ) : (
         <>
           {isPhone && <TopBar kind="phone" chrome={chrome} />}

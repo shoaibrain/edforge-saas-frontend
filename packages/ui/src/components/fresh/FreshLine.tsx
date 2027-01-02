@@ -3,7 +3,8 @@
  * figures are. "Just now" within the first minute, then "As of 10:48 AM" on
  * the school's clock (tenant time zone, 12-hour, UI language). Offline the time
  * stays and says so ("As of 10:48 AM · offline"), and saves waiting for the
- * connection are counted in words ("· 3 waiting to send").
+ * connection are counted in words ("· 3 waiting to send"). A page that draws
+ * the frame's offline banner (`banner`) opens it with "No internet" instead.
  *
  * The time is never earlier than the newest row the block shows: pass those
  * rows' times as `newest`.
@@ -29,12 +30,14 @@ export interface FreshLineProps {
   waiting?: number
   /** Said last: what the page keeps while the signal is gone. */
   note?: string
+  /** Offline, say it first: "No internet · as of 10:48 AM". */
+  banner?: boolean
   /** A small mark before the words (the no-signal glyph). */
   glyph?: ReactNode
   className?: string
 }
 
-export function FreshLine({ asOf, newest, timeZone, offline, waiting, note, glyph, className }: FreshLineProps) {
+export function FreshLine({ asOf, newest, timeZone, offline, waiting, note, banner, glyph, className }: FreshLineProps) {
   const { t, i18n } = useTranslation('common')
   const online = useOnlineStatus()
   const counts = useWaitingSaveCounts()
@@ -55,12 +58,16 @@ export function FreshLine({ asOf, newest, timeZone, offline, waiting, note, glyp
 
   const text = useMemo(() => {
     if (at === null) return null
-    const parts = [justNow ? t('fresh.justNow', { defaultValue: 'Just now' }) : t('fresh.asOf', { time: formatSchoolTime(new Date(at), { timeZone, language: i18n.language }), defaultValue: 'As of {{time}}' })]
-    if (isOffline) parts.push(t('fresh.offline', { defaultValue: 'offline' }))
+    const time = () => formatSchoolTime(new Date(at), { timeZone, language: i18n.language })
+    const lost = banner && isOffline
+    const parts = lost
+      ? [t('fresh.noInternet', { time: time(), defaultValue: 'No internet · as of {{time}}' })]
+      : [justNow ? t('fresh.justNow', { defaultValue: 'Just now' }) : t('fresh.asOf', { time: time(), defaultValue: 'As of {{time}}' })]
+    if (isOffline && !lost) parts.push(t('fresh.offline', { defaultValue: 'offline' }))
     if (count > 0) parts.push(t('fresh.waiting', { count, n: localDigits(count, i18n.language), defaultValue: '{{n}} waiting to send' }))
     if (note) parts.push(note)
     return parts.join(' · ')
-  }, [at, justNow, isOffline, count, note, t, timeZone, i18n.language])
+  }, [at, justNow, isOffline, banner, count, note, t, timeZone, i18n.language])
 
   if (text === null || at === null) return null
   return (

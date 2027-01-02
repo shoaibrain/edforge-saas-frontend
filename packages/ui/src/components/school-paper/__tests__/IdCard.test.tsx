@@ -102,7 +102,7 @@ describe('IdCard', () => {
     expect(container.querySelector('img.sp-photo')?.getAttribute('src')).toBe('/photos/anish.jpg')
     rerender(<IdCard {...base} side="front" photoUrl={null} />)
     expect(container.querySelector('img.sp-photo')).toBeNull()
-    expect(screen.getByTestId('sp-photo-box')).toHaveTextContent('Photo')
+    expect(screen.getByTestId('sp-photo-box')).toBeEmptyDOMElement()
     expect(screen.getByRole('img', { name: 'No photo yet' })).toBe(screen.getByTestId('sp-photo-box'))
   })
 

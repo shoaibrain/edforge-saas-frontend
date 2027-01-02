@@ -308,6 +308,29 @@ describe('AppShell v2 task (DK-16)', () => {
     expect(tabBar()).not.toBeInTheDocument()
   })
 
+  function AddStaff() {
+    useDockPlace({ shape: 'task', kind: 'Staff', titleBar: 'glass' })
+    useTaskFrame({ title: 'Add staff' })
+    return <p>steps</p>
+  }
+
+  it.each(['phone', 'tablet in the hand'] as const)('on a %s, a task that asks for the frosted bar gets it at 52px', (device) => {
+    route.path = '/dev/golden/task'
+    if (device !== 'phone') {
+      layout.current = 'tablet'
+      touch.wide = true
+    }
+    render(
+      <AppShell>
+        <AddStaff />
+      </AppShell>,
+    )
+    const bar = document.querySelector('[data-task-title-bar]') as HTMLElement
+    expect(bar).toHaveClass('ef-glass', 'h-[calc(52px+var(--safe-top,0px))]')
+    expect(bar).not.toHaveClass('ef-bar')
+    expect(within(bar).getByRole('heading', { level: 1, name: 'Add staff' })).toBeInTheDocument()
+  })
+
   function WriteNotice() {
     useFramePage()
     useDockPlace({ shape: 'task', kind: 'Notice and form' })

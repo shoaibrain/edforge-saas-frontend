@@ -191,6 +191,13 @@ describe('<Avatar> photo first (R-63)', () => {
     expect(photo.className).toContain('absolute')
   })
 
+  it('draws a photo already in memory at once, on screen or not', () => {
+    for (const src of ['data:image/png;base64,AA==', 'blob:http://localhost/photo']) {
+      const { container } = render(<Avatar name="Sita Rai" photoUrl={src} />)
+      expect(container.querySelector('img')).toHaveAttribute('loading', 'eager')
+    }
+  })
+
   it('keeps the initials beneath a loading photo when there is no generated picture', () => {
     const { container } = render(<Avatar name="सीता राई" photoUrl={PHOTO} />)
     expect(container.querySelector('[data-initials="सर"]')).not.toBeNull()

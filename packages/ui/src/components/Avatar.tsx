@@ -126,7 +126,8 @@ export function Avatar({
           {...PHOTO_PRIVACY_ATTRIBUTES}
           src={photo}
           alt=""
-          loading="lazy"
+          // A photo already in memory costs nothing to draw; left lazy, a row below the fold keeps its initials.
+          loading={/^(data|blob):/.test(photo) ? 'eager' : 'lazy'}
           decoding="async"
           draggable={false}
           onLoad={() => setLoaded(photo)}

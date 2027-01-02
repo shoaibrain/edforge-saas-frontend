@@ -448,6 +448,7 @@
     "justNow": "Just now",
     "asOf": "As of {{time}}",
     "offline": "offline",
+    "noInternet": "No internet · as of {{time}}",
     "waiting_one": "{{n}} waiting to send",
     "waiting_other": "{{n}} waiting to send",
     "keptOffline": "Saved on this phone · sends when online",
@@ -467,6 +468,11 @@
     },
     "sendAgain": "Send again",
     "discard": "Discard"
+  },
+  "pdfPaper": {
+    "loading": "Loading the document",
+    "failed": "Couldn't show this document",
+    "offline": "Connect to see this document"
   },
   "schoolPaper": {
     "studentCard": "Student identity card",
