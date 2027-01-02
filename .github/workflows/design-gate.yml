@@ -47,7 +47,7 @@ jobs:
       ((github.event.action == 'labeled' && github.event.label.name == 'design-gate') ||
        (contains(fromJSON('["opened", "reopened", "ready_for_review"]'), github.event.action) && !github.event.pull_request.draft))
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 180
     environment: design-check
     env:
       HAS_DESIGN_KEY: ${{ secrets.DESIGN_REPO_DEPLOY_KEY != '' && 'yes' || 'no' }}

@@ -50,7 +50,7 @@
  * capture pairs a PR must carry (frontend-build/captures/<PR>/).
  */
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { scanLocale, scanSource } from '../guardrails/scan.mjs'
@@ -158,16 +158,28 @@ const COMPARE = RUN_DESIGN && (argv.includes('--base-app') || (PUBLIC && APP !==
 /** Already failing the same way without the change; listed in the report, not counted. */
 const inherited = []
 let baseUrl
-/** `--base-app <url>` locally; in CI this tooling (checked out at uat) is built and served beside the change. */
+/**
+ * The app at the commit the change started from, in a folder of its own. uat as it is now also holds what merged
+ * since then, and a page that work moved would count against this change. That commit is in uat already.
+ */
+function startingPoint() {
+  const dir = `${OUT}-base-app`
+  rmSync(dir, { recursive: true, force: true })
+  execFileSync('git', ['worktree', 'prune'], { cwd: ROOT })
+  execFileSync('git', ['worktree', 'add', '--detach', dir, mergeBase], { cwd: ROOT, stdio: 'ignore' })
+  return dir
+}
+/** `--base-app <url>` locally; in CI the app the change started from is built and served beside the change. */
 async function baseApp() {
   if (baseUrl !== undefined) return baseUrl
   baseUrl = opt('--base-app', null)
   if (baseUrl) return baseUrl
-  console.log('gate: building the app without the change, to see what already fails there')
+  console.log(`gate: building the app without the change (${mergeBase.slice(0, 9)}), to see what already fails there`)
   const env = { ...process.env, ...BUILD_ENV }
-  const built = spawnSync('bash', ['-c', 'pnpm build:packages && bash scripts/build-deploy.sh'], { cwd: ROOT, env, stdio: 'ignore' }).status === 0
+  const from = startingPoint()
+  const built = spawnSync('bash', ['-c', 'pnpm install --frozen-lockfile && pnpm build:packages && bash scripts/build-deploy.sh'], { cwd: from, env, stdio: 'ignore' }).status === 0
   if (built) {
-    const server = spawn('node', [join(ROOT, 'scripts/e2e/serve-output.mjs'), join(ROOT, 'output'), '3001'], { cwd: ROOT, stdio: 'ignore' })
+    const server = spawn('node', [join(ROOT, 'scripts/e2e/serve-output.mjs'), join(from, 'output'), '3001'], { cwd: ROOT, stdio: 'ignore' })
     process.on('exit', () => server.kill())
     server.unref()
     for (let i = 0; i < 60 && !baseUrl; i++) {
