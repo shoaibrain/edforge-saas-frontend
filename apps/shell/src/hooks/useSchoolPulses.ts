@@ -10,6 +10,7 @@
  */
 import { useQueries } from '@tanstack/react-query'
 import { retryTransient } from '@edforge/api-client/errors'
+import { registerTaken } from '@edforge/api-client/register-taken'
 import { createRequestGate } from '@edforge/api-client/request-gate'
 import { SCHOOL_READ_STALE_MS } from '@edforge/api-client/school-reads'
 import { getDashboardSummary, owedSummary, paymentKeys } from '@edforge/finance-services'
@@ -19,6 +20,7 @@ import type { DashboardSummary } from '@edforge/types'
 import { useSettings } from '../lib/shell-context'
 import { topMoment, type Moment } from '../lib/today-moments'
 import {
+  classroomName,
   currentAcademicYearKey,
   getAttendanceOverview,
   getAttendanceTrend,
@@ -55,6 +57,10 @@ export interface SchoolPulse {
   week: number[]
   /** Paid so far this year by value, and what is late (`owedSummary`); null without billing access, until read, or when the summary's parts do not add up. */
   money: { collected: number; billed: number; rate: number | null; late: number } | null
+  /** The classrooms still to mark today, by name; empty until ready. */
+  notMarked: string[]
+  /** The money read is still on its way, or did not answer. Neither when it isn't asked. */
+  moneyState: 'loading' | 'failed' | null
   /** The school's top moment; null until today's attendance is known. */
   moment: Moment | null
   /** Every read this row waits on has answered (a school without a current year has nothing to wait on). */
@@ -67,6 +73,11 @@ const base = { staleTime: 2 * 60 * 1000, refetchOnWindowFocus: false, retry: ret
 function hasMarks(d: DailyAttendanceSummary): boolean {
   if (d.dayState) return d.dayState === 'recorded'
   return (d.totalRecorded ?? 1) > 0
+}
+
+function notMarkedNames(due: ReadonlyArray<{ sectionId: string; isComplete?: boolean; recordedCount?: number }>, rooms: readonly YearClassroom[]): string[] {
+  const byId = new Map(rooms.map((r) => [r.sectionId, classroomName(r)]))
+  return due.filter((s) => !registerTaken(s)).map((s) => byId.get(s.sectionId) ?? '')
 }
 
 export function useSchoolPulses(schoolIds: readonly string[], seen: ReadonlySet<string>, withMoney: boolean): Record<string, SchoolPulse> {
@@ -123,14 +134,16 @@ export function useSchoolPulses(schoolIds: readonly string[], seen: ReadonlySet<
       ...base,
       staleTime: 60 * 1000,
     })),
-  }) as Array<{ data?: DashboardSummary }>
+  }) as Array<{ data?: DashboardSummary; isLoading: boolean; isError: boolean }>
 
   const pulses: Record<string, SchoolPulse> = {}
   schoolIds.forEach((id, i) => {
     const overview = overviews[i]
     const rooms = classrooms[i]
     const sections = classroomsDueToday(overview?.data, rooms?.data, rooms?.isError ?? false)
-    const attendance = readTodayAttendance(overview?.data, overview?.error, overview?.isError ?? false, sections)
+    const read = readTodayAttendance(overview?.data, overview?.error, overview?.isError ?? false, sections)
+    // With the year unread the overview is never asked, so a failed year read is a failed attendance read.
+    const attendance = years[i]?.isError ? { ...read, status: 'failed' as const } : read
     const owed = money[i]?.data ? owedSummary(money[i]!.data!) : null
     const noYear = (years[i]?.isSuccess && !years[i]?.data) || years[i]?.isError
     const summary = attendance.status === 'ready' ? overview?.data?.todaySummary : undefined
@@ -149,6 +162,8 @@ export function useSchoolPulses(schoolIds: readonly string[], seen: ReadonlySet<
         .slice(-WEEK),
       money: withMoney && owed?.ok ? { ...owed.paidSoFar, late: owed.late.amount } : null,
       moment: attendance.status === 'loading' ? null : topMoment({ attendance }),
+      notMarked: attendance.status === 'ready' ? notMarkedNames(sections ?? [], rooms?.data ?? []) : [],
+      moneyState: !withMoney ? null : money[i]?.isError ? 'failed' : money[i]?.isLoading ? 'loading' : null,
       settled: !!noYear || attendance.status !== 'loading',
     }
   })

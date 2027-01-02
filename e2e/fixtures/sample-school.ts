@@ -87,6 +87,8 @@ const BUILT_AT: Readonly<Record<string, string>> = {
   'people-residence-allocate-bed': '/people/residence/rooms?give=1',
   'people-residence-out-passes': '/people/residence?view=passes',
   'shell-today-approvals': '/home#decisions',
+  // The organization admin's Today across schools has its own address; the locked map names Today's.
+  ...Object.fromEntries(['', '--empty', '--error', '--loading', '--offline', '--quicklook'].map((state) => [`shell-schools-all-schools${state}`, '/schools'])),
   'shell-settings-rooms': '/academics/setup/rooms',
 }
 
