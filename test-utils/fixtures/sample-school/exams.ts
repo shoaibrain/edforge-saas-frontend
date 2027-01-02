@@ -61,6 +61,20 @@ const toDto = (e: DrawnExam, i: number): ExamResponseDto => ({
 export const SAMPLE_EXAMS: readonly ExamResponseDto[] = THIS_YEAR.map(toDto)
 export const MANY_EXAMS: readonly ExamResponseDto[] = [...THIS_YEAR, ...MANY_MORE].map(toDto)
 
+/** The two years before this one, as the `big` list draws them under Earlier years: every exam published. */
+export const EARLIER_YEARS = ([['2025-2026', 2025, 21], ['2024-2025', 2024, 19]] as const).map(([name, from, count], y) => ({
+  yearId: relatedId(SAMPLE.year.id, `ab00000${y + 1}`), name, startDate: `${from}-08-01`, endDate: `${from + 1}-06-15`, count,
+}))
+
+export const EARLIER_EXAMS: readonly ExamResponseDto[] = EARLIER_YEARS.flatMap((year, y) =>
+  Array.from({ length: year.count }, (_, i): ExamResponseDto => {
+    const day = `${year.startDate.slice(0, 4)}-${String(9 + (i % 4)).padStart(2, '0')}-${String(1 + i).padStart(2, '0')}`
+    return {
+      ...toDto({ name: `Unit test ${i + 1}`, type: 'unit_test', status: 'published', term: 0, from: day, published: day }, i),
+      examId: relatedId(SAMPLE.school.id, `e7${y}${String(i + 1).padStart(5, '0')}`), academicYearId: year.yearId,
+    }
+  }))
+
 /** Who the server lets read exams. The approved screen also draws a counselor, who has no `exams:view` there yet. */
 const READS_EXAMS: ReadonlySet<string | undefined> = new Set([undefined, 'admin', 'principal', 'vice-principal', 'teacher'])
 export const readsExams = (persona?: string) => READS_EXAMS.has(persona)

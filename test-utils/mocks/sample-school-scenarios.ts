@@ -14,7 +14,7 @@ import { GRADE_LEVEL_OPTIONS, type SectionAttendanceResponseDto, type SendStaffM
 import { SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, studentsOf, workspaceSettingsDto, classByKey, userIdOf, academicYearDto, schoolDto, sessionPersona } from '../fixtures/sample-school'
 import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, gradingPeriodDto, sectionsSummary, staffAttendanceDay, SECTIONS, lessonSectionDto, courseDto, staffRef, sectionAttendance } from '../fixtures/sample-school/day'
 import { calendarBlockDtos, calendarEventDtos, gradingPeriodDtos, schoolCalendarDto } from '../fixtures/sample-school/calendar'
-import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
+import { EARLIER_EXAMS, EARLIER_YEARS, MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { GRADING_POLICY, SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
 import { SAMPLE_ROUTES, TRANSPORT_RULES, childBus, tripAt } from '../fixtures/sample-school/transport'
@@ -1391,7 +1391,13 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${EXAMS}:default`]: [],
   // Offline reads the school as it is; the harness cuts the signal once the page has read it.
   [`${EXAMS}:offline`]: [],
-  [`${EXAMS}:big`]: [exams(({ request }) => HttpResponse.json({ items: examsFor('admin', new URL(request.url), MANY_EXAMS), hasMore: false }))],
+  [`${EXAMS}:big`]: [
+    exams(({ request }) => HttpResponse.json({ items: examsFor('admin', new URL(request.url), [...MANY_EXAMS, ...EARLIER_EXAMS]), hasMore: false })),
+    http.get('/api/schools/:schoolId/academic-years', () => HttpResponse.json({
+      items: [academicYearDto(), ...EARLIER_YEARS.map(({ count: _count, ...year }) => ({ ...academicYearDto(), ...year, status: 'completed' as const, isCurrent: false }))],
+      hasMore: false,
+    })),
+  ],
   [`${OVERVIEW}:default`]: [],
   [`${OVERVIEW}:offline`]: [],
   [`${OVERVIEW}:empty`]: [noClassesYet],
