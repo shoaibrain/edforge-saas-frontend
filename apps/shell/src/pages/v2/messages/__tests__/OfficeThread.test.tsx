@@ -89,7 +89,7 @@ describe('an office conversation', () => {
 
   it('names no writer for a reply the server sends without one', () => {
     seen.writer = false
-    open(true, 'account:a1')
+    open(true, 'staff:s14')
     expect(screen.getAllByText('School office')).toHaveLength(2)
     expect(screen.getAllByText(/written by/)).toHaveLength(1)
   })
