@@ -201,7 +201,7 @@ export const paidInvoicePayment = () => ({
 })
 export const voidedInvoice = (): Invoice => ({
   ...DRAWN_INVOICE, status: 'cancelled', amountDue: 0, updatedAt: at(TODAY, '10:30'),
-  statusHistory: [{ from: DRAWN_INVOICE.status, to: 'cancelled', changedAt: at(TODAY, '10:30'), changedBy: SAMPLE.personas.find((p) => p.id === 'admin')!.userId, reason: 'Billed at the wrong grade’s tuition' }],
+  statusHistory: [{ from: 'draft', to: 'issued', changedAt: at(DRAWN_INVOICE.issuedDate!.slice(0, 10), '09:00'), changedBy: SAMPLE.personas.find((p) => p.staffId === staffNamed('Kevin Doyle').id)!.userId }, { from: DRAWN_INVOICE.status, to: 'cancelled', changedAt: at(TODAY, '10:30'), changedBy: SAMPLE.personas.find((p) => p.id === 'admin')!.userId, reason: 'Billed at the wrong grade’s tuition' }],
 })
 
 /** The same bill with a void the cashier asked for that morning, waiting for the principal. */
