@@ -10,11 +10,11 @@ import {
     lazyRouteComponent,
     createRootRoute,
     Outlet,
+    redirect,
 } from '@tanstack/react-router'
 import { createRemoteRouter } from '@edforge/config/remote-router'
 import { LOADING_DELAY_MS, LoadingState, MfeNotFoundBoundary, RouteError } from '@edforge/ui'
 import { PeopleLayout } from './layouts/PeopleLayout'
-import { Overview } from './routes/overview'
 import { validateAttendanceSearch, validateLeaveSearch, validateProfileSearch, validateStaffEditSearch, validateStaffSearch } from './lib/people'
 
 // One chunk per area (named below), not one for the whole module: a phone on a slow
@@ -48,11 +48,13 @@ const rootRoute = createRootRoute({
     ),
 })
 
-// Overview (Index)
+// People has no page of its own: old links open Staff, which everyone who can open People can open.
 const indexRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/',
-    component: Overview,
+    beforeLoad: () => {
+        throw redirect({ to: '/staff', replace: true })
+    },
 })
 
 // Staff

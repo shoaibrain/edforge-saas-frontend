@@ -75,11 +75,6 @@
           13,
           13
         ],
-        "/people": [
-          15,
-          15,
-          15
-        ],
         "/people/staff": [
           15,
           16,
@@ -195,11 +190,6 @@
     "phone": 11,
     "tablet": 14,
     "desktop": 14
-  },
-  "/people": {
-    "phone": 15,
-    "tablet": 16,
-    "desktop": 16
   },
   "/people/staff": {
     "phone": 16,

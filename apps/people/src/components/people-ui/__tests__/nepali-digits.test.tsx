@@ -30,10 +30,6 @@ describe('Nepali digits', () => {
     expect(daysAgo(t, '2026-11-24', '2026-11-27', 'en')).toBe('3 दिन अघि')
   })
 
-  it('writes "n more" in Devanagari', () => {
-    expect(t('peopleOverview.room.more', { n: localDigits(8, 'ne') })).toBe('थप ८')
-  })
-
   it('writes the Set-up count in Devanagari', () => {
     render(<ReadyDots row={{ readiness: { record: true, job: true, login: false, classrooms: null }, ready: 2, readyOf: 3 }} />)
     expect(screen.getByText('३ मध्ये २')).toBeInTheDocument()

@@ -210,7 +210,7 @@ describe('the admin (T1)', () => {
     show('admin')
     expect(needs().map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['2 classes haven’t taken attendance', '/academics/classrooms?tab=attendance'],
-      ['6 staff can’t sign in', '/people'],
+      ['6 staff can’t sign in', '/people/staff'],
       ['2 exams ready to publish', '/academics/exams'],
     ])
     expect(screen.getByText('6 staff can’t sign in')).toHaveClass('truncate')
@@ -229,7 +229,7 @@ describe('the admin (T1)', () => {
     show('admin')
     expect(needs().map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['2 classes haven’t taken attendance', '/academics/classrooms?tab=attendance'],
-      ['6 staff can’t sign in', '/people'],
+      ['6 staff can’t sign in', '/people/staff'],
       ['4 accounts late 31+ days', '/finance/accounts'],
       ['2 exams ready to publish', '/academics/exams'],
     ])

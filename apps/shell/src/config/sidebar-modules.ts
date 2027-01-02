@@ -555,13 +555,6 @@ const peopleModule: ModuleConfig = {
       id: 'main',
       items: [
         {
-          id: 'people-home',
-          label: 'Overview',
-          icon: GalleryVerticalEnd,
-          href: '/people',
-          permission: { action: 'view', resource: 'staff' },
-        },
-        {
           // Staff: the roster on the page kit (People redesign P1)
           id: 'staff-directory',
           label: 'Staff',

@@ -2,8 +2,7 @@
 // seed: e2e/tests/seed.spec.ts
 // Remote route — requires served remotes (see overview.spec.ts header).
 //
-// Only while the school has it on: the People overview's In today column links
-// to the day (it is not a sidebar place, S2-16). Everyone starts in, approved
+// Only while the school has it on. The register opens in mark mode: everyone starts in, approved
 // leave is off the roll, a tap marks a face absent, and Save sends the whole
 // day in one PUT.
 
@@ -32,9 +31,7 @@ test.describe('People › Attendance, turned on', () => {
       puts.push({ url: new URL(r.request().url()).pathname, body: r.request().postDataJSON() })
       return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ schoolId: 's', date: 'd', entries: [], markedBy: 'u', markedAt: new Date().toISOString(), version: 1 }) })
     })
-    await page.goto('/people')
-    await page.getByRole('region', { name: 'The staff room today' }).getByRole('link', { name: /Take attendance/ }).click()
-    await expect(page).toHaveURL(/\/people\/attendance$/)
+    await page.goto('/people/attendance?mode=mark')
     const roll = page.getByRole('list', { name: 'Staff attendance' })
     await expect(roll.getByRole('button', { name: /^Prakash/ })).toBeVisible()
     await expect(roll.getByRole('button', { name: /^Anita/ })).toHaveCount(0)

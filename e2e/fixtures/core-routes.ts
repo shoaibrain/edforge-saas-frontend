@@ -38,7 +38,6 @@ export const BUDGET_ROUTES = [
   '/finance/configuration/fee-structures',
   '/finance/invoices/generate?mode=batch',
   '/finance/counter',
-  '/people',
   '/people/staff',
   '/settings/school',
   '/academics/setup/year',

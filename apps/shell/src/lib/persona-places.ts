@@ -154,7 +154,6 @@ export const MODULE_PLACES: Record<DockModule, PlaceDef[]> = {
     { id: 'finance:accounts', labelKey: 'accounts', href: '/finance/accounts', owns: ACCOUNTS_OWN, icon: Coins, glyph: 'accounts', permission: BILLING_VIEW, requiresActiveSchool: true, sidebarId: 'student-accounts' },
   ],
   people: [
-    { id: 'people:overview', labelKey: 'overview', href: '/people', icon: LayoutGrid, glyph: 'overview', permission: STAFF_VIEW, sidebarId: 'people-home' },
     { id: 'people:staff', labelKey: 'staff', href: '/people/staff', icon: UserCheck, glyph: 'staff', permission: STAFF_VIEW, requiresActiveSchool: true, sidebarId: 'staff-directory' },
     { id: 'people:leave', labelKey: 'leave', href: '/people/leave', icon: CalendarX, glyph: 'leave', permission: STAFF_VIEW, visibleTo: opensLeave, requiresActiveSchool: true, sidebarId: 'people-leave' },
     { id: 'people:attendance', labelKey: 'attendance', href: '/people/attendance', icon: Clock, glyph: 'attendance', permission: STAFF_VIEW, requiresActiveSchool: true, requiresSchoolFeature: 'staffAttendance' },
