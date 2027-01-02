@@ -32,7 +32,6 @@ import {
 } from '@edforge/ui'
 import { useCurrentUserAvatar } from '../../../../hooks/useCurrentUserAvatar'
 import { useDockPlace } from '@edforge/config/dock-place'
-import { useAcadFlag } from '@edforge/abac'
 import { readApiError } from '@edforge/api-client/errors'
 import {
   useCoverFree,
@@ -51,16 +50,12 @@ import { schoolToday } from '@edforge/date-utils'
 import { useAuthStore } from '../../../../stores/auth.store'
 import { useSettings } from '../../../../lib/shell-context'
 import {
-  ASKED_JUST_NOW,
-  ASSIGN_OFF,
   DENY,
   FREE_FOOT,
   FREE_TITLE,
   LOAD_FAILED,
   NEXT_TITLE,
-  NOT_FREE,
   OFFLINE,
-  OFFLINE_ASSIGN,
   clock,
   coverLead,
   coverSub,
@@ -70,7 +65,6 @@ import {
   freeLine,
   noneFree,
   theirNext,
-  unreachedLine,
   untoldLine,
   yourNext,
   type CoverHead,
@@ -93,7 +87,7 @@ const atClock = (iso: string, timeZone: string | undefined) => clock(hhmmIn(time
 type Act = 'ask' | 'assign' | 'release'
 
 /** `waitingFor`: not a failed save; one ask already waits on someone else, so this one can't go. */
-type Failed = { act: Act; who: string; staffId?: string; reminder?: boolean; waitingFor?: string; final?: boolean; why?: string }
+type Failed = { act: Act; who: string; staffId?: string; reminder?: boolean; waitingFor?: string; final?: boolean }
 
 export interface CoverTaskProps {
   schoolId: string
@@ -149,9 +143,6 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
   const [lastFailed, setFailed] = useState<Failed | null>(null)
   /** The teacher whose cover was cancelled without the message reaching them. */
   const [untold, setUntold] = useState<string | null>(null)
-  /** The teacher who was given the class without the message reaching them. */
-  const [unreached, setUnreached] = useState<string | null>(null)
-  const canAsk = useAcadFlag('acadCoverAsk')
   // A lost reply can leave a save that did land: once the offers show it, its failure is gone,
   // and nothing but a failed release is ever retried as a release.
   const landed = lastFailed?.act === 'ask' && !lastFailed.reminder && !!lastFailed.staffId && !!askedOf(lastFailed.staffId)
@@ -213,16 +204,6 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
       if (code === 'COVER_OFFER_EXISTS') setFailed({ ...tried, waitingFor: waitingNames() })
       return
     }
-    // The teacher was taken or left since the list was read: read it again, so the pick moves on.
-    if (code === 'COVER_STAFF_BUSY' || code === 'COVER_STAFF_NOT_FREE') {
-      offers.refetch()
-      free.refetch()
-      setPicked(null)
-      setFailed({ ...tried, final: true, why: NOT_FREE(tried.who) })
-      return
-    }
-    if (code === 'COVER_ASSIGN_DISABLED') return setFailed({ ...tried, final: true, why: ASSIGN_OFF })
-    if (code === 'COVER_REMIND_TOO_SOON') return setFailed({ ...tried, final: true, why: ASKED_JUST_NOW })
     // Only the arranger or an admin may cancel, and only until the period ends: trying again can't help.
     setFailed(code === 'COVER_RELEASE_NOT_ARRANGER' || code === 'COVER_PERIOD_ENDED' ? { ...tried, final: true } : tried)
   }
@@ -234,7 +215,6 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
   const run = (what: Act) => {
     setFailed(null)
     setUntold(null)
-    setUnreached(null)
     if (what === 'release') {
       const who = taken?.substitute?.name ?? ''
       if (taken) act.mutate({ offerId: taken.offerId, action: 'release', version: taken.version }, { onSuccess: released(who), onError: fail({ act: 'release', who }) })
@@ -250,10 +230,8 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
       else offer.mutate({ sectionId, classPeriodId, staffIds: [pick.staffId] }, { onSuccess: (o: CoverOffer) => showHigToast({ message: `Asked ${name}`, onUndo: () => act.mutate({ offerId: o.offerId, action: 'withdraw' }) }), onError: fail(tried) })
       return
     }
-    const onSuccess = (o: CoverOffer) => {
-      if (o.substituteNotified === false) setUnreached(name)
-      showHigToast({ message: `${name} is covering ${head ? coverTitle(head, true).replace(/^Cover /, '') : 'the class'}`, onUndo: () => act.mutate({ offerId: o.offerId, action: 'release', version: o.version }, { onSuccess: released(name), onError: fail({ act: 'release', who: name }) }) })
-    }
+    const onSuccess = (o: CoverOffer) =>
+      showHigToast({ message: `${name} is covering ${head ? coverTitle(head, true).replace(/^Cover /, '') : 'the class'}`, onUndo: () => act.mutate({ offerId: o.offerId, action: 'release', version: o.version }, { onSuccess: released(name) }) })
     if (open) act.mutate({ offerId: open.offerId, action: 'assign', staffId: pick.staffId }, { onSuccess, onError: fail(tried) })
     else {
       const given = { sectionId, classPeriodId, staffIds: [pick.staffId], assign: pick.staffId } satisfies Omit<CreateCoverOffer, 'schoolId'>
@@ -264,7 +242,7 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
   // Nothing failed to save, so the commit keeps its own word: the reason sits on the foot's line.
   const waitingLine = failed?.waitingFor ? <span role="status">{`Couldn’t ask. Still waiting for ${failed.waitingFor}.`}</span> : undefined
   // Trying again can't help, so the commit keeps its own word and the line only says what happened.
-  const notSent = failed?.why ? <span role="status">{failed.why}</span> : failed?.final ? <span role="status"><b>Couldn’t undo it.</b> The cover stays.</span> : waitingLine
+  const notSent = failed?.final ? <span role="status"><b>Couldn’t undo it.</b> The cover stays.</span> : waitingLine
   const failLine = failed && !notSent ? (
     <>
       <b>{failed.act === 'assign' ? 'Couldn’t assign it.' : failed.act === 'ask' ? 'Couldn’t ask.' : 'Couldn’t undo it.'}</b>{' '}
@@ -273,7 +251,7 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
   ) : undefined
   const offline = !online ? (
     <InlineAlert variant="neutral" icon={<WifiOff aria-hidden="true" className="h-4.5 w-4.5" />} className="mb-5">
-      {canAsk ? OFFLINE : OFFLINE_ASSIGN}
+      {OFFLINE}
     </InlineAlert>
   ) : null
 
@@ -293,11 +271,6 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
             )}
           </span>
         </InlineAlert>
-        {unreached ? (
-          <InlineAlert variant="neutral" icon={<CircleAlert aria-hidden="true" className="h-4.5 w-4.5" />} className="mb-5">
-            {unreachedLine(unreached)}
-          </InlineAlert>
-        ) : null}
         <Group title={NEXT_TITLE} lined>
           <Row lead={<Avatar name={sub} personId={taken.substitute.staffId} personKind="staff" size="md" />} title={sub} sub={head ? theirNext(sub, head) : undefined} onOpen={() => void navigate({ to: `/people/staff/${taken.substitute!.staffId}` } as never)} />
           <Row lead={<Avatar name={me} src={myPhoto} personKind="staff" size="md" />} title="Your Today" sub={yourNext(sub, head?.sectionName ?? 'The class', absent)} onOpen={() => void navigate({ to: '/home' })} />
@@ -361,7 +334,7 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
       footnote="always"
       failed={failLine}
       wayOut={{ label: 'Cancel', onPress: leave }}
-      quiet={canAsk ? { label: waiting ? 'Ask again' : 'Ask', onPress: () => run('ask'), enabled: !!pick } : undefined}
+      quiet={{ label: waiting ? 'Ask again' : 'Ask', onPress: () => run('ask'), enabled: !!pick }}
       commit={{ label: retry ? 'Try again' : 'Assign', onPress: () => run(retry ?? 'assign'), enabled: !!pick }}
       busy={busy ? 'Saving…' : undefined}
     />,

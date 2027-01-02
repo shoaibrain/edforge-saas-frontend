@@ -5,7 +5,7 @@
  * Test only: never import this from application code.
  */
 
-import type { ExamCourseResponseDto, ExamScoreResponseDto, GradingPolicyResponseDto, PromotionRuleResponseDto } from '@aibrains/shared-types'
+import type { ExamCourseResponseDto, ExamScoreResponseDto, GradingPolicyResponseDto } from '@aibrains/shared-types'
 import { SAMPLE, classByKey, enrollmentDto, relatedId, staffNamed, studentsOf, userIdOf } from '.'
 import { at, courseDto, lessonSectionDto, lessonsOf } from './day'
 import { SAMPLE_EXAMS } from './exams'
@@ -58,12 +58,6 @@ export const GRADING_POLICY: GradingPolicyResponseDto = {
   letterGrades: [letter('A', 90, 100, 4), letter('B', 80, 89.99, 3), letter('C', 70, 79.99, 2), letter('D', 60, 69.99, 1), letter('F', 0, 59.99, 0)],
   categoryWeights: [], roundingRule: 'nearest', minimumPassingGrade: 60, isDefault: true, isActive: true, createdAt: at(SAMPLE.year.startDate, '08:00'), updatedAt: at(SAMPLE.year.startDate, '08:00'),
 }
-
-/** A student moves up with a passing grade in each subject, the same in every grade. */
-export const PROMOTION_RULES: PromotionRuleResponseDto[] = SAMPLE.school.gradeLevels.map((gradeLevel, i) => ({
-  ruleId: relatedId(SAMPLE.school.id, `e71000${String(i + 1).padStart(2, '0')}`), schoolId: SAMPLE.school.id, tenantId: SAMPLE.tenant.id, gradeLevel, archetypeId: 'GENERIC',
-  passingThresholdPct: 60, minAttendancePct: 0, subjectsRequired: [], archetypeDefaulted: false, isActive: true, createdAt: at(SAMPLE.year.startDate, '08:00'), updatedAt: at(SAMPLE.year.startDate, '08:00'),
-}))
 
 /** Where Science 10 A's theory marks stand, as the teacher's Classes card draws it: 12 of 18. */
 export const SCIENCE_SHEET = {

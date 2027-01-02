@@ -88,7 +88,7 @@ import { byName, duplicateCandidates, movementsBetween, secondRecords, studentLi
 import { examsFor, ownProctorDuties, readsExams, setupAttention } from '../fixtures/sample-school/exams'
 import { sheetRoster, EXAM_ONLY_COURSES, UNIT_CHANGE_REQUESTS, UNIT_PAPERS, UNIT_SCORES, UNIT_TEST, WINTER_EXAM, WINTER_PAPERS, unitSheets } from '../fixtures/sample-school/exam-sheets'
 import { FALL_CARDS } from '../fixtures/sample-school/result-cards'
-import { GRADING_POLICY, PROMOTION_RULES } from '../fixtures/sample-school/scores'
+import { GRADING_POLICY } from '../fixtures/sample-school/scores'
 import { staffTaps, studentTaps } from '../fixtures/sample-school/gate'
 import { approvalsInbox, schoolSearch } from '../fixtures/sample-school/waiting'
 
@@ -160,7 +160,6 @@ const policy = (): AttendancePolicyResponseDto => ({ schoolId: SAMPLE.school.id,
  */
 export const SWITCHES_ON = {
   acadCoverOffers: true,
-  acadCoverAssign: true,
   acadInquiries: true,
   acadStudentLeave: true,
   acadStaffSelfLeave: true,
@@ -518,7 +517,6 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get(`${A}/exam-duties/mine`, ({ request }) => HttpResponse.json(ownProctorDuties(persona, new URL(request.url).searchParams.get('date')))),
     // The overview drawing: three applications open, the oldest from February 6.
     http.get(`${A}/inquiries/summary`, () => HttpResponse.json({ total: 3, byStage: { new: 3 }, bySource: {}, followUpsDue: 0, oldestOpenCreatedOn: '2027-02-06', conversionRate: null })),
-    http.get(`${A}/exams/exam-pattern`, () => (readsExams(persona) ? HttpResponse.json({ archetype: 'GENERIC', examPattern: [] }) : refused('FORBIDDEN'))),
     http.get(`${A}/exams`, ({ request }) => (readsExams(persona) ? HttpResponse.json(page(examsFor(persona, new URL(request.url)), new URL(request.url))) : refused('FORBIDDEN'))),
     // The schedule of the winter term exams and Unit test 2 being scored are held; other exams' papers are not.
     http.get(`${A}/exams/:examId/courses`, ({ params }) => {
@@ -543,7 +541,6 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return params.examId === UNIT_TEST.examId ? HttpResponse.json({ items: UNIT_CHANGE_REQUESTS.filter((r) => !status || r.status === status) }) : undefined
     }),
     http.get(`${A}/grading-policies`, () => (readsExams(persona) || family ? HttpResponse.json([GRADING_POLICY]) : refused('FORBIDDEN'))),
-    http.get(`${A}/promotion-rules`, () => (readsExams(persona) ? HttpResponse.json(PROMOTION_RULES) : refused('FORBIDDEN'))),
     // The exam itself. Its timetable and progress (`view`) belong to the exam's own screens and are not answered here.
     // The fall term's report cards are held; no other exam's are. Teachers read them as leaders do.
     http.get(`${A}/result-cards`, ({ request }) => {

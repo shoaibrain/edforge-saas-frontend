@@ -351,15 +351,9 @@ describe('Classes', () => {
     expect(screen.getByRole('link', { name: 'Grading policies' })).toBeInTheDocument()
   })
 
-  it('gives the principal neither link, since Academics has Exams and Settings has the policies', () => {
+  it('gives a leader no Exams link, since Academics has the place', () => {
     renderPage()
     expect(screen.queryByRole('link', { name: 'Exams' })).toBeNull()
-    expect(screen.queryByRole('link', { name: 'Grading policies' })).toBeNull()
-  })
-
-  it('lets the vice-principal read the grading policies from here', () => {
-    Object.assign(who, { role: 'VicePrincipal' })
-    renderPage()
     expect(screen.getByRole('link', { name: 'Grading policies' })).toBeInTheDocument()
   })
 

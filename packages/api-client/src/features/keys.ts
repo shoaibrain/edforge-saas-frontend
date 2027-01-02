@@ -129,7 +129,6 @@ export const FEATURE_KEYS = [
   'acadCalendarAddEvent',
   // From open shoaibrain/edforge PR 2461 (#2392, backend release 2); dark until the server answers it.
   'acadCoverOffers',
-  'acadCoverAssign',
   // Proposed for backend release 2, not built yet: the UI follows the proposed schema in
   // hooks/kinds/proposed.ts and stays dark until the server answers them.
   'acadBusAideGaps',

@@ -12,7 +12,7 @@
 import { useCallback, useMemo, useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useRouter, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
-import { ChevronRight, Plus, WifiOff } from 'lucide-react'
+import { Plus, WifiOff } from 'lucide-react'
 import { useAcadFlag, usePermission } from '@edforge/abac'
 import { useFeature } from '@edforge/api-client/features'
 import { useRemindAttendance } from '@edforge/api-client/hooks'
@@ -120,17 +120,20 @@ export function ClassesPage() {
   ) : (
     <ClassesTable c={c} onFind={setFind} />
   )
-  // Settings holds the grading policies for the admin and the principal; a teacher and the vice-principal read them from here.
-  const readsPolicies = persona === 'teacher' || (persona === 'lead' && !c.adds)
-  const body = loading || data.forbidden || data.error ? content : (
+  // The drawing has no way from here to Exams or Grading policies, which the old Classes tabs led to.
+  // Policies move to Settings; the links stay until each has its own way in. A lead has Exams among Academics' places.
+  const body = (
     <>
-      {readsPolicies && (persona === 'teacher' || empty) && <PoliciesLink />}
       {content}
-      {/* The drawing has no way from here to Exams; the link stays for a teacher until Exams is a place of theirs. */}
-      {persona !== 'lead' && canViewExams && (
-        <div>
-          <Link to="/exams" className={FOOT_LINK}>
-            {t('classrooms.examsLink')}
+      {!loading && !data.forbidden && !data.error && (
+        <div className="flex flex-wrap gap-x-5">
+          {persona !== 'lead' && canViewExams && (
+            <Link to="/exams" className={FOOT_LINK}>
+              {t('classrooms.examsLink')}
+            </Link>
+          )}
+          <Link to="/classrooms" search={{ tab: 'policies' } as never} className={FOOT_LINK}>
+            {t('school.tabs.policies')}
           </Link>
         </div>
       )}
@@ -164,18 +167,6 @@ export function ClassesPage() {
       />
       {body}
     </div>
-  )
-}
-
-function PoliciesLink() {
-  const { t } = useAcademicsI18n()
-  return (
-    <p className="-mt-1 mb-0">
-      <Link to="/classrooms" search={{ tab: 'policies' } as never} className="ef-btn plain px-0! max-lg:min-h-11">
-        {t('school.tabs.policies')}
-        <ChevronRight className="h-4.5 w-4.5" aria-hidden="true" />
-      </Link>
-    </p>
   )
 }
 
@@ -440,7 +431,6 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
           </>
         )}
       </p>
-      {persona === 'lead' && !c.adds && <PoliciesLink />}
       {applied === 'nowork' && noWorkRooms > 0 && (
         <p className="m-0 text-sm leading-5.5 tabular-nums text-text-secondary">
           {counted('classes.noWork.classrooms', noWorkRooms)} · {counted('classes.noWork.classes', noWork.size)}

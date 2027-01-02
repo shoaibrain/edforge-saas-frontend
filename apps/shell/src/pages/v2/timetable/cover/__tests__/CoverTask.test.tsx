@@ -11,10 +11,7 @@ const server = vi.hoisted(() => ({
   patched: [] as CoverOfferAction[],
   fail: null as string | null,
   told: true,
-  canAsk: true,
 }))
-
-vi.mock('@edforge/abac', async (actual) => ({ ...(await actual<object>()), useAcadFlag: () => server.canAsk }))
 
 const answer = (offer: CoverOffer, options?: Options) =>
   server.fail ? options?.onError?.({ response: { data: { code: server.fail } } }) : options?.onSuccess?.(offer)
@@ -22,7 +19,7 @@ const answer = (offer: CoverOffer, options?: Options) =>
 vi.mock('@edforge/api-client/hooks', () => ({
   useCoverFree: () => ({ state: 'ready', data: coverFree(), refetch: vi.fn() }),
   useCoverOffers: () => ({ state: 'ready', data: { items: server.offers }, refetch: vi.fn() }),
-  useOfferCover: () => ({ isPending: false, mutate: (body: unknown, o?: Options) => { server.posted.push(body); answer({ ...drawnOffer('asked'), substituteNotified: server.told }, o) } }),
+  useOfferCover: () => ({ isPending: false, mutate: (body: unknown, o?: Options) => { server.posted.push(body); answer(drawnOffer('asked'), o) } }),
   useCoverOfferAction: () => ({ isPending: false, mutate: (body: CoverOfferAction, o?: Options) => { server.patched.push(body); answer({ ...drawnOffer('asked'), substituteNotified: server.told }, o) } }),
   useSectionsSummary: () => ({ data: { items: [] } }),
   useTimetable: () => ({ data: { periods: [] } }),
@@ -43,7 +40,7 @@ const pick = (name: string | null) => fireEvent.click(screen.getByRole('radio', 
 beforeEach(() => {
   // The sheet's own morning: the period still runs, so an accepted cover can be cancelled.
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-02-10T10:48:00-07:00') })
-  Object.assign(server, { offers: [], toasts: [], posted: [], patched: [], fail: null, told: true, canAsk: true })
+  Object.assign(server, { offers: [], toasts: [], posted: [], patched: [], fail: null, told: true })
 })
 afterEach(() => vi.useRealTimers())
 
@@ -114,34 +111,5 @@ describe('Cover a class: what a failed or repeated save leaves behind', () => {
     view.rerender(task())
     const line = screen.queryByText(`Cover canceled, but ${free[0].name} wasn’t told. Let ${free[0].name?.split(' ')[0]} know yourself.`)
     expect(!!line).toBe(!told)
-  })
-})
-
-describe('Cover a class with Assign only', () => {
-  beforeEach(() => {
-    server.canAsk = false
-  })
-
-  it('draws no Ask, which no teacher could answer yet', () => {
-    render(task())
-    expect(screen.queryByRole('button', { name: /^Ask/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Assign' })).toBeInTheDocument()
-  })
-
-  it('a teacher taken since the list was read is said so, with no retry that cannot work', () => {
-    server.fail = 'COVER_STAFF_BUSY'
-    render(task())
-    press('Assign')
-    expect(screen.getByRole('status')).toHaveTextContent('isn’t free this period any more.')
-    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
-  })
-
-  it('an assigned teacher whose message did not go is named for the leader to tell', () => {
-    server.told = false
-    const view = render(task())
-    press('Assign')
-    server.offers = [drawnOffer('covered')]
-    view.rerender(task())
-    expect(screen.getByText(new RegExp(`${free[0].name} wasn’t told\\.`))).toBeInTheDocument()
   })
 })

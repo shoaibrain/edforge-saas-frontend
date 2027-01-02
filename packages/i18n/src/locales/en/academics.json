@@ -3576,29 +3576,6 @@
     "contactRequired": "Add a primary contact or the person who pays before saving the family."
   },
   "school": {
-    "gradingRead": {
-      "classes": "Classes",
-      "year": "School year {{year}}",
-      "scores": "Scores and grades",
-      "outOf": "A test is scored out of its own total, like 18 of 20",
-      "letters": "A term grade is a letter, {{top}} to {{bottom}}: {{a}} is {{aPct}} and up, {{b}} is {{bPct}} and up",
-      "lettersSigned": "A term grade is a letter, {{top}} to {{bottom}}, with + and −: {{a}} is {{aPct}} and up, {{b}} is {{bPct}} and up",
-      "divisions": "A term result is a division: {{list}}",
-      "from": "{{name}} from {{pct}}%",
-      "weights": "The term grade counts {{list}}",
-      "weight": "{{name}} {{pct}}%",
-      "movingUp": "Moving up",
-      "movesUp": "A student moves up with {{pass}} or more in each required subject and {{attendance}} attendance",
-      "movesUpPlain": "A student moves up with {{pass}} or more in each required subject",
-      "movesUpForPlain": "{{grades}}: {{pass}} or more in each required subject to move up",
-      "movesUpFor": "{{grades}}: {{pass}} or more in each required subject and {{attendance}} attendance to move up",
-      "setBy": "An organization admin sets these for the school.",
-      "emptyTitle": "No grading policies yet",
-      "emptyBody": "An organization admin sets them. Until then, term grades can’t be worked out.",
-      "errorTitle": "Grading policies couldn’t load",
-      "errorBody": "Check your connection, then try again.",
-      "loading": "Loading grading policies"
-    },
     "year": {
       "label": "Academic year",
       "current": "Current",
@@ -4024,26 +4001,6 @@
       }
     },
     "policies": {
-      "drawn": {
-        "back": "Settings",
-        "title": "Grading",
-        "sub": "Grading policies and promotion rules",
-        "grades": "Scores and grades",
-        "letters": "A term grade is [[letters]]: {{a}} is {{aMin}} and up, {{b}} is {{bMin}} and up",
-        "letterRange": "a letter, {{from}} to {{to}}",
-        "letterRangeSigned": "a letter, {{from}} to {{to}}, with + and −",
-        "policy": "Term grades follow [[policy]]",
-        "counts": "The term grade counts [[parts]]",
-        "weight": "{{name}} {{weight}}%",
-        "empty": "No grading policy yet",
-        "noDefault": "No policy is set as the default",
-        "others": "Other policies",
-        "movingUp": "Moving up",
-        "percent": "{{n}}%",
-        "planner": "Default policy, promotion rules, try a score and more",
-        "readOnly": "An organization admin changes these.",
-        "loadFailed": "Couldn't load the grading policies"
-      },
       "errors": {
         "defaultRequired": "Choose another default first.",
         "defaultInactive": "An inactive policy can't be the default.",

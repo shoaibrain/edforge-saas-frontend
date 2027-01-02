@@ -8,6 +8,7 @@
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Pencil, RotateCcw } from 'lucide-react'
+import { getArchetypeDefaults } from '@aibrains/shared-types'
 import { readApiError } from '@edforge/api-client/errors'
 import { useResourcePermissions } from '@edforge/abac'
 import { useTenantContext } from '@edforge/forms'
@@ -17,9 +18,24 @@ import { useDeletePromotionRule, usePromotionRules, useSavePromotionRule } from 
 import type { PromotionRule } from '../../../services/academics.service'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { gradeName } from '../curriculum/labels'
-import { archetypeDefaults, type Defaults } from './promotionDefaults'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
+
+interface Defaults {
+  archetypeId: string
+  passingThresholdPct: number
+  minAttendancePct: number
+}
+
+function archetypeDefaults(archetype: string | null): Defaults {
+  try {
+    const profile = getArchetypeDefaults(archetype ?? 'GENERIC')
+    return { archetypeId: profile.archetype, ...profile.promotionDefaults }
+  } catch {
+    const generic = getArchetypeDefaults('GENERIC')
+    return { archetypeId: generic.archetype, ...generic.promotionDefaults }
+  }
+}
 
 /** A refused rule write in plain words. */
 function promotionRuleRefusal(err: unknown, t: Translate): { text: string; reload: boolean } {
@@ -61,8 +77,8 @@ export function PromotionRules({ schoolId }: { schoolId: string }) {
 
       {rules.isLoading ? (
         <div className="h-40 rounded-xl bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
-      ) : rules.isError || (rules.data === undefined && rules.fetchStatus === 'paused') ? (
-        rules.error && readApiError(rules.error).status === 403 ? (
+      ) : rules.isError ? (
+        readApiError(rules.error).status === 403 ? (
           <InlineAlert variant="info">{t('school.promotionRules.refusal.roleRead')}</InlineAlert>
         ) : (
           <ErrorState
