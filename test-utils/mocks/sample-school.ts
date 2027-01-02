@@ -222,6 +222,25 @@ export const SWITCHES_ON = {
 }
 /** The switches this school holds, for a scenario that turns one more on. */
 export const switchesOn = () => SWITCHES_ON
+/**
+ * An account as the server answers a list read: the class section when a year is named (its
+ * finPageReads), and the payer contact's relationship with include=payerContact.
+ */
+function asAsked<T extends { studentId: string; payerContact?: { name: string; relationship?: string } | null }>(url: URL, rows: T[]) {
+  const year = url.searchParams.get('classSectionYear')
+  const contacts = url.searchParams.get('include') === 'payerContact'
+  return rows.map((a) => {
+    const s = SAMPLE.students.find((x) => x.id === a.studentId)
+    if (!s) return a
+    const relation = contacts && a.payerContact ? SAMPLE.families.find((f) => f.studentIds.includes(s.id))?.guardians.find((g) => name(g) === a.payerContact!.name)?.relation : undefined
+    const section = year ? SAMPLE.classes.find((c) => c.id === s.classId)?.section : undefined
+    return {
+      ...a,
+      ...(section ? { classSection: section } : {}),
+      ...(relation ? { payerContact: { ...a.payerContact!, relationship: a.payerContact!.relationship ?? relation } } : {}),
+    }
+  })
+}
 const conflict = (code: string) => HttpResponse.json({ code, message: 'Someone changed this first' }, { status: 409 })
 const refused = (code: string) => HttpResponse.json({ code, message: 'Permission denied' }, { status: 403 })
 /** Who the server lets read the school's money: no persona named is a test's own office reader. */
@@ -1020,7 +1039,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const notes = expectedNotes(new URL(request.url).searchParams.get('studentId'))
       return notes.length ? HttpResponse.json({ items: notes, hasMore: false }) : undefined
     }),
-    http.get('/api/finance/flags/my', () => (readsMoney(persona) ? HttpResponse.json({ switches: { finRemindSend: false, finDeliveryStatus: true } }) : refused('FORBIDDEN'))),
+    http.get('/api/finance/flags/my', () => (readsMoney(persona) ? HttpResponse.json({ switches: { finRemindSend: false, finDeliveryStatus: true, finCounterCard: true } }) : refused('FORBIDDEN'))),
     // Who took back a payment. Only February's void is drawn; no other record's history is held here.
     http.get('/api/finance/schools/:schoolId/audit', ({ request }) => {
       if (!readsMoney(persona)) return refused('FORBIDDEN')
@@ -1073,10 +1092,10 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       if (!readsMoney(persona)) return refused('FORBIDDEN')
       const url = new URL(request.url)
       const student = url.searchParams.get('studentId')
-      if (student === DRAWN_INVOICE.studentId) return HttpResponse.json({ items: [drawnAccount()], hasMore: false })
+      if (student === DRAWN_INVOICE.studentId) return HttpResponse.json({ items: asAsked(url, [drawnAccount()]), hasMore: false })
       if (student) {
         const account = accountOf(student)
-        return HttpResponse.json({ items: account ? [account] : [], hasMore: false })
+        return HttpResponse.json({ items: asAsked(url, account ? [account] : []), hasMore: false })
       }
       const sort = url.searchParams.get('sort')
       // The list with follow-up (edforge#1768) asks for the late ones by follow-up or amount. Here follow-up is days late.
@@ -1085,7 +1104,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       // Three families said they would pay today: their accounts carry that promise.
       const late = LATE_ACCOUNTS.map((a) => EXPECTED_ACCOUNTS.find((e) => e.studentId === a.studentId) ?? a)
       const rows = sort === 'daysLate' || sort === 'followUp' ? late : late.sort((a, b) => b.overdueAmount! - a.overdueAmount!)
-      return HttpResponse.json({ items: rows.slice(0, Number(url.searchParams.get('limit') ?? 20)), hasMore: false })
+      return HttpResponse.json({ items: asAsked(url, rows.slice(0, Number(url.searchParams.get('limit') ?? 20))), hasMore: false })
     }),
   ]
 }
