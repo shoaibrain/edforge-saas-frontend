@@ -592,7 +592,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const sectionId = url.searchParams.get('sectionId')
       return HttpResponse.json({ sectionId, topics: [], items: dueSoon().filter((i) => i.sectionId === sectionId) })
     }),
-    http.get(`${A}/courses`, ({ request }) => HttpResponse.json(page([...LESSONS.map(courseDto), ...EXAM_ONLY_COURSES], new URL(request.url), 200))),
+    // The counselor holds no courses:view or grades:view (edforge role-assignment.entity).
+    http.get(`${A}/courses`, ({ request }) => (persona === 'counselor' ? refused('FORBIDDEN') : HttpResponse.json(page([...LESSONS.map(courseDto), ...EXAM_ONLY_COURSES], new URL(request.url), 200)))),
     http.get(`${A}/sections`, ({ request }) => {
       const url = new URL(request.url)
       const q = url.searchParams
@@ -623,8 +624,9 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get(`${A}/sections/:sectionId/stream/:kind/:postId/comments`, ({ params }) => HttpResponse.json({ items: classroomComments(String(params.postId)) })),
     // The quizzes on the class page, read by the homeroom teacher and leaders, and shared with families.
     http.get(`${A}/grades/section/:sectionId`, ({ params, request }) =>
-      params.sectionId !== classByKey('8B').id ? (sectionById(params.sectionId) ? HttpResponse.json([]) : notFound(new URL(request.url).pathname)) : family ? refused('FORBIDDEN') : HttpResponse.json(classroomGradebook())),
+      params.sectionId !== classByKey('8B').id ? (sectionById(params.sectionId) ? HttpResponse.json([]) : notFound(new URL(request.url).pathname)) : family || persona === 'counselor' ? refused('FORBIDDEN') : HttpResponse.json(classroomGradebook())),
     http.get(`${A}/grades/section/:sectionId/shares`, ({ params, request }) => {
+      if (persona === 'counselor') return refused('FORBIDDEN')
       // The homeroom's two quizzes went out to families the afternoon of Feb 9.
       const items = params.sectionId === classByKey('8B').id ? classroomGradebook()[0]!.assignments.map(({ assignmentId }) => ({ assignmentId, sharedAt: '2027-02-09T21:30:00.000Z' })) : []
       return sectionById(params.sectionId) ? HttpResponse.json({ items }) : notFound(new URL(request.url).pathname)

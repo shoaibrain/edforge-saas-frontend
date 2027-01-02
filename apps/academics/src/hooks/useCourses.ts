@@ -5,6 +5,7 @@
  * Follows the same pattern as useStudents.ts.
  */
 
+import { readApiError } from '@edforge/api-client/errors'
 import { i18n } from '@edforge/i18n'
 import { useEffect } from 'react'
 import {
@@ -91,7 +92,7 @@ export function useAllSchoolCourses(
   schoolId: string,
   filters: Omit<CourseListFilter, 'schoolId'> = {},
   enabled = true,
-): { courses: CourseWave1[]; total: number | undefined; isLoading: boolean; isError: boolean; paused?: boolean; retry: () => void } {
+): { courses: CourseWave1[]; total: number | undefined; isLoading: boolean; isError: boolean; /** 403: this person isn't one who reads courses. */ refused?: boolean; paused?: boolean; retry: () => void } {
   const query = useCourses({ schoolId, filters, limit: 200, enabled })
   const { hasNextPage, isFetchingNextPage, fetchNextPage, refetch } = query
   useEffect(() => {
@@ -102,6 +103,7 @@ export function useAllSchoolCourses(
     total: getCourseTotalFromPages(query.data),
     isLoading: query.isLoading || !!hasNextPage,
     isError: query.isError,
+    refused: readApiError(query.error).status === 403,
     paused: query.isPending && query.fetchStatus === 'paused',
     retry: () => void refetch(),
   }
