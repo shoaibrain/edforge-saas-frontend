@@ -31,7 +31,7 @@ import { coverHandlers, drawnOffer } from './sample-school-cover'
 import { HOLDS, sampleAbsences, sampleTextQueue } from '../fixtures/sample-school/absence-notes'
 import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
 import { formsList } from '../fixtures/sample-school/forms-list'
-import { familiesWithGuardians, schoolSurveyForm, schoolSurveyResponses, schoolSurveyRoster, schoolSurveySections, surveyForm, surveyResponses, tripForm, tripResponses } from '../fixtures/sample-school/form-answers'
+import { answersBack, familiesWithGuardians, schoolSurveyForm, schoolSurveyResponses, schoolSurveyRoster, schoolSurveySections, surveyForm, surveyResponses, tripForm, tripResponses } from '../fixtures/sample-school/form-answers'
 
 const T = '/api/academics/transport'
 const TODAY = SAMPLE.now.date
@@ -923,13 +923,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
     http.get(`${A}/forms/:formId/responses`, ({ request }) => HttpResponse.json(schoolSurveyResponses(new URL(request.url).searchParams.get('state') ?? 'answered'))),
   ],
   'pending-forms-responses:closed': [http.get(`${A}/forms/:formId`, () => HttpResponse.json({ ...tripForm(), status: 'closed' }))],
-  'pending-forms-responses:empty': [http.get(`${A}/forms/:formId/responses`, ({ request }) => {
-    const all = tripResponses('missing')
-    const asked = tripResponses('answered')
-    return HttpResponse.json(new URL(request.url).searchParams.get('state') === 'missing' && all.state === 'missing' && asked.state === 'answered'
-      ? { state: 'missing', missingStudentIds: [...all.missingStudentIds, ...asked.items.map((i) => i.studentId)], missingTotal: all.missingTotal + asked.items.length }
-      : { state: 'answered', items: [] })
-  })],
+  'pending-forms-responses:empty': [http.get(`${A}/forms/:formId/responses`, () => void (answersBack.none = true))],
   'pending-forms-responses:error': [http.get(`${A}/forms/:formId/responses`, () => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 }))],
   'pending-forms-responses:loading': [http.get(`${A}/forms/:formId/responses`, held)],
   'pending-forms-responses:off': [http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { acadGuardianForms: false } }))],

@@ -138,7 +138,7 @@ function Body({ schoolId, formId, reads, mine, lists, device, open, setOpen }: {
   const due = dayWords(f.dueDate)
   const answeredCount = answered.rows.length
   const rooms8 = placed.groups.map((g) => g.name).join(' and ')
-  const line = `${closed ? `Closed ${due} · ${answeredCount} of ${answeredCount + missingCount} answered` : `${!f.sectionIds?.length && !f.gradeLevels?.length ? 'Whole school · answers' : 'Answers'} until ${due}`}${mine && rooms8 ? ` · your classes, ${rooms8}` : ''}`
+  const line = `${closed ? `Closed ${due} · ${answeredCount} of ${answeredCount + missingCount} answered` : `${!mine && !f.sectionIds?.length && !f.gradeLevels?.length ? 'Whole school · answers' : 'Answers'} until ${due}`}${mine && rooms8 ? ` · your classes, ${rooms8}` : ''}`
   const lead = headline(f.questions)
   const big = placed.groups.length > FACES_FOR
   const table = big && !room

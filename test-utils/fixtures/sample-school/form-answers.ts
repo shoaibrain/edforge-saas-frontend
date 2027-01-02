@@ -144,3 +144,17 @@ export function schoolSurveyResponses(state: string): GuardianFormResponsesListD
     })),
   }
 }
+
+/**
+ * A form nothing has come back on yet. The empty state sets it and lets the school
+ * answer, since only the school knows whose form the signed-in person reads.
+ */
+export const answersBack = { none: false }
+
+export function noneBack(read: (state: string) => GuardianFormResponsesListDto, state: string): GuardianFormResponsesListDto {
+  if (state !== 'missing') return { state: 'answered', items: [] }
+  const missing = read('missing')
+  const answered = read('answered')
+  const ids = [...(missing.state === 'missing' ? missing.missingStudentIds : []), ...(answered.state === 'answered' ? answered.items.map((i) => i.studentId) : [])]
+  return { state: 'missing', missingStudentIds: ids, missingTotal: ids.length }
+}

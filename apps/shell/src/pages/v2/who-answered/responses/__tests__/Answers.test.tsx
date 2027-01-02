@@ -22,6 +22,7 @@ vi.mock('@edforge/api-client/hooks', async (orig) => ({
 vi.mock('../useRooms', () => ({
   useRooms: () => ({ failed: state.roomsFailed, loading: false, retry: vi.fn(), rooms: [{ sectionId: 's', name: '8 B', students: [{ studentId: 'a', name: 'Ethan Carter' }, { studentId: 'b', name: 'Owen Wright' }] }] }),
 }))
+vi.mock('../useParents', () => ({ useParents: () => ({ parents: new Map([['b', ['Dana Wright']]]), failed: false, retry: vi.fn() }) }))
 vi.mock('../../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'America/Denver' }) }))
 vi.mock('../../../../../stores/app.store', () => ({ useAppStore: (pick: (s: object) => unknown) => pick({ activeSchoolId: 'sc' }) }))
 vi.mock('../../../../../stores/auth.store', () => ({ useAuthStore: (pick: (s: object) => unknown) => pick({ user: {} }) }))
@@ -43,6 +44,13 @@ describe('a form’s answers', () => {
     const room = within(screen.getByRole('region', { name: '8 B' }))
     expect(room.getByRole('button', { name: 'Owen Wright, Not yet' })).toBeTruthy()
     expect(room.queryByRole('button', { name: 'Ethan Carter, Yes' })).toBeNull()
+  })
+
+  it('names the parents of those still to answer', () => {
+    render(<Answers formId="f" />)
+    expect(screen.queryByText(/Dana Wright/)).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: /Not yet/ }))
+    expect(screen.getByText('Parent Dana Wright · no answer yet')).toBeTruthy()
   })
 
   it('counts nothing when who has not answered could not be read', () => {
