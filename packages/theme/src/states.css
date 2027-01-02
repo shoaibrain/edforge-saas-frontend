@@ -47,6 +47,8 @@
   .ef-toast .ef-btn { min-height: 36px; border-radius: 999px; }
   .ef-toast[data-device="desktop"] { bottom: 28px; }
   .ef-toast[data-device="phone"] { left: 12px; right: 12px; transform: none; white-space: normal; border-radius: 22px; animation-name: ef-toast-in-phone; }
+  /* A phone list's round + stands over Search; the confirmation goes above it. */
+  body:has([data-dock-raised]) .ef-toast[data-device="phone"] { bottom: 152px; }
   .ef-toast[data-device="phone"] > span:first-of-type { flex: 1; min-width: 0; line-height: 20px; }
   .ef-toast[data-device="phone"] .ef-btn { flex: none; }
   .ef-toast:is([data-device="phone"], [data-device="ipad"]) .ef-btn { position: relative; }
