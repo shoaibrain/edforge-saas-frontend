@@ -16,7 +16,7 @@
 
 import { useCallback } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { usePermission, useResourcePermissions } from '@edforge/abac'
+import { usePermission, usePersonas, useResourcePermissions } from '@edforge/abac'
 import { School, BookCheck, Settings, Plus } from 'lucide-react'
 import { Button, ListState, PageHero, Tabs } from '@edforge/ui'
 import { schoolToday, useSchoolDate } from '@edforge/date-utils'
@@ -63,12 +63,15 @@ export function ClassroomsModule() {
   const search = useSearch({ strict: false }) as { tab?: string }
   const tab = search.tab || 'classrooms'
   const canSetPolicies = useResourcePermissions('settings').manage
-  const canReadGrades = usePermission('view', 'grades')
+  const personas = usePersonas(undefined, schoolId)
+  // Teachers and the vice principal read the policies (design v2 `classes/grading-policies`). The principal
+  // and the admin have them in Settings, Grading, which is not built yet, so they keep the tab.
+  if (tab === 'policies' && !canSetPolicies && !personas.includes('principal')) {
+    return <GradingPoliciesRead refused={!personas.includes('teacher') && !personas.includes('vice-principal')} />
+  }
   if (!canViewClassrooms) return <ScreenNoAccess screen="classes" />
   // The old Attendance tab: the overview, or its monthly report.
   if (tab === 'attendance') return <AttendanceTab />
-  // Those who can't change the school's settings read the policies; the editor stays with those who can.
-  if (tab === 'policies' && !canSetPolicies) return canReadGrades ? <GradingPoliciesRead /> : <ScreenNoAccess screen="classes" />
   // Classes (design v2 `classes/list`) is the place itself; the gradebook and policies keep their tabbed page for now.
   if (tab !== 'gradebook' && tab !== 'policies') return canViewCourses ? <ClassesPage /> : <ScreenNoAccess screen="classes" />
   return <ClassroomsPage />

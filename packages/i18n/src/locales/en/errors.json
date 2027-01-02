@@ -35,6 +35,11 @@
         "who": "Ask either of them for the report you need.",
         "page": "Reports"
       },
+      "grading": {
+        "title": "Grading policies are for teachers and school leaders",
+        "who": "Your principal can tell you how grades are worked out.",
+        "page": "Grading policies"
+      },
       "classes": {
         "title": "Classes are for teaching staff",
         "who": "You can find any student in Students. Your school admin can give you more access.",

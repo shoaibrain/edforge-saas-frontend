@@ -4,17 +4,22 @@
  */
 import { useEffect, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Award, CircleCheck, ListChecks, Pencil, type LucideIcon } from 'lucide-react'
+import { useTranslation } from '@edforge/i18n'
+import { Award, CircleCheck, ListChecks, Lock, Pencil, type LucideIcon } from 'lucide-react'
 import type { GradingPolicyResponseDto, PromotionRuleResponseDto } from '@aibrains/shared-types'
 import { useSchoolEnabledGradeOptions } from '@edforge/api-client/school-reads'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
+import { formatSchoolTime, schoolToday, useSchoolDate } from '@edforge/date-utils'
+import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { useTenantContext } from '@edforge/forms'
-import { EmptyState, ErrorState, PageHead, SkeletonRows, useIsPhone } from '@edforge/ui'
+import { EmptyState, ErrorState, NoAccess, OfflineBanner, PageHead, Skeleton, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useCurrentAcademicYear } from '../../../hooks'
+import { useGradingPeriods } from '../../../hooks/useSchool'
 import { useGradingPolicies } from '../../../hooks/useGrades'
 import { usePromotionRules } from '../../../hooks/usePromotionRules'
 import { publishTrail } from '../../../lib/classroom-title'
+import { periodId, pickTerm } from '../../../lib/progress'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { gradeWord } from '../classes/classes-model'
 import { Title } from '../../exams/stage/ExamHead'
@@ -82,8 +87,10 @@ function Group({ title, lines }: { title: string; lines: Line[] }) {
   )
 }
 
-export function GradingPoliciesRead() {
+/** `refused`: someone who isn't a teacher or a school leader gets the same page saying so, with the policies unread. */
+export function GradingPoliciesRead({ refused = false }: { refused?: boolean }) {
   const { t, i18n } = useAcademicsI18n()
+  const { t: tErrors } = useTranslation('errors')
   const navigate = useNavigate()
   const phone = useIsPhone()
   useFramePage()
@@ -91,34 +98,49 @@ export function GradingPoliciesRead() {
   useDockPlace({ shape: 'record', kind: 'Section', back: { label: t(k('classes')), href: '/academics/classrooms', onPress: back } })
   const schoolId = useActiveSchoolId() || ''
   const year = useCurrentAcademicYear(schoolId)
-  const policies = useGradingPolicies(schoolId)
-  const rules = usePromotionRules(schoolId)
+  const policies = useGradingPolicies(refused ? '' : schoolId)
+  const rules = usePromotionRules(refused ? '' : schoolId)
   const grades = useSchoolEnabledGradeOptions(schoolId)
   const archetype = useTenantContext().archetype ?? null
+  const periods = useGradingPeriods(schoolId, year.data?.yearId ?? '', !refused)
+  const { format } = useSchoolDate()
+  const online = useOnlineStatus()
   const title = t('school.tabs.policies')
   const classes = t(k('classes'))
-  useEffect(() => publishTrail('/classrooms', [{ label: classes, path: '/academics/classrooms' }, { label: title }]), [classes, title])
+  useEffect(() => (refused ? undefined : publishTrail('/classrooms', [{ label: classes, path: '/academics/classrooms' }, { label: title }])), [refused, classes, title])
 
   const sub = year.data?.name ? t(k('year'), { year: year.data.name }) : ''
   const list = (items: string[]) => new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(items)
   const policy = policies.data?.find((p) => p.isDefault && p.isActive !== false)
   const moving = promotionLines(rules.data ?? [], grades.options.map((o) => o.value), archetypeDefaults(archetype), t, list, (code) => gradeWord(code, t, String))
 
+  const termId = pickTerm(periods.data ?? [], schoolToday(getSchoolContext().resolvedSettings?.timezone))
+  const term = periods.data?.find((p) => periodId(p) === termId)
+  const due = term?.gradesDueDate?.slice(0, 10)
+  const dueLine: Line[] = due ? [{ icon: Lock, text: t(k(due === term?.endDate.slice(0, 10) ? 'scoresUntilLastDay' : 'scoresUntil'), { date: format(due, 'monthDayLong') }) }] : []
+
+  // Offline with the page already read, it stays; with nothing saved there is nothing to show.
+  const saved = !!policies.data && !!rules.data
+  const failed = year.isError || policies.isError || rules.isError || periods.isError || grades.failed
+
   let body: ReactNode
-  if (year.isError || policies.isError || rules.isError || grades.failed) {
-    body = <ErrorState title={t(k('errorTitle'))} description={t(k('errorBody'))} onRetry={() => { void year.refetch(); void policies.refetch(); void rules.refetch(); grades.retry() }} size="card" />
-  } else if (!policies.data || !rules.data || grades.isLoading) {
+  if (refused) {
+    body = <NoAccess title={tErrors('accessDenied.screens.grading.title')} who={tErrors('accessDenied.screens.grading.who')} />
+  } else if (online ? failed : !saved) {
+    body = <ErrorState title={t(k('errorTitle'))} description={t(k('errorBody'))} onRetry={() => { void year.refetch(); void policies.refetch(); void rules.refetch(); void periods.refetch(); grades.retry() }} size="card" />
+  } else if (!saved || year.isLoading || periods.isLoading || grades.isLoading) {
     body = (
       <div role="status" aria-label={t(k('loading'))}>
-        <SkeletonRows rows={6} />
+        <Skeleton className="h-50 w-full rounded-[var(--radius-md)]" />
+        <Skeleton className="mt-7 h-37.5 w-full rounded-[var(--radius-md)]" />
       </div>
     )
   } else if (!policy) {
-    body = <EmptyState icon={<Award aria-hidden="true" className="h-6 w-6" />} title={t(k('emptyTitle'))} description={t(k('emptyBody'))} />
+    body = <EmptyState icon={<Award aria-hidden="true" />} title={t(k('emptyTitle'))} description={t(k('emptyBody'))} />
   } else {
     body = (
       <div className="max-w-160">
-        <Group title={t(k('scores'))} lines={scoreLines(policy, t, list)} />
+        <Group title={t(k('scores'))} lines={[...scoreLines(policy, t, list), ...dueLine]} />
         {moving.length > 0 && <Group title={t(k('movingUp'))} lines={moving} />}
         <p className="m-0 px-1 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{t(k('setBy'))}</p>
       </div>
@@ -127,8 +149,16 @@ export function GradingPoliciesRead() {
 
   return (
     <>
-      {phone ? <Title title={title} sub={sub} /> : <PageHead title={title} sub={sub} />}
-      <div className={phone ? undefined : 'mt-4'}>{body}</div>
+      {phone ? <div className="[&>div>p]:leading-5.5"><Title title={title} sub={sub} /></div> : <PageHead title={title} sub={sub} />}
+      <div className={phone ? undefined : 'mt-4'}>
+        {!online && saved && !refused && (
+          // The shell draws no offline line of its own over a page that has one.
+          <div data-page-offline="">
+            <OfflineBanner className="mb-4 [&>svg]:!h-4.5 [&>svg]:!w-4.5" message={t(k('offline'), { time: formatSchoolTime(new Date(Math.min(policies.dataUpdatedAt, rules.dataUpdatedAt)), { language: i18n.language }) })} />
+          </div>
+        )}
+        {body}
+      </div>
     </>
   )
 }

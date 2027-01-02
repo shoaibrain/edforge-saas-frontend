@@ -10,7 +10,7 @@
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import { GRADE_LEVEL_OPTIONS, type SectionAttendanceResponseDto, type SendStaffMessageDto, type StaffMessageSendDto } from '@aibrains/shared-types'
 import { SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, studentsOf, workspaceSettingsDto, classByKey, userIdOf, academicYearDto, schoolDto, sessionPersona } from '../fixtures/sample-school'
-import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay, SECTIONS, lessonSectionDto, courseDto, staffRef } from '../fixtures/sample-school/day'
+import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, gradingPeriodDto, sectionsSummary, staffAttendanceDay, SECTIONS, lessonSectionDto, courseDto, staffRef } from '../fixtures/sample-school/day'
 import { calendarEventDtos } from '../fixtures/sample-school/calendar'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { GRADING_POLICY, SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
@@ -692,6 +692,12 @@ const DRAWN_POLICY = {
   categoryWeights: [{ categoryId: 'classwork', categoryName: 'classwork', weight: 40 }, { categoryId: 'term-exam', categoryName: 'term exam', weight: 60 }],
 }
 
+/** The grading page as drawn: that policy, and this term's scores due on its last day. */
+const DRAWN_GRADING: HttpHandler[] = [
+  http.get(`${A}/grading-policies`, () => HttpResponse.json([DRAWN_POLICY])),
+  http.get('/api/schools/:schoolId/academic-years/:yearId/grading-periods', () => HttpResponse.json({ items: SAMPLE.year.terms.map((term, i) => ({ ...gradingPeriodDto(term, i), gradesDueDate: term.endDate })), hasMore: false })),
+]
+
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
   'academics-classes-add-section:default': ADD_SECTION,
   ...Object.fromEntries(['default', 'offline'].map((st) => [`finance-reports-collections:${st}`, [collectionsDashboard(false)]])),
@@ -995,7 +1001,11 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   ['shell-today-counselor:loading']: [http.get(`${A}/attendance/follow-ups`, held)],
   ['shell-today-counselor:error']: [http.get(`${A}/attendance/follow-ups`, failed('Follow-ups'))],
   // Bring scores in is opened from Enter scores by its button; it reads the school as it is.
-  'academics-classes-grading-policies:default': [http.get(`${A}/grading-policies`, () => HttpResponse.json([DRAWN_POLICY]))],
+  ...Object.fromEntries(['default', 'offline'].map((st) => [`academics-classes-grading-policies:${st}`, DRAWN_GRADING])),
+  'academics-classes-grading-policies:empty': [http.get(`${A}/grading-policies`, () => HttpResponse.json([]))],
+  'academics-classes-grading-policies:error': [http.get(`${A}/grading-policies`, failed('Grading policies'))],
+  'academics-classes-grading-policies:loading': [http.get(`${A}/grading-policies`, held)],
+  'academics-classes-grading-policies:no-access': [],
   'academics-classes-marks-bring:default': [],
   [`${STUDENT_TODAY}:default`]: [],
   // A boarder reads the school as it is: the evening routine has no read yet.

@@ -3596,8 +3596,11 @@
       "emptyTitle": "No grading policies yet",
       "emptyBody": "An organization admin sets them. Until then, term grades can’t be worked out.",
       "errorTitle": "Grading policies couldn’t load",
-      "errorBody": "Check your connection, then try again.",
-      "loading": "Loading grading policies"
+      "errorBody": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again.",
+      "loading": "Loading grading policies",
+      "scoresUntilLastDay": "Teachers enter scores until the last day of term, {{date}} this term",
+      "scoresUntil": "Teachers enter scores until {{date}} this term",
+      "offline": "You’re offline. Showing what was saved at {{time}}."
     },
     "year": {
       "label": "Academic year",
