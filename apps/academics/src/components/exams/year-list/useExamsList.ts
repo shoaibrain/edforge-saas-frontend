@@ -8,8 +8,8 @@ import { useIsSchoolLead } from '@edforge/abac'
 import { isRefusal } from '@edforge/api-client/errors'
 import { bsOf, formatSchoolDate, getBsMonthNames, localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useActiveSchoolId } from '../../../stores/app.store'
-import { useCurrentAcademicYear } from '../../../hooks/useSchool'
-import { useYearExams } from '../../../hooks/useExams'
+import { useAcademicYears, useCurrentAcademicYear } from '../../../hooks/useSchool'
+import { useExamsOfYears, useYearExams } from '../../../hooks/useExams'
 import { useExamPermissions } from '../../../hooks/useExamsContext'
 import { useYearLabel } from '../../../hooks/useYearLabel'
 import { useAcademicsI18n } from '../../../lib/i18n'
@@ -64,9 +64,23 @@ export interface ExamsList {
   updatedAt: number
   /** A read failed but its earlier answer is on screen. */
   stale: boolean
+  /** The years before this one that had exams, newest first; none while an earlier year is open. */
+  earlier: EarlierYear[]
+  /** An earlier year's read failed with nothing to show. */
+  earlierFailed: boolean
+  retryEarlier: () => void
+  /** An earlier year is open in place of this one. */
+  past: boolean
 }
 
-export function useExamsList(): ExamsList {
+export interface EarlierYear {
+  id: string
+  label: string
+  count: number
+  allPublished: boolean
+}
+
+export function useExamsList(openYear?: string): ExamsList {
   const schoolId = useActiveSchoolId() || ''
   const { t, i18n } = useAcademicsI18n()
   const { today, calendar } = useSchoolDate()
@@ -74,8 +88,21 @@ export function useExamsList(): ExamsList {
   const perms = useExamPermissions(schoolId)
   const lead = useIsSchoolLead(schoolId)
   const yearQuery = useCurrentAcademicYear(schoolId, !!schoolId && perms.view)
-  const yearId = yearQuery.data?.yearId ?? ''
-  const yearLabel = useYearLabel()(yearQuery.data)
+  const currentId = yearQuery.data?.yearId ?? ''
+  const years = useAcademicYears(schoolId, perms.view)
+  const opened = openYear && openYear !== currentId ? years.data?.find((y) => y.yearId === openYear) : undefined
+  const past = !!opened
+  // An earlier year was asked for and the years aren't read yet: this year's exams must not stand in for it.
+  const awaiting = !!openYear && openYear !== currentId && !years.data
+  const year = opened ?? yearQuery.data
+  const yearId = year?.yearId ?? ''
+  const label = useYearLabel()
+  const yearLabel = label(year)
+  const before = useMemo(() => {
+    const start = yearQuery.data?.startDate
+    if (past || !start) return []
+    return (years.data ?? []).filter((y) => y.startDate < start).sort((a, b) => b.startDate.localeCompare(a.startDate))
+  }, [years.data, yearQuery.data, past])
   const exams = useYearExams(schoolId, yearId, perms.view, { progress: true })
   const [preset, setPreset] = useState<StagePreset['key']>('all')
 
@@ -90,12 +117,19 @@ export function useExamsList(): ExamsList {
     return e && row ? { row, days: daysFrom(today, e.startDate) } : null
   }, [sorted, all, today])
 
+  const beforeReads = useExamsOfYears(schoolId, before.map((y) => y.yearId), perms.view)
+  const earlier = before.flatMap((y, i) => {
+    const items = beforeReads[i]?.data?.items
+    return items?.length ? [{ id: y.yearId, label: label(y), count: items.length, allPublished: items.every((e) => e.status === 'published') }] : []
+  })
+  const earlierFailed = (!past && years.isError && !years.data) || beforeReads.some((r) => r.isError && !r.data)
+
   const state: ExamsList['state'] = !perms.view || isRefusal(yearQuery.error) || isRefusal(exams.error)
     ? 'denied'
     // Offline with nothing read yet the year never arrives: a failed list, not an empty one.
-    : yearQuery.isError || exams.isError || (yearQuery.isPending && yearQuery.fetchStatus === 'paused')
+    : yearQuery.isError || exams.isError || (yearQuery.isPending && yearQuery.fetchStatus === 'paused') || (awaiting && years.isError)
       ? 'error'
-      : yearQuery.isLoading || exams.isLoading || (!!yearId && !exams.data)
+      : yearQuery.isLoading || awaiting || exams.isLoading || (!!yearId && !exams.data)
         ? 'loading'
         : all.length === 0
           ? 'empty'
@@ -106,6 +140,7 @@ export function useExamsList(): ExamsList {
     retry: () => {
       void yearQuery.refetch()
       void exams.refetch()
+      if (openYear) void years.refetch()
     },
     yearLabel,
     total: all.length,
@@ -113,10 +148,17 @@ export function useExamsList(): ExamsList {
     presets,
     preset,
     setPreset,
-    next: lead ? next : null,
+    next: lead && !past ? next : null,
     lead,
-    canPlan: lead && perms.create,
+    canPlan: lead && perms.create && !past,
     updatedAt: exams.dataUpdatedAt,
     stale: exams.isError && !!exams.data,
+    earlier,
+    earlierFailed,
+    retryEarlier: () => {
+      void years.refetch()
+      beforeReads.forEach((r) => void r.refetch())
+    },
+    past,
   }
 }

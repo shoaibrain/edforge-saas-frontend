@@ -7370,7 +7370,18 @@
     "papers_one": "{{count}} paper",
     "papers_other": "{{count}} papers",
     "range": "{{from}} to {{to}}",
-    "subDraft": "Planned for {{month}} · not scheduled",
+    "print": "Print exam dates",
+    "earlierYears": {
+      "title": "Earlier years",
+      "exams": "{{n}} exams",
+      "exams_one": "{{n}} exam",
+      "allPublished": "{{n}} exams · all published",
+      "allPublished_one": "{{n}} exam · published"
+    },
+    "offline": "No internet. Showing what was here at {{time}}. You can’t make changes until you’re back online.",
+    "subDraft": "planned for {{month}}, not scheduled",
+    "subDraftNoGrades": "Planned for {{month}}, not scheduled",
+    "publishedAfterGrades": "published {{date}}",
     "scored": "{{done}} of {{total}} papers scored",
     "readyToPublish": "Ready to publish",
     "publishedOn": "Published {{date}}",
@@ -7391,6 +7402,7 @@
       "who": "Published results reach families on Today."
     },
     "empty": {
+      "columns": { "exam": "Exam", "dates": "Dates", "classes": "Classes", "stage": "Stage" },
       "title": "No exams this year yet",
       "body": "Plan the first one: pick the classes and dates, and the papers come from each class's courses."
     },

@@ -7,6 +7,7 @@ import { useMemo } from 'react'
 import { usePermissionCheck } from '@edforge/abac'
 import { useSchoolDate } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
+import type { Read } from '@edforge/ui'
 import { useActiveSchoolId } from '../stores/app.store'
 import { useCurrentAcademicYear, useGradingPeriods, useSchoolProfile } from './useSchool'
 import { useEnrollmentSummary } from './useEnrollments'
@@ -16,6 +17,7 @@ import { useYearLabel } from './useYearLabel'
 import { toTerms } from '../lib/exams/dates'
 import { examGradeChoices } from '../lib/exams/grades'
 import type { ExamPermissions } from '../lib/exams/abilities'
+import { failedReads } from '../lib/exams/reads'
 
 export function useExamPermissions(schoolId: string): ExamPermissions {
   const can = usePermissionCheck()
@@ -72,6 +74,9 @@ export function useExamsContext() {
 
   return {
     schoolId,
+    /** What the exam pages are built from; only the switched-on reads. */
+    reads: [yearQuery, ...(academicYearId ? [periods] : []), ...(schoolId && perms.view ? [pattern] : []), profile] as Read[],
+    yearFailed: failedReads([yearQuery]).length > 0,
     lang,
     today,
     calendar,
