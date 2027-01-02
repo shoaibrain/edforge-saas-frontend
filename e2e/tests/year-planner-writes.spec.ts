@@ -126,13 +126,14 @@ test.describe('year planner writes (S5-09)', () => {
     await page.setViewportSize({ width: 1280, height: 900 })
   })
 
-  test('the settings page opens a term in the planner and comes back @smoke', async ({ page }) => {
+  test('the settings page opens a term in its sheet and comes back @smoke', async ({ page }) => {
     await servePlanner(page, { terms: [{ termId: 'gp-1', gradingPeriodId: 'gp-1', name: 'Term 1', sequence: 1, startDate: bs(2083, 1, 1), endDate: bs(2083, 3, 30) }] })
     await open(page, '/academics/setup/year')
     await page.getByRole('button', { name: /Term 1/ }).first().click()
-    await expect(page).toHaveURL(/select=term/)
+    await expect(page).toHaveURL(/term=gp-1/)
+    await expect(page.getByRole('dialog', { name: 'Term 1' })).toBeVisible()
     await page.keyboard.press('Escape')
-    await expect(page).not.toHaveURL(/select=/)
+    await expect(page).not.toHaveURL(/term=/)
     await expect(page.getByRole('heading', { name: 'Terms' })).toBeVisible()
     await page.screenshot({ path: '/tmp/year-desk.png', fullPage: true })
   })

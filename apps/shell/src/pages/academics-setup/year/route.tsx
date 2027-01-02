@@ -20,7 +20,7 @@ export default function SchoolYearRoute() {
   const { activeSchoolId } = useActiveSchool()
   const canEditBell = useSchedulingAccess(activeSchoolId).canEditBell
   const asked = search.manage || search.panel || search.select || search.view
-  if (v2FrameOn() && activeSchoolId && canEditBell && !asked) return <DrawnYearPage key={activeSchoolId} schoolId={activeSchoolId} yearId={search.year} />
+  if (v2FrameOn() && activeSchoolId && canEditBell && !asked) return <DrawnYearPage key={activeSchoolId} schoolId={activeSchoolId} yearId={search.year} termId={search.term} />
   return (
     <>
       {v2FrameOn() && search.manage && <ToSettings />}

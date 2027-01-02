@@ -610,3 +610,8 @@ body:has([data-dock-raised]) #main-content:not(:has([data-frame-page])) {
 .ef-dk-r:focus-visible {
   background: rgb(var(--background-tertiary));
 }
+
+/* A phone sheet that takes the screen says so, and the dock is not drawn behind it; its scroll edge stays. */
+body:has([data-dock-away]) [data-dock][data-device='phone'] {
+  visibility: hidden;
+}
