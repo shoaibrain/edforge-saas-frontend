@@ -89,8 +89,26 @@ const papersScenarios: Record<string, HttpHandler[]> = {
   [`${PAPERS}:failed`]: [announced, http.put('/api/upload-held', () => HttpResponse.error())],
 }
 
+const REBECCA = staffNamed('Rebecca Sanders')
+/** Rebecca as Give a login draws her: joined on January 26, teaching, no login yet. */
+const newTeacher: HttpHandler[] = [
+  http.get(staffRead, ({ params }) => (params.staffId === REBECCA.id ? HttpResponse.json({ ...staffDto(REBECCA), gender: 'female', hireDate: '2027-01-26' }) : undefined)),
+  http.get('/api/staff/:staffId/assignments', ({ params }) =>
+    params.staffId === REBECCA.id
+      ? HttpResponse.json({ items: [{ assignmentId: '00000000-0000-4000-8000-0000000000a1', staffId: REBECCA.id, schoolId: SAMPLE.school.id, role: 'teacher', assignmentStatus: 'active', beginDate: '2027-01-26' }] })
+      : undefined,
+  ),
+]
+const refusedEmail = http.post('/api/staff/:staffId/account', () => HttpResponse.json({ statusCode: 409, code: 'EMAIL_IN_USE', message: 'Email already in use' }, { status: 409 }))
+/** Give a login (people-staff-give-login): the refused state is the account call saying the email is taken. */
+const loginScenarios: Record<string, HttpHandler[]> = {
+  ...Object.fromEntries(['default', 'sent', 'offline'].map((state) => [`people-staff-give-login:${state}`, newTeacher])),
+  'people-staff-give-login:error': [...newTeacher, refusedEmail],
+}
+
 export const sampleProfileScenarios: Record<string, HttpHandler[]> = {
   ...papersScenarios,
+  ...loginScenarios,
   'people-staff-staff-profile:left': [
     drawnLeave,
     handedOnRead,

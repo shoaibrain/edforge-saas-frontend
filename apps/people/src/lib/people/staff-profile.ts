@@ -2,7 +2,7 @@
  * The Staff profile (design 2.0.2, people/staff/staff-profile): one home for
  * one person, shaped by who is looking. Who this is, what needs this reader,
  * the contact row, then grouped one-line rows that each open one level down
- * (`?state=teaches|leave|contact|details|papers`).
+ * (`?state=teaches|leave|contact|details|papers|sign-in`).
  *
  * The rights are the People kit's: Edit details, Record leave and Print ID
  * card for those who edit staff (admin, principal), Give a login for the
@@ -16,7 +16,7 @@ import { ENDED_EMPLOYMENT } from '../staff-lifecycle'
 import { isTaken, isWaiting } from './leave'
 import type { SectionLite } from './types'
 
-export const PROFILE_PAGES = ['teaches', 'leave', 'contact', 'details', 'papers'] as const
+export const PROFILE_PAGES = ['teaches', 'leave', 'contact', 'details', 'papers', 'sign-in'] as const
 export type ProfilePage = (typeof PROFILE_PAGES)[number]
 
 /** The record as this reader gets it: the whole record, or the directory projection a colleague reads (#2375). */
@@ -43,10 +43,11 @@ export function isLeft(staff: Pick<ProfileStaff, 'status'> & { employmentStatus?
   return !!staff.employmentStatus && ENDED_EMPLOYMENT.has(staff.employmentStatus)
 }
 
-/** The page one level down this reader may open; anything else is the home. Teaches needs classes, the rest the confidential rows. */
-export function pageOf(state: string | undefined, viewer: Pick<ProfileViewer, 'full'>, teaches: boolean): ProfilePage | null {
+/** The page one level down this reader may open; anything else is the home. Teaches needs classes, Sign-in the organization admin and someone still here, the rest the confidential rows. */
+export function pageOf(state: string | undefined, viewer: Pick<ProfileViewer, 'full'>, teaches: boolean, signsIn = false): ProfilePage | null {
   const page = PROFILE_PAGES.find((p) => p === state)
   if (!page) return null
+  if (page === 'sign-in') return signsIn ? page : null
   if (page === 'teaches') return teaches ? page : null
   return viewer.full ? page : null
 }

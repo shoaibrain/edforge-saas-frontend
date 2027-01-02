@@ -417,6 +417,7 @@
   },
   "giveLogin": {
     "action": "Give login",
+    "close": "Close",
     "title": "Give {{name}} a login",
     "submit": "Send invite",
     "platformAccess": "Platform access",
@@ -434,10 +435,12 @@
     "emailHint": "Their work email. They set their own password from the invite.",
     "ableTo": "They will be able to",
     "able": {
-      "rooms_one": "Take attendance and enter scores in their {{n}} classroom",
-      "rooms_other": "Take attendance and enter scores in their {{n}} classrooms",
-      "guardians": "See their students' profiles and parents' phone numbers",
-      "signIn": "Sign in to EdForge as {{role}}"
+      "classes": "Take attendance and enter scores for {{classes}}",
+      "guardians": "See students’ profiles and parents’ phone numbers",
+      "signIn": "Sign in to EdForge as {{role}}",
+      "leave": "Ask for leave and see their own leave",
+      "leave_female": "Ask for leave and see her own leave",
+      "leave_male": "Ask for leave and see his own leave"
     },
     "placeholder": "{{name}}'s email is a placeholder, so the invite would reach nobody.",
     "placeholderEdit": "Add their real email first",
@@ -449,14 +452,41 @@
     "sending": "Invite goes to {{name}} in 6 seconds",
     "failed": "The invite to {{name}} was not sent.",
     "unanswered": "No answer came back, so the invite to {{name}} may have been sent. Check before trying again.",
-    "offline": "No internet. Send the invite when you are back online.",
+    "offline": "No internet. An invite can’t wait on this device because the link must be fresh. Send it when you’re back online.",
     "roleSummary": {
       "Teacher": "Their classes, students, scores and their own leave",
       "Principal": "The whole school: staff, students, leave and records",
       "VicePrincipal": "Everything a teacher sees, plus staff and leave to read",
       "Accountant": "Fees, payments and receipts",
-      "Staff": "Admissions, records and the front desk"
-    }
+      "Staff": "Admissions, records and the front desk",
+      "Counselor": "Students, special programs and incidents",
+      "Nurse": "Students, health records and incidents",
+      "Librarian": "The school calendar and the library",
+      "Support": "The school calendar and their own leave",
+      "TransportCrew": "The school calendar and their own bus"
+    },
+    "roleName": {
+      "Staff": "Office",
+      "Librarian": "Librarian",
+      "Support": "Support staff",
+      "TransportCrew": "Transport crew"
+    },
+    "emailLabel_female": "She signs in with",
+    "emailLabel_male": "He signs in with",
+    "emailHint_female": "Her work email. She sets her own password from the invite.",
+    "emailHint_male": "His work email. He sets his own password from the invite.",
+    "does_female": "What she does here",
+    "does_male": "What he does here",
+    "fromJob_female": "from her job",
+    "fromJob_male": "from his job",
+    "ableTo_female": "She will be able to",
+    "ableTo_male": "He will be able to",
+    "wontSee_female": "She won’t see colleagues’ phone numbers, addresses or leave.",
+    "wontSee_male": "He won’t see colleagues’ phone numbers, addresses or leave.",
+    "inUse": "This email already has a login. Use their own address, or ask them which one they use.",
+    "inUse_female": "This email already has a login. Use her own address, or ask her which one she uses.",
+    "inUse_male": "This email already has a login. Use his own address, or ask him which one he uses.",
+    "noJob": "{{name}} has no current job at a school, so a login would open nothing."
   },
   "archive": {
     "title": "Archive {{name}}",
@@ -2600,7 +2630,8 @@
       "leave": "Leave",
       "contact": "Contact",
       "details": "Details",
-      "papers": "Papers"
+      "papers": "Papers",
+      "sign-in": "Sign-in"
     },
     "error": {
       "title": "Couldn't load this profile",
@@ -2742,6 +2773,27 @@
       "footer": "The back carries {{first}}’s emergency contact.",
       "footer_female": "The back carries her emergency contact.",
       "footer_male": "The back carries his emergency contact."
+    },
+    "signIn": {
+      "tabsLabel": "Staff record",
+      "tabs": {
+        "overview": "Overview",
+        "work": "Work",
+        "leave": "Leave",
+        "records": "Records",
+        "signIn": "Sign-in"
+      },
+      "joined": "joined {{date}}",
+      "cantTitle": "{{first}} can’t sign in yet",
+      "cantSub": "They have no login. Their classes and leave still work; they just can’t see them.",
+      "cantSubNoClasses": "They have no login. Their leave still works; they just can’t see it.",
+      "cantSub_female": "She has no login. Her classes and leave still work; she just can’t see them.",
+      "cantSub_male": "He has no login. His classes and leave still work; he just can’t see them.",
+      "cantSubNoClasses_female": "She has no login. Her leave still works; she just can’t see it.",
+      "cantSubNoClasses_male": "He has no login. His leave still works; he just can’t see it.",
+      "goingTitle": "Invite going to {{first}}",
+      "managed": "Logins, roles and two-step sign-in for everyone are in",
+      "managedLink": "Settings › People and access"
     }
   },
   "helper": {

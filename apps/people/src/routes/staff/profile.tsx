@@ -36,6 +36,9 @@ import type { DocumentActorRole, LeaveRequestResponseDto } from '@aibrains/share
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useStaffProfile } from '../../hooks/useStaffProfile'
 import { GiveLoginDialog } from '../../components/staff/GiveLoginDialog'
+import { StaffSignIn, type StaffSignInTab } from '../../components/staff/StaffSignIn'
+import { useNoDock } from '../../components/staff-papers/useNoDock'
+import { useStaffAssignments } from '../../hooks'
 import { AskForLeave } from '../../components/leave/ask/AskForLeave'
 import { usePrincipalName } from '../../hooks/usePeopleData'
 import { StaffCard } from '../../components/staff/StaffCard'
@@ -83,6 +86,8 @@ export default function StaffProfilePage() {
   const date = useSchoolDate()
   const archetype = useTenantContext().archetype ?? null
   const [givingLogin, setGivingLogin] = useState(false)
+  const [sendingLogin, setSendingLogin] = useState(false)
+  useNoDock(givingLogin && !sendingLogin)
   const online = useOnlineStatus()
   useFramePage()
 
@@ -93,7 +98,9 @@ export default function StaffProfilePage() {
   const photo = useApiImage(rowPhotoPath(staff?.photoUrl))
   const classes = staff ? classesTaught(p.sections, staffId) : []
   const left = !!staff && isLeft(staff)
-  const page = staff ? pageOf(search.state, viewer, classes.length > 0 && !left) : null
+  const page = staff ? pageOf(search.state, viewer, classes.length > 0 && !left, viewer.login && !left && !isDirectory(staff)) : null
+  // Read with the Sign-in page, so the sheet still names the role if the connection drops.
+  useStaffAssignments(page === 'sign-in' ? staffId : undefined)
   // One's own papers open from Today too; only from the profile does the trail lead back to it.
   const fromProfile = useRef(false)
   if (staff && !page) fromProfile.current = true
@@ -111,7 +118,11 @@ export default function StaffProfilePage() {
   const onMore: Record<MoreId, () => void> = {
     edit: () => void navigate({ to: '/staff/$staffId/edit', params: { staffId } }),
     record: () => void navigate({ to: '/leave', search: { rec: true, who: staffId } }),
-    login: () => setGivingLogin(true),
+    // The sheet opens over the person's Sign-in page (design people/staff/give-login).
+    login: () => {
+      setGivingLogin(true)
+      void navigate(to('sign-in') as never)
+    },
     // Inert: staff ID cards wait for design 2.0.3 (ruling 23:16), and no read gives the school's card brand yet.
     card: () => undefined,
   }
@@ -133,7 +144,8 @@ export default function StaffProfilePage() {
           self: viewer.self,
           ...(ask && { jobs: { 'Ask for leave': { onPress: askForLeave, icon: LeaveGlyph } } }),
           more: more.map((id): DockMoreItem => ({ label: moreLabel(id), onPress: onMore[id], icon: MORE_ICON[id] })),
-          back: page ? { label: name, onPress: () => void navigate(to() as never) } : { label: t('staffProfile.back'), href: '/people/staff' },
+          // Sign-in is a page of its own under the directory; the others are one step below the profile.
+          back: page && page !== 'sign-in' ? { label: name, onPress: () => void navigate(to() as never) } : { label: t('staffProfile.back'), href: '/people/staff' },
         }
       : p.detail.isPending || p.detail.isError
         ? { shape: 'record', kind: 'Staff', back: { label: t('staffProfile.back'), href: '/people/staff' } }
@@ -221,7 +233,7 @@ export default function StaffProfilePage() {
   const emergencyContact = () => (staff as { emergencyContacts?: Array<{ name: string; relationship?: string; phone?: string }> }).emergencyContacts?.[0]
 
   // ── Pages one level down ─────────────────────────────────────────────────
-  const pages: Record<Exclude<ProfilePage, 'papers'>, () => ReactNode> = {
+  const pages: Record<Exclude<ProfilePage, 'papers' | 'sign-in'>, () => ReactNode> = {
     teaches: () => (
       <RecordGroup aria-label={t('staffProfile.pages.teaches')} footer={t('staffProfile.teaches.footer')}>
         {classes.map((c) => (
@@ -414,6 +426,14 @@ export default function StaffProfilePage() {
   // The papers sit in the papers kit's own row between the record's rows, on the same surface. It opens them, except for someone who left.
   let papersRow: ReactNode
   const signIn: ReactNode[] = []
+  const access =
+    !isDirectory(staff) && (staff.accessStatus === 'disabled' || (left && !staff.userId))
+      ? endedOn
+        ? t('staffProfile.record.closed', { date: md(endedOn) })
+        : t('staffProfile.record.closedNoDate')
+      : !isDirectory(staff) && staff.userId
+        ? t('staffProfile.record.hasLogin', { email: staff.email })
+        : t('staffProfile.record.noLogin')
   if (full) {
     const sub = left ? leftLabel : yearsLabel && t('staffProfile.record.since', { year: yearsLabel })
     record.push(<RecordRow key="details" title={t('staffProfile.record.details')} sub={[sub, code && t('staffProfile.record.staffNo', { no: code })].filter(Boolean).join(' · ')} {...(left ? {} : go('details'))} />)
@@ -439,16 +459,7 @@ export default function StaffProfilePage() {
     }
   }
   if (viewer.login && !isDirectory(staff)) {
-    const able = canGiveLogin(staff)
-    const access =
-      staff.accessStatus === 'disabled' || (left && !staff.userId)
-        ? endedOn
-          ? t('staffProfile.record.closed', { date: md(endedOn) })
-          : t('staffProfile.record.closedNoDate')
-        : staff.userId
-          ? t('staffProfile.record.hasLogin', { email: staff.email })
-          : t('staffProfile.record.noLogin')
-    ;(papersRow ? signIn : record).push(<RecordRow key="signin" title={t('staffProfile.record.signIn')} sub={access} {...(able && !left ? { onPress: () => setGivingLogin(true) } : {})} />)
+    ;(papersRow ? signIn : record).push(<RecordRow key="signin" title={t('staffProfile.record.signIn')} sub={access} {...(left ? {} : go('sign-in'))} />)
   }
 
   const checkIn = p.checkIn?.checkIn
@@ -469,7 +480,36 @@ export default function StaffProfilePage() {
           { label: t('staffProfile.head.email'), icon: <Mail aria-hidden="true" />, href: `mailto:${staff.email}` },
         ]
 
-  const body = page === 'papers' && schoolId ? (
+  const signInView = () => {
+    if (isDirectory(staff)) return null
+    const able = canGiveLogin(staff)
+    const noLogin = !staff.userId && staff.accessStatus !== 'disabled'
+    const joined = hired && t('staffProfile.signIn.joined', { date: since === schoolYearOf(date.today, startMonth) ? md(hired) : date.format(hired, 'medium') })
+    const tab = (id: string, label: string, target?: ProfilePage | 'home'): StaffSignInTab => ({ id, label, ...(target && { onOpen: () => void navigate(to(target === 'home' ? undefined : target) as never) }) })
+    return (
+      <StaffSignIn
+        staffId={staffId}
+        name={name}
+        photoUrl={photo ?? undefined}
+        // The title carries the job and the subject ("Teacher · Science"); without one, the job and the department.
+        line={[...(staff.title ? [staff.title] : [job, staff.departmentName]), joined].filter(Boolean).join(' · ')}
+        tabs={[
+          tab('overview', t('staffProfile.signIn.tabs.overview'), 'home'),
+          tab('work', t('staffProfile.signIn.tabs.work'), classes.length > 0 ? 'teaches' : 'details'),
+          tab('leave', t('staffProfile.signIn.tabs.leave'), 'leave'),
+          tab('records', t('staffProfile.signIn.tabs.records'), p.papersKept ? 'papers' : 'details'),
+          tab('sign-in', t('staffProfile.signIn.tabs.signIn')),
+        ]}
+        title={sendingLogin ? t('staffProfile.signIn.goingTitle', { first }) : noLogin ? t('staffProfile.signIn.cantTitle', { first }) : t('staffProfile.record.signIn')}
+        sub={noLogin ? t(classes.length > 0 ? 'staffProfile.signIn.cantSub' : 'staffProfile.signIn.cantSubNoClasses', pronoun) : access}
+        {...(able && { action: { label: t('staffProfile.more.login'), onPress: () => setGivingLogin(true), busy: sendingLogin, off: givingLogin && !online } })}
+      />
+    )
+  }
+
+  const body = page === 'sign-in' ? (
+    signInView()
+  ) : page === 'papers' && schoolId ? (
     <StaffPapers
       schoolId={schoolId}
       staffId={staffId}
@@ -556,9 +596,19 @@ export default function StaffProfilePage() {
     <>
       {/* A record's first page starts 24px down on a phone, where no bar stands over it (kit `.pbar.pt-own`). */}
       {!page && <div aria-hidden="true" className="hidden h-6 phone:block" />}
-      {!online && page !== 'papers' && <OfflineLine offline savesHere={false} note={t('staffProfile.offline')} asOf={formatSchoolTime(new Date(p.detail.dataUpdatedAt), { language: i18n.language })} />}
+      {!online && page !== 'papers' && !givingLogin && <OfflineLine offline savesHere={false} note={t('staffProfile.offline')} asOf={formatSchoolTime(new Date(p.detail.dataUpdatedAt), { language: i18n.language })} />}
       {body}
-      {givingLogin && !isDirectory(staff) && <GiveLoginDialog staff={staff} onClose={() => setGivingLogin(false)} />}
+      {givingLogin && !isDirectory(staff) && (
+        <GiveLoginDialog
+          staff={staff}
+          classes={classes.map((c) => c.label)}
+          onSending={setSendingLogin}
+          onClose={() => {
+            setGivingLogin(false)
+            setSendingLogin(false)
+          }}
+        />
+      )}
       {ask && schoolId && <AskForLeave open={asking} onClose={() => setAsking(false)} schoolId={schoolId} staffId={staffId} principal={principal} />}
     </>
   )
