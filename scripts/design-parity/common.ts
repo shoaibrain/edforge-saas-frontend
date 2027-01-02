@@ -401,8 +401,8 @@ const browserRole = (persona: string): E2ERole => (persona === 'visitor' ? 'Tena
 /** The design's persona ids that the sample school spells differently. */
 const SAMPLE_PERSONA: Record<string, string> = { vp: 'vice-principal' }
 
-/** Screens the app shows to another persona than the locked map's; the design is still drawn for the locked one. */
-const SEEN_AS: Readonly<Record<string, string>> = { 'pending-transport-boarding': 'helper' }
+/** Screens, or one screen's state (`screen:state`), the app shows to another persona than the locked map's; the design is still drawn for the locked one. */
+const SEEN_AS: Readonly<Record<string, string>> = { 'pending-transport-boarding': 'helper', 'academics-classes-new-post:no-access': 'teacher' }
 
 /**
  * The moment each capture is taken, as the design draws it: Wednesday, February 10, 2027, 10:48 AM
@@ -483,7 +483,7 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   await page.context().route((url) => url.origin !== APP_ORIGIN, (route) => route.abort('blockedbyclient'))
   if (opts.mock !== false && s.school === 'review') {
     const screen = s.id.replace(/@.*$/, '').replace(/--.*$/, '')
-    await mockSampleSchool(page, { persona: s.route === '/login' ? 'visitor' : SEEN_AS[screen] ?? SAMPLE_PERSONA[s.persona] ?? s.persona, now: sampleDay(screen, s.state, s.persona) })
+    await mockSampleSchool(page, { persona: s.route === '/login' ? 'visitor' : SEEN_AS[`${screen}:${s.state}`] ?? SEEN_AS[screen] ?? SAMPLE_PERSONA[s.persona] ?? s.persona, now: sampleDay(screen, s.state, s.persona) })
     // A state's own handlers (an error, a hold, an empty list) answer first; the school answers the rest.
     const own = (s.state ?? 'default') === 'default' && !s.scenario ? [] : (reviewScenario(s.scenario ?? `${screen}:${s.state}`) ?? [])
     if (own.length) await serveHandlers(page, own, { skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/[^/]+$|schools$)/.test(url.pathname) })
