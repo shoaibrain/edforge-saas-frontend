@@ -8,12 +8,12 @@
  */
 
 import { UNIT_TEST, unitSheets } from '../fixtures/sample-school/exam-sheets'
-import { sampleSupervised } from '../fixtures/sample-school/messages'
+import { sampleStaffTalks, sampleSupervised, sampleTalks } from '../fixtures/sample-school/messages'
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import { GRADE_LEVEL_OPTIONS, type SectionAttendanceResponseDto, type SendStaffMessageDto, type StaffMessageSendDto } from '@aibrains/shared-types'
 import { SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, studentsOf, workspaceSettingsDto, classByKey, userIdOf, academicYearDto, schoolDto, sessionPersona } from '../fixtures/sample-school'
-import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionAttendance, gradingPeriodDto, sectionsSummary, staffAttendanceDay, SECTIONS, lessonSectionDto, courseDto, staffRef } from '../fixtures/sample-school/day'
-import { calendarEventDtos } from '../fixtures/sample-school/calendar'
+import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, gradingPeriodDto, sectionsSummary, staffAttendanceDay, SECTIONS, lessonSectionDto, courseDto, staffRef, sectionAttendance } from '../fixtures/sample-school/day'
+import { calendarBlockDtos, calendarEventDtos, gradingPeriodDtos, schoolCalendarDto } from '../fixtures/sample-school/calendar'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { GRADING_POLICY, SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
@@ -631,6 +631,75 @@ const homeEmpty = [
   http.get('/api/finance/schools/:schoolId/payments', () => HttpResponse.json({ items: [], hasMore: false })),
 ]
 
+/** Photos and files in the parent's conversation with Ethan's teacher: the trip form and the bus stop, checked and ready to open. */
+const FILES_STOP = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="310" height="400"%3E%3Crect width="310" height="400" fill="%23b7c9b0"/%3E%3C/svg%3E'
+/** A one-page PDF held in the link itself: nothing outside localhost answers during a capture. */
+// On the app's own address: the design check lets nothing else through.
+const uploadTo = () => `${globalThis.location?.origin ?? ''}/api/sample-upload`
+const SAMPLE_PAPER = 'data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUgODQyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA1IDAgUiA+PiA+PiAvQ29udGVudHMgNCAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCAxNjQgPj4Kc3RyZWFtCkJUIC9GMSAyMiBUZiA1MCA3ODAgVGQgKEFsZGVyIFJpZGdlIFNjaG9vbCkgVGogL0YxIDEzIFRmIDAgLTQwIFRkIChBIHNhbXBsZSBwYXBlciBmb3IgYSBjb252ZXJzYXRpb24uKSBUaiAwIC0yMiBUZCAoUGxlYXNlIHJlYWQgaXQgYW5kIHNlbmQgaXQgYmFjay4pIFRqIDAgLTIyIFRkIEVUCmVuZHN0cmVhbQplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgPj4KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUgMDAwMDAgbiAKMDAwMDAwMDI0MSAwMDAwMCBuIAowMDAwMDAwNDU2IDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNTI2CiUlRU9GCg=='
+export const SAMPLE_FILES = [
+  { attachmentId: 'f0000001-0000-4000-8000-000000000001', fileName: 'Museum trip form.pdf', fileType: 'application/pdf' as const, fileSize: 212 * 1024 },
+  { attachmentId: 'f0000001-0000-4000-8000-000000000002', fileName: 'Bus stop at the gate.jpg', fileType: 'image/jpeg' as const, fileSize: 840 * 1024 },
+]
+function filesScenario(state: string): HttpHandler[] {
+  const talks = sampleTalks('parent')
+  const talk = talks.find((x) => x.conversation.lastMessagePreview.startsWith('Here is where the bus'))!
+  const items = talk.messages.items.map((m, i) => (i === 1 ? m : { ...m, attachments: [SAMPLE_FILES[i === 0 ? 0 : 1]!] }))
+  return [
+    http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { ...SWITCHES_ON, acadConversations: true, acadMessageAttachments: true, acadSystemMessages: true } })),
+    http.get('/api/messages/conversations/:id/messages', ({ params }) => HttpResponse.json(params.id === talk.conversation.conversationId ? { ...talk.messages, items } : talks.find((x) => x.conversation.conversationId === params.id)!.messages)),
+    http.get('/api/messages/conversations/:id/attachments/:file', ({ params }) => {
+      const file = SAMPLE_FILES.find((f) => f.attachmentId === params.file)
+      if (state === 'gone' && file?.fileType === 'application/pdf') return HttpResponse.json({ code: 'ATTACHMENT_NOT_FOUND' }, { status: 404 })
+      const scan = state === 'rejected' ? 'rejected' : state === 'scanning' ? 'pending' : 'clean'
+      return HttpResponse.json({ ...(file ?? SAMPLE_FILES[0]), attachmentId: params.file, scan, ...(scan === 'clean' ? { downloadUrl: file?.fileType === 'image/jpeg' ? FILES_STOP : SAMPLE_PAPER } : {}) })
+    }),
+    http.post('/api/messages/conversations/:id/attachments', () => HttpResponse.json({ attachmentId: 'f0000001-0000-4000-8000-000000000009', uploadUrl: uploadTo(), uploadExpiresIn: 900 })),
+    http.put(uploadTo(), () => new HttpResponse(null, { status: 200 })),
+  ]
+}
+
+/** The teacher's side of the same drawing: Rebecca Myers sends the doctor's note, Claire Greene sends the retest plan back. */
+export const TEACHER_FILES = [
+  { attachmentId: 'f0000001-0000-4000-8000-000000000003', fileName: 'Doctor’s note.jpg', fileType: 'image/jpeg' as const, fileSize: Math.round(1.2 * 1024 * 1024) },
+  { attachmentId: 'f0000001-0000-4000-8000-000000000004', fileName: 'Simon math retest plan.pdf', fileType: 'application/pdf' as const, fileSize: 184 * 1024 },
+]
+const TEACHER_FILE_STATES = ['default', 'gone', 'off', 'attaching', 'scanning', 'ready', 'rejected', 'too-many', 'received'] as const
+const SECOND_PAGE = { attachmentId: 'f0000001-0000-4000-8000-000000000005', fileName: 'Doctor’s note, page 2.jpg', fileType: 'image/jpeg' as const, fileSize: Math.round(1.1 * 1024 * 1024) }
+function teacherFiles(state: (typeof TEACHER_FILE_STATES)[number]): HttpHandler[] {
+  const talks = sampleStaffTalks({ staffId: staffNamed('Claire Greene').id })
+  const talk = talks.find((x) => x.conversation.lastMessagePreview === 'Thank you, he will be there.')!
+  const [teacher, family] = [talk.conversation.members[0]!.party, talk.conversation.members[1]!.party]
+  const lines = sampleSupervised().find((x) => x.messages.items.some((m) => m.text === 'Thank you, he will be there.'))!.messages.items
+  const sent = lines.map((m, i) => ({ ...m, sender: i === 1 ? teacher : family, ...(i < 2 ? { attachments: [TEACHER_FILES[i]!] } : {}) }))
+  // received: a second page arrives from the family and has not been read yet.
+  const arrived = { seq: sent.length + 1, sender: family, text: 'The doctor sent the second page too.', sentAt: at(TODAY, '10:46'), attachments: [SECOND_PAGE] }
+  const items = state === 'received' ? [...sent, arrived] : sent
+  const unreadList = talks.map((t) =>
+    t.conversation.conversationId === talk.conversation.conversationId
+      ? { ...t.conversation, lastSeq: arrived.seq, lastMessageAt: arrived.sentAt, lastMessagePreview: arrived.text, unread: 1 }
+      : t.conversation,
+  )
+  return [
+    ...(state === 'received' ? [http.get('/api/messages/conversations', () => HttpResponse.json({ items: unreadList }))] : []),
+    http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { ...SWITCHES_ON, acadConversations: true, acadMessageAttachments: state !== 'off', acadSystemMessages: true } })),
+    http.get('/api/messages/conversations/:id/messages', ({ params }) => HttpResponse.json(params.id === talk.conversation.conversationId ? { ...talk.messages, items } : talks.find((x) => x.conversation.conversationId === params.id)!.messages)),
+    // A chosen file is announced, uploaded, then asked about until the safety check answers.
+    http.post('/api/messages/conversations/:id/attachments', () => HttpResponse.json({ attachmentId: crypto.randomUUID(), uploadUrl: uploadTo(), uploadExpiresIn: 900 })),
+    http.put(uploadTo(), async () => {
+      if (state === 'attaching') await delay('infinite')
+      return new HttpResponse(null, { status: 200 })
+    }),
+    http.get('/api/messages/conversations/:id/attachments/:file', ({ params }) => {
+      const known = TEACHER_FILES.find((f) => f.attachmentId === params.file)
+      if (!known && (state === 'scanning' || state === 'rejected')) return HttpResponse.json({ ...TEACHER_FILES[1]!, attachmentId: params.file, scan: state === 'scanning' ? 'pending' : 'rejected' })
+      const file = params.file === SECOND_PAGE.attachmentId ? SECOND_PAGE : (known ?? TEACHER_FILES[0]!)
+      if (state === 'gone' && file.fileType === 'application/pdf') return HttpResponse.json({ code: 'ATTACHMENT_NOT_FOUND' }, { status: 404 })
+      return HttpResponse.json({ ...file, scan: 'clean', downloadUrl: file.fileType === 'image/jpeg' ? FILES_STOP : SAMPLE_PAPER })
+    }),
+  ]
+}
+
 const SUPERVISED = 'pending-messages-supervised'
 const supervisedList = (answer: Parameters<typeof http.get>[1]) => [http.get('/api/messages/conversations/supervised', answer)]
 /** The design's longer list: more conversations than a page holds. */
@@ -819,6 +888,23 @@ const RULES_SCENARIOS: Record<string, readonly HttpHandler[]> = {
   [`${RULES}:loading`]: [http.get(rulesPath, held)],
 }
 
+// School year settings: the year's days off and the terms with their exam days.
+const YEAR_SETUP = 'shell-settings-school-year'
+const TERMS_PATH = '/api/schools/:schoolId/academic-years/:yearId/grading-periods'
+const yearReads = [
+  http.get(`${A}/attendance/school-calendar`, () => HttpResponse.json(schoolCalendarDto())),
+  http.get('/api/calendar-blocks', () => HttpResponse.json({ items: calendarBlockDtos(), hasMore: false })),
+  http.get(TERMS_PATH, () => HttpResponse.json({ items: gradingPeriodDtos(), hasMore: false })),
+]
+const inUse = http.delete(`${TERMS_PATH}/:termId`, () => HttpResponse.json({ code: 'GRADING_PERIOD_IN_USE', message: 'This term has exams or marks', meta: { verified: true } }, { status: 409 }))
+const YEAR_SCENARIOS: Record<string, readonly HttpHandler[]> = {
+  ...Object.fromEntries(['default', 'term', 'add', 'invalid', 'delete'].map((st) => [`${YEAR_SETUP}:${st}`, yearReads])),
+  [`${YEAR_SETUP}:in-use`]: [inUse, ...yearReads],
+  [`${YEAR_SETUP}:save-error`]: [http.put(`${TERMS_PATH}/:termId`, failed('The term')), ...yearReads],
+  [`${YEAR_SETUP}:loading`]: [http.get('/api/schools/:schoolId/academic-years', held)],
+  [`${YEAR_SETUP}:error`]: [http.get('/api/schools/:schoolId/academic-years', failed('The school year'))],
+}
+
 /** The policy the grading page is drawn with: letters with + and −, and what a term grade counts. */
 const DRAWN_POLICY = {
   ...GRADING_POLICY,
@@ -833,7 +919,14 @@ const DRAWN_GRADING: HttpHandler[] = [
 ]
 
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  ...YEAR_SCENARIOS,
   ...STREAM_SCENARIOS,
+  ...Object.fromEntries(['default', 'gone', 'scanning', 'rejected'].map((state) => [`final-conversations-attachments:${state}@parent`, filesScenario(state)])),
+  ...Object.fromEntries(TEACHER_FILE_STATES.map((state) => [`final-conversations-attachments:${state}@teacher`, teacherFiles(state)])),
+  'final-conversations-attachments:empty@teacher': inbox(() => HttpResponse.json({ items: [] })),
+  'final-conversations-attachments:error@teacher': inbox(() => HttpResponse.json({ code: 'INTERNAL' }, { status: 500 })),
+  'final-conversations-attachments:loading@teacher': inbox(async () => { await delay('infinite'); return HttpResponse.json({}) }),
+  'final-conversations-attachments:offline@teacher': teacherFiles('default'),
   'academics-classes-add-section:default': ADD_SECTION,
   ...Object.fromEntries(['default', 'offline'].map((st) => [`finance-reports-collections:${st}`, [collectionsDashboard(false)]])),
   'finance-reports-collections:big': [collectionsDashboard(true)],
