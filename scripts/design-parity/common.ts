@@ -418,6 +418,17 @@ export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
   // The absence notes are drawn from attendance read at 9:10 AM.
   'final-whatsapp-absence-notes:default': '2027-02-10T16:10:00.000Z',
   'final-whatsapp-absence-notes:empty': '2027-02-10T16:10:00.000Z',
+  // absence-notes.html draws its offline line at 9:16, its queued line at 9:12, and the other states from the 9:10 read.
+  'final-whatsapp-absence-notes:offline': '2027-02-10T16:16:00.000Z',
+  'final-whatsapp-absence-notes:queued': '2027-02-10T16:12:00.000Z',
+  'final-whatsapp-absence-notes:changed': '2027-02-10T16:10:00.000Z',
+  'final-whatsapp-absence-notes:not-final': '2027-02-10T16:10:00.000Z',
+  'final-whatsapp-absence-notes:no-template': '2027-02-10T16:10:00.000Z',
+  // queue.html is drawn at 9:16, and its arriving state at 9:13.
+  'final-whatsapp-queue:default': '2027-02-10T16:16:00.000Z',
+  'final-whatsapp-queue:big': '2027-02-10T16:16:00.000Z',
+  'final-whatsapp-queue:offline': '2027-02-10T16:16:00.000Z',
+  'final-whatsapp-queue:arriving': '2027-02-10T16:13:00.000Z',
   'pending-forms-compose:default': '2027-02-10T17:48:00.000Z',
   // Classes is drawn as of 10:20 AM, and at 10:48 AM only once the late classes are asked for (not-marked, reminded). A teacher's cards count to 11:00 AM from 10:48.
   ...Object.fromEntries(['default', 'big', 'empty', 'error', 'loading', 'offline', 'no-access', 'to-fix', 'fix-confirm', 'fix-move', 'searched', 'no-match', 'grade-menu', 'grade-picked', 'no-classwork'].map((state) => [`academics-classes-list:${state}`, '2027-02-10T17:20:00.000Z'])),

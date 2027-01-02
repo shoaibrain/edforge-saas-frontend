@@ -30,8 +30,14 @@ const QUEUE: Array<[child: string, parent: string, digits: string, blocked?: 'no
   ['James Alvarez', 'Eric Alvarez', '0113'],
 ]
 
-export const sampleTextQueue = () => ({
-  items: QUEUE.map(([child, parent, digits, blockedReason], i) => ({
+/** The page's first 25 of a longer morning, the families the design's big queue adds. */
+const MORE: typeof QUEUE = [
+  ['Grace Sullivan', 'Richard Sullivan', '0201'], ['Olivia Gordon', 'Christopher Gordon', '0202'], ['Emily Johnson', 'Maria Johnson', '0203'],
+  ['Colin Ford', 'Mei Ford', '0204'], ['Wyatt Harris', 'Tanya Harris', '0205'], ['Aria Hayes', 'Maria Hayes', '0206'],
+]
+
+export const sampleTextQueue = (size = QUEUE.length) => ({
+  items: Array.from({ length: size }, (_, i) => QUEUE[i] ?? MORE[(i - QUEUE.length) % MORE.length]!).map(([child, parent, digits, blockedReason], i) => ({
     sendId: relatedId(SAMPLE.school.id, 'a0000001'),
     party: `guardian#${i}`,
     queuedAt: '2027-02-10T16:12:00Z',
