@@ -24,7 +24,7 @@ import { removeStudentFromSection } from '../../../services/academics.service'
 import { filterPeople, gradeCounts, sortPeople, type PeopleFocus, type PeopleSort } from '../../../lib/people-insights'
 import { usePeopleData } from './usePeopleData'
 import { usePresenceSummary } from '../../../hooks/usePresenceSummary'
-import { LIST_COLUMNS, StudentRow, StudentTile, TeachersStrip, gradeLabel } from './PeopleViews'
+import { listColumns, StudentRow, StudentTile, TeachersStrip, gradeLabel } from './PeopleViews'
 import { StudentPanel } from './StudentPanel'
 import { AddStudentsWorkspace } from './AddStudentsWorkspace'
 import { RosterWorkspace } from './RosterWorkspace'
@@ -43,7 +43,7 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
   const schoolId = useActiveSchoolId() || section.schoolId
   const search = useSearch({ strict: false }) as PeopleSearch
   const view = search.roster === 'list' ? 'list' : 'cards'
-  const focus = search.focus && FOCUS_VALUES.includes(search.focus) ? search.focus : null
+  const asked = search.focus && FOCUS_VALUES.includes(search.focus) ? search.focus : null
   const grade = search.grade || null
   const rollNumbersOn = useAcadFlag('acadRollNumbers')
   const schedPerms = useResourcePermissions('scheduling')
@@ -51,7 +51,8 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
 
   const isPhone = useIsPhone()
   // A step brings its own reads; the roster insights wait until the tab shows.
-  const { rows, summary, thresholds, teachers, courseGrades, isLoading } = usePeopleData(section, schoolId, { enabled: !search.mode })
+  const { rows, summary, thresholds, teachers, courseGrades, showAttendance, isLoading } = usePeopleData(section, schoolId, { enabled: !search.mode })
+  const focus = asked && (showAttendance || (asked !== 'today' && asked !== 'attendance')) ? asked : null
   const presence = usePresenceSummary(!search.mode)
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<PeopleSort>('needs')
@@ -130,7 +131,8 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
     grade: t('classrooms.people.focus.grade'),
   }
   const filterOn = !!focus || !!grade || !!query
-  const showRibbon = summary.total > 0 && (!summary.todayTaken || summary.missingToday + summary.lowAttendance + summary.belowPass > 0)
+  const showRibbon =
+    summary.total > 0 && (showAttendance ? !summary.todayTaken || summary.missingToday + summary.lowAttendance + summary.belowPass > 0 : summary.belowPass > 0)
   const seatPct = section.maxEnrollment ? Math.min(100, Math.round((summary.total / section.maxEnrollment) * 100)) : 0
 
   const insight = (key: PeopleFocus, tone: 'teal' | 'blue' | 'gold' | 'red') => ({
@@ -223,28 +225,32 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
 
           {showRibbon && (
             <div role="group" aria-label={t('classrooms.people.needsLook')} className="grid grid-cols-1 gap-3 md:grid-cols-3">
-              <button type="button" aria-pressed={today.pressed} className={today.className} onClick={summary.todayTaken ? today.onClick : () => navigate({ search: { tab: 'progress', mode: 'attendance' } as never })}>
-                <span className={cn('grid h-9 w-9 flex-none place-items-center rounded-lg', today.tile)} aria-hidden="true"><ClipboardCheck className="h-4.5 w-4.5" /></span>
-                <span>
-                  <span className="block text-lg font-bold tabular-nums text-[rgb(var(--text-primary))]">
-                    {summary.todayTaken ? t('classrooms.people.presentOf', { present: summary.present, total: summary.total }) : t('classrooms.people.notTakenYet')}
-                  </span>
-                  <span className="block text-sm text-[rgb(var(--text-secondary))]">
-                    {summary.todayTaken ? t('classrooms.people.missingToday', { count: summary.missingToday }) : t('classrooms.people.todayNotTaken')}
-                  </span>
-                  <span className={cn('mt-0.5 block text-xs font-semibold', today.act)}>
-                    {summary.todayTaken ? t('classrooms.people.showMissing') : t('classrooms.people.takeAttendance')}
-                  </span>
-                </span>
-              </button>
-              <button type="button" aria-pressed={att.pressed} className={att.className} onClick={att.onClick}>
-                <span className={cn('grid h-9 w-9 flex-none place-items-center rounded-lg', att.tile)} aria-hidden="true"><TrendingDown className="h-4.5 w-4.5" /></span>
-                <span>
-                  <span className="block text-lg font-bold tabular-nums text-[rgb(var(--text-primary))]">{summary.lowAttendance}</span>
-                  <span className="block text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.people.lowAttendance', { pct: thresholds.atRiskPct })}</span>
-                  <span className={cn('mt-0.5 block text-xs font-semibold', att.act)}>{t('classrooms.people.showThem')}</span>
-                </span>
-              </button>
+              {showAttendance && (
+                <>
+                  <button type="button" aria-pressed={today.pressed} className={today.className} onClick={summary.todayTaken ? today.onClick : () => navigate({ search: { tab: 'progress', mode: 'attendance' } as never })}>
+                    <span className={cn('grid h-9 w-9 flex-none place-items-center rounded-lg', today.tile)} aria-hidden="true"><ClipboardCheck className="h-4.5 w-4.5" /></span>
+                    <span>
+                      <span className="block text-lg font-bold tabular-nums text-[rgb(var(--text-primary))]">
+                        {summary.todayTaken ? t('classrooms.people.presentOf', { present: summary.present, total: summary.total }) : t('classrooms.people.notTakenYet')}
+                      </span>
+                      <span className="block text-sm text-[rgb(var(--text-secondary))]">
+                        {summary.todayTaken ? t('classrooms.people.missingToday', { count: summary.missingToday }) : t('classrooms.people.todayNotTaken')}
+                      </span>
+                      <span className={cn('mt-0.5 block text-xs font-semibold', today.act)}>
+                        {summary.todayTaken ? t('classrooms.people.showMissing') : t('classrooms.people.takeAttendance')}
+                      </span>
+                    </span>
+                  </button>
+                  <button type="button" aria-pressed={att.pressed} className={att.className} onClick={att.onClick}>
+                    <span className={cn('grid h-9 w-9 flex-none place-items-center rounded-lg', att.tile)} aria-hidden="true"><TrendingDown className="h-4.5 w-4.5" /></span>
+                    <span>
+                      <span className="block text-lg font-bold tabular-nums text-[rgb(var(--text-primary))]">{summary.lowAttendance}</span>
+                      <span className="block text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.people.lowAttendance', { pct: thresholds.atRiskPct })}</span>
+                      <span className={cn('mt-0.5 block text-xs font-semibold', att.act)}>{t('classrooms.people.showThem')}</span>
+                    </span>
+                  </button>
+                </>
+              )}
               {thresholds.passMark !== null && (
                 <button type="button" aria-pressed={marks.pressed} className={marks.className} onClick={marks.onClick}>
                   <span className={cn('grid h-9 w-9 flex-none place-items-center rounded-lg', marks.tile)} aria-hidden="true"><BookAlert className="h-4.5 w-4.5" /></span>
@@ -284,7 +290,7 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
             <NativeSelect
               value={sort}
               onChange={(v) => v && setSort(v as PeopleSort)}
-              options={SORTS.map((value) => ({ value, label: t(`classrooms.people.sort.${value}`) }))}
+              options={SORTS.filter((value) => showAttendance || value !== 'attendance').map((value) => ({ value, label: t(`classrooms.people.sort.${value}`) }))}
               aria-label={t('classrooms.people.sortLabel')}
               className="w-60"
             />
@@ -355,6 +361,7 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
             <div className={cn('grid grid-cols-1 gap-3 sm:grid-cols-2', panelRow ? '2xl:grid-cols-3' : 'lg:grid-cols-3 xl:grid-cols-4')}>
               {shown.map((r) => (
                 <StudentTile
+                  showAttendance={showAttendance}
                   key={r.studentId}
                   row={r}
                   t={t}
@@ -367,7 +374,7 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
             </div>
           ) : (
             <div role="grid" aria-label={t('classrooms.people.students')} className="overflow-x-auto rounded-xl border border-[rgb(var(--border-primary)/0.3)]">
-              <div role="row" className={cn(LIST_COLUMNS, 'bg-[rgb(var(--background-primary))] px-4 py-2.5 text-xs font-semibold text-[rgb(var(--text-tertiary))]')}>
+              <div role="row" className={cn(listColumns(showAttendance), 'bg-[rgb(var(--background-primary))] px-4 py-2.5 text-xs font-semibold text-[rgb(var(--text-tertiary))]')}>
                 <span role="columnheader">
                   <Checkbox
                     size="sm"
@@ -379,8 +386,12 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
                 </span>
                 <span role="columnheader">{t('classrooms.people.col.student')}</span>
                 <span role="columnheader">{t('classrooms.people.col.grade')}</span>
-                <span role="columnheader">{t('classrooms.people.col.attendance')}</span>
-                <span role="columnheader">{t('classrooms.people.col.today')}</span>
+                {showAttendance && (
+                  <>
+                    <span role="columnheader">{t('classrooms.people.col.attendance')}</span>
+                    <span role="columnheader">{t('classrooms.people.col.today')}</span>
+                  </>
+                )}
                 <span role="columnheader">{t('classrooms.people.col.marks')}</span>
                 <span role="columnheader"><span className="sr-only">{t('classrooms.people.col.open')}</span></span>
               </div>
@@ -403,7 +414,7 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
                       </div>
                     )}
                     {g.rows.map((r) => (
-                      <StudentRow key={r.studentId} row={r} t={t} selected={selected.has(r.studentId)} open={panelRow?.studentId === r.studentId} onToggle={() => toggle(r.studentId)} onOpen={() => openStudent(r.studentId)} />
+                      <StudentRow key={r.studentId} row={r} t={t} showAttendance={showAttendance} selected={selected.has(r.studentId)} open={panelRow?.studentId === r.studentId} onToggle={() => toggle(r.studentId)} onOpen={() => openStudent(r.studentId)} />
                     ))}
                   </div>
                 ),
@@ -421,6 +432,7 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
             section={section}
             schoolId={schoolId}
             thresholds={thresholds}
+            showAttendance={showAttendance}
             onClose={() => closeStudent(`[data-student-open="${panelRow.studentId}"]`)}
             onRemoved={closed ? undefined : () => closeStudent('#people-students')}
           />

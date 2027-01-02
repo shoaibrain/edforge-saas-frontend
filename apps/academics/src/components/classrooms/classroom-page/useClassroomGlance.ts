@@ -15,7 +15,7 @@ import { namedGrade } from '../../../lib/grade-sections'
 import { useContext, useMemo } from 'react'
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { CourseResponseDto, SectionResponseDto } from '@aibrains/shared-types'
-import { ABACContext } from '@edforge/abac'
+import { ABACContext, usePermission } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { addIsoDays, schoolToday } from '@edforge/date-utils'
 import { courseKeys, useCourse } from '../../../hooks/useCourses'
@@ -118,6 +118,8 @@ export function useClassroomGlance(section: SectionResponseDto, schoolId: string
   const userId = useContext(ABACContext)?.user?.id
   const sectionId = section.sectionId
   const on = !!schoolId
+  // The server refuses attendance to anyone without the right to view it.
+  const mayReadAttendance = usePermission('view', 'attendance', schoolId)
 
   // Header: the grade comes from the course, which the class list usually holds already.
   const listedCourse = useMemo(
@@ -129,7 +131,7 @@ export function useClassroomGlance(section: SectionResponseDto, schoolId: string
   const roster = useSectionRoster({ sectionId, schoolId, enabled: on })
 
   // Today.
-  const records = useSectionAttendanceRecords({ sectionId, schoolId, date: today, enabled: on })
+  const records = useSectionAttendanceRecords({ sectionId, schoolId, date: today, enabled: on && mayReadAttendance })
   const seed = useMemo(
     () => seededDay(client.getQueriesData<AttendanceOverviewResponse>({ queryKey: [...attendanceKeys.all, 'overview', schoolId] }), today, sectionId),
     [client, schoolId, today, sectionId],
@@ -156,7 +158,7 @@ export function useClassroomGlance(section: SectionResponseDto, schoolId: string
     queries: chunks.map((chunk) => ({
       queryKey: ['attendance', 'studentTrends', schoolId, chunk.join(','), from, today],
       queryFn: ({ signal }: { signal: AbortSignal }) => getAttendanceStudentTrends(schoolId, chunk, from, today, signal),
-      enabled: on,
+      enabled: on && mayReadAttendance,
       staleTime: 10 * 60 * 1000,
     })),
   })
