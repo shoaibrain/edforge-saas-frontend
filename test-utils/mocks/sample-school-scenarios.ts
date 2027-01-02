@@ -1107,6 +1107,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
     students(({ request }) => (request.headers.get('x-role-context') === 'Parent' ? held() : undefined)),
     // The accountant asks for the day's takings from today on.
     http.get('/api/finance/schools/:schoolId/payments/summary', ({ request }) => (new URL(request.url).searchParams.has('to') ? undefined : held())),
+    // The days ahead, which are all the nurse's page reads.
+    http.get('/api/schools/:schoolId/calendar-events', held),
   ],
   [`${TODAY_PAGE}:none-marked`]: NONE_MARKED,
   [`${TODAY_PAGE}:no-classes`]: NO_CLASSES,
