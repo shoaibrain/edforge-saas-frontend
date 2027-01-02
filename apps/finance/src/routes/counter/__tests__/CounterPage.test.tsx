@@ -48,6 +48,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => ({
   usePayerPayments: () => ({ data: h.history, refetch: vi.fn(async () => ({ data: h.history, isError: false })) }),
   useCollectionNotes: () => ({ data: [{ id: 'p1', text: 'coming in today' }] }),
   useCounterMethods: () => ({ data: undefined }),
+  useFinanceSwitches: () => ({ data: undefined }),
   useCloseDrawer: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useDownloadReceiptPdf: () => ({ mutate: vi.fn() }),
   useDashboardSummary: () => ({ data: h.summary, isLoading: false, refetch: vi.fn() }),

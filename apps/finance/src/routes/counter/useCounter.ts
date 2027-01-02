@@ -20,6 +20,7 @@ import {
   useStudent,
   useStudentFamily,
   useStudentsPayables,
+  useFinanceSwitches,
 } from '@edforge/finance-services'
 import type { Invoice, Payment, RecordManualPaymentDto } from '@edforge/types'
 import { useSchoolToday } from '../../hooks/useSchoolToday'
@@ -127,7 +128,7 @@ export function useCounter(schoolId: string, search: CounterSearch) {
 
   const counterMethods = useCounterMethods(studentId ? schoolId : null)
   const archetype = useSchoolArchetype()
-  const takesCards = useFinanceFlag('finCounterCard')
+  const takesCards = useFinanceSwitches(schoolId).data?.finCounterCard === true
   const methods = manualMethodsFor(archetype, takesCards)
     .filter((m) => {
       const set = counterMethods.data

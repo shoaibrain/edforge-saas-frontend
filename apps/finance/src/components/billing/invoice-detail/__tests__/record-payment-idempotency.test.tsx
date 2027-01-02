@@ -61,6 +61,7 @@ const apiError = (code: string, message: string) =>
   Object.assign(new Error(message), { response: { status: 409, data: { code, message } } })
 
 vi.mock('@edforge/finance-services', () => ({
+  useFinanceSwitches: () => ({ data: undefined }),
   useRecordManualPayment: () => ({ mutateAsync, isPending: false }),
   useRereadInvoice: () => rereadInvoice,
   useInvoicePayments: () => ({ data: knownPayments }),
