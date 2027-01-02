@@ -6,16 +6,26 @@ import type { StaffRole } from '@aibrains/shared-types'
 import { classLabelOf } from '../../lib/people/staff-directory'
 import type { SectionLite } from '../../lib/people/types'
 
-/** The drawn job chips, and what each one saves on the staff record. */
+/**
+ * The job chips, and what each one saves on the staff record: the drawn ones
+ * under their drawn words, then each job the server takes that none of them
+ * saves. `titled` writes the chip's word as the job title too.
+ */
 export const JOB_CHIPS = [
-  { key: 'teacher', role: 'teacher', titled: false },
-  { key: 'office', role: 'admin_staff', titled: false },
-  { key: 'care', role: 'support_staff', titled: true },
-  { key: 'residenceHead', role: 'support_staff', titled: true },
-  { key: 'driver', role: 'transport_crew', titled: true },
-  { key: 'busAide', role: 'transport_crew', titled: true },
-  { key: 'leadership', role: 'vice_principal', titled: false },
-] as const satisfies ReadonlyArray<{ key: string; role: StaffRole; titled: boolean }>
+  { key: 'teacher', role: 'teacher', titled: false, drawn: true },
+  { key: 'office', role: 'admin_staff', titled: false, drawn: true },
+  { key: 'care', role: 'support_staff', titled: true, drawn: true },
+  { key: 'driver', role: 'transport_crew', titled: true, drawn: true },
+  { key: 'busAide', role: 'transport_crew', titled: true, drawn: true },
+  { key: 'leadership', role: 'vice_principal', titled: false, drawn: true },
+  { key: 'principal', role: 'principal', titled: false, drawn: false },
+  { key: 'substitute', role: 'substitute', titled: false, drawn: false },
+  { key: 'counselor', role: 'counselor', titled: false, drawn: false },
+  { key: 'nurse', role: 'nurse', titled: false, drawn: false },
+  { key: 'librarian', role: 'librarian', titled: false, drawn: false },
+  { key: 'itStaff', role: 'it_staff', titled: false, drawn: false },
+  { key: 'contractor', role: 'contractor', titled: false, drawn: false },
+] as const satisfies ReadonlyArray<{ key: string; role: StaffRole; titled: boolean; drawn: boolean }>
 
 export type JobChipKey = (typeof JOB_CHIPS)[number]['key']
 

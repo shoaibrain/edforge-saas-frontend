@@ -1187,13 +1187,13 @@
         "joinsHelp": "Today. Change it if they start later.",
         "folded": "{{name}} · joins {{date}}",
         "change": "Change",
-        "changeLabel": "Change Who is joining"
+        "changeLabel": "Change Who is joining",
+        "needBoth": "Add a last name too. Both are needed."
       },
       "chips": {
         "teacher": "Teacher",
         "office": "Office",
         "care": "Care",
-        "residenceHead": "Residence head",
         "driver": "Driver",
         "busAide": "Bus aide",
         "leadership": "Leadership"
@@ -1202,10 +1202,16 @@
         "teacher": "a teacher",
         "office": "office staff",
         "care": "care staff",
-        "residenceHead": "a residence head",
         "driver": "a driver",
         "busAide": "a bus aide",
-        "leadership": "a vice principal"
+        "leadership": "a vice principal",
+        "principal": "a principal",
+        "substitute": "a substitute",
+        "counselor": "a counselor",
+        "nurse": "a nurse",
+        "librarian": "a librarian",
+        "itStaff": "IT staff",
+        "contractor": "a contractor"
       },
       "classes": {
         "label": "Classes",
@@ -1229,8 +1235,8 @@
         "later": "Comes last.",
         "give": "Give {{name}} a login",
         "giveNoName": "Give a login",
-        "asTeacher": "They sign in as a teacher with {{email}} and see their classes, their students and their own leave. An invite goes to their email.",
-        "as": "They sign in as {{role}} with {{email}}. An invite goes to their email.",
+        "asTeacher": "They sign in as a teacher with {{email}} and see their classes, their students and their own leave. An invite goes to their email when you add them.",
+        "as": "They sign in as {{role}} with {{email}}. An invite goes to their email when you add them.",
         "theirEmail": "their work email",
         "group": "Give a login",
         "yes": "Yes",
@@ -1240,7 +1246,11 @@
       },
       "signInAs": {
         "Staff": "staff",
-        "VicePrincipal": "a vice principal"
+        "VicePrincipal": "a vice principal",
+        "Principal": "a principal",
+        "Teacher": "a teacher",
+        "Counselor": "a counselor",
+        "Nurse": "a nurse"
       },
       "card": {
         "colors": "In {{school}}’s own colors and crest, as set in Settings.",

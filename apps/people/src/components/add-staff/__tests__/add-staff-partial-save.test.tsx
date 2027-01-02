@@ -30,6 +30,7 @@ vi.mock('../../staff', () => ({ EmploymentStatusDialog: () => null }))
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: null }) }))
 
 import { AddStaffPage } from '../AddStaffPage'
+import { JOB_CHIPS } from '../drawn-job'
 import { AsPersona } from '../../../__tests__/as-persona'
 
 const refusal = (status: number, message: string, code?: string) => ({ response: { status, data: { message, code } } })
@@ -171,5 +172,47 @@ describe('Add staff: never made twice', () => {
     await user.click(commit())
     await user.click(commit())
     await waitFor(() => expect(staffService.createStaffWithUser).toHaveBeenCalledTimes(1))
+  })
+})
+
+describe('Add staff: what the server asks for', () => {
+  it('has a job for every job the server takes', () => {
+    const server = ['teacher', 'principal', 'vice_principal', 'counselor', 'librarian', 'nurse', 'admin_staff', 'support_staff', 'it_staff', 'transport_crew', 'substitute', 'contractor']
+    expect(new Set(JOB_CHIPS.map((c) => c.role))).toEqual(new Set(server))
+  })
+
+  it('adds a nurse as a nurse', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.type(screen.getByLabelText(/Full name/), 'Joanna Bailey')
+    await user.click(screen.getByRole('radio', { name: 'Nurse' }))
+    await user.type(screen.getByLabelText(/Work email/), 'joanna.bailey@alderridge.example')
+    expect(screen.getByText('They sign in as a nurse with joanna.bailey@alderridge.example. An invite goes to their email when you add them.')).toBeInTheDocument()
+    await user.click(commit())
+
+    await waitFor(() => expect(staffService.createStaffWithUser).toHaveBeenCalledTimes(1))
+    expect(sentWithLogin()).toMatchObject({ role: 'nurse', firstName: 'Joanna', lastSurname: 'Bailey' })
+  })
+
+  it('says at the name that one word is not enough, and sends nothing', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.type(screen.getByLabelText(/Full name/), 'Joanna')
+    expect(screen.queryByText('Add a last name too. Both are needed.')).not.toBeInTheDocument()
+    await user.tab()
+    expect(screen.getByText('Add a last name too. Both are needed.')).toBeInTheDocument()
+    await user.click(commit())
+
+    expect(staffService.createStaffWithUser).not.toHaveBeenCalled()
+    expect(staffService.createStaff).not.toHaveBeenCalled()
+  })
+
+  it('says no invite follows when the login is left for later', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await fill(user)
+    await user.click(screen.getByRole('radio', { name: 'Later' }))
+    expect(screen.queryByText(/An invite goes to their email/)).not.toBeInTheDocument()
+    expect(screen.getByText(/without a login/)).toBeInTheDocument()
   })
 })

@@ -31,6 +31,7 @@ import {
   TaskCommit,
   TaskLayout,
   TaskPage,
+  TaskStep,
   brandFromSchool,
   useHigToast,
   useIsPhone,
@@ -67,7 +68,7 @@ import {
 import { useConfirm } from '../people-ui/confirm'
 import { EmploymentStatusDialog } from '../staff'
 import { ClassesField } from './ClassesField'
-import { Step, StepWaits } from './drawn-parts'
+import { StepWaits } from './StepWaits'
 import { JOB_CHIPS, classNames, classesFor, splitName, type JobChipKey } from './drawn-job'
 import { createOnce, findMade, isNumberTaken, madeFrom, makeLogin, moveClasses, type Made } from './add-staff-save'
 
@@ -117,6 +118,7 @@ export function AddStaffPage() {
   const [movedOn, setMovedOn] = useState(false)
   const [whoOpen, setWhoOpen] = useState(false)
   const [tried, setTried] = useState(false)
+  const [nameLeft, setNameLeft] = useState(false)
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState<Saved | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
@@ -138,7 +140,8 @@ export function AddStaffPage() {
 
   const chip = JOB_CHIPS.find((c) => c.key === chipKey)
   const isTeacher = chip?.key === 'teacher'
-  const chipWord = chip ? t(`addStaff.drawn.chips.${chip.key}`) : ''
+  const chipLabel = (c: (typeof JOB_CHIPS)[number]) => (c.drawn ? t(`addStaff.drawn.chips.${c.key}`) : t(jobKey(c.role)))
+  const chipWord = chip ? chipLabel(chip) : ''
   const record: AddStaffForm = {
     ...form,
     ...splitName(fullName),
@@ -148,6 +151,8 @@ export function AddStaffPage() {
   const name = fullName.trim().replace(/\s+/g, ' ')
   const first = record.firstName
   const named = !!record.firstName && !!record.lastSurname
+  // The server needs both names: one word is said at the field once the person leaves it.
+  const nameError = named ? undefined : name && (nameLeft || tried) ? t('addStaff.drawn.who.needBoth') : tried ? t('addStaff.error.required') : undefined
   const errors = addStaffErrors(record, { isPabson })
   const show = (field: AddStaffField) => (tried && errors[field] ? t(`addStaff.error.${errors[field]}`) : undefined)
   const set = (patch: Partial<AddStaffForm>) => setForm((prev) => ({ ...prev, ...patch }))
@@ -348,7 +353,7 @@ export function AddStaffPage() {
   // the page's foot carries Cancel (DK-16).
   const title = t('addStaff.title')
   useTaskFrame({ title })
-  useDockPlace({ shape: 'task', kind: 'Staff' })
+  useDockPlace({ shape: 'task', kind: 'Staff', titleBar: 'glass' })
 
   if (!canAddStaff) {
     return (
@@ -440,17 +445,19 @@ export function AddStaffPage() {
           />
         ) : null}
         <div className="flex flex-col gap-3" inert={partial || undefined}>
-          <Step
+          <TaskStep
             id="add-who"
             n={1}
-            trail
+            roomy
+            // A step that ends on a field keeps the drawn space below it.
+            className={folded ? 'mb-0' : 'mb-0 pb-9'}
             title={t('addStaff.who.title')}
             onEnter={() => setMovedOn(false)}
-            folded={folded ? { value: t('addStaff.drawn.who.folded', { name, date: joinsOn }), change: t('addStaff.drawn.who.change'), changeLabel: t('addStaff.drawn.who.changeLabel'), onChange: () => { setWhoOpen(true); setMovedOn(false) } } : undefined}
+            folded={folded ? { answer: t('addStaff.drawn.who.folded', { name, date: joinsOn }), change: t('addStaff.drawn.who.change'), changeLabel: t('addStaff.drawn.who.changeLabel'), onChange: () => { setWhoOpen(true); setMovedOn(false) } } : undefined}
           >
             <div className="grid grid-cols-1 gap-x-4 gap-y-4 md:grid-cols-2">
-              <Field label={t('addStaff.drawn.who.full')} optionalText={null} error={tried && !named ? t('addStaff.error.required') : undefined} controlId="add-name">
-                <Input id="add-name" autoFocus value={fullName} placeholder={t('addStaff.drawn.who.fullPh')} onChange={(e) => setFullName(e.target.value)} autoComplete="name" />
+              <Field label={t('addStaff.drawn.who.full')} optionalText={null} error={nameError} controlId="add-name">
+                <Input id="add-name" autoFocus value={fullName} placeholder={t('addStaff.drawn.who.fullPh')} onChange={(e) => { setFullName(e.target.value); setNameLeft(false) }} onBlur={() => setNameLeft(true)} autoComplete="name" />
               </Field>
             </div>
             <Field className="mt-4" label={t('addStaff.drawn.who.joins')} optionalText={null} error={show('hireDate')} helperText={form.hireDate === today ? t('addStaff.drawn.who.joinsHelp') : undefined} controlId="add-starts">
@@ -474,15 +481,15 @@ export function AddStaffPage() {
                 </span>
               </div>
             ) : null}
-          </Step>
+          </TaskStep>
 
-          <Step id="add-job" n={2} trail title={t('addStaff.job.title')} onEnter={onJob}>
+          <TaskStep id="add-job" n={2} roomy className="mb-0 pb-9" title={t('addStaff.job.title')} onEnter={onJob}>
             <div className="flex flex-col gap-1.5">
               <span id="add-job-label" className="ef-fld-label">{t('addStaff.job.label')}</span>
               <ChoiceChips
                 aria-labelledby="add-job-label"
                 value={chipKey}
-                options={JOB_CHIPS.map((c) => ({ value: c.key, label: t(`addStaff.drawn.chips.${c.key}`) }))}
+                options={JOB_CHIPS.map((c) => ({ value: c.key, label: chipLabel(c) }))}
                 onChange={(v) => { setChipKey(v as JobChipKey); onJob() }}
               />
               {show('job') ? <p className="ef-ferr" role="alert"><TriangleAlert aria-hidden="true" />{show('job')}</p> : null}
@@ -508,9 +515,9 @@ export function AddStaffPage() {
               </div>
             ) : null}
             {offersClasses ? <ClassesField sections={sections} subject={subject} picked={picked} onChange={setPicked} teacherName={teacherName} name={first} /> : null}
-          </Step>
+          </TaskStep>
 
-          <Step id="add-contact" n={3} trail={!!chip} title={t('addStaff.contact.title')}>
+          <TaskStep id="add-contact" n={3} roomy className={chip ? 'mb-0 pb-9' : 'mb-0'} title={t('addStaff.contact.title')}>
             {!chip ? (
               <StepWaits>{t('addStaff.drawn.contact.later')}</StepWaits>
             ) : (
@@ -553,10 +560,10 @@ export function AddStaffPage() {
                 ) : null}
               </>
             )}
-          </Step>
+          </TaskStep>
 
           {givesLogins ? (
-            <Step id="add-login" n={4} title={t('addStaff.login.title')}>
+            <TaskStep id="add-login" n={4} roomy className="mb-0" title={t('addStaff.login.title')}>
               {!chip ? (
                 <StepWaits>{t('addStaff.drawn.signIn.later')}</StepWaits>
               ) : foundLogin && !saved ? (
@@ -580,9 +587,11 @@ export function AddStaffPage() {
                     <div className="min-w-0 flex-1">
                       <b className="block text-sm leading-5.5 font-semibold text-[rgb(var(--text-primary))]">{first ? t('addStaff.drawn.signIn.give', { name: first }) : t('addStaff.drawn.signIn.giveNoName')}</b>
                       <p className={`mt-0.5 mb-0 ${note}`}>
-                        {isTeacher
-                          ? t('addStaff.drawn.signIn.asTeacher', { email: email || t('addStaff.drawn.signIn.theirEmail') })
-                          : t('addStaff.drawn.signIn.as', { role: t(`addStaff.drawn.signInAs.${signIn}`), email: email || t('addStaff.drawn.signIn.theirEmail') })}
+                        {!form.sendLogin
+                          ? t('addStaff.login.notNow.they')
+                          : isTeacher
+                            ? t('addStaff.drawn.signIn.asTeacher', { email: email || t('addStaff.drawn.signIn.theirEmail') })
+                            : t('addStaff.drawn.signIn.as', { role: t(`addStaff.drawn.signInAs.${signIn}`), email: email || t('addStaff.drawn.signIn.theirEmail') })}
                       </p>
                     </div>
                     <Segmented
@@ -595,7 +604,7 @@ export function AddStaffPage() {
                   {form.sendLogin && placeholderEmail ? <InlineAlert variant="warning" className="mt-3">{t('addStaff.login.placeholder')}</InlineAlert> : null}
                 </>
               )}
-            </Step>
+            </TaskStep>
           ) : null}
         </div>
       </TaskLayout>
