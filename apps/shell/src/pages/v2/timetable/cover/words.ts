@@ -81,6 +81,7 @@ export const FREE_TITLE = 'Free this period'
 export const FREE_FOOT = 'Ordered by who knows the class. Teachers with a lesson this period are left out.'
 export const noneFree = (periodName: string | null) => (periodName ? `No teacher is free in ${periodName}.` : 'No teacher is free this period.')
 export const OFFLINE = 'No internet. Ask and assign send when you’re back.'
+export const OFFLINE_ASSIGN = 'No internet. Assign sends when you’re back.'
 export const LOAD_FAILED = 'Who is free this period couldn’t load'
 export const DENY = { title: "Covers are set by the school's leaders", who: 'Ask your principal to find a cover.' }
 export const NEXT_TITLE = 'What happens next'
@@ -104,3 +105,9 @@ export function yourNext(name: string, sectionName: string, absent?: string | nu
 
 /** Cancelled, but the message didn't go: the leader has to tell them (drawn as state `untold`). */
 export const untoldLine = (name: string) => `Cover canceled, but ${name} wasn’t told. Let ${firstName(name)} know yourself.`
+
+/** Assigned, but the message didn't go: the leader has to tell them. */
+export const unreachedLine = (name: string) => `${name} wasn’t told. Let ${firstName(name)} know yourself.`
+export const NOT_FREE = (name: string) => `${firstName(name)} isn’t free this period any more.`
+export const ASSIGN_OFF = 'Assigning cover isn’t turned on for this school.'
+export const ASKED_JUST_NOW = 'They were asked a few minutes ago.'
