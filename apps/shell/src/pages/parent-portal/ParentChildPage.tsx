@@ -45,7 +45,7 @@ const fullName = (p: { firstName: string; lastName: string }) => `${p.firstName}
 const GROUP = '[&>h2]:mx-4 [&>h2]:px-0 [&>ul]:divide-y-0 [&>ul>li+li]:border-t [&>ul>li+li]:border-separator'
 const NOW = cn(GROUP, '[&>ul]:bg-[color-mix(in_srgb,rgb(var(--state-warning-mark))_10%,rgb(var(--background-secondary)))]')
 const rowTitle = (text: ReactNode, weight = 'font-medium') => <span className={cn('text-base leading-[1.4] phone:text-base', weight)}>{text}</span>
-const rowLine = (text: ReactNode, tone = 'text-[rgb(var(--text-secondary))]') => (text ? <span className={cn('text-[13px] leading-[1.4]', tone)}>{text}</span> : undefined)
+const rowLine = (text: ReactNode, tone = 'text-[rgb(var(--text-secondary))]') => (text ? <span className={cn(/* allow-arbitrary-spacing: the record drawing's sizes (record.js .subl, .rh-n, .ctx) */ 'text-[13px] leading-[1.4]', tone)}>{text}</span> : undefined)
 
 /** Reached only through StudentRecordAddress; on its own it still refuses anyone but a parent with the page on. */
 export default function ParentChildPage() {
@@ -261,12 +261,12 @@ function Overview({ child, schoolId, data, failed, retry }: ReadState & { child:
   const feesRow = { href: `/parent-portal/fees?child=${child.studentId}`, onPress: fees }
 
   return (
-    <div data-page="family-child" className="flex flex-col gap-5 px-4 pb-4 pt-2 sm:px-6 lg:px-8">
+    <div data-page="family-child" className="flex flex-col gap-5 px-4 pb-4 pt-2 sm:px-6 lg:px-8 phone:pt-7">
       <header className="mb-1 flex phone:mb-3 flex-col items-center gap-2 text-center sm:flex-row sm:items-start sm:gap-4 sm:text-left">
         <Avatar name={fullName(child)} personId={child.studentId} personKind="student" size="2xl" decorative className="h-22 w-22 sm:h-18 sm:w-18" />
         <div className="flex min-w-0 flex-col items-center sm:flex-1 sm:items-start">
-          <h1 className="ef-display m-0 self-stretch text-[30px] font-bold leading-9 tracking-[-0.02em] text-[rgb(var(--text-primary))] phone:text-[28px] phone:leading-8.5" data-clarity-mask="true">{fullName(child)}</h1>
-          <p className={cn('m-0 text-[rgb(var(--text-secondary))]', desktop ? 'text-[13px] leading-[1.7]' : 'text-sm leading-5')} data-clarity-mask="true">
+          <h1 className={/* allow-arbitrary-spacing: the record drawing's sizes (record.js .subl, .rh-n, .ctx) */ "ef-display m-0 self-stretch text-[30px] font-bold leading-9 tracking-[-0.02em] text-[rgb(var(--text-primary))] phone:text-[28px] phone:leading-8.5"} data-clarity-mask="true">{fullName(child)}</h1>
+          <p className={cn('m-0 text-[rgb(var(--text-secondary))]', desktop ? /* allow-arbitrary-spacing: the record drawing's sizes (record.js .subl, .rh-n, .ctx) */ 'text-[13px] leading-[1.7]' : 'text-sm leading-5')} data-clarity-mask="true">
             {[grade && t('familyToday.grade', { grade: localDigits(grade, language) }), homeroom && t('child.homeroom', { name: homeroom })].filter(Boolean).join(' · ')}
           </p>
           {device !== 'phone' && message}
