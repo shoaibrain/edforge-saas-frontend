@@ -7,7 +7,7 @@ const api = vi.hoisted(() => ({ apiPost: vi.fn() }))
 vi.mock('@edforge/api-client', async (orig) => ({ ...(await orig<object>()), ...api }))
 
 import { forgetSends, sendPaper, usePaperSends } from '../paper-sends'
-import { allDated, dueWithin, mayAddSchool, mayChangeSchool, maySeeSchoolPapers, midSentence, onRunway, renewsSchool, schoolShelf, yearOn, type SchoolPaper } from '../school-papers'
+import { allDated, dueWithin, givesWay, mayAddSchool, mayChangeSchool, maySeeSchoolPapers, midSentence, onRunway, schoolShelf, yearOn, type SchoolPaper } from '../school-papers'
 
 const TODAY = '2027-02-10'
 const paper = (documentId: string, documentType: string, expiresOn?: string, status = 'ready') => ({ documentId, documentType, expiresOn, status }) as SchoolPaper
@@ -17,12 +17,12 @@ const credential = (credentialId: string, staffId: string, expirationDate: strin
 
 afterEach(() => act(forgetSends))
 
-it('lists soonest first, without bus papers or ones already renewed', () => {
+it('lists soonest first, without bus papers or ones a renewed copy has replaced', () => {
   const rows = allDated({
     expiring: [expiring('reg', 'school', 's1', 'school_registration', '2027-03-11'), expiring('old', 'school', 's1', 'fire_safety', '2027-02-20'), expiring('bus', 'vehicle', 'v1', 'vehicle_insurance', '2027-02-12')],
     credentials: [],
     staffIds: new Set(),
-    papers: [paper('old', 'fire_safety', '2027-02-20'), paper('new', 'fire_safety', '2028-02-20')],
+    replaced: new Set(['old']),
     today: TODAY,
   })
   expect(rows.map((r) => [r.documentId, r.days])).toEqual([['reg', 29]])
@@ -33,7 +33,7 @@ it('names a teacher’s licence once when the school keeps a copy, and leaves ou
     expiring: [expiring('copy', 'staff', 'p1', 'licence', '2027-03-23')],
     credentials: [credential('c1', 'p1', '2027-03-23'), credential('c2', 'p2', '2027-04-01'), credential('c3', 'gone', '2027-02-11')],
     staffIds: new Set(['p1', 'p2']),
-    papers: [],
+    replaced: new Set(),
     today: TODAY,
   })
   expect(rows.map((r) => [r.staffId, r.documentId, r.issuer])).toEqual([['p1', 'copy', 'State office'], ['p2', undefined, 'State office']])
@@ -46,7 +46,13 @@ it('warns only within sixty days, run out or not', () => {
 it('stands a file still being checked first, then the kinds in order, and no unfinished send', () => {
   const shelf = schoolShelf([paper('fire', 'fire_safety'), paper('tax', 'tax_registration'), paper('half', 'school_other', undefined, 'pending'), paper('reg', 'school_registration', '2027-03-11'), paper('new', 'school_registration', '2028-03-11', 'scanning')])
   expect(shelf.map((p) => p.documentId)).toEqual(['new', 'reg', 'tax', 'fire'])
-  expect(renewsSchool(shelf[0]!, shelf)?.documentId).toBe('reg')
+})
+
+it('gives way only to the paper asked for, or the same one running out', () => {
+  const all = [paper('reg', 'school_registration', '2027-03-11'), paper('lease', 'agreement', '2028-06-30'), paper('new', 'school_registration', '2028-03-11', 'scanning'), paper('second', 'agreement', '2029-01-01', 'scanning')]
+  expect(givesWay(all[2]!, all, [], TODAY)?.documentId).toBe('reg')
+  expect(givesWay(all[3]!, all, [], TODAY)).toBeUndefined()
+  expect(givesWay(all[3]!, all, ['lease'], TODAY)?.documentId).toBe('lease')
 })
 
 it('follows the catalog on who reads, adds and changes', () => {

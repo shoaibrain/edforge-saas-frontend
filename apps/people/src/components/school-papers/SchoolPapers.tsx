@@ -50,16 +50,16 @@ import {
 import { useSchoolPapers } from '../../hooks/useSchoolPapers'
 import { useSchools } from '../../hooks/useSchools'
 import { useUserName } from '../../hooks/useUserName'
-import { sendAgain, sendPaper, stopSending, usePaperSends, type PaperSend } from '../../lib/people/paper-sends'
+import { finishRenewals, replacedBy, sendAgain, sendPaper, stopSending, usePaperSends, type PaperSend } from '../../lib/people/paper-sends'
 import { daysLeft, WARN_DAYS } from '../../lib/people/staff-papers'
 import {
   allDated,
   dueWithin,
+  givesWay,
   mayAddSchool,
   mayChangeSchool,
   midSentence,
   paperDrawnAs,
-  renewsSchool,
   schoolShelf,
   type DuePaper,
   type SchoolKind,
@@ -145,17 +145,31 @@ export function SchoolPapers({ schoolId, roles }: { schoolId: string; roles: rea
     return () => clearInterval(timer)
   }, [papers, checking, online, refetch])
 
-  // The address of a picture changes at every read; the one already shown stays, so nothing loads twice.
-  const pictures = useRef(new Map<string, string>())
+  // The address of a picture changes at every read; the one already shown stays while it still opens, so nothing loads twice.
+  const pictures = useRef(new Map<string, { url: string; at: number }>())
   const pictureOf = (paper: SchoolPaper) => {
     if (!paper.fileType.startsWith('image/') || !paper.downloadUrl) return undefined
     const held = pictures.current.get(paper.documentId)
-    if (!held) pictures.current.set(paper.documentId, paper.downloadUrl)
-    return held ?? paper.downloadUrl
+    if (held && readAt - held.at < LINK_MS) return held.url
+    pictures.current.set(paper.documentId, { url: paper.downloadUrl, at: readAt })
+    return paper.downloadUrl
   }
 
+  // A renewed paper whose check ended while EdForge was closed still has its old one beside it.
+  const told = useRef(false)
+  useEffect(() => {
+    if (!papers || !edit || !online) return
+    void finishRenewals(schoolId, SCHOOL, papers, client).then((all) => {
+      if (!all && !told.current) toast({ message: t('staffPapers.stillThere') })
+      told.current = !all
+    })
+  }, [papers, edit, online, schoolId, client, toast, t])
+
+  const gives = (p: SchoolPaper) => givesWay(p, papers ?? [], replacedBy(p.documentId), today)
+
   const onShelf = schoolShelf(papers ?? []).filter((p) => !sends.some((s) => s.documentId === p.documentId))
-  const dated = leads ? allDated({ expiring: data.expiring, credentials: data.credentials, staffIds: new Set(data.staff.keys()), papers: papers ?? [], today }) : []
+  const replaced = new Set((papers ?? []).filter((p) => p.status === 'ready').flatMap((p) => replacedBy(p.documentId)))
+  const dated = leads ? allDated({ expiring: data.expiring, credentials: data.credentials, staffIds: new Set(data.staff.keys()), replaced, today }) : []
   const due = dueWithin(dated)
   const shown: Shown[] = [...sends.map((send) => ({ id: `send-${send.id}`, send })), ...onShelf.map((paper) => ({ id: paper.documentId, paper }))]
   const loading = own.state === 'loading' || data.waiting
@@ -273,8 +287,7 @@ export function SchoolPapers({ schoolId, roles }: { schoolId: string; roles: rea
     if (!documentId) return undefined
     const send = sends.find((s) => s.replaces.includes(documentId))
     if (send) return t(`schoolPapers.renewedCopy.${send.step === 'slow' ? 'checking' : send.step}`)
-    const held = papers?.find((p) => p.documentId === documentId)
-    const copy = held && papers?.some((p) => p.status === 'scanning' && renewsSchool(p, papers)?.documentId === documentId)
+    const copy = papers?.some((p) => p.status === 'scanning' && gives(p)?.documentId === documentId)
     return copy ? t('schoolPapers.renewedCopy.checking') : undefined
   }
 
@@ -282,7 +295,7 @@ export function SchoolPapers({ schoolId, roles }: { schoolId: string; roles: rea
   const typeOf = (x: Shown) => (x.send ? x.send.details.documentType : x.paper.documentType)
   const nameOfShown = (x: Shown) => {
     const plain = x.send ? kindName(x.send.details.documentType, x.send.details.documentTitle) : paperName(x.paper)
-    const renewed = x.send ? x.send.replaces.length > 0 : x.paper.status !== 'ready' && !!renewsSchool(x.paper, papers ?? [])
+    const renewed = x.send ? x.send.replaces.length > 0 : x.paper.status !== 'ready' && !!gives(x.paper)
     return renewed ? t('staffPapers.renewedName', { paper: plain }) : plain
   }
   const faceOf = (x: Shown): Face => {
@@ -356,7 +369,7 @@ export function SchoolPapers({ schoolId, roles }: { schoolId: string; roles: rea
     const mine = mayChangeSchool(p.documentType, roles)
     if (p.status === 'scanning') return <SendBox say={sayChecking(p)} moving={!slow(p)} onAct={() => undefined} />
     if (p.status === 'quarantined') {
-      const old = renewsSchool(p, papers ?? [])
+      const old = gives(p)
       const acts: LookAct[] = mine && online ? [...(old ? [{ label: t('staffPapers.apart.again'), icon: 'upload' as const, onPress: () => choose(old) }] : []), { label: t('staffPapers.apart.delete'), icon: 'delete', onPress: () => void drop(p) }] : []
       return <KeptApart stays={old ? t('staffPapers.apart.stays', { paper: t('staffPapers.copy'), date: monthDay(old.expiresOn!) }) : undefined} acts={acts} />
     }
@@ -452,7 +465,7 @@ export function SchoolPapers({ schoolId, roles }: { schoolId: string; roles: rea
 
   if (nothing) {
     return frame(
-      <div ref={shelf} className="mt-1.5 pl-1.25">
+      <div ref={shelf} className="ef-papers mt-1.5 pl-1.25">
         {emptyShelf(edit && !phone ? addButton() : undefined)}
         {!online && edit && <p id="school-papers-offline" className="mt-3 text-phone-footnote leading-4.5 text-text-secondary">{t('staffPapers.addOffline')}</p>}
       </div>,
@@ -526,7 +539,7 @@ export function SchoolPapers({ schoolId, roles }: { schoolId: string; roles: rea
         <h2 className={H2}>{t(edit ? 'schoolPapers.own' : 'schoolPapers.canOpen')}</h2>
       </div>
       {shown.length === 0 ? (
-        <div ref={shelf} className="pl-1.25">
+        <div ref={shelf} className="ef-papers pl-1.25">
           {emptyShelf()}
         </div>
       ) : phone ? (

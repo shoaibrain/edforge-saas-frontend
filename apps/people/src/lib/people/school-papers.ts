@@ -55,18 +55,14 @@ export interface DuePaper {
 
 const day = (date: string) => date.slice(0, 10)
 
-/** A school paper that a later copy of itself has replaced has nothing left to warn about. */
-const renewedBy = (paper: SchoolPaper, all: readonly SchoolPaper[]) =>
-  all.find((other) => other !== paper && other.status === 'ready' && other.documentType === paper.documentType && (other.documentTitle ?? '') === (paper.documentTitle ?? '') && (other.expiresOn ?? '') > (paper.expiresOn ?? ''))
-
 interface DueSource {
   expiring: ExpiringDocumentsResponseDto['items']
   /** Every credential that runs out, across the organization. */
   credentials: readonly CredentialResponseDto[]
   /** The school's current staff. */
   staffIds: ReadonlySet<string>
-  /** The school's own papers, to leave out the ones already renewed. */
-  papers: readonly SchoolPaper[]
+  /** Papers a renewed copy has taken the place of, though still on file. */
+  replaced: ReadonlySet<string>
   today: string
 }
 
@@ -75,10 +71,9 @@ interface DueSource {
  * teachers' licences, one row where both name the same licence. A bus's
  * papers belong to the Buses page.
  */
-export function allDated({ expiring, credentials, staffIds, papers, today }: DueSource): DuePaper[] {
-  const gone = new Set(papers.filter((p) => p.expiresOn && renewedBy(p, papers)).map((p) => p.documentId))
+export function allDated({ expiring, credentials, staffIds, replaced, today }: DueSource): DuePaper[] {
   const rows: DuePaper[] = expiring
-    .filter((d) => d.ownerType !== 'vehicle' && !gone.has(d.documentId))
+    .filter((d) => d.ownerType !== 'vehicle' && !replaced.has(d.documentId))
     .map((d) => ({
       id: d.documentId,
       documentId: d.documentId,
@@ -105,9 +100,17 @@ export function schoolShelf(papers: readonly SchoolPaper[]): SchoolPaper[] {
   return papers.filter((p) => p.status !== 'pending').sort((a, b) => place(a) - place(b) || (a.expiresOn ?? '9999').localeCompare(b.expiresOn ?? '9999'))
 }
 
-/** The same paper on file that `paper` renews. */
-export const renewsSchool = (paper: SchoolPaper, all: readonly SchoolPaper[]) =>
-  all.find((p) => p !== paper && p.status === 'ready' && !!p.expiresOn && p.documentType === paper.documentType && (p.documentTitle ?? '') === (paper.documentTitle ?? ''))
+/**
+ * The paper on file that a new one, not through its check yet, takes the place
+ * of: the one it was sent to renew, or, for a file sent from elsewhere, the
+ * same paper where it is running out. Any other paper is added beside.
+ */
+export function givesWay(paper: SchoolPaper, all: readonly SchoolPaper[], replaced: readonly string[], today: string): SchoolPaper | undefined {
+  return (
+    all.find((p) => replaced.includes(p.documentId)) ??
+    all.find((p) => p !== paper && p.status === 'ready' && !!p.expiresOn && daysFrom(today, p.expiresOn) <= WARN_DAYS && p.documentType === paper.documentType && (p.documentTitle ?? '') === (paper.documentTitle ?? ''))
+  )
+}
 
 /** A year on from a date, which is what a renewed paper usually runs to. */
 export function yearOn(date: string): string {
