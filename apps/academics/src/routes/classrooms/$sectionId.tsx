@@ -29,6 +29,7 @@ import { z } from 'zod'
 import { readApiError } from '@edforge/api-client/errors'
 import { useAcadFlag, usePermission, useResourcePermissions } from '@edforge/abac'
 import { useFeature } from '@edforge/api-client/features'
+import { useTranslation } from '@edforge/i18n'
 import { Button, InlineAlert, cn, MobilePageFrame, PageHero, Skeleton, Tabs, type TabItem, ConfirmSheet, useIsPhone, ErrorState, NoAccess } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import { sectionKeys, useDeleteSection, useSection, useSectionRoster } from '../../hooks/useSections'
@@ -140,6 +141,7 @@ function ClassroomDetail() {
   const navigate = useNavigate()
   const schoolId = useActiveSchoolId() || ''
   const { t } = useAcademicsI18n()
+  const { t: tPortal } = useTranslation('portal')
   const isPhone = useIsPhone()
   const queryClient = useQueryClient()
 
@@ -283,6 +285,15 @@ function ClassroomDetail() {
 
   // Refused the students: say so, not a class of none with actions the server would refuse.
   if (readApiError(roster.error).status === 403) {
+    // With the stream on, the class keeps its head: its name and who takes it are not what was refused.
+    if (streamOn) {
+      return (
+        <div className="flex min-h-full flex-col gap-4 p-4 lg:p-5 lg:px-8">
+          <ClassPageHead section={section} schoolId={schoolId} closed markable={false} onPost={() => {}} />
+          <NoAccess title={tPortal('classroom.notYours')} who={tPortal('classroom.notYoursStaffHint')} />
+        </div>
+      )
+    }
     return <NoAccess page={title} title={t('classrooms.empty.noAccess')} who={t('takeAttendance.denyWho', { name: title })} />
   }
 

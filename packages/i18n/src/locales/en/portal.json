@@ -258,6 +258,7 @@
     "sendFailed": "Couldn't send it. Try again.",
     "notYours": "Class pages are for the class's teachers, students and families",
     "notYoursHint": "Your school admin can give you access if you need it.",
+    "notYoursStaffHint": "Your school admin can give you access if your work needs it.",
     "back": "Back to Today",
     "childClass": "{{name}}'s class",
     "yourClass": "Your class",
