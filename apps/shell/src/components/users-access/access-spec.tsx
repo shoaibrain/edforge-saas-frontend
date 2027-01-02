@@ -70,8 +70,8 @@ export function accessSheet({ t, language, schoolName, schools, presenceMap, sch
     phone: {
       face,
       title: personName,
-      // Two accounts can carry one name; the email tells those rows apart.
-      sub: (u) => [t(`usersAccess.account.${u.accountStatus}`), namesakes?.has(personName(u)) ? u.email : undefined].filter(Boolean).join(' · '),
+      // Two accounts can carry one name; the email tells those rows apart, and may break after the @.
+      sub: (u) => [t(`usersAccess.account.${u.accountStatus}`), namesakes?.has(personName(u)) ? u.email?.replace('@', '@\u200B') : undefined].filter(Boolean).join(' · '),
       value: lastSeen,
     },
     card: {

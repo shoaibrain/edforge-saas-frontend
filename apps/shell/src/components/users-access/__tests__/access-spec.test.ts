@@ -29,6 +29,6 @@ describe('the people and access table sheet (FS-13, DT-6)', () => {
     const row = { firstName: 'Asha', lastName: 'Admin', email: 'asha@example.edu', accountStatus: 'disabled' } as UserListItem
     const sub = (namesakes: Set<string>) => accessSheet({ ...ctx, namesakes }).phone.sub!(row)
     expect(sub(new Set())).toBe('usersAccess.account.disabled')
-    expect(sub(new Set(['Asha Admin']))).toBe('usersAccess.account.disabled · asha@example.edu')
+    expect(sub(new Set(['Asha Admin']))).toBe('usersAccess.account.disabled · asha@\u200Bexample.edu')
   })
 })
