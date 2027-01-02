@@ -5035,5 +5035,6 @@
     "year": "School year",
     "stillOutFrom": "{{amount}} of this year’s bills is still out, all of it from {{from}} to {{to}}.",
     "paidThrough": "{{from}} to {{to}} are paid in full."
-  }
+  },
+  "sheetClose": "Close"
 }
