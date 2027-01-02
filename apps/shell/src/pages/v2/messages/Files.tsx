@@ -3,11 +3,11 @@
  * then checked for safety by the server before it can be sent; the tile says where
  * it has got to. In the thread a file opens from a link that lasts a few minutes.
  */
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check, CircleAlert, Clock, FileText, FileX, Image as ImageIcon, LoaderCircle, X } from 'lucide-react'
 import { MESSAGE_ATTACHMENT_MAX_BYTES, MESSAGE_ATTACHMENT_TYPES, MESSAGE_MAX_ATTACHMENTS } from '@aibrains/shared-types'
-import { focusRing } from '@edforge/ui'
+import { focusRing, PdfPaper } from '@edforge/ui'
 import { stripImageMetadata } from '@edforge/ui/photo'
 import { useMessageFile, useUploadMessageFile } from '@edforge/api-client/hooks'
 import type { RoleContext } from '@edforge/api-client'
@@ -159,6 +159,39 @@ export interface ThreadFileProps {
   sender?: string
 }
 
+/**
+ * A PDF's own first page, small. Until the file is here, or when it can't be
+ * fetched, a plain file icon: never a page made to look like it.
+ */
+function FirstPage({ url, name }: { url?: string; name: string }) {
+  const [file, setFile] = useState<Blob>()
+  const [failed, setFailed] = useState(false)
+  // The link changes every time it is asked for again; the file doesn't.
+  const wanted = !file && !failed ? url : undefined
+  useEffect(() => {
+    if (!wanted) return
+    const stop = new AbortController()
+    fetch(wanted, { signal: stop.signal })
+      .then((res) => (res.ok ? res.blob() : Promise.reject(new Error(String(res.status)))))
+      .then(setFile, () => !stop.signal.aborted && setFailed(true))
+    return () => stop.abort()
+  }, [wanted])
+  return (
+    <span className="grid w-13 flex-none place-items-center">
+      {file ? (
+        <span data-file-art="page" className="block w-8.5">
+          <span className="sr-only">PDF</span>
+          <span aria-hidden="true">
+            <PdfPaper file={file} label={name} silent className="rounded-none! bg-transparent! shadow-none! [&_[role=status]]:invisible" />
+          </span>
+        </span>
+      ) : (
+        <FileText aria-hidden="true" className="h-8 w-8 text-[rgb(var(--text-secondary))]" />
+      )}
+    </span>
+  )
+}
+
 /** One file under a message. */
 export function ThreadFile({ attachment: a, schoolId, conversationId, role, sender }: ThreadFileProps) {
   const { t, i18n } = useTranslation('messages')
@@ -169,37 +202,46 @@ export function ThreadFile({ attachment: a, schoolId, conversationId, role, send
 
   if (read.state === 'missing') {
     return (
-      <p role="alert" className="m-0 flex items-center gap-2 text-phone-footnote text-[rgb(var(--text-secondary))]">
-        <FileX aria-hidden="true" className="h-4 w-4 flex-none" />
-        <span>
-          {a.fileName}. {sender ? t('files.goneAsk', { name: sender }) : t('files.gone')}
-        </span>
-      </p>
+      <div data-clarity-mask="true" className="w-full max-w-90 rounded-[12px] bg-[rgb(var(--background-tertiary))] px-3 pt-0.5 pb-2.5">
+        {/* Pressing it asks for the file again. */}
+        <button type="button" onClick={() => void read.refetch()} className={`flex min-h-16 w-full cursor-pointer flex-col justify-center border-0 bg-transparent px-0 py-2 text-start text-[rgb(var(--text-primary))] ${focusRing}`}>
+          <b className="block text-phone-subhead leading-5 font-semibold [overflow-wrap:anywhere]">{a.fileName}</b>
+          <small className="block text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{`${photo ? t('files.photoWord') : 'PDF'} · ${size}`}</small>
+        </button>
+        <p role="alert" data-file-gone={sender ? undefined : 'own'} className="m-0 mt-1 flex items-start gap-1.5 text-phone-footnote leading-4.5 text-[rgb(var(--state-danger-fg))]">
+          <FileX aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 flex-none" />
+          <span>{sender ? t('files.goneAsk', { name: sender }) : t('files.goneOwn')}</span>
+        </p>
+      </div>
     )
   }
-  // The link lasts a few minutes, so ask again if it is older than that.
-  const open = () => {
-    if (url) window.open(url, '_blank', 'noopener,noreferrer')
-    read.refetch()
-  }
-  if (photo && url) {
+  // The link lasts a few minutes, so it is asked for again once it has been used.
+  const again = () => void read.refetch()
+  // The picture's place is held while its link is asked for, so the thread doesn't move once it has opened at the newest message.
+  if (photo && (url || read.state === 'loading')) {
     return (
-      <button type="button" onClick={open} aria-label={t('files.photo', { name: a.fileName, size })} data-clarity-mask="true" className={`cursor-pointer overflow-hidden rounded-[var(--radius-md)] border-0 bg-[rgb(var(--background-tertiary))] p-0 text-start ${focusRing}`}>
-        <img src={url} alt="" className="block h-45 w-full object-cover" />
-        <span className="block px-3 py-1.5 text-phone-footnote text-[rgb(var(--text-secondary))]">
+      <a href={url} target="_blank" rel="noopener noreferrer" onClick={again} aria-label={t('files.photo', { name: a.fileName, size })} data-clarity-mask="true" className={`block w-full max-w-90 overflow-hidden rounded-[12px] bg-[rgb(var(--background-tertiary))] no-underline shadow-[0_0_0_.5px_rgb(var(--separator))] ${focusRing}`}>
+        <span className="flex h-57 justify-center bg-[rgb(var(--background-tertiary))] px-3 py-3.5">{url && <img data-file-art="photo" src={url} alt="" className="block h-full max-w-full rounded-[6px] object-contain" />}</span>
+        <span className="block px-3 pt-1.75 pb-2 text-xs leading-4 text-[rgb(var(--text-secondary))]">
           {a.fileName} · {size}
         </span>
-      </button>
+      </a>
     )
   }
   const kind = photo ? t('files.photoWord') : 'PDF'
+  const open = () => {
+    if (url) window.open(url, '_blank', 'noopener,noreferrer')
+    again()
+  }
   return (
-    <button type="button" onClick={open} data-clarity-mask="true" className={`flex w-full max-w-90 cursor-pointer items-center gap-3 rounded-[var(--radius-md)] border-0 bg-[rgb(var(--background-tertiary))] px-3 py-2.5 text-start text-[rgb(var(--text-primary))] ${focusRing}`}>
-      <FileText aria-hidden="true" className="h-8 w-8 flex-none text-[rgb(var(--text-secondary))]" />
-      <span className="min-w-0">
-        <b className="block truncate text-sm font-semibold">{a.fileName}</b>
-        <small className="block text-phone-footnote text-[rgb(var(--text-secondary))]">{read.data?.scan === 'pending' ? t('files.checking') : `${kind} · ${size}`}</small>
-      </span>
-    </button>
+    <div data-clarity-mask="true" className="w-full max-w-90 rounded-[12px] bg-[rgb(var(--background-tertiary))] px-3 py-0.5">
+      <button type="button" onClick={open} className={`flex min-h-16 w-full cursor-pointer items-center gap-3.5 border-0 bg-transparent px-0 py-2 text-start text-[rgb(var(--text-primary))] ${focusRing}`}>
+        {photo ? <ImageIcon aria-hidden="true" className="h-8 w-13 flex-none text-[rgb(var(--text-secondary))]" /> : <FirstPage url={url} name={a.fileName} />}
+        <span className="min-w-0">
+          <b className="block text-phone-subhead leading-5 font-semibold [overflow-wrap:anywhere]">{a.fileName}</b>
+          <small className="block text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{read.data?.scan === 'pending' ? t('files.checking') : `${kind} · ${size}`}</small>
+        </span>
+      </button>
+    </div>
   )
 }

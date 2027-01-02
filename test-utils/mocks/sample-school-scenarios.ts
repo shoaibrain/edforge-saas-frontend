@@ -584,7 +584,9 @@ const homeEmpty = [
 ]
 
 /** Photos and files in the parent's conversation with Ethan's teacher: the trip form and the bus stop, checked and ready to open. */
-const FILES_STOP = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="360" height="200"%3E%3Crect width="360" height="200" fill="%23b7c9b0"/%3E%3C/svg%3E'
+const FILES_STOP = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="310" height="400"%3E%3Crect width="310" height="400" fill="%23b7c9b0"/%3E%3C/svg%3E'
+/** A one-page PDF held in the link itself: nothing outside localhost answers during a capture. */
+const SAMPLE_PAPER = 'data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUgODQyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA1IDAgUiA+PiA+PiAvQ29udGVudHMgNCAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCAxNjQgPj4Kc3RyZWFtCkJUIC9GMSAyMiBUZiA1MCA3ODAgVGQgKEFsZGVyIFJpZGdlIFNjaG9vbCkgVGogL0YxIDEzIFRmIDAgLTQwIFRkIChBIHNhbXBsZSBwYXBlciBmb3IgYSBjb252ZXJzYXRpb24uKSBUaiAwIC0yMiBUZCAoUGxlYXNlIHJlYWQgaXQgYW5kIHNlbmQgaXQgYmFjay4pIFRqIDAgLTIyIFRkIEVUCmVuZHN0cmVhbQplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgPj4KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUgMDAwMDAgbiAKMDAwMDAwMDI0MSAwMDAwMCBuIAowMDAwMDAwNDU2IDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNTI2CiUlRU9GCg=='
 export const SAMPLE_FILES = [
   { attachmentId: 'f0000001-0000-4000-8000-000000000001', fileName: 'Museum trip form.pdf', fileType: 'application/pdf' as const, fileSize: 212 * 1024 },
   { attachmentId: 'f0000001-0000-4000-8000-000000000002', fileName: 'Bus stop at the gate.jpg', fileType: 'image/jpeg' as const, fileSize: 840 * 1024 },
@@ -599,7 +601,7 @@ function filesScenario(state: string): HttpHandler[] {
     http.get('/api/messages/conversations/:id/attachments/:file', ({ params }) => {
       const file = SAMPLE_FILES.find((f) => f.attachmentId === params.file)
       if (state === 'gone' && file?.fileType === 'application/pdf') return HttpResponse.json({ code: 'ATTACHMENT_NOT_FOUND' }, { status: 404 })
-      return HttpResponse.json({ ...(file ?? SAMPLE_FILES[0]), attachmentId: params.file, scan: state === 'rejected' ? 'rejected' : state === 'scanning' ? 'pending' : 'clean', downloadUrl: file?.fileType === 'image/jpeg' ? FILES_STOP : 'https://files.example.test/form.pdf' })
+      return HttpResponse.json({ ...(file ?? SAMPLE_FILES[0]), attachmentId: params.file, scan: state === 'rejected' ? 'rejected' : state === 'scanning' ? 'pending' : 'clean', downloadUrl: file?.fileType === 'image/jpeg' ? FILES_STOP : SAMPLE_PAPER })
     }),
     http.post('/api/messages/conversations/:id/attachments', () => HttpResponse.json({ attachmentId: 'f0000001-0000-4000-8000-000000000009', uploadUrl: 'https://uploads.example.test/put', uploadExpiresIn: 900 })),
     http.put('https://uploads.example.test/put', () => new HttpResponse(null, { status: 200 })),
@@ -611,7 +613,7 @@ export const TEACHER_FILES = [
   { attachmentId: 'f0000001-0000-4000-8000-000000000003', fileName: 'Doctor’s note.jpg', fileType: 'image/jpeg' as const, fileSize: 1.2 * 1024 * 1024 },
   { attachmentId: 'f0000001-0000-4000-8000-000000000004', fileName: 'Simon math retest plan.pdf', fileType: 'application/pdf' as const, fileSize: 184 * 1024 },
 ]
-function teacherFiles(state: 'default' | 'gone' | 'off'): HttpHandler[] {
+function teacherFiles(state: 'default' | 'gone' | 'off' | 'attaching' | 'scanning' | 'ready' | 'rejected'): HttpHandler[] {
   const talks = sampleStaffTalks({ staffId: staffNamed('Claire Greene').id })
   const talk = talks.find((x) => x.conversation.lastMessagePreview === 'Thank you, he will be there.')!
   const [teacher, family] = [talk.conversation.members[0]!.party, talk.conversation.members[1]!.party]
@@ -620,10 +622,18 @@ function teacherFiles(state: 'default' | 'gone' | 'off'): HttpHandler[] {
   return [
     http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { ...SWITCHES_ON, acadConversations: true, acadMessageAttachments: state !== 'off', acadSystemMessages: true } })),
     http.get('/api/messages/conversations/:id/messages', ({ params }) => HttpResponse.json(params.id === talk.conversation.conversationId ? { ...talk.messages, items } : talks.find((x) => x.conversation.conversationId === params.id)!.messages)),
+    // A chosen file is announced, uploaded, then asked about until the safety check answers.
+    http.post('/api/messages/conversations/:id/attachments', () => HttpResponse.json({ attachmentId: crypto.randomUUID(), uploadUrl: 'https://uploads.example.test/put', uploadExpiresIn: 900 })),
+    http.put('https://uploads.example.test/put', async () => {
+      if (state === 'attaching') await delay('infinite')
+      return new HttpResponse(null, { status: 200 })
+    }),
     http.get('/api/messages/conversations/:id/attachments/:file', ({ params }) => {
-      const file = TEACHER_FILES.find((f) => f.attachmentId === params.file) ?? TEACHER_FILES[0]!
+      const known = TEACHER_FILES.find((f) => f.attachmentId === params.file)
+      if (!known && (state === 'scanning' || state === 'rejected')) return HttpResponse.json({ ...TEACHER_FILES[1]!, attachmentId: params.file, scan: state === 'scanning' ? 'pending' : 'rejected', downloadUrl: SAMPLE_PAPER })
+      const file = known ?? TEACHER_FILES[0]!
       if (state === 'gone' && file.fileType === 'application/pdf') return HttpResponse.json({ code: 'ATTACHMENT_NOT_FOUND' }, { status: 404 })
-      return HttpResponse.json({ ...file, scan: 'clean', downloadUrl: file.fileType === 'image/jpeg' ? FILES_STOP : 'https://files.example.test/plan.pdf' })
+      return HttpResponse.json({ ...file, scan: 'clean', downloadUrl: file.fileType === 'image/jpeg' ? FILES_STOP : SAMPLE_PAPER })
     }),
   ]
 }
@@ -744,7 +754,7 @@ const RULES_SCENARIOS: Record<string, readonly HttpHandler[]> = {
 
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
   ...Object.fromEntries(['default', 'gone', 'scanning', 'rejected'].map((state) => [`final-conversations-attachments:${state}@parent`, filesScenario(state)])),
-  ...Object.fromEntries((['default', 'gone', 'off'] as const).map((state) => [`final-conversations-attachments:${state}@teacher`, teacherFiles(state)])),
+  ...Object.fromEntries((['default', 'gone', 'off', 'attaching', 'scanning', 'ready', 'rejected'] as const).map((state) => [`final-conversations-attachments:${state}@teacher`, teacherFiles(state)])),
   'final-conversations-attachments:offline@teacher': teacherFiles('default'),
   'academics-classes-add-section:default': ADD_SECTION,
   ...Object.fromEntries(['default', 'offline'].map((st) => [`finance-reports-collections:${st}`, [collectionsDashboard(false)]])),

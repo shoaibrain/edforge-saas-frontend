@@ -9,6 +9,7 @@
  * as a pushed page whose message box takes the dock's place, with Back beside
  * it (DK-16); Back returns to the list where it was.
  */
+import { createPortal } from 'react-dom'
 import {
   useEffect,
   useLayoutEffect,
@@ -244,6 +245,7 @@ export function ConversationRow({ sub, title, at, preview, faces, unreadWord, un
       aria-current={open ? 'true' : undefined}
       data-clarity-mask="true"
       data-open={open || undefined}
+      data-item
       className={cn(
         'group/row relative flex min-h-16 items-start gap-3 py-2.5 pr-3.5 pl-4 text-inherit no-underline',
         'before:absolute before:top-0 before:right-0 before:left-17 before:h-[.5px] before:bg-[rgb(var(--separator))] first:before:hidden data-[open]:before:opacity-0 [[data-open]+&]:before:opacity-0',
@@ -375,6 +377,27 @@ export function ConversationThread({
     target.scrollTop = openAt === 'top' ? 0 : target.scrollHeight
   }, [phone, openAt, last?.id, last?.status])
 
+  // A file's card grows once its link answers: a reader at the newest message stays there.
+  useEffect(() => {
+    const el = scroller.current
+    if (!el || openAt === 'top' || typeof ResizeObserver === 'undefined') return
+    const target = phone ? pageScroller(el) : el
+    const events: EventTarget = phone ? window : el
+    let atEnd = true
+    const onScroll = () => {
+      atEnd = target.scrollHeight - target.scrollTop - target.clientHeight < 4
+    }
+    events.addEventListener('scroll', onScroll, { passive: true })
+    const grown = new ResizeObserver(() => {
+      if (atEnd) target.scrollTop = target.scrollHeight
+    })
+    for (const part of phone ? [el] : Array.from(el.children)) grown.observe(part)
+    return () => {
+      events.removeEventListener('scroll', onScroll)
+      grown.disconnect()
+    }
+  }, [phone, openAt, last?.id])
+
   const Title = phone && pageHeading ? 'h1' : 'h2'
   const titleClass = cn(
     heading,
@@ -468,7 +491,10 @@ interface ConversationLineProps {
 function ConversationLine({ message: m, continued, last, onReply, onRetry }: ConversationLineProps) {
   const { t } = useTranslation('common')
   const touch = useMediaQuery('(pointer: coarse)')
-  const desktop = useConversationDevice() === 'desktop'
+  const device = useConversationDevice()
+  const desktop = device === 'desktop'
+  // No room to wait for a pointer on a phone: the drawing shows the reply mark on every message.
+  const marked = touch || device === 'phone'
   const you = t('conversation.you', 'You')
   const pending = !!m.status
   return (
@@ -480,7 +506,7 @@ function ConversationLine({ message: m, continued, last, onReply, onRetry }: Con
         className={cn(
           'group/msg relative -mr-1.5 -ml-1 flex items-start gap-3 rounded-[var(--radius-md)] pr-1.5 pb-1.5 pl-1',
           continued ? 'mt-0.5 pt-0' : 'mt-0.5 pt-1.5',
-          !touch && 'hover:bg-[color-mix(in_srgb,rgb(var(--background-tertiary))_45%,transparent)]',
+          !marked && 'hover:bg-[color-mix(in_srgb,rgb(var(--background-tertiary))_45%,transparent)]',
         )}
       >
         {continued ? <span className="w-8 flex-none" /> : <Face face={m.from} className="h-8 w-8 flex-none text-xs" />}
@@ -501,7 +527,7 @@ function ConversationLine({ message: m, continued, last, onReply, onRetry }: Con
           <p className={cn('m-0 mt-px [overflow-wrap:anywhere]', desktop ? 'text-sm leading-5.25' : 'text-phone-subhead leading-5.5', m.status === 'queued' ? secondary : 'text-[rgb(var(--text-primary))]')}>
             {m.text}
           </p>
-          {m.files && <div className="mt-1.5 flex max-w-95 flex-col gap-1.5">{m.files}</div>}
+          {m.files && <div className="mt-2 mb-0.5 flex w-full max-w-90 flex-col gap-2">{m.files}</div>}
           {m.status === 'queued' && (
             <p className={cn('m-0 mt-1 flex items-center gap-1.5 text-phone-footnote leading-4.5', secondary)}>
               <Clock aria-hidden="true" className="h-3.5 w-3.5" />
@@ -528,12 +554,12 @@ function ConversationLine({ message: m, continued, last, onReply, onRetry }: Con
             onClick={() => onReply(m)}
             className={cn(
               'inline-flex min-h-8 flex-none cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent text-phone-footnote font-medium text-[rgb(var(--tint))]',
-              touch ? 'px-1.5 opacity-0 group-focus-within/msg:opacity-100' : 'px-2 opacity-0 group-hover/msg:opacity-100 focus-visible:opacity-100',
+              marked ? 'px-1.5' : 'px-2 opacity-0 group-hover/msg:opacity-100 focus-visible:opacity-100',
               focusRing,
             )}
           >
             <Reply aria-hidden="true" className="h-4 w-4" />
-            <span className={cn(touch && 'sr-only')}>{t('conversation.reply', 'Reply')}</span>
+            <span className={cn(marked && 'sr-only')}>{t('conversation.reply', 'Reply')}</span>
           </button>
         )}
       </article>
@@ -633,7 +659,7 @@ export function ConversationComposer({ sendLabel, to, value, onChange, onSend, b
       className={cn(
         'flex flex-col gap-2',
         phone
-          ? 'ef-glass rounded-[28px] p-2 shadow-float'
+          ? 'rounded-[28px] border-x-[.5px] border-b-[.5px] border-[var(--glass-edge)] bg-[rgb(var(--background-secondary))] p-2 shadow-float'
           : 'border-t-[.5px] border-[rgb(var(--separator))] bg-[rgb(var(--background-secondary))] px-3 pt-2.5 pb-3',
       )}
     >
@@ -689,21 +715,29 @@ export function ConversationComposer({ sendLabel, to, value, onChange, onSend, b
             />
           </>
         )}
-        <PlainTextarea
-          ref={field}
-          rows={1}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          onKeyDown={onKey}
-          aria-label={t('conversation.messageTo', { to, defaultValue: 'Message {{to}}' })}
-          placeholder={t('conversation.messageTo', { to, defaultValue: 'Message {{to}}' })}
-          className={cn(
-            'min-w-0 flex-1 rounded-[22px] px-3.5 text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))] [caret-color:rgb(var(--tint))]',
-            desktopField(device),
-            phone ? 'bg-transparent' : 'bg-[rgb(var(--background-tertiary))]',
-            focusRing,
+        {/* The drawn placeholder: one line with an ellipsis, over the field that still names itself. */}
+        <span className="relative flex min-w-0 flex-1">
+          <PlainTextarea
+            ref={field}
+            rows={1}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            onKeyDown={onKey}
+            aria-label={t('conversation.messageTo', { to, defaultValue: 'Message {{to}}' })}
+            placeholder={t('conversation.messageTo', { to, defaultValue: 'Message {{to}}' })}
+            className={cn(
+              'min-w-0 flex-1 rounded-[22px] px-3.5 text-[rgb(var(--text-primary))] placeholder:overflow-hidden placeholder:whitespace-nowrap placeholder:text-transparent [caret-color:rgb(var(--tint))]',
+              desktopField(device),
+              phone ? 'bg-[color-mix(in_srgb,rgb(var(--background-secondary))_70%,transparent)]' : 'bg-[rgb(var(--background-tertiary))]',
+              focusRing,
+            )}
+          />
+          {value === '' && (
+            <span aria-hidden="true" className={cn('pointer-events-none absolute inset-x-3.5 top-1/2 -translate-y-1/2 truncate text-[rgb(var(--text-secondary))]', device === 'desktop' ? 'text-sm leading-5.5' : 'text-phone-subhead leading-5.5')}>
+              {t('conversation.messageTo', { to, defaultValue: 'Message {{to}}' })}
+            </span>
           )}
-        />
+        </span>
         <button
           type="button"
           aria-disabled={!ready || undefined}
@@ -718,20 +752,24 @@ export function ConversationComposer({ sendLabel, to, value, onChange, onSend, b
   )
 
   if (!phone) return <div className={className}>{box}</div>
-  return (
+  // Outside the page's <main>, where the drawing has it: the box takes the dock's place.
+  return createPortal(
     <div className={cn('fixed inset-x-2 bottom-5.5 z-[12] flex items-end gap-2', className)} data-task-foot="conversation">
       {back && (
         <button
           type="button"
+          // The drawing's Back is the dock's leading button.
+          data-dock=""
           aria-label={back.label}
           onClick={back.onPress}
-          className={cn('ef-glass-clear-control ef-press inline-flex h-13.5 w-13.5 flex-none items-center justify-center rounded-full', focusRingInset)}
+          className={cn('ef-glass-clear-control ef-press !border-0 inline-flex h-13.5 w-13.5 flex-none items-center justify-center rounded-full', focusRingInset)}
         >
           <ChevronLeft aria-hidden="true" className="h-5.5 w-5.5 text-[rgb(var(--tint))]" />
         </button>
       )}
       <div className="min-w-0 flex-1">{box}</div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

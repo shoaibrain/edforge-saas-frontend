@@ -197,6 +197,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
       <Tabs
         // The design's segments are 32px high here.
         variant="segmented"
+        inline
         className={cn('[&_button]:!h-8', phone && 'flex w-full [&>button]:min-w-0 [&>button]:flex-1')}
         tabs={segments.map((s) => ({ id: s, label: (
           <>
@@ -375,7 +376,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   ) : note ? (
     <NotePane schoolId={schoolId} note={note} role={role} at={listTime(note.deliveredAt, when)} school={schoolName} onBack={back} onWriteOffice={writeOffice} />
   ) : conversation ? (
-    <ThreadPane notice={offlineLine} key={conversation.conversationId} about={aboutOf(conversation)} schoolId={schoolId} conversation={conversation} segment={shown} role={role} me={me} staff={staff} when={when} onBack={back} />
+    <ThreadPane school={schoolName} notice={offlineLine} key={conversation.conversationId} about={aboutOf(conversation)} schoolId={schoolId} conversation={conversation} segment={shown} role={role} me={me} staff={staff} when={when} onBack={back} />
   ) : openId ? (
     <div>
       <ErrorState size="card" title={t('notHere')} />

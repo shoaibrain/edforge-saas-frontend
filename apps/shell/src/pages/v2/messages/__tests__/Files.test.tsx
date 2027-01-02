@@ -40,12 +40,12 @@ describe('files in a conversation', () => {
   it('shows the school’s form as a row and the bus stop as a photo', async () => {
     show()
     expect(await screen.findByText('Museum trip form.pdf', undefined, wait)).toBeInTheDocument()
-    expect(await screen.findByRole('button', { name: /Photo: Bus stop at the gate\.jpg/ }, wait)).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /Photo: Bus stop at the gate\.jpg/ }, wait)).toBeInTheDocument()
   })
 
   it('says a file that is gone can’t be opened, and whom to ask', async () => {
     show('gone')
-    expect(await screen.findByText(/can't be opened any more\. Ask Paul/, undefined, wait)).toBeInTheDocument()
+    expect(await screen.findByText(/can’t be opened any more\. Ask Paul/, undefined, wait)).toBeInTheDocument()
   })
 
   it('holds Send until the check passes, then sends the file’s id', async () => {

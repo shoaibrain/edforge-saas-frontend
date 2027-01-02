@@ -277,7 +277,8 @@ export function useMessageFile(schoolId: Id, conversationId: string | null, atta
   return useKindRead({
     queryKey: messageKeys.file(schoolId, conversationId, attachmentId, 'file', role),
     fetch: () => apiGet<ConversationAttachmentDownloadDto & MessageAttachmentDto>(`${filesOf(conversationId)}/${seg(attachmentId ?? '')}`, { schoolId }, metaFor(role)),
-    ready: !!schoolId && !!attachmentId, feature: ['acadConversations', 'acadMessageAttachments'], canRead, staleTime: 0, awaitsRelease: conversationId === null,
+    // The server hands out a sent file with the attachments switch off too: the switch stops new ones.
+    ready: !!schoolId && !!attachmentId, feature: 'acadConversations', canRead, staleTime: 0, awaitsRelease: conversationId === null,
   })
 }
 

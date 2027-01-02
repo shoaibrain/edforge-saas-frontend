@@ -1,5 +1,6 @@
 /** The open conversation: the transcript, who has read up to where, and the message box. */
 import { useEffect, useState } from 'react'
+import { Info } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ConversationComposer, ConversationThread, ConversationThreadSkeleton, ErrorState, useOnlineStatus, type ConversationDay, type ConversationMessage } from '@edforge/ui'
 import { useFeature } from '@edforge/api-client/features'
@@ -16,6 +17,8 @@ import { dayDate, type When } from './when'
 type Line = ConversationPage['items'][number]
 
 export interface ThreadPaneProps {
+  /** The school's name, for what it does not take. */
+  school?: string
   /** The offline line, under the head. */
   notice?: React.ReactNode
   /** Whom the message box says you are writing to, where the title's first word won't do. */
@@ -43,7 +46,7 @@ const whyHeld = (files: DraftFile[], online: boolean) => {
 }
 
 
-export function ThreadPane({ composerTo, notice, about: aboutLine, schoolId, conversation, segment, role, me, staff, when, onBack }: ThreadPaneProps) {
+export function ThreadPane({ school, composerTo, notice, about: aboutLine, schoolId, conversation, segment, role, me, staff, when, onBack }: ThreadPaneProps) {
   const { t } = useTranslation('messages')
   const online = useOnlineStatus()
   const id = conversation.conversationId
@@ -122,7 +125,8 @@ export function ThreadPane({ composerTo, notice, about: aboutLine, schoolId, con
         formatSchoolTime(m.sentAt, { timeZone: when.timeZone, language: when.language })
       ),
       text: m.text,
-      files: filesOn && m.attachments?.length
+      // A file already sent stays readable when the school stops taking new ones.
+      files: m.attachments?.length
         ? m.attachments.map((a) => <ThreadFile key={a.attachmentId} attachment={a} schoolId={schoolId} conversationId={id} role={role} sender={mine ? undefined : sender.name.split(' ')[0]} />)
         : undefined,
       replyTo: quoted && { name: partyKey(quoted.sender) === me ? t('you') : nameOf(quoted).name, text: quoteOf(quoted.text) },
@@ -175,17 +179,25 @@ export function ThreadPane({ composerTo, notice, about: aboutLine, schoolId, con
           date: formatSchoolDate(schoolToday(when.timeZone, new Date(conversation.createdAt)), 'monthDay', { language: when.language, timeZone: when.timeZone }),
         })
       : undefined
+  const noNewFiles = !filesOn && items.some((m) => m.attachments?.length) ? (
+    <p className="m-0 flex items-start gap-2 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">
+      <Info aria-hidden="true" className="h-4.5 w-4.5 flex-none" />
+      <span>{t('files.offAt', { school: school ?? t('theSchool') })}</span>
+    </p>
+  ) : undefined
+  const line = notice || noNewFiles ? <>{notice}{noNewFiles}</> : undefined
+
   return (
     <ConversationThread
       title={title}
       notice={
         role === 'Parent' && segment === 'office' ? (
           <>
-            {notice}
+            {line}
             <p className="m-0 px-4.5 py-2 text-sm text-[rgb(var(--text-secondary))]">{t('whoReads')}</p>
           </>
         ) : (
-          notice
+          line
         )
       }
       sub={conversation.kind === 'group' ? t('groupSub', { count: conversation.members.length, names: people.map((p) => p.name.split(' ')[0]).join(', ') }) : aboutLine ?? (job ? t(`job.${job}`, { defaultValue: '' }) || undefined : undefined)}
