@@ -9,6 +9,8 @@ import type { MessagesPersona } from './segments'
 
 interface Child {
   firstName: string
+  lastName?: string
+  number?: string
   grade?: string
   section?: string
 }
@@ -34,7 +36,14 @@ async function classLetters(schoolId: string, gradeLevel: string, wanted: readon
   return letters
 }
 
-export function useAbout(schoolId: string, persona: MessagesPersona, conversations: readonly Conversation[]): (c: Conversation) => string | undefined {
+export interface About {
+  /** The line in a list row: "About Anna · Grade 5 A". */
+  line: (c: Conversation) => string | undefined
+  /** The line over a thread on its own page: full name, class and student number, with the child to draw beside it. */
+  full: (c: Conversation) => { line: string; face: { id: string; name: string } } | undefined
+}
+
+export function useAbout(schoolId: string, persona: MessagesPersona, conversations: readonly Conversation[]): About {
   const { t } = useTranslation('messages')
   const parent = persona === 'parent'
   const mine = useParentChildren()
@@ -51,7 +60,7 @@ export function useAbout(schoolId: string, persona: MessagesPersona, conversatio
   const read = useQueries({
     queries: ids.map((id) => ({
       queryKey: ['messages', 'about', schoolId, id],
-      queryFn: () => apiGet<{ firstName: string; currentGradeLevel?: string }>(`/academics/students/${encodeURIComponent(id)}`, { schoolId }, { meta: { roleContext: 'Staff', gracefulDegradation: true } }),
+      queryFn: () => apiGet<{ firstName: string; lastName?: string; studentNumber?: string; currentGradeLevel?: string }>(`/academics/students/${encodeURIComponent(id)}`, { schoolId }, { meta: { roleContext: 'Staff', gracefulDegradation: true } }),
       staleTime: 5 * 60 * 1000,
       retry: false,
     })),
@@ -70,20 +79,32 @@ export function useAbout(schoolId: string, persona: MessagesPersona, conversatio
     })),
   })
   const letters: Record<string, string> = Object.assign({}, ...classes.map((q) => q.data))
-  return (c) => {
+  const childOf = (c: Conversation): Child | undefined => {
     if (!c.studentId) return undefined
-    let child: Child | undefined
     if (parent) {
       const found = mine.children.find((k) => k.studentId === c.studentId)
-      child = found && { firstName: found.firstName, grade: found.gradeLevel, section: mineLetters.data?.items.find((k) => k.studentId === c.studentId)?.classSection }
-    } else {
-      const found = read[ids.indexOf(c.studentId)]?.data
-      child = found && { firstName: found.firstName, grade: found.currentGradeLevel, section: letters[c.studentId] }
+      return found && { firstName: found.firstName, grade: found.gradeLevel, section: mineLetters.data?.items.find((k) => k.studentId === c.studentId)?.classSection }
     }
-    if (!child) return undefined
-    if (!child.grade || !/^\d+$/.test(child.grade)) return t('aboutChild', { name: child.firstName })
+    const found = read[ids.indexOf(c.studentId)]?.data
+    return found && { firstName: found.firstName, lastName: found.lastName, number: found.studentNumber, grade: found.currentGradeLevel, section: letters[c.studentId] }
+  }
+  const words = (child: Child, name: string): string => {
+    if (!child.grade || !/^\d+$/.test(child.grade)) return t('aboutChild', { name })
     return child.section
-      ? t('aboutClass', { name: child.firstName, grade: child.grade, section: child.section })
-      : t(parent && mineLetters.isError ? 'aboutGradeUnread' : 'aboutGrade', { name: child.firstName, grade: child.grade })
+      ? t('aboutClass', { name, grade: child.grade, section: child.section })
+      : t(parent && mineLetters.isError ? 'aboutGradeUnread' : 'aboutGrade', { name, grade: child.grade })
+  }
+  return {
+    line: (c) => {
+      const child = childOf(c)
+      return child && words(child, child.firstName)
+    },
+    full: (c) => {
+      const child = childOf(c)
+      if (!child) return undefined
+      const name = [child.firstName, child.lastName].filter(Boolean).join(' ')
+      const number = child.number && (child.number.startsWith('ID ') ? child.number : t('studentNumber', { number: child.number }))
+      return { line: [words(child, name), number].filter(Boolean).join(' · '), face: { id: c.studentId!, name } }
+    },
   }
 }
