@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PhonePersona } from '../phone-persona'
-import { deriveDock, deriveDockV2, dockDrawsStaffCount, dockNavGroups, pushedFor, pushedParent, type DockCounts, type DockEnv, type DockModel } from '../phone-dock'
+import { deriveDock, deriveDockV2, dockDrawsPeopleCount, dockDrawsStaffCount, dockNavGroups, pushedFor, pushedParent, type DockCounts, type DockEnv, type DockModel } from '../phone-dock'
 import type { V2Role } from '../../config/nav-v2'
 
 type Level<L extends DockModel['level']> = Extract<DockModel, { level: L }>
@@ -449,6 +449,22 @@ describe('deriveDockV2: the design app\'s docks (app/host.js on 2.0.1)', () => {
     }
   })
 
+  it.each([
+    ['teacher', ['today', 'classes', 'students', 'calendar']],
+    ['accountant', undefined],
+    ['nurse', undefined],
+    ['counselor', undefined],
+  ] as const)('a %s on Leave keeps their own places with none lit, as the design draws it', (role, places) => {
+    const model = v2('/people/leave', role)
+    expect(model.level).toBe('root')
+    expect(ids(model)).toEqual(places ?? ids(v2('/home', role)))
+    expect(lit(model)).toBeNull()
+  })
+
+  it.each(['year', 'day', 'classes', 'rooms'])('the %s setup page goes back to Settings', (page) => {
+    for (const role of ['admin', 'principal'] as const) expect(v2(`/academics/setup/${page}`, role)).toEqual({ level: 'pushed', parent: '/settings' })
+  })
+
   it('a family is never shown the People places', () => {
     expect(v2('/people/staff', 'parent').level).toBe('root')
   })
@@ -504,5 +520,24 @@ describe('dockDrawsStaffCount: the staff read only where a badge can show it', (
     expect(dockDrawsStaffCount('/home', {}, 'admin', { hideTabBar: true })).toBe(false)
     expect(dockDrawsStaffCount('/home', {}, 'teacher')).toBe(false)
     expect(dockDrawsStaffCount('/home', {}, 'admin', { allowed: new Set(['home']) })).toBe(false)
+  })
+})
+
+describe('dockDrawsPeopleCount: the waiting leave is read only where the v2 dock can show it', () => {
+  it('reads it at the top level', () => {
+    expect(dockDrawsPeopleCount('/home', {}, 'admin')).toBe(true)
+    expect(dockDrawsPeopleCount('/calendar', {}, 'principal')).toBe(true)
+  })
+
+  it('leaves it out inside a module, whose places carry no badge', () => {
+    expect(dockDrawsPeopleCount('/academics/students', {}, 'admin')).toBe(false)
+    expect(dockDrawsPeopleCount('/finance/payments', {}, 'admin')).toBe(false)
+    expect(dockDrawsPeopleCount('/people/staff', {}, 'principal')).toBe(false)
+  })
+
+  it('leaves it out where the dock is hidden or People is not theirs', () => {
+    expect(dockDrawsPeopleCount('/home', {}, 'admin', { hideTabBar: true })).toBe(false)
+    expect(dockDrawsPeopleCount('/home', {}, 'admin', { allowed: new Set(['today']) })).toBe(false)
+    expect(dockDrawsPeopleCount('/home', {}, 'teacher')).toBe(false)
   })
 })

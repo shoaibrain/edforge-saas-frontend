@@ -15,6 +15,8 @@ export interface RecordContact {
   icon: ReactNode
   href?: string
   onPress?: () => void
+  /** Out of reach just now, such as offline: the tile dims. */
+  disabled?: boolean
 }
 
 export interface RecordPageHeadProps {
@@ -106,7 +108,7 @@ function ContactTile({ contact }: { contact: RecordContact }) {
   // Nothing to open yet: the tile stands as words, not as a button that does nothing.
   if (!contact.onPress) {
     return (
-      <a aria-disabled="true" className={cn(cls, 'cursor-default')}>
+      <a aria-disabled="true" className={cn(cls, 'cursor-default', contact.disabled && 'opacity-45')}>
         {contact.icon}
         {contact.label}
       </a>
