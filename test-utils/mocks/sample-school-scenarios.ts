@@ -190,6 +190,15 @@ const CLASSES = 'academics-classes-list'
 const scores = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/exams/:examId/scores', answer)
 const exams = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/exams', answer)
 
+/** Office staff's own leave as their Today draws it: a day approved on Monday, and a sick day in January. */
+const officeLeave = (rows: boolean) => http.get('/api/staff/:staffId/leave', ({ params }) => HttpResponse.json({
+  items: rows ? [
+    { leaveId: 'office-leave-1', staffId: params.staffId, leaveType: 'personal', durationType: 'full_day', startDate: '2027-03-12', endDate: '2027-03-12', totalDays: 1, status: 'approved', approvedByName: SAMPLE.school.principal, approvedAt: '2027-02-08T16:00:00Z', createdAt: '2027-02-05T15:00:00Z', updatedAt: '2027-02-08T16:00:00Z' },
+    { leaveId: 'office-leave-2', staffId: params.staffId, leaveType: 'sick', durationType: 'full_day', startDate: '2027-01-06', endDate: '2027-01-06', totalDays: 1, status: 'approved', approvedByName: SAMPLE.school.principal, approvedAt: '2027-01-06T16:00:00Z', createdAt: '2027-01-06T14:00:00Z', updatedAt: '2027-01-06T16:00:00Z' },
+  ] : [],
+  hasMore: false,
+}))
+
 const failed = (what: string) => () => HttpResponse.json({ message: `${what} could not be read` }, { status: 500 })
 const forbidden = () => HttpResponse.json({ code: 'FORBIDDEN', message: 'Permission denied' }, { status: 403 })
 const paperCheck = (answer: Parameters<typeof http.get>[1]) => http.get('/api/tenants/verify/:token', answer)
@@ -982,6 +991,11 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   ],
   // A student's own scores read the school as it is.
   'academics-exams-my-scores:default': [],
+  ['shell-today-staff:default']: [officeLeave(true)],
+  ['shell-today-staff:offline']: [officeLeave(true)],
+  ['shell-today-staff:empty']: [officeLeave(false)],
+  ['shell-today-staff:loading']: [http.get('/api/staff/:staffId/leave', held), http.get(`${A}/schools/:schoolId/calendar-dates`, held), http.get('/api/schools/:schoolId/calendar-dates', held)],
+  ['shell-today-staff:error']: [http.get('/api/staff/:staffId/leave', failed('Leave'))],
   ['shell-today-counselor:default']: [],
   ['shell-today-counselor:offline']: [],
   ['shell-today-counselor:empty']: [http.get(`${A}/attendance/follow-ups`, () => HttpResponse.json({ schoolId: 's', date: '2027-02-10', schoolDays: [], items: [], total: 0, hasMore: false, sources: { absences: 'available', referrals: 'not_recorded', selfRequests: 'not_recorded' } }))],

@@ -3,6 +3,8 @@
  * leave to show, and which days ahead change their week. Pure.
  */
 
+import { addIsoDays, schoolDayOf } from '@edforge/date-utils'
+
 export interface LeaveFacts {
   leaveId: string
   leaveType: string
@@ -11,6 +13,7 @@ export interface LeaveFacts {
   totalDays: number
   status: string
   approvedByName?: string
+  approvedAt?: string
 }
 
 type LeaveState = 'waiting' | 'approved' | 'taken'
@@ -38,7 +41,7 @@ export function ownLeaveRows(leave: readonly LeaveFacts[], today: string): Leave
 export interface DayFacts {
   date: string
   isHoliday: boolean
-  events: readonly { eventType: string; audience?: string; description?: string; startTime?: string; endTime?: string }[]
+  events: readonly { eventType: string; description?: string; startTime?: string; endTime?: string }[]
 }
 
 export interface WeekRow {
@@ -50,14 +53,20 @@ export interface WeekRow {
   noSchool: boolean
 }
 
-/** Days whose hours or work differ for someone who isn't teaching. */
+/** Days whose hours differ for someone who isn't teaching. A teachers' briefing or deadline changes nobody else's day. */
 const CHANGES = new Set(['holiday', 'break', 'student_holiday', 'non_instructional_day', 'weather_day', 'teacher_only', 'in_service', 'conference_day', 'early_release', 'late_start'])
 const NO_SCHOOL = new Set(['holiday', 'break', 'weather_day'])
+
+/** An approval from the last six days is said with its weekday: "on Monday". */
+export function approvedThisWeek(approvedAt: string | undefined, today: string, timeZone?: string): boolean {
+  const day = schoolDayOf(approvedAt, timeZone)
+  return !!day && day <= today && day >= addIsoDays(today, -6)
+}
 
 export function weekRows(days: readonly DayFacts[]): WeekRow[] {
   return days.flatMap((day) =>
     day.events
-      .filter((e) => !!e.description && (CHANGES.has(e.eventType) || e.audience === 'faculty'))
+      .filter((e) => !!e.description && CHANGES.has(e.eventType))
       .map((e, i) => ({
         key: `${day.date}-${i}`,
         date: day.date,
