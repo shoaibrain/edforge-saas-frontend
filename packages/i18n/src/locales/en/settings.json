@@ -604,6 +604,7 @@
       "lastTenantAdmin": "{{name}} is the only organization admin who can sign in. Make someone else an organization admin first.",
       "self": "You can't disable or demote your own account. Ask another organization admin to do it.",
       "emailInUse": "This email already has an account. Find the person in the list instead.",
+      "emailIsStaffRecord": "This email is on a staff record. Open that staff record and choose Give a login.",
       "alreadyActive": "{{name}} has already signed in, so there is no invite to resend.",
       "disabled": "{{name}}'s account is disabled. Enable it before sending a new invite.",
       "delegation": {
