@@ -193,7 +193,7 @@ const exams = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academi
 const failed = (what: string) => () => HttpResponse.json({ message: `${what} could not be read` }, { status: 500 })
 const forbidden = () => HttpResponse.json({ code: 'FORBIDDEN', message: 'Permission denied' }, { status: 403 })
 const paperCheck = (answer: Parameters<typeof http.get>[1]) => http.get('/api/tenants/verify/:token', answer)
-const checkedPaper = (status: 'valid' | 'revoked' | 'expired') => ({ status, schoolName: SAMPLE.school.name, documentType: 'leaving_letter', paperNumber: 'TC-2026-0042', holderName: 'Aidan S.' })
+const checkedPaper = (status: 'valid' | 'revoked' | 'expired') => ({ status, schoolName: SAMPLE.school.name, documentType: 'transfer_certificate', paperNumber: 'TC-2026-0042', holderName: 'Aidan S.' })
 
 /** One class's students and its marks. The class itself is still served in every state: each draws its name. */
 const roster = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/sections/:sectionId/students', answer)
