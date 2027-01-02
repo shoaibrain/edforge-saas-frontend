@@ -163,7 +163,7 @@ describe('Bill students: one child', () => {
     expect(await screen.findByText('1 invoice issued')).toBeTruthy()
   })
 
-  it('a one-off charge alone can not be billed, and the page says a fee is needed', async () => {
+  it('a one-off charge alone is billed with no fee', async () => {
     render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
     await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
     for (const box of screen.getAllByRole('checkbox', { name: /^Bill / })) if ((box as HTMLInputElement).checked) fireEvent.click(box)
@@ -173,8 +173,12 @@ describe('Bill students: one child', () => {
     fireEvent.change(name!, { target: { value: 'Picnic' } })
     fireEvent.change(amount!, { target: { value: '500' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }))
-    expect((await screen.findAllByText('Tick a fee too. A one-off charge is added to a fee bill.')).length).toBeGreaterThan(0)
-    expect((screen.getByRole('button', { name: 'Issue invoice' }) as HTMLButtonElement).disabled).toBe(true)
+    await dockReady()
+    fireEvent.click(screen.getByRole('button', { name: 'Issue invoice' }))
+    await waitFor(() => expect(h.generate).toHaveBeenCalledTimes(1))
+    expect(h.generate.mock.calls[0]![0].data).toMatchObject({
+      billingPeriod: 'Second Term 2083', feeStructureIds: [], customLineItems: [{ name: 'Picnic', amount: 500 }],
+    })
   })
 
   it('several months make one invoice per month', async () => {
@@ -403,6 +407,26 @@ describe('Bill students: whole grades', () => {
     await dockReady()
     expect(within(aside).getByText('4 new invoices')).toBeTruthy()
     expect(aside.querySelector('[data-skeleton]')).toBeNull()
+  })
+})
+
+describe('Bill students: a one-off charge for whole grades', () => {
+  it('goes to everyone picked with no fee ticked', async () => {
+    render(<BillStudentsPage schoolId="s-1" />)
+    fireEvent.click(screen.getByRole('button', { name: '+ All grades · 31' }))
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
+    for (const box of screen.getAllByRole('checkbox', { name: /^Bill / })) if ((box as HTMLInputElement).checked) fireEvent.click(box)
+    fireEvent.click(screen.getByRole('button', { name: /One-off charge/ }))
+    const dialog = screen.getByRole('dialog')
+    const [name, amount] = within(dialog).getAllByRole('textbox')
+    fireEvent.change(name!, { target: { value: 'Picnic' } })
+    fireEvent.change(amount!, { target: { value: '500' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }))
+    await dockReady()
+    fireEvent.click(screen.getByRole('button', { name: 'Issue 4' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Issue them' }))
+    await waitFor(() => expect(h.bulk).toHaveBeenCalledTimes(1))
+    expect(h.bulk.mock.calls[0]![0].data).toMatchObject({ feeStructureIds: [], customLineItems: [{ name: 'Picnic', amount: 500 }] })
   })
 })
 
