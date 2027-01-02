@@ -1,12 +1,11 @@
 /**
  * The papers the sample school keeps about its staff, as the staff profile and Today draw them. The
- * design draws Claire Greene's and Robert Turner's whole (documents/staff-papers). For the others it
- * names one paper and counts the rest, so the rest are the server's own kinds, to make the count.
+ * design draws Claire Greene's and Robert Turner's whole (documents/staff-papers), and nobody else's.
  *
  * Test only: never import this from application code.
  */
 import { canReadDocument, type DocumentActorRole, type DocumentTypeId, type RecordDocumentListDto, type RecordDocumentResponseDto } from '@aibrains/shared-types'
-import { SAMPLE, relatedId, samplePersona, sessionPersona, staffNamed, userIdOf } from '.'
+import { SAMPLE, SAMPLE_PHOTO, relatedId, samplePersona, sessionPersona, staffNamed, userIdOf } from '.'
 
 interface Paper { kind: DocumentTypeId; title?: string; expiresOn?: string; number?: string; added?: string; by?: string }
 const LETTER: Paper = { kind: 'appointment_letter' }
@@ -33,8 +32,10 @@ const papersOf = (staffId: string): RecordDocumentResponseDto[] => {
   const [who, papers] = Object.entries(PAPERS).find(([persona]) => samplePersona(persona).staffId === staffId) ?? ['', []]
   return papers.map((p, i) => ({
     documentId: relatedId(staffId, `e${i.toString().padStart(7, '0')}`), ownerType: 'staff', ownerId: staffId, schoolId: SAMPLE.school.id, documentType: p.kind,
-    fileName: `${who}-${p.kind}.pdf`, fileType: 'application/pdf', fileSize: 48_000, ...(p.title && { documentTitle: p.title }), ...(p.expiresOn && { expiresOn: p.expiresOn }), ...(p.number && { issuerDocumentIdentificationCode: p.number }),
-    status: 'ready', downloadUrl: `/api/papers/${relatedId(staffId, `e${i.toString().padStart(7, '0')}`)}`, uploadedAt: `${p.added ?? SAMPLE.year.startDate}T15:00:00.000Z`, uploadedBy: p.by ? userIdOf(staffNamed(p.by)) : samplePersona('admin').userId,
+    // A photo is the one kind the server takes as an image only.
+    ...(p.kind === 'staff_photo' ? { fileName: `${who}-${p.kind}.jpg`, fileType: 'image/jpeg' } : { fileName: `${who}-${p.kind}.pdf`, fileType: 'application/pdf' }),
+    fileSize: 48_000, ...(p.title && { documentTitle: p.title }), ...(p.expiresOn && { expiresOn: p.expiresOn }), ...(p.number && { issuerDocumentIdentificationCode: p.number }),
+    status: 'ready', downloadUrl: p.kind === 'staff_photo' ? SAMPLE_PHOTO : `/api/papers/${relatedId(staffId, `e${i.toString().padStart(7, '0')}`)}`, uploadedAt: `${p.added ?? SAMPLE.year.startDate}T15:00:00.000Z`, uploadedBy: p.by ? userIdOf(staffNamed(p.by)) : samplePersona('admin').userId,
   }))
 }
 
