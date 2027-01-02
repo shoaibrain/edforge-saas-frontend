@@ -116,8 +116,11 @@ export function useStaffProfile(staffId: string, schoolId: string | null, today:
     retryLeave: () => void leave.refetch(),
     credentials: credentials.data ?? [],
     documents: documents.data?.items ?? NO_DOCUMENTS,
-    /** The school keeps staff papers in EdForge, or that is not known yet. */
-    papersKept: documents.state !== 'off' && documents.state !== 'refused',
+    /** The school keeps staff papers in EdForge, or that is not known yet. A leader who is refused is told so on the page itself. */
+    papersKept: documents.state !== 'off' && (lead || documents.state !== 'refused'),
+    /** Nothing is known to be on file only once the read came back; a failed one is not "no papers". */
+    papersRead: documents.state,
+    lead,
     /** Who added a paper, by their sign-in; only the school's leaders read the staff list. */
     nameOfUser,
     /** Asks for those names again, when they didn't come. */

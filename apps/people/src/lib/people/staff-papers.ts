@@ -48,9 +48,6 @@ export function onShelf(papers: readonly StaffPaper[], today: string): StaffPape
   return papers.filter((p) => p.status !== 'pending').sort((a, b) => place(a) - place(b))
 }
 
-/** The same paper on file that `paper` renews. */
-export const renews = (paper: StaffPaper, all: readonly StaffPaper[]) => all.find((p) => p !== paper && p.status === 'ready' && !!p.expiresOn && p.documentType === paper.documentType)
-
 const wide = (type: string | undefined) => !type || ratioOf(drawnAs(type)) > 1
 
 /** Cards and diplomas lie wide, pages stand tall; all in a row stand on one line. On a phone two wide ones side by side need no height above them. */

@@ -6,7 +6,7 @@ import { QueryClient } from '@tanstack/react-query'
 const api = vi.hoisted(() => ({ sendSchoolDocument: vi.fn(), readSchoolDocuments: vi.fn(), removeSchoolDocument: vi.fn() }))
 vi.mock('@edforge/api-client/hooks', async (orig) => ({ ...(await orig<object>()), ...api }))
 
-import { forgetSends, sendAgain, sendPaper, stopSending, usePaperSends } from '../paper-sends'
+import { finishRenewals, forgetSends, sendAgain, sendPaper, stopSending, usePaperSends } from '../paper-sends'
 
 const client = new QueryClient()
 const paper = () => ({ schoolId: 's1', staffId: 'p1', file: new File(['x'], 'license.pdf', { type: 'application/pdf' }), details: { documentType: 'licence' as const, expiresOn: '2032-02-23' }, replaces: ['old'] })
@@ -23,6 +23,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   act(forgetSends)
+  localStorage.clear()
   online(true)
   vi.useRealTimers()
 })
@@ -98,4 +99,58 @@ it('stops a send, and keeps nothing of it', async () => {
   expect(signal?.aborted).toBe(true)
   expect(sends.current).toEqual([])
   expect(api.removeSchoolDocument).not.toHaveBeenCalled()
+})
+
+it('tries again when the old paper would not go, and remembers it when it still stays', async () => {
+  api.readSchoolDocuments.mockResolvedValue(list('ready'))
+  api.removeSchoolDocument.mockRejectedValue(new Error('down'))
+  const sends = open()
+  act(() => sendPaper(paper(), client))
+  await pass(0)
+  await pass(8_000)
+  expect(api.removeSchoolDocument).toHaveBeenCalledTimes(3)
+  expect(sends.current).toEqual([])
+
+  // The next opening finds both on file: it says so while the old one stays, and is done once it went.
+  expect(await finishRenewals('s1', 'p1', list('ready').items, client)).toBe(false)
+  api.removeSchoolDocument.mockResolvedValue(undefined)
+  expect(await finishRenewals('s1', 'p1', list('ready').items, client)).toBe(true)
+  api.removeSchoolDocument.mockClear()
+  await finishRenewals('s1', 'p1', list('ready').items, client)
+  expect(api.removeSchoolDocument).not.toHaveBeenCalled()
+})
+
+it('takes off the old paper later when EdForge was closed during the check', async () => {
+  api.readSchoolDocuments.mockResolvedValue(list('scanning'))
+  open()
+  act(() => sendPaper(paper(), client))
+  await pass(0)
+  act(forgetSends)
+  await finishRenewals('s1', 'p1', list('scanning').items, client)
+  expect(api.removeSchoolDocument).not.toHaveBeenCalled()
+  await finishRenewals('s1', 'p1', list('ready').items, client)
+  expect(api.removeSchoolDocument).toHaveBeenCalledExactlyOnceWith('s1', { staffId: 'p1' }, 'old')
+})
+
+it('leaves the old paper when the new one failed its check after EdForge was closed', async () => {
+  api.readSchoolDocuments.mockResolvedValue(list('scanning'))
+  open()
+  act(() => sendPaper(paper(), client))
+  await pass(0)
+  act(forgetSends)
+  await finishRenewals('s1', 'p1', list('quarantined').items, client)
+  await finishRenewals('s1', 'p1', list('ready').items, client)
+  expect(api.removeSchoolDocument).not.toHaveBeenCalled()
+})
+
+it('keeps nothing of a paper stopped just as it arrived', async () => {
+  let arrive: (d: { documentId: string }) => void = () => undefined
+  api.sendSchoolDocument.mockImplementation(() => new Promise((resolve) => (arrive = resolve)))
+  const sends = open()
+  act(() => sendPaper(paper(), client))
+  await pass(0)
+  act(() => stopSending(sends.current[0]!.id))
+  arrive({ documentId: 'new' })
+  await pass(0)
+  expect(api.removeSchoolDocument).toHaveBeenCalledExactlyOnceWith('s1', { staffId: 'p1' }, 'new')
 })

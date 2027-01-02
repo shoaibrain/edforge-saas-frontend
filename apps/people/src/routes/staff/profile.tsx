@@ -409,9 +409,16 @@ export default function StaffProfilePage() {
   if (full) {
     const sub = left ? leftLabel : yearsLabel && t('staffProfile.record.since', { year: yearsLabel })
     record.push(<RecordRow key="details" title={t('staffProfile.record.details')} sub={[sub, code && t('staffProfile.record.staffNo', { no: code })].filter(Boolean).join(' · ')} {...(left ? {} : go('details'))} />)
-    if (papers.length > 0) {
+    // The papers page is drawn for the school's leaders, teachers and drivers: for them it opens with nothing on file too.
+    const opens = p.lead || staff.role === 'teacher' || p.buses.length > 0
+    const unread = p.papersKept && !left && p.papersRead !== 'ready' && p.papersRead !== 'loading'
+    if (papers.length > 0 || unread || (opens && !left && p.papersRead === 'ready')) {
       const title = t('staffProfile.record.papers')
-      const sub = t('staffProfile.record.papersSub', { count: papers.length - 1, n: n(papers.length - 1), first: papers[0].name })
+      const sub = unread
+        ? t('staffPapers.error', { first })
+        : papers.length === 0
+          ? t(viewer.self ? 'staffPapers.empty.mine' : 'staffPapers.empty.title', { first })
+          : t('staffProfile.record.papersSub', { count: papers.length - 1, n: n(papers.length - 1), first: papers[0].name })
       if (p.papersKept && !left) {
         papersRow = (
           <div className="relative border-t border-separator pl-4 pr-10 [&_.ed-cap_b]:font-normal!">

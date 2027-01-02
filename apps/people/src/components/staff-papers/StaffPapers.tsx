@@ -51,7 +51,8 @@ import {
   mayChange,
   onShelf,
   paperToRenew,
-  renews,
+  finishRenewals,
+  replacedBy,
   sendAgain,
   sendPaper,
   stopSending,
@@ -105,6 +106,8 @@ interface Adding {
   likely?: PaperKind
   /** The file that failed the check, which a clean copy takes the place of. */
   insteadOf?: string
+  /** The paper on file this one was asked to renew. */
+  renews?: string
 }
 
 export function StaffPapers({ schoolId, staffId, first, name, photoUrl, context, job, because, self, teacher, license, roles, myUserId, nameOf, retryNames, back }: StaffPapersProps) {
@@ -153,13 +156,14 @@ export function StaffPapers({ schoolId, staffId, first, name, photoUrl, context,
     return () => clearInterval(timer)
   }, [papers, checking, online, refetch])
 
-  // The address of a picture changes at every read; the one already shown stays, so nothing loads twice.
-  const pictures = useRef(new Map<string, string>())
+  // The address of a picture changes at every read; the one already shown stays while it still opens, so nothing loads twice.
+  const pictures = useRef(new Map<string, { url: string; at: number }>())
   const pictureOf = (paper: StaffPaper) => {
     if (!paper.fileType.startsWith('image/') || !paper.downloadUrl) return undefined
     const held = pictures.current.get(paper.documentId)
-    if (!held) pictures.current.set(paper.documentId, paper.downloadUrl)
-    return held ?? paper.downloadUrl
+    if (held && readAt - held.at < LINK_MS) return held.url
+    pictures.current.set(paper.documentId, { url: paper.downloadUrl, at: readAt })
+    return paper.downloadUrl
   }
 
   const choose = (to: Omit<Adding, 'file'> = {}) => {
@@ -181,9 +185,27 @@ export function StaffPapers({ schoolId, staffId, first, name, photoUrl, context,
     setWaitingFiles([])
   }
 
-  const urgent = papers && paperToRenew(papers, today)
+  const onTheWay = new Set(sends.flatMap((s) => s.replaces))
+  const urgent = papers && paperToRenew(papers.filter((p) => !onTheWay.has(p.documentId)), today)
   const urgentKind = urgent && (kinds as readonly string[]).includes(urgent.documentType) ? (urgent.documentType as PaperKind) : undefined
-  const renewing = (kind: PaperKind) => (urgent?.documentType === kind ? urgent : papers?.find((p) => p.documentType === kind && p.status === 'ready' && !!p.expiresOn))
+  // Only the paper running out, or the one the person chose to renew, gives way. Any other paper is added beside what is on file.
+  const renewing = (kind: PaperKind) => papers?.find((p) => p.documentId === (adding?.renews ?? urgent?.documentId) && p.documentType === kind)
+
+  /** The paper on file a new one not through its check yet takes the place of. */
+  const gives = (p: StaffPaper) => {
+    const old = replacedBy(p.documentId)
+    return papers?.find((other) => old.includes(other.documentId)) ?? (urgent?.documentType === p.documentType ? urgent : undefined)
+  }
+
+  // A renewed paper whose check ended while EdForge was closed still has its old one beside it.
+  const told = useRef(false)
+  useEffect(() => {
+    if (!papers || !edit || !online) return
+    void finishRenewals(schoolId, staffId, papers, client).then((all) => {
+      if (!all && !told.current) toast({ message: t('staffPapers.stillThere') })
+      told.current = !all
+    })
+  }, [papers, edit, online, schoolId, staffId, client, toast, t])
 
   const dropping = useDrop({ root: shelf, off: () => !edit || !online || !!adding || !!reading, onPut: (files, kind) => take(files, kind ? { likely: kind as PaperKind } : {}) })
 
@@ -257,7 +279,7 @@ export function StaffPapers({ schoolId, staffId, first, name, photoUrl, context,
           kinds={kinds}
           likely={adding.likely}
           renewing={renewing}
-          onChangeFile={() => choose({ likely: adding.likely, insteadOf: adding.insteadOf })}
+          onChangeFile={() => choose({ likely: adding.likely, insteadOf: adding.insteadOf, renews: adding.renews })}
           onClose={closePanel}
           onAdd={add}
         />
@@ -284,7 +306,7 @@ export function StaffPapers({ schoolId, staffId, first, name, photoUrl, context,
   if (nothing) {
     const usual = (['appointment_letter', 'staff_id_copy', 'licence'] as const).filter((kind) => self || (kinds as readonly string[]).includes(kind))
     return frame(
-      <div ref={shelf} className="mt-4 pl-1.25">
+      <div ref={shelf} className={cn('ef-papers pl-1.25', device === 'ipad' ? 'mt-8' : 'mt-4')}>
         <Empty
           title={self ? t('staffPapers.empty.mine') : t('staffPapers.empty.title', { first })}
           text={`${t(self ? 'staffPapers.empty.usualMine' : usual.length === 3 ? 'staffPapers.empty.usual' : 'staffPapers.empty.usualTwo', { context, first, license: lower(license) })} ${t('staffPapers.empty.reminder')}`}
@@ -308,7 +330,7 @@ export function StaffPapers({ schoolId, staffId, first, name, photoUrl, context,
   const paperName = (p: StaffPaper) => kindName(p.documentType, p.documentTitle)
   const nameOfShown = (x: Shown) => {
     const plain = x.send ? kindName(x.send.details.documentType, x.send.details.documentTitle) : paperName(x.paper)
-    const renewal = x.send ? x.send.replaces.length > 0 : x.paper.status !== 'ready' && !!renews(x.paper, papers)
+    const renewal = x.send ? x.send.replaces.length > 0 : x.paper.status !== 'ready' && !!gives(x.paper)
     return renewal ? t('staffPapers.renewedName', { paper: plain }) : plain
   }
   const say = (s: PaperSend) =>
@@ -345,8 +367,8 @@ export function StaffPapers({ schoolId, staffId, first, name, photoUrl, context,
   const lead = () => {
     const top = shown[0]!
     if (top.send) return top.send.replaces.length > 0 ? t(`staffPapers.way.${top.send.step}`, { paper: renewalWords(top) }) : say(top.send).lead
-    if (top.paper.status === 'quarantined' && edit) return t('staffPapers.apart.lead', { paper: renews(top.paper, papers) ? renewalWords(top) : t('staffPapers.newPaper') })
-    if (top.paper.status === 'scanning') return t(`staffPapers.way.${slow(top.paper) ? 'slow' : 'checking'}`, { paper: renews(top.paper, papers) ? renewalWords(top) : t('staffPapers.newPaper') })
+    if (top.paper.status === 'quarantined' && edit) return t('staffPapers.apart.lead', { paper: gives(top.paper) ? renewalWords(top) : t('staffPapers.newPaper') })
+    if (top.paper.status === 'scanning') return t(`staffPapers.way.${slow(top.paper) ? 'slow' : 'checking'}`, { paper: gives(top.paper) ? renewalWords(top) : t('staffPapers.newPaper') })
     if (!urgent) return undefined
     const left = daysLeft(urgent, today)!
     const words = { first, paper: lower(paperName(urgent)), date: date.format(urgent.expiresOn!.slice(0, 10), 'monthDay'), when: left === 0 ? t('staffPapers.when.today') : t('staffPapers.when.in', { count: left, n: n(left) }), count: Math.abs(left), n: n(Math.abs(left)) }
@@ -392,11 +414,11 @@ export function StaffPapers({ schoolId, staffId, first, name, photoUrl, context,
     const mine = mayChange(p.documentType, roles)
     if (p.status === 'scanning') return <SendBox say={sayChecking(p)} moving={!slow(p)} onAct={() => undefined} />
     if (p.status === 'quarantined') {
-      const old = renews(p, papers)
-      const acts: LookAct[] = mine && online ? [{ label: t('staffPapers.apart.again'), icon: 'upload', onPress: () => choose({ likely: p.documentType as PaperKind, insteadOf: p.documentId }) }, { label: t('staffPapers.apart.delete'), icon: 'delete', onPress: () => void drop(p) }] : []
+      const old = gives(p)
+      const acts: LookAct[] = mine && online ? [{ label: t('staffPapers.apart.again'), icon: 'upload', onPress: () => choose({ likely: p.documentType as PaperKind, insteadOf: p.documentId, renews: old?.documentId }) }, { label: t('staffPapers.apart.delete'), icon: 'delete', onPress: () => void drop(p) }] : []
       return <KeptApart stays={old ? t('staffPapers.apart.stays', { paper: p.documentType === 'licence' ? t('staffPapers.license') : t('staffPapers.copy'), date: date.format(old.expiresOn!.slice(0, 10), 'monthDay') }) : undefined} acts={acts} />
     }
-    const acts: LookAct[] = mine ? [...(p.expiresOn ? [{ label: p.documentType === 'licence' ? t('staffPapers.renew') : t('staffPapers.renewCopy'), icon: 'upload' as const, onPress: () => choose({ likely: p.documentType as PaperKind }) }] : []), { label: t('staffPapers.delete.act'), icon: 'delete', off: !online, onPress: () => void drop(p) }] : []
+    const acts: LookAct[] = mine ? [...(p.expiresOn ? [{ label: p.documentType === 'licence' ? t('staffPapers.renew') : t('staffPapers.renewCopy'), icon: 'upload' as const, onPress: () => choose({ likely: p.documentType as PaperKind, renews: p.documentId }) }] : []), { label: t('staffPapers.delete.act'), icon: 'delete', off: !online, onPress: () => void drop(p) }] : []
     return <OnFile facts={factsOf(p)} href={p.downloadUrl} onOpen={() => openPaper(x)} acts={acts} />
   }
 

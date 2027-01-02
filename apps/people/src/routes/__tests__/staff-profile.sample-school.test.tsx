@@ -251,14 +251,14 @@ describe('Claire Greene, as each persona opens her page', () => {
 })
 
 describe('the other three people, and their own pages', () => {
-  it('office (Nathan Lawson, as admin): his job and leave, no Teaches and no papers', async () => {
+  it('office (Nathan Lawson, as admin): his job and leave, no Teaches, and a way to his first paper', async () => {
     openAs('admin', { who: 'Nathan Lawson' })
     await settled()
     expect(screen.getByText('Office assistant · Office')).toBeInTheDocument()
     expect(screen.getByText('In today, 8:38 AM')).toBeInTheDocument()
     expect(rowTexts('Work')).toEqual(['Leave', '1 day taken · nothing coming up'])
     expect(rowTexts('Contact')).toEqual(['Phone and home', '(970) •••-0144 · 4 Elm Court, Ridgeton'])
-    expect(recordTexts()).toEqual(['Details', 'Here since 2024–25 · staff no. AR-0008', 'Sign-in', 'Has a login · nathan.lawson@alderridge.example'])
+    expect(recordTexts()).toEqual(['Details', 'Here since 2024–25 · staff no. AR-0008', 'Papers', 'No papers on file for Nathan yet', 'Sign-in', 'Has a login · nathan.lawson@alderridge.example'])
   })
 
   it('nurse (Grace Holloway, as admin)', async () => {

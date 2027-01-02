@@ -30,6 +30,34 @@ const CHECK_EVERY_MS = 4_000
 /** After a minute the page stops saying "about 20 seconds". */
 const SLOW_AFTER_MS = 60_000
 
+/** How often taking the old paper off is tried before the page has to say it is still there. */
+const TAKE_OFF_TRIES = 3
+
+/**
+ * Which papers each new one takes the place of, by document id. Kept on this
+ * device, so a check that ends after EdForge was closed still clears the old
+ * paper the next time these papers are opened.
+ */
+const RENEWALS = 'edforge:paper-renewals'
+type Renewals = Record<string, string[]>
+function renewals(): Renewals {
+  try {
+    return (JSON.parse(localStorage.getItem(RENEWALS) ?? '{}') ?? {}) as Renewals
+  } catch {
+    return {}
+  }
+}
+function remember(documentId: string, replaces: string[] | undefined) {
+  const { [documentId]: _, ...rest } = renewals()
+  try {
+    localStorage.setItem(RENEWALS, JSON.stringify(replaces?.length ? { ...rest, [documentId]: replaces } : rest))
+  } catch {
+    // Without storage the open page still finishes the job itself.
+  }
+}
+/** The papers on file `documentId` was sent to take the place of, as far as this device knows. */
+export const replacedBy = (documentId: string): readonly string[] => renewals()[documentId] ?? []
+
 let sends: readonly PaperSend[] = []
 const stops = new Map<number, AbortController>()
 const listeners = new Set<() => void>()
@@ -63,6 +91,40 @@ const pause = (signal: AbortSignal, ms?: number) =>
     signal.addEventListener('abort', done)
   })
 
+/** Takes the old papers off the file, and says whether they all went. What did not go is remembered. */
+async function takeOff(schoolId: string, staffId: string, documentId: string, old: readonly string[], tries = TAKE_OFF_TRIES): Promise<boolean> {
+  let left = [...old]
+  for (let i = 0; i < tries && left.length > 0; i++) {
+    if (i > 0) await new Promise((resolve) => setTimeout(resolve, CHECK_EVERY_MS))
+    const gone = await Promise.all(left.map((id) => removeSchoolDocument(schoolId, { staffId }, id).then(() => true, () => false)))
+    left = left.filter((_, n) => !gone[n])
+  }
+  remember(documentId, left)
+  return left.length === 0
+}
+
+/**
+ * Finishes renewals whose check ended while nobody here was watching: the new
+ * paper is on file and the old one still beside it. False when an old one
+ * could not be taken off.
+ */
+export async function finishRenewals(schoolId: string, staffId: string, papers: readonly { documentId: string; status: string }[], client: QueryClient): Promise<boolean> {
+  const onFile = new Set(papers.map((p) => p.documentId))
+  const done = papers.filter((p) => p.status !== 'scanning' && p.status !== 'pending' && !sends.some((s) => s.documentId === p.documentId) && replacedBy(p.documentId).length > 0)
+  let all = true
+  for (const p of done) {
+    const old = replacedBy(p.documentId).filter((id) => onFile.has(id))
+    if (p.status !== 'ready' || old.length === 0) remember(p.documentId, undefined)
+    else {
+      const gone = await takeOff(schoolId, staffId, p.documentId, old, 1)
+      // Read again only when something went, or a paper that won't go would be asked for without end.
+      if (gone) await client.invalidateQueries({ queryKey: ['record-documents', schoolId] })
+      all = gone && all
+    }
+  }
+  return all
+}
+
 async function run(id: number, client: QueryClient) {
   const stop = new AbortController()
   stops.set(id, stop)
@@ -85,6 +147,9 @@ async function run(id: number, client: QueryClient) {
     addEventListener('offline', end)
     try {
       const document = await sendSchoolDocument(schoolId, owner, { file, details }, { onProgress: (pct) => change(id, { pct }), signal: attempt.signal })
+      // Stopped just as it arrived: it comes off again, since nothing of a stopped paper is kept.
+      if (stop.signal.aborted) return void removeSchoolDocument(schoolId, owner, document.documentId).catch(() => undefined)
+      remember(document.documentId, replaces)
       change(id, { step: 'checking', documentId: document.documentId })
       break
     } catch {
@@ -103,7 +168,7 @@ async function run(id: number, client: QueryClient) {
     const document = list?.items.find((d) => d.documentId === held(id)?.documentId)
     if (list && document?.status !== 'scanning' && document?.status !== 'pending') {
       // A copy that failed the check, or was deleted meanwhile, takes nothing off the file.
-      if (document?.status === 'ready') await Promise.all(replaces.map((old) => removeSchoolDocument(schoolId, owner, old).catch(() => undefined)))
+      if (document?.status === 'ready') await takeOff(schoolId, staffId, document.documentId, replaces)
       else if (document) client.setQueryData(schoolDocumentKeys.list(schoolId, owner), list)
       await refresh()
       return drop(id)
