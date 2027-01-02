@@ -3114,7 +3114,10 @@
         "notTaken": "हाजिरी बाँकी"
       },
       "roll": {
-        "leaveWord": { "approved": "बिदा स्वीकृत", "asked": "बिदा मागिएको" },
+        "leaveWord": {
+          "approved": "बिदा स्वीकृत",
+          "asked": "बिदा मागिएको"
+        },
         "correctTitle": "हाजिरी सच्याउनुहोस् · {{date}}",
         "dayLabel": "दिन",
         "day": "दिन",
@@ -7163,7 +7166,7 @@
     "noScore": "no score",
     "notTaking": "not taking",
     "look": "Look at the change",
-    "changeTitle": "Change a checked score?",
+    "changeTitle": "स्वीकृत अंक परिवर्तन गर्ने?",
     "quoted": "\"{{reason}}\"",
     "approveTo": "Approve {{to}}",
     "declineNote": "Decline with a note",
@@ -7185,7 +7188,7 @@
     "emptyBody": "Add papers to the exam and they appear here.",
     "loading": "Loading the scores",
     "errorTitle": "The scores couldn't open",
-    "offline": "No internet. Showing the scores as last loaded.",
+    "offline": "इन्टरनेट छैन। {{time}} मा यहाँ जे थियो त्यही देखाइएको छ। फेरि अनलाइन नहुन्जेल परिवर्तन गर्न मिल्दैन।",
     "denyTitle": "The exam coordinator checks scores",
     "denyWho": "Your own papers are under Classes, each with its score sheet.",
     "noteToTeacher": "Note to the teacher",
@@ -7195,7 +7198,22 @@
     "lockHelp": "यसका अङ्क फेरि बदल्न वा फिर्ता पठाउन मिल्दैन।",
     "cancel": "रद्द गर्नुहोस्",
     "openPaper": "{{paper}} खोल्नुहोस्, {{state}}",
-    "papersOf": "{{name}} का पेपरहरू"
+    "papersOf": "{{name}} का पेपरहरू",
+    "allLockedTitle": "हरेक पत्र जाँचिएर लक भएको छ",
+    "allLockedBody": "{{exam}} को नतिजा अब तयार गर्न सकिन्छ।",
+    "draw": "नतिजा तयार गर्नुहोस्",
+    "remind": "{{name}} लाई सम्झाउनुहोस्",
+    "reminded": "सम्झाइयो",
+    "remindFailed": "सम्झाउने सन्देश पठाउन सकिएन। फेरि प्रयास गर्नुहोस्।",
+    "remindNotAll": "सबै कक्षाका लागि सम्झाउन सकिएन।",
+    "partBy": "{{part}}: {{name}}",
+    "whoEntered": "कसले के प्रविष्ट गर्‍यो",
+    "finished": "{{date}} मा सकियो",
+    "sendBackTo": "{{name}} लाई फिर्ता पठाउनुहोस्",
+    "returnHelpNamed": "पत्र फेरि अंक भर्न खुल्छ। भरिसकेका अंक रहन्छन्, र {{name}} ले अंक तालिकाको माथि तपाईंको टिप्पणी देख्नुहुन्छ।",
+    "sentOnly": "Sent {{date}}",
+    "errorBody": "विद्यालयको सर्भरले जवाफ दिएन। तपाईंले भरेको केही हराएको छैन। जडान जाँचेर फेरि प्रयास गर्नुहोस्।",
+    "denyBack": "आजमा फर्कनुहोस्"
   },
   "examResults": {
     "title": "{{name}} results",

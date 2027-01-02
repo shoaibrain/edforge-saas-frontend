@@ -7,6 +7,7 @@
  * Test only: never import this from application code.
  */
 
+import { UNIT_TEST, unitSheets } from '../fixtures/sample-school/exam-sheets'
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import { GRADE_LEVEL_OPTIONS, type SectionAttendanceResponseDto, type SendStaffMessageDto, type StaffMessageSendDto } from '@aibrains/shared-types'
 import { SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, studentsOf, workspaceSettingsDto, classByKey, userIdOf, academicYearDto, schoolDto, sessionPersona } from '../fixtures/sample-school'
@@ -104,6 +105,7 @@ const students = (answer: Parameters<typeof http.get>[1]) => http.get('/api/acad
  * The admin's list as it was saved before the connection went: the first read answers with every
  * student and says there is more, and the read of the rest finds no network.
  */
+const checkSheets = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/exams/:examId/score-sheets', answer)
 const savedThenOffline = students(({ request }) => {
   const url = new URL(request.url)
   if (url.searchParams.get('cursor')) return HttpResponse.error()
@@ -1129,6 +1131,14 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   'academics-classes-marks:check': [],
   'academics-exams-scoring-teacher:default': [],
   'academics-exams-check-marks:default': [],
+  // Every sheet locked and no change waiting.
+  'academics-exams-check-marks:empty': [
+    checkSheets(() => HttpResponse.json({ examId: UNIT_TEST.examId, examStatus: UNIT_TEST.status, items: unitSheets('leader').map((s) => ({ ...s, state: 'locked', allowed: [] })) })),
+    http.get('/api/academics/exams/:examId/score-change-requests', () => HttpResponse.json({ items: [] })),
+  ],
+  'academics-exams-check-marks:error': [checkSheets(() => HttpResponse.json({ message: 'Score sheets could not be read' }, { status: 500 }))],
+  'academics-exams-check-marks:loading': [checkSheets(held)],
+  'academics-exams-check-marks:offline': [],
   'academics-exams-results:offline': [],
   'academics-exams-results:ready': [],
   'academics-exams-results:scoring': [],

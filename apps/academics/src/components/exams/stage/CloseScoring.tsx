@@ -13,7 +13,7 @@ import { closesEarly, overrideReasonProblem, transitionRefusal } from '../../../
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { EarlyCloseReason } from '../detail/EarlyCloseReason'
 
-export function CloseScoring({ exam, ctx }: { exam: ExamResponseDto; ctx: ExamsContext }) {
+export function CloseScoring({ exam, ctx, label, variant = 'gray', className, asked = false, onDone }: { exam: ExamResponseDto; ctx: ExamsContext; label?: string; variant?: 'gray' | 'filled'; className?: string; asked?: boolean; onDone?: () => void }) {
   const { t, formatNumber } = useAcademicsI18n()
   const transition = useTransitionExamStatus()
   const [ask, setAsk] = useState<'close' | 'missing' | null>(null)
@@ -25,6 +25,7 @@ export function CloseScoring({ exam, ctx }: { exam: ExamResponseDto; ctx: ExamsC
 
   const done = () => {
     setAsk(null)
+    onDone?.()
     setReason('')
     setTried(false)
     setRefusedEarly(false)
@@ -56,9 +57,9 @@ export function CloseScoring({ exam, ctx }: { exam: ExamResponseDto; ctx: ExamsC
 
   return (
     <>
-      <Button variant="gray" onClick={() => setAsk('close')}>{t('examCheck.close')}</Button>
+      <Button variant={variant} className={className} onClick={() => setAsk('close')}>{label ?? t('examCheck.close')}</Button>
       <ConfirmSheet
-        open={ask === 'close'}
+        open={ask === 'close' || (asked && !ask)}
         tone="danger"
         title={t('examModule.confirm.in_progress_closed.title')}
         body={

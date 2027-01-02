@@ -7,13 +7,16 @@ import { CheckScores } from '../CheckScores'
 
 const changes = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
 const move = vi.hoisted(() => vi.fn(async () => ({})))
+const remind = vi.hoisted(() => vi.fn())
 vi.mock('../../../../hooks/useExams', () => ({ useTransitionExamStatus: () => ({ mutate: vi.fn(), isPending: false }) }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('@edforge/api-client/hooks', () => ({
   useScoreChanges: () => changes.current,
   useDecideScoreChange: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
   useMoveScoreSheet: () => ({ mutateAsync: move }),
+  useRemindScoresDue: () => ({ mutate: remind, isPending: false, isError: false }),
 }))
+vi.mock('@edforge/api-client/features', async (original) => ({ ...(await original<object>()), useFeature: (key: string) => key === 'acadApprovalsInbox' }))
 vi.mock('@edforge/date-utils', async (original) => ({ ...(await original<object>()), useSchoolSettings: () => ({ timezone: 'UTC' }) }))
 
 const sheet = (sectionName: string, courseName: string, state: string, entered: number, part = 'whole') => ({
@@ -36,6 +39,7 @@ const read = {
   ctx: { schoolId: 's', lang: 'en', perms: { view: true, transition: true }, gradeOrder: ['8', '9'], gradeLabel: (g: string) => `Grade ${g}` },
   exam: { examId: 'e1', examName: 'Unit test 2', status: 'in_progress', gradeLevels: ['8', '9'] },
   on: true,
+  readAt: 0,
   papers,
   loading: false,
   error: null,
@@ -90,6 +94,14 @@ describe('CheckScores', () => {
     expect(move).toHaveBeenCalledWith({ action: 'check', examCourseId: 'Math', sectionId: '8A', part: 'Practical', expectedVersion: 2 })
   })
 
+  it('says who entered each part of a sent paper, by the name the server sends', () => {
+    const named = classPapers([{ ...sheet('8A', 'Math', 'submitted', 17, 'Theory'), submittedByName: 'Dana Reed', submittedAt: '2027-02-09T15:12:00Z' }] as never)
+    render(<CheckScores read={{ ...read, papers: named }} examId="e1" paper="Math" section="8A" />)
+    expect(screen.getByText('Who entered what')).toBeInTheDocument()
+    expect(screen.getByText(/Theory by Dana Reed · sent Feb 9/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Send back to Dana Reed' })).toBeInTheDocument()
+  })
+
   it('opens a paper in any state, and locks a checked one only after asking', async () => {
     const view = render(<CheckScores read={read} examId="e1" />)
     expect(screen.getByRole('button', { name: 'Open Math 9A, Not started' })).toBeInTheDocument()
@@ -105,9 +117,34 @@ describe('CheckScores', () => {
 })
 
 describe('CloseScoring', () => {
-  it('is offered to those who check, under the register', () => {
+  beforeEach(() => {
     changes.current = { state: 'success', data: { items: [] }, refetch: vi.fn() }
-    render(<CheckScores read={read} examId="e1" />)
+  })
+
+  it('is offered to those who check, under the register, once no paper waits to be checked', () => {
+    const view = render(<CheckScores read={read} examId="e1" />)
+    expect(screen.queryByRole('button', { name: 'Close scoring' })).not.toBeInTheDocument()
+    view.unmount()
+    render(<CheckScores read={{ ...read, papers: papers.filter((p) => p.stage !== 'submitted') }} examId="e1" />)
     expect(screen.getByRole('button', { name: 'Close scoring' })).toBeInTheDocument()
+  })
+
+  it('offers to draw the results once every paper is locked', () => {
+    const locked = classPapers([sheet('8A', 'English', 'locked', 18)] as never)
+    render(<CheckScores read={{ ...read, papers: locked }} examId="e1" />)
+    expect(screen.getByText('Every paper is checked and locked')).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Draw the results' })).toBeInTheDocument()
+  })
+})
+
+describe('Remind', () => {
+  const named = classPapers([{ ...sheet('9A', 'Math', 'entering', 0), teachers: [{ staffId: 't1', name: 'Dana Reed' }] }] as never)
+
+  it('reminds the teacher of the classes not started', () => {
+    changes.current = { state: 'success', data: { items: [] }, refetch: vi.fn() }
+    render(<CheckScores read={{ ...read, papers: named }} examId="e1" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Remind Dana' }))
+    expect(remind).toHaveBeenCalledWith({ examId: 'e1', academicYearId: undefined, sectionIds: ['9A'] })
   })
 })
