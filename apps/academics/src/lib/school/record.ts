@@ -1,4 +1,5 @@
 /** What a student's record shows to whom, and the term in figures (design 2.0, academics/students/record). */
+import { billingPeriodName } from '@edforge/date-utils'
 import type { Persona } from '@edforge/abac'
 
 export type RecordPageId = 'attendance' | 'grades' | 'fees' | 'family' | 'health' | 'details' | 'history' | 'guardians' | 'documents'
@@ -62,6 +63,8 @@ export interface TermDay {
   note?: string
   reason?: string
   sectionId?: string
+  /** The classes whose registers have the student away that day. */
+  classIds?: string[]
   /** When a late student came in, as the register wrote it. */
   at?: string
 }
@@ -89,6 +92,16 @@ export function term(records: readonly DayMark[], periods: readonly DayMark[] = 
     const had = cameLate.get(date)
     cameLate.set(date, had && (!p.checkInTime || had < p.checkInTime) ? had : p.checkInTime)
   }
+  // The school's mark for a day away names no class and keeps no reason; the class registers have both.
+  const awayIn = new Map<string, { classIds: string[]; reason?: string }>()
+  for (const p of periods) {
+    if (!AWAY.has(p.status)) continue
+    const date = p.date.slice(0, 10)
+    const had = awayIn.get(date) ?? { classIds: [] }
+    if (p.sectionId && !had.classIds.includes(p.sectionId)) had.classIds.push(p.sectionId)
+    had.reason ??= p.excuseReason?.trim() || undefined
+    awayIn.set(date, had)
+  }
   const byDay = new Map<string, DayMark>()
   for (const r of records) {
     const date = r.date.slice(0, 10)
@@ -102,8 +115,9 @@ export function term(records: readonly DayMark[], periods: readonly DayMark[] = 
       date: r.date,
       status: r.status === 'absent' || r.status === 'excused' ? r.status : r.status === 'late' ? 'late' : 'present',
       note: r.notes?.trim() || undefined,
-      reason: r.excuseReason?.trim() || undefined,
+      reason: r.excuseReason?.trim() || (AWAY.has(r.status) ? awayIn.get(r.date)?.reason : undefined),
       sectionId: r.ownerSectionId ?? r.sectionId,
+      ...(AWAY.has(r.status) && awayIn.get(r.date)?.classIds.length && { classIds: awayIn.get(r.date)!.classIds }),
       ...(r.status === 'late' && r.checkInTime && { at: r.checkInTime }),
     }))
   const absent = days.filter((d) => AWAY.has(d.status))
@@ -126,6 +140,20 @@ export interface Bill {
   dueDate: string
   amountDue: number
   grandTotal: number
+  billingPeriod?: string | null
+  billingPeriodRange?: string
+  lineItems?: readonly { description: string }[]
+}
+
+/** What a late bill is for, as far as the bill itself says: its one fee, else its period. */
+export function lateWhat(bill: Bill, language: string): { key: 'feeLateFor' | 'feeLateNamed' | 'feeLateBill' | 'feeLate'; fee?: string; period?: string } {
+  const period = billingPeriodName(bill, language)
+  const fee = bill.lineItems?.length === 1 ? bill.lineItems[0]!.description.trim() : ''
+  // "January tuition" already names January 2027.
+  const month = period?.match(/^(\p{L}+) \p{Nd}{4}$/u)?.[1] ?? period
+  if (fee && period && !fee.toLowerCase().includes(month!.toLowerCase())) return { key: 'feeLateFor', fee, period }
+  if (fee) return { key: 'feeLateNamed', fee }
+  return period ? { key: 'feeLateBill', period } : { key: 'feeLate' }
 }
 
 export interface Money {
