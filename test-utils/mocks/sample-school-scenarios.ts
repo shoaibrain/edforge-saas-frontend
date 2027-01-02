@@ -151,6 +151,32 @@ const NONE_MARKED = [
   }),
   http.get(`${A}/attendance`, () => HttpResponse.json({ items: [], hasMore: false })),
 ]
+/** Every class has taken attendance and everyone came. */
+const EVERYONE_IN = [
+  http.get(`${A}/attendance/overview`, () => {
+    const overview = attendanceOverview(TODAY)
+    const sections = overview.sectionCompletion.sections.map((x) => ({ ...x, recordedCount: x.studentCount, isComplete: true }))
+    const recorded = sections.filter((x) => x.keepsDailyRegister).reduce((n, x) => n + x.studentCount, 0)
+    return HttpResponse.json({
+      ...overview,
+      todaySummary: { ...overview.todaySummary, totalRecorded: recorded, present: recorded, absent: 0, excused: 0, late: 0 },
+      sectionCompletion: { ...overview.sectionCompletion, sections },
+    })
+  }),
+  http.get(`${A}/attendance`, () => HttpResponse.json({ items: [], hasMore: false })),
+]
+/** The morning before any class has saved: nothing recorded, nothing complete. */
+const BEFORE_ATTENDANCE = [
+  http.get(`${A}/attendance/overview`, () => {
+    const overview = attendanceOverview(TODAY)
+    return HttpResponse.json({
+      ...overview,
+      todaySummary: { ...overview.todaySummary, totalRecorded: 0, present: 0, absent: 0, excused: 0, late: 0 },
+      sectionCompletion: { ...overview.sectionCompletion, sections: overview.sectionCompletion.sections.map((x) => ({ ...x, recordedCount: 0, isComplete: false })) },
+    })
+  }),
+  http.get(`${A}/attendance`, () => HttpResponse.json({ items: [], hasMore: false })),
+]
 /** A teacher who isn't on the timetable yet. */
 const NO_CLASSES = [
   http.get(`${A}/sections`, ({ request }) => {
@@ -1405,6 +1431,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${EXAMS}:loading`]: [exams(held)],
 
   [`${STUDENTS}:default`]: [],
+  [`${STUDENTS}:absent-early`]: BEFORE_ATTENDANCE,
+  [`${STUDENTS}:absent-none`]: EVERYONE_IN,
   [`${STUDENTS}:to-fix`]: [],
   [`${STUDENTS}:enrollments`]: [],
   [`${STUDENTS}:big`]: [bigSchool],
