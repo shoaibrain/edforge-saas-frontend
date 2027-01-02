@@ -661,6 +661,7 @@
   },
   "day": {
     "classes": "Your classes this day",
+    "classesFailed": "Your classes could not load.",
     "schoolTimetable": "See the whole-school timetable for this day",
     "schoolDay": "School day",
     "schoolDayNothing": "School day · nothing else today",

@@ -33,6 +33,7 @@ import {
   type PhoneChromeTask,
 } from '@edforge/config/phone-chrome'
 import { useDockOwnsBack } from '@edforge/config/dock-place'
+import type { AppPath } from '@edforge/config/back'
 import { cn } from '../../utils'
 import { useIsPhone } from '../../hooks/useBreakpoint'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
@@ -47,7 +48,7 @@ import { useHigLabels } from './labels'
 export interface MobilePageBack {
   /** The previous screen's name ("Students"), never just "Back". */
   label: string
-  href?: string
+  href?: AppPath
   onPress?: () => void
   /** Show the ‹ chevron. Off for "Cancel" on a focused screen. @default true */
   chevron?: boolean
@@ -347,9 +348,10 @@ export function MobilePageFrame({
             </div>
           </div>
         ) : pushed && large ? (
-          <div className="flex items-start gap-3 px-4 pt-1">
+          // With large text the name has no room beside the face, so it goes under it.
+          <div className="flex flex-wrap items-start gap-3 px-4 pt-1">
             {leading && <div className="flex-none">{leading}</div>}
-            <div className="min-w-0 flex-1">
+            <div className="min-w-[min(12rem,100%)] flex-1 break-words">
               {subtitle && <div className="text-phone-footnote font-semibold leading-4.5 text-[rgb(var(--text-secondary))]">{subtitle}</div>}
               <h1 ref={titleRef} className="ef-display m-0 mt-0.5 text-phone-title2 leading-8 text-[rgb(var(--text-primary))]">
                 {pushedTitle}

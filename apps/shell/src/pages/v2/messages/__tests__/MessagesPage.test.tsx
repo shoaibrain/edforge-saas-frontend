@@ -348,7 +348,7 @@ describe('Messages', () => {
     state.search = { view: 'school' }
     state.sent = [alert]
     render(<MessagesPage />)
-    expect((await screen.findAllByText(alert.subject)).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('Absent at night attendance: Test house')).length).toBeGreaterThan(0)
     expect((await screen.findByRole('link', { name: 'Open night attendance' })).getAttribute('href')).toBe('/people/residence/night-attendance?night=2027-02-10')
   })
 
@@ -357,7 +357,7 @@ describe('Messages', () => {
     state.search = { view: 'school' }
     state.sent = [alert]
     render(<MessagesPage />)
-    expect((await screen.findAllByText(alert.subject)).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('Absent at night attendance: Test house')).length).toBeGreaterThan(0)
   })
 
   it('says it failed, never an empty list, when the staff inbox cannot be read', async () => {
@@ -374,7 +374,7 @@ describe('Messages', () => {
     state.search = { view: 'school' }
     state.system = [{ sendId: 'u1', category: 'attendance', title: alert.subject, body: alert.body, link: '/people/residence/night-attendance', deliveredAt: alert.sentAt }]
     render(<MessagesPage />)
-    expect((await screen.findAllByText(alert.subject)).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('Absent at night attendance: Test house')).length).toBeGreaterThan(0)
     expect((await screen.findByRole('link', { name: 'Open night attendance' })).getAttribute('href')).toBe('/people/residence/night-attendance')
   })
 

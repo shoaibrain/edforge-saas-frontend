@@ -318,3 +318,8 @@ export async function captureBulkWrites(page: Page, opts: CaptureOptions = {}): 
 
   return captured
 }
+
+/** The classroom's old attendance list, the way back while the drawn page is new: its switch off, for this page alone. */
+export async function switchToOldAttendanceList(page: import('@playwright/test').Page) {
+  await page.addInitScript(() => localStorage.setItem('edforge-flag-overrides', JSON.stringify({ acadTakeAttendancePage: 'off' })))
+}

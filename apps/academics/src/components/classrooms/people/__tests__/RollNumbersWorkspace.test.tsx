@@ -52,8 +52,8 @@ function open() {
   return { onDone }
 }
 
-const box = (name: string) => screen.getByRole('textbox', { name: `Roll number for ${name}` })
-const save = () => screen.getByRole('button', { name: 'Save roll numbers' })
+const box = (name: string) => screen.getByRole('textbox', { name: `Exam number for ${name}` })
+const save = () => screen.getByRole('button', { name: 'Save exam numbers' })
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -66,12 +66,12 @@ describe('RollNumbersWorkspace', () => {
   it('lists the roster in roll order and saves only what changed', async () => {
     roster([student('a', 'Mina'), student('b', 'Asha', '2'), student('c', 'Bina', '1')])
     const { onDone } = open()
-    const list = await screen.findByRole('list', { name: 'Roll numbers' })
+    const list = await screen.findByRole('list', { name: 'Exam numbers' })
     expect(apiGet).toHaveBeenCalledWith('/academics/sections/sec-1/students', { schoolId: SCHOOL })
     expect(within(list).getAllByRole('textbox').map((i) => [i.getAttribute('aria-label'), (i as HTMLInputElement).value])).toEqual([
-      ['Roll number for Bina', '1'],
-      ['Roll number for Asha', '2'],
-      ['Roll number for Mina', ''],
+      ['Exam number for Bina', '1'],
+      ['Exam number for Asha', '2'],
+      ['Exam number for Mina', ''],
     ])
     expect(save()).toBeDisabled()
     expect(screen.getByText('No changes')).toBeInTheDocument()
@@ -89,13 +89,13 @@ describe('RollNumbersWorkspace', () => {
         { studentId: 'a', rollNumber: '3' },
       ],
     })
-    expect(toastSuccess).toHaveBeenCalledWith('Roll numbers saved')
+    expect(toastSuccess).toHaveBeenCalledWith('Exam numbers saved')
   })
 
   it('numbers by name, and a number given twice holds the save', async () => {
     roster([student('a', 'Mina', '7'), student('b', 'Asha'), student('c', 'Bina')])
     open()
-    await screen.findByRole('list', { name: 'Roll numbers' })
+    await screen.findByRole('list', { name: 'Exam numbers' })
     await userEvent.click(screen.getByRole('button', { name: 'Number by name' }))
     expect([box('Asha'), box('Bina'), box('Mina')].map((i) => (i as HTMLInputElement).value)).toEqual(['1', '2', '3'])
     expect(screen.getByText('3 changes not saved')).toBeInTheDocument()
@@ -112,7 +112,7 @@ describe('RollNumbersWorkspace', () => {
   it('saves more than 98 students in requests of at most 98', async () => {
     roster(Array.from({ length: 120 }, (_, i) => student(`s${String(i).padStart(3, '0')}`, `Student ${String(i).padStart(3, '0')}`)))
     const { onDone } = open()
-    await screen.findByRole('list', { name: 'Roll numbers' })
+    await screen.findByRole('list', { name: 'Exam numbers' })
     await userEvent.click(screen.getByRole('button', { name: 'Number by name' }))
     await userEvent.click(save())
     await waitFor(() => expect(onDone).toHaveBeenCalled())
@@ -127,25 +127,25 @@ describe('RollNumbersWorkspace', () => {
 
   it('shows a refusal in place: turned off on the server', async () => {
     roster([student('a', 'Mina')])
-    apiPut.mockRejectedValue(envelope(409, { code: 'ROLL_NUMBERS_DISABLED', message: 'Roll numbers are not turned on for this tenant (POL-A1)', meta: { flag: 'acadRollNumbers' } }))
+    apiPut.mockRejectedValue(envelope(409, { code: 'ROLL_NUMBERS_DISABLED', message: 'Exam numbers are not turned on for this tenant (POL-A1)', meta: { flag: 'acadRollNumbers' } }))
     const { onDone } = open()
-    await screen.findByRole('list', { name: 'Roll numbers' })
+    await screen.findByRole('list', { name: 'Exam numbers' })
     await userEvent.type(box('Mina'), '1')
     await userEvent.click(save())
-    expect(await screen.findByRole('alert')).toHaveTextContent('Roll numbers are not turned on for this school yet. Nothing was saved.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Exam numbers are not turned on for this school yet. Nothing was saved.')
     expect(onDone).not.toHaveBeenCalled()
     expect(apiGet).toHaveBeenCalledTimes(1)
   })
 
   it('reloads the roster when someone changed the numbers meanwhile, keeping what was typed', async () => {
     roster([student('a', 'Mina'), student('b', 'Asha')])
-    apiPut.mockRejectedValue(envelope(409, { code: 'ROLL_NUMBERS_CHANGED', message: 'The classroom\'s roll numbers changed meanwhile; read the roster again and retry' }))
+    apiPut.mockRejectedValue(envelope(409, { code: 'ROLL_NUMBERS_CHANGED', message: 'The classroom\'s exam numbers changed meanwhile; read the roster again and retry' }))
     open()
-    await screen.findByRole('list', { name: 'Roll numbers' })
+    await screen.findByRole('list', { name: 'Exam numbers' })
     await userEvent.type(box('Mina'), '1')
     roster([student('a', 'Mina'), student('b', 'Asha', '1')])
     await userEvent.click(save())
-    expect(await screen.findByRole('alert')).toHaveTextContent("Someone changed this classroom's roll numbers meanwhile.")
+    expect(await screen.findByRole('alert')).toHaveTextContent("Someone changed this classroom's exam numbers meanwhile.")
     await waitFor(() => expect(apiGet).toHaveBeenCalledTimes(2))
     await waitFor(() => expect(box('Asha')).toHaveValue('1'))
     expect(box('Mina')).toHaveValue('1')

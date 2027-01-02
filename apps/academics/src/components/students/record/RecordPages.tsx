@@ -185,6 +185,7 @@ function Attendance({ data, onAddReason }: RecordSubPageProps) {
           {byMonth(t.absent, 'absentIn', (d) => reasonWords(d) ?? (noReason.has(d.date) ? k('noReason') : k(d.status === 'excused' ? 'excused' : 'absentWord')), reasonJob)}
           {byMonth(t.late, 'lateIn', (d) => reasonWords(d) ?? (d.at ? k('inAt', { time: clock(d.at) }) : k('lateWord')))}
           {!t.absent.length && !t.late.length && <Note>{k('noAbsences')}</Note>}
+          {data.lateFailed && <Note>{k('lateNotLoaded')}</Note>}
         </>
       }
     />
@@ -206,7 +207,7 @@ export function ComingUp({ data, onOpen }: { data: RecordSubPageProps['data']; o
           sub={h.about}
           value={day(h.dueDate)}
           // A family's way into a classroom is their own Today, not the staff's classroom page.
-          onPress={data.sees.family ? undefined : () => navigate({ to: '/academics/classrooms/$sectionId', params: { sectionId: h.sectionId } } as never)}
+          onPress={data.sees.family ? undefined : () => navigate({ to: '/classrooms/$sectionId', params: { sectionId: h.sectionId } } as never)}
         />
       ))}
       {data.upcoming.map((e) => (
@@ -230,6 +231,7 @@ function Grades({ student, data }: RecordSubPageProps) {
   const print = usePrintReportCard(data.sees.family ? undefined : card, student.schoolId)
   const prints = data.persona === 'admin' || data.persona === 'principal' || data.persona === 'vice-principal'
   if (data.cardsFailed) return <Note>{k('loadFailed')}</Note>
+  if (data.cardsPending) return <Note>{k('loading')}</Note>
   if (!card) return <><Note>{k('gradesNone')}</Note><ComingUp data={data} /></>
   return (
     <>

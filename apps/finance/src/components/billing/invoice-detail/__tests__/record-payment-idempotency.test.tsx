@@ -261,7 +261,7 @@ describe('RecordPaymentDrawer paid date (FIN-3.2)', () => {
     expect(trigger.tagName).toBe('BUTTON')
     expect(trigger.getAttribute('aria-haspopup')).toBe('dialog')
     expect(screen.getByLabelText('recordPayment.drawer.dateLabel')).toBe(trigger)
-    expect(screen.getByTestId('record-payment-date-tenant').textContent).toMatch(/^\d{1,2} \w+ 208\d · \d{2}\/\d{2}\/2026$/)
+    expect(screen.getByTestId('record-payment-date-tenant').textContent).toMatch(/^\d{1,2} \w+ 208\d · \d{2}\/\d{2}\/\d{4}$/)
     await act(async () => {})
   })
 

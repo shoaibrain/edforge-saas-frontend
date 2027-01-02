@@ -71,7 +71,7 @@
         "SECTION_CLOSED": "Classroom closed",
         "SECTION_COUNTER_REPAIRED": "Classroom count repaired",
         "SECTION_REOPENED": "Classroom reopened",
-        "SECTION_ROLL_NUMBERS_SET": "Roll numbers set",
+        "SECTION_ROLL_NUMBERS_SET": "Exam numbers set",
         "SECTION_STUDENT_DROPPED": "Student removed from a classroom",
         "SECTION_STUDENT_ENROLLED": "Student added to a classroom",
         "SECTION_STUDENT_MOVED": "Student moved to another classroom",
@@ -194,7 +194,7 @@
       "gradeLevel": "Grade level",
       "letterGradeEarned": "Letter grade",
       "numericGradeEarned": "Numeric grade",
-      "rollNumber": "Roll number",
+      "rollNumber": "Exam number",
       "sectionId": "Classroom",
       "courseCode": "Course code",
       "reason": "Reason"

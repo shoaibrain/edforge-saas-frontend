@@ -41,7 +41,7 @@ vi.mock('../RosterWorkspace', () => ({
 vi.mock('../RollNumbersWorkspace', () => ({
   RollNumbersWorkspace: ({ onDone }: { onDone: () => void }) => (
     <div>
-      <h2>Roll numbers page</h2>
+      <h2>Exam numbers page</h2>
       <button type="button" onClick={onDone}>Done numbering</button>
     </div>
   ),
@@ -279,29 +279,29 @@ describe('PeopleTab', () => {
     expect(screen.getByRole('heading', { name: 'Roster page' })).toBeInTheDocument()
   })
 
-  it('keeps Roll numbers hidden while acadRollNumbers is off, even at ?mode=rolls', () => {
+  it('keeps Exam numbers hidden while acadRollNumbers is off, even at ?mode=rolls', () => {
     search = { mode: 'rolls' }
     renderTab()
-    expect(screen.queryByRole('button', { name: 'Roll numbers' })).toBeNull()
-    expect(screen.queryByRole('heading', { name: 'Roll numbers page' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Exam numbers' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Exam numbers page' })).toBeNull()
     expect(screen.getByText('John Smith')).toBeInTheDocument()
   })
 
-  it('keeps Roll numbers hidden from someone who cannot edit classrooms', () => {
+  it('keeps Exam numbers hidden from someone who cannot edit classrooms', () => {
     rollsOn = true
     canEditClassrooms = false
     renderTab()
-    expect(screen.queryByRole('button', { name: 'Roll numbers' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Exam numbers' })).toBeNull()
   })
 
-  it('with acadRollNumbers on, Roll numbers opens the roll-number page in place of the roster', async () => {
+  it('with acadRollNumbers on, Exam numbers opens the exam-number page in place of the roster', async () => {
     rollsOn = true
     const user = userEvent.setup()
     const { again } = renderTab()
-    await user.click(screen.getByRole('button', { name: 'Roll numbers' }))
+    await user.click(screen.getByRole('button', { name: 'Exam numbers' }))
     again()
     expect(search).toMatchObject({ mode: 'rolls', student: undefined })
-    expect(screen.getByRole('heading', { name: 'Roll numbers page' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Exam numbers page' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Done numbering' }))
     again()
     expect(search.mode).toBeUndefined()

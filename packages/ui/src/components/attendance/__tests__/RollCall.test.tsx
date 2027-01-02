@@ -1,6 +1,6 @@
 import userEvent from '@testing-library/user-event'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, act, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { initI18n } from '@edforge/i18n'
 import { RollCall, type RollCallProps } from '../RollCall'
@@ -321,6 +321,26 @@ describe('<RollCall> safety (RC-4)', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save attendance' }))
     expect(onSave).toHaveBeenCalledOnce()
   })
+
+  const MISSING = [entry(1, 'Sabina Rai', 'Unexcused Absence')]
+  const ask = (extra: { callsNow?: boolean; pending?: boolean }) => {
+    render(<Harness kind="safety" initial={MISSING} onSave={vi.fn()} saveLabel="Save attendance" {...extra} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Save/ }))
+    return screen.getByRole('alertdialog')
+  }
+
+  it('tells a residence head to call the principal, and the principal to make the calls', () => {
+    expect(ask({})).toHaveTextContent("Missing: Sabina Rai. EdForge doesn't call anyone. Call the principal now.")
+    cleanup()
+    expect(ask({ callsNow: true })).toHaveTextContent("EdForge doesn't call anyone. Make the calls now.")
+  })
+
+  it('offline, says no one else sees it yet', () => {
+    const dialog = ask({ pending: true })
+    expect(dialog).toHaveTextContent("You're offline, with 1 missing")
+    expect(dialog).toHaveTextContent('Sabina Rai is saved as missing on this phone only. No one else sees it until the phone is online.')
+    expect(within(dialog).getByRole('button', { name: 'Save on this phone' })).toBeInTheDocument()
+  })
 })
 
 describe('<RollCall> past days (not marked, clear, read only)', () => {
@@ -416,5 +436,19 @@ describe('<RollCall> past days (not marked, clear, read only)', () => {
     expect(button).toHaveAttribute('aria-disabled', 'true')
     fireEvent.click(button)
     expect(onSave).not.toHaveBeenCalled()
+  })
+})
+
+describe('<RollCall> a tapped seat holds still', () => {
+  it('scrolls the page by as much as the tray pushed the seat down', async () => {
+    render(<Harness initial={CLASS} />)
+    const seat = screen.getByRole('button', { name: /^Bibek/ })
+    // 300 before the mark, 318 once the face has entered the tray above it.
+    const tops = [300, 318]
+    seat.getBoundingClientRect = () => ({ top: tops.length > 1 ? tops.shift()! : tops[0] }) as DOMRect
+    const before = document.documentElement.scrollTop
+    await userEvent.click(seat)
+    expect(document.documentElement.scrollTop - before).toBe(18)
+    document.documentElement.scrollTop = before
   })
 })

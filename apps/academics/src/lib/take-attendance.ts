@@ -46,11 +46,8 @@ export function rollEntries(
   students: readonly TakeAttendanceStudent[],
   entries: Readonly<Record<string, RollEntry>>,
   arrivals: Readonly<Record<string, string>>,
-  onLeave: ReadonlySet<string> = new Set(),
 ): AttendanceRollEntry[] {
-  return students
-    .filter((s) => !onLeave.has(s.studentId))
-    .map((s) => ({
+  return students.map((s) => ({
       personId: s.studentId,
       name: s.name,
       firstName: s.name.split(/\s+/)[0] ?? s.name,
@@ -59,7 +56,7 @@ export function rollEntries(
       personKind: 'student',
       attendanceEventCategoryDescriptor: descriptorOf(entries[s.studentId]?.status ?? null),
       arrivalTime: arrivals[s.studentId] ?? null,
-    }))
+  }))
 }
 
 /** "Grade 8 B" -> "8 B", for the phone's short title "Attendance · 8 B" and the back label's partner. */
@@ -171,7 +168,7 @@ export interface LeaveLike {
   category: string
 }
 
-/** Students with leave asked for or granted on the day: drawn apart from the seats, under the roll. */
+/** Students with leave asked for or granted on the day: said in a line under the roll. */
 export function onLeaveToday<L extends LeaveLike>(leave: readonly L[], day: string, roster: ReadonlySet<string>): L[] {
   return leave.filter((l) => roster.has(l.studentId) && (l.status === 'pending' || l.status === 'approved') && l.fromDate <= day && l.toDate >= day)
 }

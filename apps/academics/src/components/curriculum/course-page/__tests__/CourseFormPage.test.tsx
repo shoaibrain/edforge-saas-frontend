@@ -153,15 +153,14 @@ const validateBodies = () => apiPost.mock.calls.filter(([url]) => url === '/acad
 const checks = () => screen.getByRole('list', { name: 'Checks' })
 
 async function pickSubject(user: ReturnType<typeof userEvent.setup>, name: RegExp) {
-  await user.click(screen.getByRole('button', { name: /^Subject/ }))
-  await user.click(await screen.findByRole('option', { name }))
+  const subject = screen.getByRole('combobox', { name: /^Subject/ })
+  await user.selectOptions(subject, within(subject).getByRole('option', { name }))
 }
 
 async function fillRest(user: ReturnType<typeof userEvent.setup>, name: string) {
   await user.type(screen.getByLabelText(/Course name/), name)
   await user.click(screen.getByRole('radio', { name: /^Elective/ }))
-  await user.click(screen.getByRole('button', { name: /^Duration/ }))
-  await user.click(await screen.findByRole('option', { name: 'Full Year' }))
+  await user.selectOptions(screen.getByRole('combobox', { name: /^Duration/ }), 'Full Year')
 }
 
 beforeEach(() => {
@@ -348,18 +347,15 @@ describe('CourseFormPage, create', () => {
     const user = userEvent.setup()
     renderPage({ mode: 'create' })
     await user.click(screen.getByRole('radio', { name: /^Elective/ }))
-    await user.click(screen.getByRole('button', { name: /^Credit type/ }))
-    const options = (await screen.findAllByRole('option')).map((o) => o.textContent)
-    expect(options).toEqual(['Academic', 'Elective'])
+    const options = within(screen.getByRole('combobox', { name: /^Credit type/ })).getAllByRole<HTMLOptionElement>('option')
+    expect(options.filter((o) => o.value).map((o) => o.textContent)).toEqual(['Academic', 'Elective'])
   })
 
-  it('offers a PABSON school no Honors, AP, IB or dual enrollment, no US curricula and no Ed-Fi record', async () => {
-    const user = userEvent.setup()
+  it('offers a PABSON school no Honors, AP, IB or dual enrollment, no US curricula and no Ed-Fi record', () => {
     renderPage({ mode: 'create' })
     for (const name of [/^Honors/, /^AP/, /^IB/, /^Dual Enrollment/]) expect(screen.queryByRole('radio', { name })).not.toBeInTheDocument()
     expect(screen.getByRole('radio', { name: /^Required/ })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /^Curriculum/ }))
-    const curricula = (await screen.findAllByRole('option')).map((o) => o.textContent)
+    const curricula = within(screen.getByRole('combobox', { name: /^Curriculum/ })).getAllByRole('option').map((o) => o.textContent)
     expect(curricula.some((c) => /TEKS|Common Core/.test(c ?? ''))).toBe(false)
     expect(screen.queryByText(/Ed-Fi/)).not.toBeInTheDocument()
   })
