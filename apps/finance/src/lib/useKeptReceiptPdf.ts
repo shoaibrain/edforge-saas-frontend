@@ -20,5 +20,5 @@ export function useKeptReceiptPdf(schoolId: string, paymentId: string | undefine
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   })
-  return { data: query.data, isError: query.isError, keep: (blob: Blob) => void client.setQueryData(queryKey, blob) }
+  return { data: query.data, isError: query.isError, keep: (blob: Blob) => void client.setQueryData(queryKey, blob), retry: () => void query.refetch() }
 }

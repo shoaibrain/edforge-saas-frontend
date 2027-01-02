@@ -17,8 +17,8 @@ import { usePersonas, useFinanceFlag } from '@edforge/abac'
 import { useDockPlace, useFramePage, type DockJobAction } from '@edforge/config/dock-place'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, ErrorState, NoAccess, Skeleton, shellScroll, useIsPhone, useOnlineStatus } from '@edforge/ui'
-import { formatSchoolTime, weekdayName, schoolDayOf } from '@edforge/date-utils'
+import { Avatar, ErrorState, NoAccess, PdfPaper, Skeleton, shellScroll, useIsPhone, useOnlineStatus } from '@edforge/ui'
+import { formatSchoolTime, schoolDayOf } from '@edforge/date-utils'
 import {
   useApproveRefund,
   useAskForMoneyChange,
@@ -48,14 +48,12 @@ import { billedFor } from '../../../lib/billed-for'
 import { moneyRight, decides, type MoneyAction, isFinancePersona, reversalRight } from '../../../lib/money/rights'
 import { receiptFileName, savePdfCopy, useShareReceipt } from '../../../lib/share-receipt'
 import { useKeptReceiptPdf } from '../../../lib/useKeptReceiptPdf'
-import { amountInWords, dollarsInWords } from '../../../utils/amount-in-words'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { showErrorToast } from '../../../lib/requestIdToast'
 import { formatPaymentGateway } from '../../../components/billing/invoice-detail/gateway-label'
 import { RefundPaymentDialog, type RefundSend } from '../../../components/billing/payments/RefundPaymentDialog'
 import { VoidReceiptAlert } from '../../../components/billing/payments/VoidReceiptAlert'
 import { canRefund } from '../../../components/billing/payments/usePaymentReversals'
-import { ReceiptPaper } from '../../../components/billing/receipt/ReceiptPaper'
 import { DeclineSheet, RefundWaiting } from '../../../components/billing/receipt/RefundWaiting'
 import { WhatHappened } from '../../../components/billing/receipt/WhatHappened'
 import { DangerRow, Fact, Row, Section } from '../../../components/billing/receipt/sections'
@@ -236,31 +234,19 @@ function ReceiptView({ schoolId, receipt, payment, readAt, rereading }: { school
   const paidAt = payment.paidAt?.includes('T') ? new Date(payment.paidAt) : null
   /* No clock time while the school's zone is unknown. Browsers carry no Nepali date data, so the school-date helpers write both. */
   const time = paidAt && zone ? formatSchoolTime(paidAt, { timeZone: zone, language: lang }) : null
-  const weekday = paidAt && zone ? weekdayName(new Date(`${schoolDayOf(paidAt, zone)}T00:00:00Z`).getUTCDay(), lang) : null
   // A date entered by hand stays; a recorded moment is the school's day.
   const paidOn = schoolDayOf(receipt.paidDate, zone) ?? receipt.paidDate.slice(0, 10)
   const shortDay = shortDate(paidOn)
-  const longDay = calendar === 'bs' ? shortDay : `${shortDay}, ${paidOn.slice(0, 4)}`
   const word = formatPaymentGateway(receipt.gateway, t)
   const method = ['bank_transfer', 'card', 'cash', 'cheque', 'stripe'].includes(receipt.gateway) ? word.toLocaleLowerCase(lang) : word
-  const reference = receipt.transactionId && receipt.transactionId !== receipt.paymentId ? receipt.transactionId : undefined
   // Only a recorded payer is named as one: the receipt's `paidBy` is who entered the payment.
   const payer = payment.payerName
   const grade = payment.gradeLevel ? k('grade', { grade: payment.gradeLevel }) : undefined
-  const words = settings.currency === 'NPR' || settings.currency === 'INR' ? amountInWords(receipt.amount, lang) : dollarsInWords(receipt.amount)
   // At the desk that person is who received the money. The server puts the student's name there when it has none.
-  const atDesk = ['cash', 'cheque', 'bank_transfer'].includes(receipt.gateway)
-  const receivedBy = payment.createdByName || (atDesk && receipt.paidBy !== receipt.studentName ? receipt.paidBy : undefined)
   // A figure in a column drops the currency sign, never the minus.
   const plain = (n: number) => `${n < 0 ? '−' : ''}${money(Math.abs(n)).replace(/^\D+/, '')}`
   const refunds = (payment.refunds ?? []).filter((r) => r.status !== 'failed')
   const refunded = Math.max(receipt.refundedAmount ?? 0, Math.round(refunds.reduce((sum, r) => sum + r.amount, 0) * 100) / 100)
-  const linesTotal = Math.round(receipt.lineItems.reduce((sum, l) => sum + l.total, 0) * 100) / 100
-  const tax = receipt.taxBreakdown?.taxAmount ?? 0
-  // What had come off the bill when this receipt was issued; later credits never change it.
-  const issuedAt = payment.paidAt && payment.gatewaySessionId ? payment.paidAt : payment.createdAt
-  const credited = Math.round((invoice?.adjustments ?? []).filter((a) => a.createdAt <= issuedAt).reduce((sum, a) => sum + a.amount, 0) * 100) / 100
-  const pan = receipt.taxBreakdown?.panNumber
   const lastRefund = payment.refunds?.filter((r) => r.status === 'completed').at(-1)
 
   // Same day: the person who takes money may void it. After the day closes the principal does, and the office asks.
@@ -270,39 +256,14 @@ function ReceiptView({ schoolId, receipt, payment, readAt, rereading }: { school
   const refundRight = reversalRight(personas, 'refund', flag)
   const refundMode = !canRefund(payment) || waiting || unchecked ? null : refundRight === 'do' || decides(refundRight) ? 'do' : refundRight === 'ask' && askLive ? 'ask' : null
 
+  // The file itself, as the family got it: Print and Share give the same one.
   const paper = (
-    <ReceiptPaper
+    <PdfPaper
       label={k('theReceipt')}
-      school={receipt.schoolName}
-      schoolLine={[pan ? t('receiptDetail.card.pan', { pan }) : null, receipt.schoolAddress, receipt.schoolPhone].filter(Boolean).join(' · ') || undefined}
-      stamp={{ word: status === 'cancelled' ? k('stampVoid') : statusWord, tone: status === 'cancelled' ? 'void' : status === 'refunded' || uncleared ? 'refunded' : 'paid' }}
-      numberLabel={k('receipt')}
-      number={number}
-      dateLabel={k('date')}
-      date={longDay}
-      time={time ? `${weekday} · ${time}` : undefined}
-      fromLabel={k(payer ? 'receivedFrom' : 'paperFor')}
-      from={
-        <>
-          {payer && (
-            <>
-              <b>{payer}</b> {k('for')}{' '}
-            </>
-          )}
-          <b>{receipt.studentName}</b>
-          {grade && `, ${grade}`}
-        </>
-      }
-      lines={[
-        ...receipt.lineItems.map((l) => ({ label: l.discount ? k('discounted', { item: l.description, amount: money(l.discount) }) : l.description, amount: plain(l.total) })),
-        // A part payment: the lines are the bill's, so their sum is named before what this receipt took.
-        ...(linesTotal !== receipt.amount ? [{ label: k('invoiceTotal'), amount: plain(linesTotal) }] : []),
-        ...(credited > 0 ? [{ label: k('credited'), amount: plain(-credited) }] : []),
-      ]}
-      totalLabel={k('total')}
-      total={money(receipt.amount).replace(/^\$\s/, '$')}
-      words={[words, reference ? k('methodNo', { method, number: reference }) : method, tax > 0 ? k('includesTax', { amount: money(tax) }) : null].filter(Boolean).join(' · ')}
-      receivedBy={receivedBy ? k('receivedBy', { name: receivedBy }) : undefined}
+      file={paperRead.data}
+      failed={paperRead.isError && online}
+      offline={!online}
+      onRetry={paperRead.retry}
     />
   )
 
