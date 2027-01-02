@@ -7,7 +7,7 @@ import { formatSchoolDate } from '@edforge/date-utils'
 import { useAcadFlag } from '@edforge/abac'
 import { useMemo, useState } from 'react'
 import { FileText, House, Presentation } from 'lucide-react'
-import { ErrorState, OfflineBanner, OverviewBell, OverviewPair, OverviewSection, OverviewTask, Skeleton, SkeletonRow } from '@edforge/ui'
+import { ErrorState, OfflineBanner, OverviewBell, OverviewPair, OverviewSection, OverviewTask } from '@edforge/ui'
 import { useFeatureSwitches } from '@edforge/api-client/features'
 import { useFramePage } from '@edforge/config/dock-place'
 import { addIsoDays, localDigits, schoolToday } from '@edforge/date-utils'
@@ -25,6 +25,7 @@ import { useMyRoom } from './useMyRoom'
 import { NoSchool } from './NoSchool'
 import { useStudentToday } from './useStudentToday'
 import { useTermName, useTerms } from './useTermName'
+import { TodayLoading } from './TodayLoading'
 import { roomLabel } from '../../../lib/room-label'
 
 const EYEBROW_TILE = 'grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-tile text-on-badge [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2'
@@ -43,15 +44,7 @@ interface Props {
 
 function Loading() {
   const { t } = useTranslation('portal')
-  return (
-    <div aria-busy="true">
-      <p className="sr-only" role="status">{t('studentToday.loading')}</p>
-      <Skeleton className="mb-4.5 h-36 rounded-2xl" />
-      <div className="overflow-hidden rounded-2xl border-[0.5px] border-separator bg-background-secondary">
-        {[0, 1, 2].map((i) => <SkeletonRow key={i} index={i} kind="today" lead="tile" />)}
-      </div>
-    </div>
-  )
+  return <TodayLoading label={t('studentToday.loading')} jobs={false} lists={[{ title: 'Your day', lead: 'tile', rows: 3 }, { lead: 'avatar', rows: 3 }]} />
 }
 
 function Day({ schoolId, studentId, href }: Props & { studentId: string }) {

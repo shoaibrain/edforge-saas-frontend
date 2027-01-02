@@ -8,7 +8,7 @@ import { BookOpen, ClipboardCheck, FileText, MessageSquare, Pencil, Presentation
 import { useAcadFlag, usePermissionCheck } from '@edforge/abac'
 import { useFeature } from '@edforge/api-client/features'
 import { useSchoolDocuments } from '@edforge/api-client/hooks'
-import { Avatar, buttonVariants, ErrorState, JobChip, OfflineBanner, OverviewBell, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, OverviewTask, Skeleton, SkeletonRow, SkeletonRows, SkeletonStatus, useOnlineStatus, cn } from '@edforge/ui'
+import { Avatar, buttonVariants, ErrorState, JobChip, OfflineBanner, OverviewBell, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, OverviewTask, SkeletonRows, SkeletonStatus, useOnlineStatus, cn } from '@edforge/ui'
 import { schoolToday } from '@edforge/date-utils'
 import { useFramePage } from '@edforge/config/dock-place'
 import { useSchoolClock } from './useSchoolClock'
@@ -29,6 +29,7 @@ import { useComingUp } from './useComingUp'
 import { clock, plural } from './model/words'
 import { dayHref } from './day-href'
 import { useSaid } from './said'
+import { TodayLoading } from './TodayLoading'
 
 const DAY_TITLE = 'Your day'
 
@@ -84,15 +85,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
 
   const body = useMemo(() => {
     if (read.state === 'loading') {
-      return (
-        <div aria-busy="true">
-          <p className="sr-only" role="status">Loading today…</p>
-          <Skeleton className="mb-4.5 h-36 rounded-2xl" />
-          <div className="overflow-hidden rounded-2xl border-[0.5px] border-separator bg-background-secondary">
-            {[0, 1, 2].map((i) => <SkeletonRow key={i} index={i} kind="today" lead="tile" />)}
-          </div>
-        </div>
-      )
+      return <TodayLoading label="Loading today…" lists={[{ title: 'Needs you', lead: 'tile', rows: 2 }, { title: 'Coming up', lead: 'tile', rows: 3 }]} />
     }
     if ((read.state === 'ready' || read.state === 'no-school') && read.noClasses) {
       return (
