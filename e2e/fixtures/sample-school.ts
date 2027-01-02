@@ -72,6 +72,7 @@ const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<str
   ['people-staff-staff-profile--driver', () => ({ staffId: staffNamed('Robert Turner').id })],
   ['people-staff-staff-profile--as-driver', () => ({ staffId: staffNamed('Robert Turner').id })],
   ['final-documents-staff-papers--claire', () => ({})],
+  ['final-documents-staff-papers--as-teacher', () => ({})],
   ['final-documents-staff-papers', () => ({ staffId: staffNamed('Robert Turner').id })],
   ['final-hostel-part-month', () => ({ familyId: studentNamed('Ava Hernandez').familyId })],
   // Grade 6 A Art in Period 2, waiting for Paige Lawson.
