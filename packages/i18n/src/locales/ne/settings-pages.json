@@ -363,6 +363,7 @@
         "subjects_other": "{{count}} विषयमा {{pass}}% भन्दा कम",
         "attendance": "हाजिरी {{pct}}%, {{min}}% चाहिन्छ",
         "required": "अनिवार्य विषय छुटेको",
+        "belowPassMark": "समग्रमा {{pass}}% भन्दा कम",
         "noResult": "नतिजा अझै छैन",
         "noAttendance": "हाजिरी अभिलेख छैन"
       },
