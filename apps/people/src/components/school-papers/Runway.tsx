@@ -33,7 +33,7 @@ export function Runway({ pins, ticks, label, className }: { pins: readonly Pin[]
           const stem = past ? 'bg-[rgb(var(--state-danger-fg))] after:bg-[rgb(var(--state-danger-fg))]' : 'bg-text-primary after:bg-text-primary'
           return (
             <span key={pin.id} data-clarity-mask="true" className={cn('absolute block w-0', i % 2 ? 'top-1.5' : 'top-6.5')} style={{ left: `${onRunway(pin.days)}%` }}>
-              <span className="absolute -left-3.5 top-0 grid size-7 justify-center">{pin.face}</span>
+              <span className="absolute -left-3.5 top-0 grid size-7 justify-center motion-safe:animate-[details-in_var(--duration-slow,0.4s)_var(--ease-out,ease-out)_both]">{pin.face}</span>
               <i className={cn("absolute -left-[0.75px] top-7.5 w-[1.5px] after:absolute after:-bottom-1 after:-left-[3.25px] after:size-2 after:rounded-full after:content-['']", i % 2 ? 'h-9.5' : 'h-4.5', stem)} />
               <span className="sr-only">{pin.name}</span>
             </span>

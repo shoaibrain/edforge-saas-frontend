@@ -51,6 +51,8 @@ export interface DuePaper {
   days: number
   /** Who issued a teacher's licence. */
   issuer?: string
+  /** A licence known from the person's record alone: drawn as a teaching licence's page, where a copy on file is a card. */
+  teaching?: true
 }
 
 const day = (date: string) => date.slice(0, 10)
@@ -87,7 +89,7 @@ export function allDated({ expiring, credentials, staffIds, replaced, today }: D
     if (c.credentialTypeDescriptor !== 'license' || !c.expirationDate || !staffIds.has(c.staffId)) continue
     const copy = rows.find((r) => r.staffId === c.staffId && r.type === 'licence' && r.expiresOn === day(c.expirationDate!))
     if (copy) copy.issuer = c.issuingOrganization
-    else rows.push({ id: c.credentialId, staffId: c.staffId, type: 'licence', title: c.name, expiresOn: day(c.expirationDate), days: daysFrom(today, c.expirationDate), issuer: c.issuingOrganization })
+    else rows.push({ id: c.credentialId, staffId: c.staffId, type: 'licence', title: c.name, expiresOn: day(c.expirationDate), days: daysFrom(today, c.expirationDate), issuer: c.issuingOrganization, teaching: true })
   }
   return rows.sort((a, b) => a.expiresOn.localeCompare(b.expiresOn))
 }

@@ -2,17 +2,19 @@
  * The school's papers (design 2.0, documents/school-papers): the finding in one
  * sentence, the next 60 days as a runway with the same papers as rows, then the
  * school's own papers on a shelf with the open one beside it (rows on a phone).
- * Leaders add, renew and delete; an accountant reads what the catalog gives them.
+ * Adding, renewing and deleting take `education-organizations:edit`, as the
+ * server asks; everyone else reads what the catalog gives them.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/react'
-import { Check, ChevronDown, Lock, Trash2, Upload } from 'lucide-react'
+import { Check, ChevronDown, Lock, Upload } from 'lucide-react'
 import type { DocumentActorRole } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
 import { addIsoDays, formatSchoolTime, localDigits, schoolDayOf, useSchoolDate } from '@edforge/date-utils'
 import { useDockPlace } from '@edforge/config/dock-place'
+import { usePermissionCheck } from '@edforge/abac'
 import { useRemoveSchoolDocument, useSchoolDocuments } from '@edforge/api-client/hooks'
 import {
   DropSpot,
@@ -128,8 +130,11 @@ export function SchoolPapers({ schoolId, roles }: { schoolId: string; roles: rea
   const n = (v: number) => localDigits(v, i18n.language)
   const today = date.today
   const papers = own.data?.items
-  const kinds = mayAddSchool(roles)
+  // The drawing gives the principal and vice principal these; the server does only to who holds the permission.
+  const permitted = usePermissionCheck()({ action: 'edit', resource: 'education-organizations', schoolId })
+  const kinds = permitted ? mayAddSchool(roles) : []
   const edit = kinds.length > 0
+  const mayChange = (type: string) => permitted && mayChangeSchool(type, roles)
   // A paper already waits for the internet: another may wait with it, and its own line says why.
   const waiting = !online && sends.some((s) => s.step === 'waiting')
   const canAdd = online || waiting
@@ -173,7 +178,7 @@ export function SchoolPapers({ schoolId, roles }: { schoolId: string; roles: rea
   const due = dueWithin(dated)
   const shown: Shown[] = [...sends.map((send) => ({ id: `send-${send.id}`, send })), ...onShelf.map((paper) => ({ id: paper.documentId, paper }))]
   const loading = own.state === 'loading' || data.waiting
-  const nothing = !!papers && !loading && !data.expiringFailed && shown.length === 0 && due.length === 0
+  const nothing = !!papers && !loading && !data.failed && shown.length === 0 && due.length === 0
 
   const choose = (old?: SchoolPaper) => {
     pickFor.current = old
@@ -238,7 +243,7 @@ export function SchoolPapers({ schoolId, roles }: { schoolId: string; roles: rea
     return person ? [person.firstName, person.lastSurname].filter(Boolean).join(' ') : (r.ownerName ?? '')
   }
   const dueName = (r: DuePaper) => kindName(r.type, r.title)
-  const dueKind = (r: DuePaper) => paperDrawnAs(r.type)
+  const dueKind = (r: DuePaper) => (r.teaching ? 'teaching' : paperDrawnAs(r.type))
   /** "The registration certificate" or "Robert Turner’s driver’s license". */
   const subject = (r: DuePaper) =>
     r.staffId ? t('schoolPapers.lead.person', { name: staffName(r), paper: midSentence(dueName(r)) }) : t('schoolPapers.lead.school', { paper: midSentence(dueName(r)) })
@@ -256,7 +261,7 @@ export function SchoolPapers({ schoolId, roles }: { schoolId: string; roles: rea
   // ── The finding, in one sentence ─────────────────────────────────────────
   const lead = () => {
     if (!leads) return onShelf[0] && t('schoolPapers.lead.onFile', { paper: paperName(onShelf[0]) })
-    if (data.expiringFailed) return undefined
+    if (data.failed) return undefined
     if (!due.length) return t('schoolPapers.lead.none')
     const out = due.filter((r) => r.days < 0)
     const soon = due.filter((r) => r.days >= 0)
@@ -366,7 +371,7 @@ export function SchoolPapers({ schoolId, roles }: { schoolId: string; roles: rea
       )
     }
     const p = x.paper
-    const mine = mayChangeSchool(p.documentType, roles)
+    const mine = mayChange(p.documentType)
     if (p.status === 'scanning') return <SendBox say={sayChecking(p)} moving={!slow(p)} onAct={() => undefined} />
     if (p.status === 'quarantined') {
       const old = gives(p)
@@ -379,7 +384,7 @@ export function SchoolPapers({ schoolId, roles }: { schoolId: string; roles: rea
     return (
       <>
         <OnFile facts={factsOf(p, uploader)} href={p.downloadUrl} onOpen={() => openPaper(p)} acts={acts} />
-        {!edit && (
+        {!leads && (
           <p className="m-0 mt-3.5 flex items-start gap-2.5 text-phone-footnote leading-4.5 text-text-secondary">
             <Lock aria-hidden="true" className="mt-px size-4 flex-none stroke-[1.75] text-text-tertiary" />
             <span>{t('schoolPapers.readOnly')}</span>
@@ -405,7 +410,8 @@ export function SchoolPapers({ schoolId, roles }: { schoolId: string; roles: rea
   )
   const frame = (body: ReactNode, actions?: ReactNode) => (
     <>
-      <PageHead title={title} sub={touch ? undefined : school} actions={touch ? undefined : actions} className="[&>div]:items-end" />
+      {/* An iPad's dock carries Add a paper; behind the renew panel, which has no dock, the head does. */}
+      <PageHead title={title} sub={touch ? undefined : school} actions={phone || (touch && !renewing) ? undefined : actions} className="[&>div]:items-end" />
       <PageSchoolLine className={device === 'ipad' ? '[&>button]:-mt-5' : 'phone:[&>button]:-mt-2.25'} />
       {touch && <p className={cn('text-text-secondary', phone ? 'mb-4.25 mt-1.25 text-phone-subhead leading-5.5' : 'mb-5.5 mt-1 text-sm leading-5')}>{school}</p>}
       {body}
@@ -508,11 +514,11 @@ export function SchoolPapers({ schoolId, roles }: { schoolId: string; roles: rea
         <h2 className={H2}>{t('schoolPapers.soon')}</h2>
         <WindowPill />
       </div>
-      {data.expiringFailed ? (
-        <ErrorState size="inline" title={t('schoolPapers.soonFailed')} onRetry={data.retry} />
+      {data.failed ? (
+        // Half a runway would say nothing else runs out.
+        <ErrorState size="inline" title={t('schoolPapers.error')} onRetry={data.retry} />
       ) : due.length ? (
         <>
-          {data.licensesFailed && <ErrorState size="inline" className="mb-3" title={t('schoolPapers.licensesFailed')} onRetry={data.retry} />}
           {runway('rounded-t-2xl shadow-raised dark:shadow-none')}
           <div className={cn(CARD, TWO_LINES, 'rounded-t-none border-0 border-t border-solid border-separator px-4')}>
             <List>
@@ -525,7 +531,6 @@ export function SchoolPapers({ schoolId, roles }: { schoolId: string; roles: rea
         </>
       ) : (
         <div className={CARD}>
-          {data.licensesFailed && <ErrorState size="inline" title={t('schoolPapers.licensesFailed')} onRetry={data.retry} />}
           {runway('rounded-t-2xl')}
           {nextOut()}
         </div>
@@ -536,7 +541,7 @@ export function SchoolPapers({ schoolId, roles }: { schoolId: string; roles: rea
   const shelfSection = (
     <section className={SECTION}>
       <div className={HEAD}>
-        <h2 className={H2}>{t(edit ? 'schoolPapers.own' : 'schoolPapers.canOpen')}</h2>
+        <h2 className={H2}>{t(leads ? 'schoolPapers.own' : 'schoolPapers.canOpen')}</h2>
       </div>
       {shown.length === 0 ? (
         <div ref={shelf} className="ef-papers pl-1.25">
@@ -587,7 +592,7 @@ export function SchoolPapers({ schoolId, roles }: { schoolId: string; roles: rea
           </Shelf>
         </div>
       )}
-      {!edit && <p className={cn(FOOT, 'mt-3')}>{t('schoolPapers.keptByOffice')}</p>}
+      {!leads && <p className={cn(FOOT, 'mt-3')}>{t('schoolPapers.keptByOffice')}</p>}
     </section>
   )
 
@@ -624,28 +629,23 @@ export function SchoolPapers({ schoolId, roles }: { schoolId: string; roles: rea
   const openMeta = openOwner ? [openOwner.firstName, openOwner.lastSurname].filter(Boolean).join(' ') : school
   const openFace: Face | undefined = openOne && { is: 'ready', pages: pictureOf(openOne) ? [{ small: pictureOf(openOne)! }] : [] }
 
-  // A phone has no paper beside the shelf, so what can be done with one stands under its facts.
-  const readerActs = (p: SchoolPaper) => {
-    if (!phone || reading?.staffId || !mayChangeSchool(p.documentType, roles)) return null
-    const then = (act: () => void) => () => {
-      setReading(undefined)
-      act()
-    }
-    return (
+  // A phone has no paper beside the shelf, so the one way to renew a paper stands under its facts.
+  const renewAct = (p: SchoolPaper) =>
+    phone && !reading?.staffId && p.expiresOn && mayChange(p.documentType) ? (
       <div className="ed-acts">
-        {p.expiresOn && (
-          <button type="button" className="ef-btn plain" onClick={then(() => choose(p))}>
-            <Upload className="ef-ico" strokeWidth={1.75} aria-hidden="true" />
-            {t('staffPapers.renewCopy')}
-          </button>
-        )}
-        <button type="button" className="ef-btn plain !text-[rgb(var(--state-danger-fg))]" disabled={!online} onClick={then(() => void drop(p))}>
-          <Trash2 className="ef-ico" strokeWidth={1.75} aria-hidden="true" />
-          {t('staffPapers.delete.act')}
+        <button
+          type="button"
+          className="ef-btn plain"
+          onClick={() => {
+            setReading(undefined)
+            choose(p)
+          }}
+        >
+          <Upload className="ef-ico" strokeWidth={1.75} aria-hidden="true" />
+          {t('staffPapers.renewCopy')}
         </button>
       </div>
-    )
-  }
+    ) : null
 
   const selKind = sel && paperDrawnAs(typeOf(sel))
   return frame(
@@ -683,7 +683,7 @@ export function SchoolPapers({ schoolId, roles }: { schoolId: string; roles: rea
       )}
       {openOne && openFace && (
         <Reader
-          docs={[{ kind: paperDrawnAs(openOne.documentType), face: openFace, title: paperName(openOne), meta: openMeta, side: <><h2>{paperName(openOne)}</h2><Facts facts={factsOf(openOne, reading?.staffId ? undefined : uploader)} />{readerActs(openOne)}</> }]}
+          docs={[{ kind: paperDrawnAs(openOne.documentType), face: openFace, title: paperName(openOne), meta: openMeta, side: <><h2>{paperName(openOne)}</h2><Facts facts={factsOf(openOne, reading?.staffId ? undefined : uploader)} />{renewAct(openOne)}</> }]}
           from={() => shelf.current}
           onClose={() => setReading(undefined)}
           onDownload={openOne.downloadUrl ? () => window.open(openOne.downloadUrl, '_blank', 'noopener') : undefined}

@@ -3361,8 +3361,6 @@
     "loading": "Loading the school’s papers",
     "error": "Couldn't load the school’s papers",
     "soon": "Runs out soon",
-    "soonFailed": "Couldn't check which papers run out.",
-    "licensesFailed": "Couldn't check teaching licenses.",
     "window": {
       "label": "Window: next 60 days",
       "value": "Next 60 days"

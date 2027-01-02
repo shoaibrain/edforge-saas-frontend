@@ -47,9 +47,8 @@ export function useSchoolPapers(schoolId: string, roles: readonly DocumentActorR
     credentials: credentials.data ?? [],
     /** The dated papers are still on their way. */
     waiting: leads && ready && (expiring.state === 'loading' || credentials.isLoading || staff.state === 'loading'),
-    /** Which papers run out is not known: the runway would be wrong without them. */
-    expiringFailed: leads && expiring.state !== 'ready' && expiring.state !== 'loading' && expiring.state !== 'off',
-    licensesFailed: leads && (credentials.isError || staff.state === 'failed'),
+    /** Which papers run out is not known: the runway would be wrong without any one of these reads. */
+    failed: leads && ((expiring.state !== 'ready' && expiring.state !== 'loading' && expiring.state !== 'off') || credentials.isError || staff.state === 'failed'),
     retry: () => {
       expiring.refetch()
       void credentials.refetch()
