@@ -291,11 +291,17 @@ function ClassroomDetail() {
   if (readApiError(roster.error).status === 403) {
     // With the stream on, the class keeps its head: its name and who takes it are not what was refused.
     if (streamOn) {
-      return (
-        <div className="flex min-h-full flex-col gap-4 p-4 lg:p-5 lg:px-8">
+      const refused = (
+        <>
           <ClassPageHead section={section} schoolId={schoolId} closed markable={false} refused onPost={() => {}} />
           <NoAccess title={tPortal('classroom.notYours')} who={tPortal('classroom.notYoursStaffHint')} />
-        </div>
+        </>
+      )
+      if (!isPhone) return <div className="flex min-h-full flex-col gap-4 p-4 lg:p-5 lg:px-8">{refused}</div>
+      return (
+        <MobilePageFrame chrome="root" title={title} className="bg-transparent">
+          <div className="flex flex-col gap-4">{refused}</div>
+        </MobilePageFrame>
       )
     }
     return <NoAccess page={title} title={t('classrooms.empty.noAccess')} who={t('takeAttendance.denyWho', { name: title })} />
@@ -546,7 +552,7 @@ function ClassroomDetail() {
   // On a phone the shell's header names the class, with no bar above it.
   if (streamOn && isPhone) {
     return (
-      <MobilePageFrame chrome="root" title={title}>
+      <MobilePageFrame chrome="root" title={title} className="bg-transparent">
         <div className="flex flex-col gap-4">{page}</div>
       </MobilePageFrame>
     )

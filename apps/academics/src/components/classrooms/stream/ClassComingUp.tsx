@@ -11,7 +11,7 @@ import { navigateApp } from '@edforge/config/school-context-channel'
 import { useTranslation } from '@edforge/i18n'
 import { ComingUp } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
-import { AHEAD_DAYS, classComingUp, type Dated } from './comingUpItems'
+import { AHEAD_DAYS, classComingUp, ownRooms, type Dated } from './comingUpItems'
 import { dayWords } from './dayWords'
 import { useClassFeed } from './useClassFeed'
 import { useClassGroup } from './useClassGroup'
@@ -68,7 +68,8 @@ export function ClassComingUp({ section, schoolId }: { section: SectionResponseD
     if (slots.length === 0) return ''
     const from = slots.map((s) => s.startTime).sort()[0]
     const until = slots.map((s) => s.endTime).sort().at(-1)!
-    return hoursWords(periodClockLabel(from, i18n.language), periodClockLabel(until, i18n.language))
+    const hours = hoursWords(periodClockLabel(from, i18n.language), periodClockLabel(until, i18n.language))
+    return ownRooms(slots) ? t('classroom.coming.ownRooms', { hours }) : hours
   }
   const detail = (d: Dated) => {
     if (d.kind === 'homework') {

@@ -83,7 +83,8 @@ export function useTodayRegister(section: SectionResponseDto, schoolId: string):
   // What the person who took it wrote; nothing says a family was told, which the server can't prove.
   const why = (studentId: string) => {
     const r = marked.get(studentId)
-    return [r?.excuseReason, r?.notes].filter(Boolean).join(' · ') || t(r?.status === 'excused' ? 'classroom.register.excused' : 'classroom.register.absent')
+    const written = [r?.excuseReason, r?.notes].filter(Boolean).join(' · ')
+    return written || t(r?.status === 'excused' ? 'classroom.register.excused' : unexplained(studentId) ? 'classroom.register.noWord' : 'classroom.register.absent')
   }
 
   return [

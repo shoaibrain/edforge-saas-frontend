@@ -150,7 +150,7 @@ function Post({ post, schoolId, courseName, role, family }: { post: ClassPost; s
         {post.text && <StreamBody className={titled && post.title ? 'mt-1 whitespace-pre-line' : 'whitespace-pre-line'}>{post.text}</StreamBody>}
         {post.diary?.homework && <StreamBody>{post.diary.homework}</StreamBody>}
         {due && (
-          <p className="mt-2.5 mb-0 flex items-center gap-1.5 text-phone-footnote leading-5.5 font-semibold text-[rgb(var(--text-primary))]">
+          <p className="mt-2.5 mb-0 inline-flex items-center gap-1.5 text-phone-footnote leading-5.5 font-semibold text-[rgb(var(--text-primary))]">
             <CalendarDays className="size-4.5 shrink-0" aria-hidden="true" />
             {t('classroom.due', { date: dayWords(due, i18n.language) })}
           </p>

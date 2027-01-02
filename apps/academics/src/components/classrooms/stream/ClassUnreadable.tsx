@@ -38,5 +38,5 @@ export function ClassUnreadable({ sectionId, offline, onRetry }: { sectionId: st
     </div>
   )
   // On a phone the shell's header names the class, with no bar above it.
-  return phone ? <MobilePageFrame chrome="root" title={name}>{page}</MobilePageFrame> : page
+  return phone ? <MobilePageFrame chrome="root" title={name} className="bg-transparent">{page}</MobilePageFrame> : page
 }

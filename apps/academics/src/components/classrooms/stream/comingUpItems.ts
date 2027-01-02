@@ -49,3 +49,13 @@ export function classComingUp(sources: ComingSources, { today, to, grade, sectio
   const shown = all.slice(0, SHOWN)
   return { shown, later: all.slice(SHOWN).filter((d) => d.kind === 'noSchool') }
 }
+
+/** Two or more teachers, every time with a place, and no place shared between teachers. */
+export function ownRooms(slots: readonly { teacherUserId: string; location?: string }[]): boolean {
+  const rooms = new Map<string, string>()
+  for (const s of slots) {
+    if (!s.location || (rooms.get(s.location) ?? s.teacherUserId) !== s.teacherUserId) return false
+    rooms.set(s.location, s.teacherUserId)
+  }
+  return new Set(rooms.values()).size > 1
+}

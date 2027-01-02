@@ -21,6 +21,7 @@ import { SAMPLE_OCCUPANCY, passesAt, sheetFor } from '../fixtures/sample-school/
 import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
 import { classroomGradebook } from '../fixtures/sample-school/stream'
 import { timetableHandlers, winterPaperHandlers } from './sample-school-timetable'
+import { MEETING_DAY, meetingTimes } from '../fixtures/sample-school/meetings'
 import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked, switchesOn, configuration } from './sample-school'
 import { LESSONS, MONEY_BIG } from '../fixtures/sample-school/drawn'
 import { DRAWN_INVOICE, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, askedVoid, expectedNotes } from '../fixtures/sample-school/money'
@@ -689,7 +690,16 @@ const streamRegister = http.get(`${A}/section-attendance`, ({ request }) => {
 const streamSettings = http.get('/api/tenants/my/settings', ({ request }) =>
   HttpResponse.json({ regional: workspaceSettingsDto().regional, ...(new URL(request.url).searchParams.get('include')?.includes('switches') && { featureSwitches: { ...switchesOn(), acadScoreSharing: true } }) }),
 )
-const STREAM_PAGE = [streamSettings, streamRegister]
+/** The whole meeting day: the other teachers of Grades 8 to 12 sit in their own rooms at the same hours. */
+const everyTeachersTimes = http.get(`${A}/ptm/:ptmId/slots`, ({ params }) => {
+  if (params.ptmId !== MEETING_DAY.ptmId) return undefined
+  const mine = meetingTimes()
+  const others = SAMPLE.classes
+    .filter((c) => MEETING_DAY.gradeLevels?.includes(c.gradeLevel) && c.room !== classByKey('8B').room)
+    .map((c) => ({ ...mine[0]!, slotId: `${userIdOf(c.homeroomStaffId)}~1300`, teacherUserId: userIdOf(c.homeroomStaffId), location: c.room, booked: false, bookedStudentId: undefined, bookedAt: undefined }))
+  return HttpResponse.json({ items: [...mine, ...others] })
+})
+const STREAM_PAGE = [streamSettings, streamRegister, everyTeachersTimes]
 /** Before the teacher shares: only staff see the scores. */
 const notShared = http.get(`${A}/grades/section/:sectionId/shares`, () => HttpResponse.json({ items: [] }))
 /** Two students have no ratios quiz score yet. */
