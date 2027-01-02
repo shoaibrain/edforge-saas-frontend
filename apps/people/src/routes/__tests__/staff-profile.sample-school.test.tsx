@@ -28,11 +28,11 @@ const route = vi.hoisted(() => ({ params: {} as Record<string, string>, search: 
 const world = vi.hoisted(() => ({ handlers: [] as unknown[], reads: [] as [string, Record<string, unknown> | undefined][] }))
 /** Whether asking for leave is switched on for the school. */
 const asking = vi.hoisted(() => ({ on: true }))
-/** ID card printing and the check code switch. */
-const cards = vi.hoisted(() => ({ on: true, checks: false, pdf: vi.fn(async () => new Blob(['%PDF'])), saved: vi.fn() }))
+/** ID card printing switch. */
+const cards = vi.hoisted(() => ({ on: true, pdf: vi.fn(async () => new Blob(['%PDF'])), saved: vi.fn() }))
 vi.mock('../../services/id-card.service', () => ({ staffIdCardPdf: cards.pdf }))
 vi.mock('../../lib/download', () => ({ saveFile: cards.saved }))
-vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<object>()), useAcadFlag: (flag: string) => (flag === 'acadLeaveAsk' && asking.on) || (flag === 'acadIdCards' && cards.on) || (flag === 'acadDocVerify' && cards.checks) }))
+vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<object>()), useAcadFlag: (flag: string) => (flag === 'acadLeaveAsk' && asking.on) || (flag === 'acadIdCards' && cards.on) }))
 
 /** A read answered by the sample school, for the app's reads and the kind hooks' alike. */
 const sampleGet = vi.hoisted(() => async (url: string, params?: Record<string, unknown>) => {
@@ -399,26 +399,15 @@ describe('the page states', () => {
 })
 
 describe('Print ID card', () => {
-  beforeEach(() => { cards.on = true; cards.checks = false; cards.pdf.mockClear(); cards.saved.mockClear() })
+  beforeEach(() => { cards.on = true; cards.pdf.mockClear(); cards.saved.mockClear() })
   const openMore = async () => userEvent.click(await screen.findByRole('button', { name: 'More' }))
 
   it('downloads the card the server prints for this person', async () => {
     openAs('principal')
     await openMore()
-    expect(screen.queryByRole('menuitem', { name: 'Replace a lost card' })).toBeNull()
     await userEvent.click(screen.getByRole('menuitem', { name: 'Print ID card' }))
-    expect(cards.pdf).toHaveBeenCalledWith(SCHOOL, CLAIRE.id, false)
+    expect(cards.pdf).toHaveBeenCalledWith(SCHOOL, CLAIRE.id)
     await vi.waitFor(() => expect(cards.saved).toHaveBeenCalledWith(expect.any(Blob), 'staff-id-card.pdf'))
-  })
-
-  it('replaces a lost card only after being asked', async () => {
-    cards.checks = true
-    openAs('principal')
-    await openMore()
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Replace a lost card' }))
-    expect(cards.pdf).not.toHaveBeenCalled()
-    await userEvent.click(await screen.findByRole('button', { name: 'Replace card' }))
-    expect(cards.pdf).toHaveBeenCalledWith(SCHOOL, CLAIRE.id, true)
   })
 
   it('is not offered while the school has ID cards switched off', async () => {
