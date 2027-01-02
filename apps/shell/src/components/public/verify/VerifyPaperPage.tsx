@@ -46,8 +46,7 @@ function holderParts(short: string): { given: string; family: string | null } | 
 
 const PAPER_BODY: CSSProperties = { background: PAPER.paper, color: PAPER.ink }
 const INK_MUTED: CSSProperties = { color: PAPER.inkMuted }
-const COMPARE: CSSProperties = { boxShadow: `inset 0 -2px 0 ${PAPER.ink}` }
-const RULE: CSSProperties = { borderColor: PAPER.ink, color: PAPER.inkSoft }
+const FOOT: CSSProperties = { color: PAPER.inkSoft }
 
 const SEAL = 'grid size-14 shrink-0 place-items-center rounded-full'
 const HOLLOW = 'text-[rgb(var(--text-secondary))] shadow-[inset_0_0_0_2px_rgb(var(--text-secondary))]'
@@ -141,9 +140,9 @@ export function VerifyPaperPage({ token }: { token: string }) {
           role="group"
           aria-label={t('verify.paperLabel', 'The paper, as the school issued it')}
         >
-          {/* No crest or colour comes with the check, and a made-up one would not match the paper being compared. */}
-          <div className="px-4 py-3">
-            <b className="block text-base">{phase.schoolName}</b>
+          {/* No crest, colour or address comes with the check, and made-up ones would not match the paper being compared. */}
+          <div className="vf-head">
+            <b className="vf-school">{phase.schoolName}</b>
           </div>
           <div className={`flex flex-wrap items-baseline justify-between gap-3 px-4 pb-1.5 pt-4 ${strike}`}>
             <b className="vf-kind">{documentTypeLabel(phase.documentType)}</b>
@@ -154,7 +153,7 @@ export function VerifyPaperPage({ token }: { token: string }) {
                 <dt className="vf-label" style={INK_MUTED}>
                   {t('verify.issuedTo', 'Issued to')}
                 </dt>
-                <dd className="vf-value m-0 justify-self-start font-semibold" style={COMPARE}>
+                <dd className="vf-value m-0 justify-self-start font-semibold">
                   {phase.holderName}
                 </dd>
               </>
@@ -164,13 +163,13 @@ export function VerifyPaperPage({ token }: { token: string }) {
                 <dt className="vf-label" style={INK_MUTED}>
                   {t('verify.paperNumber', 'Paper number')}
                 </dt>
-                <dd className="vf-value m-0 justify-self-start font-semibold tabular-nums" style={COMPARE}>
+                <dd className="vf-value m-0 justify-self-start font-semibold tabular-nums">
                   {phase.paperNumber}
                 </dd>
               </>
             ) : null}
           </dl>
-          <div className="mx-4 flex items-center justify-between gap-2 border-t-2 py-2 text-xs" style={RULE}>
+          <div className="vf-foot text-xs" style={FOOT}>
             <span>{t('verify.checkedNow', 'Checked just now')}</span>
           </div>
         </figure>

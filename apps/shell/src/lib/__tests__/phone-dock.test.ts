@@ -449,6 +449,22 @@ describe('deriveDockV2: the design app\'s docks (app/host.js on 2.0.1)', () => {
     }
   })
 
+  it.each([
+    ['teacher', ['today', 'classes', 'students', 'calendar']],
+    ['accountant', undefined],
+    ['nurse', undefined],
+    ['counselor', undefined],
+  ] as const)('a %s on Leave keeps their own places with none lit, as the design draws it', (role, places) => {
+    const model = v2('/people/leave', role)
+    expect(model.level).toBe('root')
+    expect(ids(model)).toEqual(places ?? ids(v2('/home', role)))
+    expect(lit(model)).toBeNull()
+  })
+
+  it.each(['year', 'day', 'classes', 'rooms'])('the %s setup page goes back to Settings', (page) => {
+    for (const role of ['admin', 'principal'] as const) expect(v2(`/academics/setup/${page}`, role)).toEqual({ level: 'pushed', parent: '/settings' })
+  })
+
   it('a family is never shown the People places', () => {
     expect(v2('/people/staff', 'parent').level).toBe('root')
   })

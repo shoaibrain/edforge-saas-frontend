@@ -10,7 +10,6 @@ import type { GradingPolicyResponseDto } from '@aibrains/shared-types'
 import { useSchoolEnabledGradeOptions } from '@edforge/api-client/school-reads'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { formatSchoolTime, useSchoolDate } from '@edforge/date-utils'
-import { useTenantContext } from '@edforge/forms'
 import { EmptyState, ErrorState, NoAccess, OfflineBanner, PageHead, Skeleton, useBreakpoint, useMediaQuery, useOnlineStatus } from '@edforge/ui'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useCurrentAcademicYear } from '../../../hooks'
@@ -20,8 +19,7 @@ import { publishTrail } from '../../../lib/classroom-title'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { gradeWord } from '../classes/classes-model'
 import { Title } from '../../exams/stage/ExamHead'
-import { letterScale, promotionGroups, promotionKey, type PromotionGroup } from './gradingLines'
-import { archetypeDefaults } from './promotionDefaults'
+import { letterScale, movingUpGroups, movingUpKey, type MovingUpGroup } from './gradingLines'
 import { useScoresDue } from './useScoresDue'
 
 
@@ -46,10 +44,11 @@ function scoreLines(policy: GradingPolicyResponseDto, t: Translate, list: (items
   return lines
 }
 
-function promotionLines(groups: PromotionGroup[], t: Translate, list: (items: string[]) => string, grade: (code: string) => string): Line[] {
+// The server holds back a student with a failed subject, not one under a percent or a letter grade.
+function movingUpLines(groups: MovingUpGroup[], t: Translate, list: (items: string[]) => string, grade: (code: string) => string): Line[] {
   return groups.map((g) => ({
     icon: CircleCheck,
-    text: t(k(promotionKey(g, groups.length === 1)), { pass: `${g.pass}%`, attendance: `${g.attendance}%`, grades: list(g.grades.map(grade)) }),
+    text: t(k(movingUpKey(g, groups.length === 1)), { attendance: `${g.attendance}%`, grades: list(g.grades.map(grade)) }),
   }))
 }
 
@@ -84,7 +83,6 @@ export function GradingPoliciesRead({ refused = false }: { refused?: boolean }) 
   const policies = useGradingPolicies(refused ? '' : schoolId)
   const rules = usePromotionRules(refused ? '' : schoolId)
   const grades = useSchoolEnabledGradeOptions(schoolId)
-  const archetype = useTenantContext().archetype ?? null
   const due = useScoresDue(schoolId, year.data?.yearId ?? '', !refused)
   const { format } = useSchoolDate()
   const online = useOnlineStatus()
@@ -95,7 +93,7 @@ export function GradingPoliciesRead({ refused = false }: { refused?: boolean }) 
   const sub = year.data?.name ? t(k('year'), { year: year.data.name }) : ''
   const list = (items: string[]) => new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(items)
   const policy = policies.data?.find((p) => p.isDefault && p.isActive !== false)
-  const moving = promotionLines(promotionGroups(rules.data ?? [], grades.options.map((o) => o.value), archetypeDefaults(archetype)), t, list, (code) => gradeWord(code, t, String))
+  const moving = movingUpLines(movingUpGroups(rules.data ?? [], grades.options.map((o) => o.value)), t, list, (code) => gradeWord(code, t, String))
 
   const dueLine: Line[] = due.date ? [{ icon: Lock, text: t(k(due.lastDay ? 'scoresUntilLastDay' : 'scoresUntil'), { date: format(due.date, 'monthDayLong') }) }] : []
 
@@ -121,7 +119,7 @@ export function GradingPoliciesRead({ refused = false }: { refused?: boolean }) 
     body = (
       <div className="max-w-160">
         <Group title={t(k('scores'))} lines={[...scoreLines(policy, t, list), ...dueLine]} />
-        {moving.length > 0 && <Group title={t(k('movingUp'))} lines={moving} />}
+        <Group title={t(k('movingUp'))} lines={moving} />
         <p className="m-0 px-1 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{t(k('setBy'))}</p>
       </div>
     )

@@ -1,7 +1,6 @@
-/** What a grading policy and the promotion rules say, as the two grading pages write them. */
+/** What a grading policy and the promotion rules say, as the grading pages write them. */
 import type { GradingPolicyResponseDto, PromotionRuleResponseDto } from '@aibrains/shared-types'
 import { letterBands } from '../../../lib/school/policy'
-import type { Defaults } from './promotionDefaults'
 
 const bare = (letter: string) => letter.replace(/[+\-−]/g, '')
 
@@ -25,28 +24,26 @@ export function letterScale(policy: GradingPolicyResponseDto): LetterScale | nul
   return { signed: bands.some((b) => bare(b.letter) !== b.letter), bottom: letters[letters.length - 1]!.letter, first, second }
 }
 
-export interface PromotionGroup {
-  pass: number
+export interface MovingUpGroup {
+  /** The attendance minimum of these grades' rules; 0 where no rule sets one. */
   attendance: number
   grades: string[]
 }
 
-/** The grades that share a rule, for every grade the school teaches: one without a rule of its own moves up on the school's defaults. */
-export function promotionGroups(rules: readonly PromotionRuleResponseDto[], enabled: readonly string[], defaults: Defaults): PromotionGroup[] {
-  const groups = new Map<string, PromotionGroup>()
-  const byGrade = new Map(rules.filter((r) => r.isActive).map((r) => [r.gradeLevel as string, r]))
+/** The grades that share an attendance minimum. Only a rule the server gave can set one: a grade without a rule has none to state. */
+export function movingUpGroups(rules: readonly PromotionRuleResponseDto[], enabled: readonly string[]): MovingUpGroup[] {
+  const byGrade = new Map(rules.filter((r) => r.isActive).map((r) => [r.gradeLevel as string, r.minAttendancePct]))
+  const groups = new Map<number, string[]>()
   for (const code of new Set([...enabled, ...byGrade.keys()])) {
-    const { passingThresholdPct: pass, minAttendancePct: attendance } = byGrade.get(code) ?? defaults
-    const key = `${pass}/${attendance}`
-    const group = groups.get(key) ?? { pass, attendance, grades: [] }
-    group.grades.push(code)
-    groups.set(key, group)
+    const attendance = byGrade.get(code) ?? 0
+    groups.set(attendance, [...(groups.get(attendance) ?? []), code])
   }
-  return [...groups.values()]
+  if (!groups.size) return [{ attendance: 0, grades: [] }]
+  return [...groups].map(([attendance, grades]) => ({ attendance, grades }))
 }
 
 /** The sentence a group takes: every grade alike, or its own grades named; with or without attendance. */
-export function promotionKey(group: PromotionGroup, alone: boolean): 'movesUp' | 'movesUpFor' | 'movesUpPlain' | 'movesUpForPlain' {
-  if (group.attendance > 0) return alone ? 'movesUp' : 'movesUpFor'
-  return alone ? 'movesUpPlain' : 'movesUpForPlain'
+export function movingUpKey(group: MovingUpGroup, alone: boolean): 'movesUpPassed' | 'movesUpPassedAttendance' | 'movesUpPassedFor' | 'movesUpPassedAttendanceFor' {
+  if (group.attendance > 0) return alone ? 'movesUpPassedAttendance' : 'movesUpPassedAttendanceFor'
+  return alone ? 'movesUpPassed' : 'movesUpPassedFor'
 }

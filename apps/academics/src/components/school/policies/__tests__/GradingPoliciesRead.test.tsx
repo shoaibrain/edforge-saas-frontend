@@ -6,7 +6,6 @@ import { GRADING_POLICY, PROMOTION_RULES } from '../../../../../../../test-utils
 
 const reads = vi.hoisted(() => ({ policies: {} as object, rules: {} as object, grades: {} as object, year: {} as object, periods: {} as object, online: true }))
 vi.mock('@edforge/api-client/school-reads', () => ({ useSchoolEnabledGradeOptions: () => reads.grades }))
-vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'GENERIC' }) }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('@edforge/config/dock-place', () => ({ useDockPlace: () => {}, useFramePage: () => {} }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school' }))
@@ -39,7 +38,7 @@ describe('grading policies to read', () => {
   it('says how grades work and how students move up, with nothing to press', () => {
     render(<GradingPoliciesRead />)
     expect(screen.getByText(/school\.gradingRead\.letters .*"aPct":90.*"bPct":80/)).toBeTruthy()
-    expect(screen.getByText(/school\.gradingRead\.movesUpPlain .*"pass":"60%"/)).toBeTruthy()
+    expect(screen.getByText(/school\.gradingRead\.movesUpPassed /)).toBeTruthy()
     expect(screen.queryByRole('button')).toBeNull()
   })
 
@@ -81,12 +80,27 @@ describe('grading policies to read', () => {
     expect(screen.queryByText('school.gradingRead.scores')).toBeNull()
   })
 
-  it('names the grades when only one has a rule of its own', () => {
-    reads.rules = ok([{ ...PROMOTION_RULES[PROMOTION_RULES.length - 1], passingThresholdPct: 40 }])
+  const minimum = (attendance: number) => ok(PROMOTION_RULES.map((r) => ({ ...r, minAttendancePct: attendance })))
+
+  it('says nothing about attendance when no rule sets a minimum', () => {
+    reads.rules = minimum(0)
     render(<GradingPoliciesRead />)
-    expect(screen.queryByText(/movesUp(Plain)? /)).toBeNull()
-    expect(screen.getByText(/movesUpFor\w* .*"pass":"40%"/)).toBeTruthy()
-    expect(screen.getByText(/movesUpFor .*"pass":"60%","attendance":"90%"/)).toBeTruthy()
+    expect(screen.getByText(/movesUpPassed /)).toBeTruthy()
+    expect(screen.queryByText(/movesUpPassedAttendance/)).toBeNull()
+  })
+
+  it('says the attendance minimum the rules give', () => {
+    reads.rules = minimum(75)
+    render(<GradingPoliciesRead />)
+    expect(screen.getByText(/movesUpPassedAttendance .*"attendance":"75%"/)).toBeTruthy()
+    expect(screen.queryByText(/movesUpPassed /)).toBeNull()
+  })
+
+  it('names the grades when their minimums differ, and gives a grade without a rule none', () => {
+    reads.rules = ok([{ ...PROMOTION_RULES[PROMOTION_RULES.length - 1], minAttendancePct: 75 }])
+    render(<GradingPoliciesRead />)
+    expect(screen.getByText(/movesUpPassedAttendanceFor .*"attendance":"75%"/)).toBeTruthy()
+    expect(screen.getByText(/movesUpPassedFor /)).toBeTruthy()
   })
 
   it('reads A and B from the plain letters when the school uses signs', () => {

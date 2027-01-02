@@ -35,7 +35,7 @@ export function Title({ title, sub, held }: { title: string; sub: string; held?:
     <div className={phone ? 'mb-4 pt-[calc(var(--safe-top)+8px)]' : 'mb-4'}>
       <h1 className={`large-title m-0 text-text-primary${held ? ' md:touch:text-2xl md:touch:leading-7.5' : ''}`}>{title}</h1>
       <PageSchoolLine className={`[&>button]:mt-2.75${held ? ' md:touch:[&>button]:mt-0' : ''}`} />
-      {sub ? <p className="mb-0 mt-2 text-phone-subhead leading-5.5 text-text-secondary">{sub}</p> : null}
+      {sub ? <p className={`mb-0 mt-2 text-phone-subhead text-text-secondary${held ? ' leading-5.5' : ''}`}>{sub}</p> : null}
     </div>
   )
 }

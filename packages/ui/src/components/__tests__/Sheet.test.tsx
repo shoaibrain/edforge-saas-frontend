@@ -423,3 +423,33 @@ describe('Drawer presentation', () => {
     await act(async () => {})
   })
 })
+
+describe('panel element', () => {
+  it('is an aside unless the screen asks for a plain box', () => {
+    const { unmount } = render(
+      <Sheet open onClose={() => {}} title="Panel">
+        Body
+      </Sheet>
+    )
+    expect(document.querySelector('[data-sheet]')?.tagName).toBe('ASIDE')
+    unmount()
+    render(
+      <Sheet open onClose={() => {}} title="Panel" panelElement="div">
+        Body
+      </Sheet>
+    )
+    expect(document.querySelector('[data-sheet]')?.tagName).toBe('DIV')
+  })
+})
+
+// The page behind is what prints: an open panel stays off the paper.
+describe('printing with a panel open', () => {
+  it.each([
+    ['sheet', <Sheet key="s" open onClose={() => {}} title="Panel">Body</Sheet>],
+    ['drawer', <Drawer key="d" open onClose={() => {}} title="Panel">Body</Drawer>],
+  ])('leaves the %s off the page', (_name, panel) => {
+    installMatchMedia(1280)
+    render(panel)
+    expect(screen.getByText('Body').closest('.ef-sheet, .ef-panel')).toHaveClass('print:hidden')
+  })
+})
