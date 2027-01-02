@@ -383,8 +383,8 @@ function Overview({ child, schoolId, data, failed, retry }: ReadState & { child:
           <>
             {(data || !notes.off) && (
               <Group heading={t(health ? 'child.familyAndHealth' : 'child.family')}>
-                {data && <Row title={t('child.family')} sub={familyLine && oneLine(familyLine)} {...toView('family')} />}
-                {health && <Row title={t('child.health')} sub={oneLine(health)} {...toView('health')} />}
+                {data && <Row title={t('child.family')} sub={familyLine && masked(familyLine)} {...toView('family')} />}
+                {health && <Row title={t('child.health')} sub={masked(health)} {...toView('health')} />}
                 {!notes.off && <Row title={t('child.notes.title')} sub={notesLine} {...toView('notes')} />}
               </Group>
             )}
@@ -426,8 +426,6 @@ function RecordView({ child, view, data, failed, retry }: ReadState & { child: C
   )
 }
 
-/** A row on the record says its part in one line; the view it opens has the rest. */
-const oneLine = (text: string) => <span className="block truncate" data-clarity-mask="true">{text}</span>
 const masked = (text: ReactNode) => <span data-clarity-mask="true">{text}</span>
 const fact = (label: string, value: ReactNode) => <Row key={label} title={label} sub={masked(value)} light />
 const COLUMNS = 'grid items-start gap-x-6 sm:grid-cols-2'
