@@ -14,7 +14,7 @@ import { getOwnStaffId } from '../services/staff.service'
 import { teachesHere, type ClassroomRow } from '../lib/school/classrooms'
 import { staffKeys } from './useStaff'
 
-export type ClassroomStaff = Pick<ClassroomRow, 'teacherId' | 'coTeacherIds'>
+type ClassroomStaff = Pick<ClassroomRow, 'teacherId' | 'coTeacherIds'>
 
 type ClassroomStaffCheck = ((classroom: ClassroomStaff) => boolean) & {
   /** The person's staff record is still being read, or its read failed: "not on staff" is not yet known. */
