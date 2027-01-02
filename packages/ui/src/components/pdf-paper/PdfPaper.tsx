@@ -109,7 +109,7 @@ export function PdfPaper({ file, label, failed, offline, onRetry, className }: P
       ) : unreadable ? (
         <ErrorState size="inline" title={t('pdfPaper.failed', { defaultValue: "Couldn't show this document" })} onRetry={retry} />
       ) : offline ? (
-        <p role="status" className="ef-fresh offline-line p-7">
+        <p role="status" className="ef-fresh offline-line sp-soft p-7">
           <WifiOff aria-hidden="true" />
           {t('pdfPaper.offline', { defaultValue: 'Connect to see this document' })}
         </p>
