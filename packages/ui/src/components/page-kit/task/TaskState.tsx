@@ -33,7 +33,7 @@ export function TaskLoadError({ title, onRetry, retryLabel = "Try again", inFoot
       description="The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again."
       action={
         <Button onClick={onRetry} className={cn(inFoot && "touch:hidden")}>
-          <RefreshCw aria-hidden="true" className="size-5 stroke-[1.75]" />
+          <RefreshCw aria-hidden="true" className="stroke-[1.75]" />
           {retryLabel}
         </Button>
       }
