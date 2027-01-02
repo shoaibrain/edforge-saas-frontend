@@ -607,8 +607,7 @@
       "goBack": "Go back",
       "send": "Send to {{name}}",
       "reading": "Reading the receipt",
-      "paidFor": "What this receipt paid",
-      "paidUnread": "What this receipt paid couldn’t be read.",
+      "paidUnread": "The bill’s number couldn’t be read.",
       "unread": "The receipt couldn’t be read again. Close this and try once more.",
       "refundFor": "Refund for",
       "bill": "Bill {{number}}",
@@ -627,7 +626,8 @@
       },
       "goesToBy": "{{amount}} goes back to {{payer}} {{how}}.",
       "goesBackBy": "{{amount}} goes back to the family {{how}}.",
-      "askHow": "When they approve, {{amount}} goes back {{how}}."
+      "askHow": "When they approve, {{amount}} goes back {{how}}.",
+      "forBills": "Refund for {{bills}}."
     },
     "refundPayment": "Refund payment",
     "refundPartial": "Refund part",

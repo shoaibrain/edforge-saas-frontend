@@ -189,14 +189,12 @@ describe('RefundPaymentDialog', () => {
     expect(onConfirm).not.toHaveBeenCalled()
   })
 
-  it('lists the lines the receipt paid only when they add up to the payment', () => {
-    h.receipt = { lineItems: [{ description: 'Tuition', total: 300 }, { description: 'Bus', total: 200 }] }
-    renderDialog()
-    expect(screen.getByRole('list').textContent).toContain('Tuition')
-    cleanup()
-    h.receipt = { lineItems: [{ description: 'Tuition', total: 900 }] }
-    renderDialog()
-    expect(screen.queryByRole('list')).toBeNull()
+  it('names the one bill the money goes back from, with nothing to tick while the money rules are off', () => {
+    h.receipt = { invoiceNumber: 'INV-7', lineItems: [{ description: 'January tuition', total: 500 }] }
+    render(<RefundPaymentDialog approver="Head" payment={payment({ invoiceId: 'inv-7' })} schoolId="school-1" isPending={false} onConfirm={vi.fn()} onCancel={vi.fn()} />)
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.queryByText('January tuition')).toBeNull()
+    expect(screen.getByText('paymentsList.refundSheet.forBills')).toBeTruthy()
   })
 
   it('after no answer, closing and opening again keeps the key', async () => {
@@ -331,6 +329,14 @@ describe('RefundPaymentDialog under the money rules', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'INV-2' }))
     expect(screen.getByText('paymentsList.refundBlocked.bill')).toBeTruthy()
     expect(refundButton().disabled).toBe(true)
+  })
+
+  it('shows the one bill a payment paid as a row to tick, and sends it', async () => {
+    h.receipt = { invoiceNumber: 'INV-7', lineItems: [] }
+    const onConfirm = open(true, payment({ status: 'completed', refunds: [], invoiceId: 'inv-7' }))
+    expect(screen.getByRole('checkbox', { name: 'INV-7' }).getAttribute('aria-checked')).toBe('true')
+    await pressRefund()
+    expect(onConfirm.mock.calls[0]![0]).toMatchObject({ amount: 500, bills: [{ invoiceId: 'inv-7', amount: 500 }] })
   })
 
   it('offers a check only for a payment made by check', () => {

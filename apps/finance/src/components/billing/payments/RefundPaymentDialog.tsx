@@ -7,8 +7,8 @@
  *   a retry after a lost answer reuses it, an edited request gets a new one.
  * - Maps the server's refund refusals to plain language and re-reads the
  *   payment, so the figures on screen are the server's.
- * - Where the school's money rules are on, asks how the money goes back and,
- *   for a payment over several bills, which of them it comes from.
+ * - Names the bills the money goes back from. Where the school's money rules are
+ *   on, asks which of them and how it goes back.
  * - Two modes (FIN-5.8), each with its consequence spelled out:
  *   `return_money` (default): the amount becomes due again on the invoice;
  *   `price_reduced`: the charge comes down and nothing becomes due. The
@@ -19,9 +19,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RefundBill, RefundReturnMethod } from '@aibrains/shared-types'
-import { WifiOff } from 'lucide-react'
+import { Check, WifiOff } from 'lucide-react'
 import { RadioGroup, Segmented, Skeleton, cn, useOnlineStatus } from '@edforge/ui'
-import { Checkbox, Input } from '@edforge/ui/forms'
+import { Input } from '@edforge/ui/forms'
 import { useTranslation } from '@edforge/i18n'
 import type { CreateRefundDto, Payment, RefundMode } from '@edforge/types'
 import { usePayment, usePaymentReceipt } from '@edforge/finance-services'
@@ -113,10 +113,8 @@ export function RefundPaymentDialog({
   const currencySign = money.formatWhole(0).replace(/\s*[0-9०-९].*$/, '')
   const fresh = usePayment(listed.id, schoolId)
   const payment = fresh.data ?? listed
-  // The lines the money paid, shown only when they add up to it: the server takes one amount, not a choice of lines.
+  // For the number of the one bill a payment paid, which the payment itself may not carry.
   const paid = usePaymentReceipt(listed.id, schoolId)
-  const lines = paid.data?.lineItems ?? []
-  const paidLines = roundMoney(lines.reduce((sum, l) => sum + l.total, 0)) === payment.amount ? lines : []
   // The money is read again as the sheet opens; until it answers, no figure is offered.
   const reread = fresh.refetch
   useEffect(() => {
@@ -156,10 +154,16 @@ export function RefundPaymentDialog({
   // 'refused': the server said no. 'unknown': no answer to trust, so nothing is claimed either way.
   const [failure, setFailure] = useState<'refused' | 'unknown' | null>(null)
 
-  // A choice of bills needs each one's own figure: once part of the payment has gone back, the payment no longer says what is left on each.
   const shares = paymentShareRows(payment)
+  const billName = (share: (typeof shares)[number], i: number) =>
+    share.kind === 'previous'
+      ? t('receiptPage.previousDues')
+      : [share.invoiceNumber ?? (shares.length === 1 ? paid.data?.invoiceNumber : undefined) ?? t('paymentsList.refundSheet.bill', { number: i + 1 }), shares.length > 1 ? share.studentName : undefined]
+          .filter(Boolean)
+          .join(' · ')
+  // With several bills, a choice needs each one's own figure: once part of the payment has gone back, it no longer says what is left on each.
   const billChoice =
-    rules && mode === 'return_money' && totalRefunded === 0 && shares.length > 1 && shares.every((share) => share.kind === 'invoice')
+    rules && mode === 'return_money' && (shares.length === 1 || totalRefunded === 0) && shares.every((share) => share.kind === 'invoice' && share.invoiceId)
       ? shares
       : []
   const [unpicked, setUnpicked] = useState<string[]>([])
@@ -369,39 +373,37 @@ export function RefundPaymentDialog({
               {t('paymentsList.refundSheet.paidUnread')}
             </p>
           )}
-          {billChoice.length > 0 && (
+          {billChoice.length > 0 ? (
             <div className="mb-3.5 flex flex-col gap-1.5">
               <span id="refund-bills-label" className={LABEL}>
                 {t('paymentsList.refundSheet.refundFor')}
               </span>
-              <ul aria-labelledby="refund-bills-label" className={LIST}>
-                {billChoice.map((share, i) => {
-                  const name = [share.invoiceNumber ?? t('paymentsList.refundSheet.bill', { number: i + 1 }), share.studentName].filter(Boolean).join(' · ')
-                  return (
-                    <li key={share.invoiceId} className={ROW}>
-                      <Checkbox aria-label={name} checked={!unpicked.includes(share.invoiceId!)} onChange={() => toggle(share.invoiceId!)} />
-                      <span className="min-w-0 flex-1">{name}</span>
-                      <span className={ROW_VALUE}>{format(share.amount).replace(/^\D+/, '')}</span>
-                    </li>
-                  )
-                })}
-              </ul>
-            </div>
-          )}
-          {billChoice.length === 0 && paidLines.length > 0 && (
-            <div className="mb-3.5 flex flex-col gap-1.5">
-              <span id="refund-paid-label" className={LABEL}>
-                {t('paymentsList.refundSheet.paidFor')}
-              </span>
-              <ul aria-labelledby="refund-paid-label" className={LIST}>
-                {paidLines.map((line, i) => (
-                  <li key={i} className={ROW}>
-                    <span className="min-w-0 flex-1">{line.description}</span>
-                    <span className={ROW_VALUE}>{format(line.total).replace(/^\D+/, '')}</span>
-                  </li>
+              <div role="group" aria-labelledby="refund-bills-label" className={LIST}>
+                {billChoice.map((share, i) => (
+                  <label key={share.invoiceId} className={ROW}>
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={!unpicked.includes(share.invoiceId!)}
+                      aria-label={billName(share, i)}
+                      onClick={() => toggle(share.invoiceId!)}
+                      className={cn(
+                        'grid size-[22px] touch:size-[26px] flex-none place-items-center rounded-[var(--radius-xs)] border-[1.5px]',
+                        unpicked.includes(share.invoiceId!)
+                          ? 'border-[rgb(var(--border-primary))] text-transparent'
+                          : 'border-[rgb(var(--action-primary-bg))] bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]',
+                      )}
+                    >
+                      <Check aria-hidden="true" size={15} strokeWidth={2.6} />
+                    </button>
+                    <span className="min-w-0 flex-1">{billName(share, i)}</span>
+                    <span className={ROW_VALUE}>{format(share.amount).replace(/^\D+/, '')}</span>
+                  </label>
                 ))}
-              </ul>
+              </div>
             </div>
+          ) : (
+            shares.length > 0 && <p className="mb-3.5">{t('paymentsList.refundSheet.forBills', { bills: shares.map(billName).join(', ') })}</p>
           )}
           <div className="mb-3.5 flex flex-col gap-1.5">
             <span className={LABEL} aria-hidden="true">
