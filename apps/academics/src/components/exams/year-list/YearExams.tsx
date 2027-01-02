@@ -157,7 +157,7 @@ function StageSteps({ stage, labels, phone, words }: { stage: ExamStageIndex; la
               className={cn(
                 'grid h-5 w-5 flex-none place-items-center rounded-full',
                 i < stage
-                  ? 'bg-text-secondary text-background-secondary'
+                  ? 'border-[1.5px] border-solid border-text-secondary bg-text-secondary text-background-secondary'
                   : i === stage
                     ? 'border-2 border-solid border-text-primary'
                     : 'border-[1.5px] border-solid border-text-tertiary',
