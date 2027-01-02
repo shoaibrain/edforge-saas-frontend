@@ -7,8 +7,7 @@
  */
 import { useRef } from 'react'
 import { CalendarDays, CalendarPlus, MessageSquare } from 'lucide-react'
-import { useAcadFlag } from '@edforge/abac'
-import { useFeatureSwitches } from '@edforge/api-client/features'
+import { useFeature } from '@edforge/api-client/features'
 import { ErrorState, JobChip, OfflineBanner, OverviewPair, OverviewSection, Skeleton, SkeletonRow, useOnlineStatus } from '@edforge/ui'
 import { useFramePage } from '@edforge/config/dock-place'
 import { formatSchoolDate, localDigits, schoolDayOf, schoolToday, weekdayName } from '@edforge/date-utils'
@@ -74,7 +73,7 @@ export function StaffPage({ schoolId, href }: { schoolId: string; href: Href }) 
   const term = useTermName(schoolId, today)
   const userId = useAuthStore((s) => s.user?.id) ?? ''
   const { leave, week, staffId } = useStaffToday(schoolId, today, userId)
-  const canAsk = useAcadFlag('acadLeaveAsk') && !!staffId
+  const canAsk = useFeature('acadStaffSelfLeave') && !!staffId
   // The time the page's figures are from: the last moment it was read while online.
   const now = useSchoolClock(zone)
   const online = useOnlineStatus()
@@ -85,8 +84,7 @@ export function StaffPage({ schoolId, href }: { schoolId: string; href: Href }) 
   const day = (iso: string) => weekdayName(weekdayOf(iso.slice(0, 10)), language)
   const myLeave = href('leave')
   const calendar = href('calendar')
-  const { isOn } = useFeatureSwitches()
-  const canWrite = isOn('acadConversations')
+  const canWrite = useFeature('acadConversations')
   const messages = canWrite ? href('messages') : null
   const ask = canAsk ? myLeave : null
 
