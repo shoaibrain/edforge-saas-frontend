@@ -252,9 +252,11 @@ export function TaskCommit({
         role={failed ? "alert" : undefined}
         className={cn(
           "min-w-0 flex-1",
-          // The leading follows the size: a text size class merged after it drops it. Only the footnote is
-          // drawn at 18px; the outcome line keeps its size's own leading, as the other tasks draw it.
+          // The leading follows the size: a text size class merged after it drops it. The footnote is drawn
+          // at 18px; the outcome line keeps its size's own leading, as the other tasks draw it.
           footnote === "always" ? "text-phone-footnote leading-4.5" : "text-sm tabular-nums",
+          // A save that failed is drawn at 18px too, whichever size it takes.
+          failed && "leading-4.5",
           failed
             ? "flex items-start gap-1.5"
             : "[&_b]:text-[rgb(var(--text-primary))]",
