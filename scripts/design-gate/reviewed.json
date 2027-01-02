@@ -141,5 +141,30 @@
       "shell-calendar-term",
       "shell-calendar-week"
     ]
+  },
+  {
+    "pr": 2592,
+    "head": "7514122b0cf1dde01e34e2cde39caea08b994715",
+    "verdict": "PR-2592-7514122b0.md",
+    "pages": [
+      "final-documents-staff-papers",
+      "people-staff-give-login"
+    ]
+  },
+  {
+    "pr": 2598,
+    "head": "cd3524aff1bc55e659d1e285a66f4ce1387ddac4",
+    "verdict": "PR-2598-cd3524aff.md",
+    "pages": [
+      "academics-classes-add-section",
+      "academics-classes-grading-policies",
+      "academics-classes-list",
+      "academics-students-list",
+      "academics-students-record",
+      "finance-accounts-accounts",
+      "finance-billing-invoices",
+      "finance-counter-take-payment",
+      "pending-documents-documents"
+    ]
   }
 ]
