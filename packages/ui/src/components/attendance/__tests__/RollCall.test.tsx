@@ -131,6 +131,7 @@ describe('<RollCall> everyday (RC-2, RC-3, RC-5, RC-6)', () => {
     render(<Harness initial={roll} saved savedNote="Saved at 10:41 AM." onAddReason={onAddReason} />)
     expect(screen.getByText('Saved at 10:41 AM.')).toBeInTheDocument()
     const reasons = screen.getByRole('region', { name: 'Add a reason (optional)' })
+    expect(within(within(reasons).getByRole('list')).getAllByRole('listitem')).toHaveLength(2)
     expect(within(reasons).getByText('Absent')).toBeInTheDocument()
     expect(within(reasons).getByText('Late · 10:12 AM')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Came in' })).toBeNull()

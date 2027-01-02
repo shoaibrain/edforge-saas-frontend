@@ -1322,9 +1322,9 @@ function Reasons({
           <h2 id="ef-att-reasons" className="ef-display m-0 px-1 text-lg font-semibold leading-6.5 text-[rgb(var(--text-primary))]">
             {title ?? t('attendanceRoll.addReasonTitle')}
           </h2>
-          <div className="flex flex-col overflow-hidden rounded-[12px] bg-[rgb(var(--background-secondary))]">
+          <div role="list" aria-labelledby="ef-att-reasons" className="flex flex-col overflow-hidden rounded-[12px] bg-[rgb(var(--background-secondary))]">
             {entries.map((entry) => (
-              <div key={entry.personId} className="flex min-h-14 items-center gap-3 border-t-[0.5px] border-[rgb(var(--separator))] px-4 py-2 first:border-t-0">
+              <div key={entry.personId} role="listitem" className="flex min-h-14 items-center gap-3 border-t-[0.5px] border-[rgb(var(--separator))] px-4 py-2 first:border-t-0">
                 <Avatar
                   decorative
                   name={entry.name}
