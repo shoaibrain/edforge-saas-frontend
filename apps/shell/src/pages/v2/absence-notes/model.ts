@@ -147,6 +147,7 @@ export interface Done {
   item: WhatsappQueueItemDto
   status: 'opened' | 'skipped'
   at: number
+  by?: string | null
 }
 
 export const queueKey = (i: Pick<WhatsappQueueItemDto, 'sendId' | 'party'>) => `${i.sendId} ${i.party}`

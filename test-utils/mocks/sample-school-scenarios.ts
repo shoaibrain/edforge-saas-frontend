@@ -868,8 +868,16 @@ const unfinished = (rooms: string[]) => {
 }
 const switchedOff = (key: string) =>
   http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { ...switchesOn(), [key]: false } }))
-/** The queue of `size` families after the first three have been opened. */
-const textQueue = (size: number) => http.get('/api/messages/whatsapp/queue', () => HttpResponse.json({ items: sampleTextQueue(size).items.slice(3) }))
+/** The queue of `size` families after the first three have been opened, and the server's record of those three. */
+const textQueue = (size: number) => {
+  const all = sampleTextQueue(size).items
+  return [
+    http.get('/api/messages/whatsapp/queue', () => HttpResponse.json({ items: all.slice(3) })),
+    http.get('/api/messages/whatsapp/queue/done', () =>
+      HttpResponse.json({ date: TODAY, items: all.slice(0, 3).map(({ sendId, party, title, guardianName, studentName }, i) => ({ sendId, party, title, guardianName, studentName, status: 'opened', at: `${TODAY}T16:${14 + i}:00Z` })) }),
+    ),
+  ]
+}
 const RULES = 'people-transport-transport-rules'
 const rulesPath = '/api/academics/transport/rules'
 const rules = (over: Record<string, unknown> = {}) => ({ schoolId: configuration().schoolId, rules: { ...TRANSPORT_RULES, ...over } })
@@ -1062,7 +1070,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   'final-notices-board:error': [http.get(`${A}/notices`, failed('Notices'))],
   [`${ABSENCE}:default`]: absentMorning,
   // A person who opened three this morning and comes back: the server lists only what is left.
-  ...Object.fromEntries(['default', 'offline'].map((st) => [`${TEXT_QUEUE}:${st}`, [textQueue(14)]])),
+  ...Object.fromEntries(['default', 'offline'].map((st) => [`${TEXT_QUEUE}:${st}`, textQueue(14)])),
   [`${TEXT_QUEUE}:opened`]: absentMorning,
   // Nobody absent, or a read that failed.
   [`${ABSENCE}:empty`]: [http.get(`${A}/attendance`, ({ request }) => (new URL(request.url).searchParams.get('status')?.includes('absent') ? HttpResponse.json({ items: [], hasMore: false }) : undefined)), ...absentMorning],
@@ -1078,7 +1086,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${TEXT_QUEUE}:error`]: [http.get('/api/messages/whatsapp/queue', failed('The text queue'))],
   [`${TEXT_QUEUE}:loading`]: [http.get('/api/messages/whatsapp/queue', held)],
   [`${TEXT_QUEUE}:arriving`]: [http.get('/api/messages/whatsapp/queue', () => HttpResponse.json({ items: [], pending: 14 }))],
-  [`${TEXT_QUEUE}:big`]: [textQueue(28)],
+  [`${TEXT_QUEUE}:big`]: textQueue(28),
   [`${TEXT_QUEUE}:denied`]: [http.get('/api/messages/whatsapp/queue', () => HttpResponse.json({ code: 'FORBIDDEN', message: 'Only the school office texts families' }, { status: 403 }))],
   [`${TEXT_QUEUE}:done`]: absentMorning,
   [`${TEXT_QUEUE}:off`]: [switchedOff('acadWhatsappQueue')],

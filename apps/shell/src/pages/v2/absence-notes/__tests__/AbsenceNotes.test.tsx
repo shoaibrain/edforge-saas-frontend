@@ -6,7 +6,7 @@ import { NotesView } from '../NotesView'
 import { QueueView } from '../QueueView'
 import { consentHold } from '../model'
 
-const state = vi.hoisted(() => ({ items: [] as unknown[], stale: false, absences: 'ready', queue: [] as unknown[], readOnly: false, consents: new Map<string, unknown[]>(), consentsFailed: false, queueState: 'ready' }))
+const state = vi.hoisted(() => ({ items: [] as unknown[], stale: false, absences: 'ready', queue: [] as unknown[], readOnly: false, consents: new Map<string, unknown[]>(), consentsFailed: false, queueState: 'ready', done: [] as unknown[], doneState: 'ready' }))
 const mutate = vi.hoisted(() => vi.fn())
 
 vi.mock('@edforge/api-client/hooks', async (orig) => ({
@@ -22,6 +22,7 @@ vi.mock('@edforge/api-client/hooks', async (orig) => ({
   useQueueAbsenceNotes: () => ({ mutate, isPending: false, isError: false }),
   useAbsenceNoteQueue: () => ({ state: state.queueState, stale: state.stale, data: { items: state.queue, readOnly: state.readOnly }, refetch: vi.fn() }),
   useMarkAbsenceNote: () => ({ mutate, isPending: false }),
+  useAbsenceNoteDone: () => ({ state: state.doneState, stale: false, data: state.doneState === 'ready' ? state.done : undefined, refetch: vi.fn() }),
 }))
 vi.mock('../../../../hooks/useSchoolChoices', () => ({ useSchoolChoices: () => ({ schools: [], activeSchool: { name: 'Alder Ridge School' } }) }))
 vi.mock('../../../../hooks/useHomeData', () => ({ useHomeAcademicYear: () => ({ data: { yearId: 'y' }, isLoading: false }) }))
@@ -31,7 +32,7 @@ const notes = (sends: boolean) => render(<NotesView schoolId="sc" date="2027-02-
 beforeEach(() => {
   cleanup()
   mutate.mockClear()
-  Object.assign(state, { items: [], stale: false, absences: 'ready', queue: [], readOnly: false, consents: new Map(), consentsFailed: false, queueState: 'ready' })
+  Object.assign(state, { items: [], stale: false, absences: 'ready', queue: [], readOnly: false, consents: new Map(), consentsFailed: false, queueState: 'ready', done: [], doneState: 'ready' })
   localStorage.clear()
 })
 
@@ -112,6 +113,20 @@ describe('the text queue', () => {
     expect(screen.getByRole('alert').textContent).toContain('Couldn’t skip this family.')
     expect(mutate).not.toHaveBeenCalled()
     vi.restoreAllMocks()
+  })
+
+  it('counts the families already done today, and says when it could not read them', () => {
+    state.done = [{ sendId: 'd', party: 'family:1', status: 'skipped', at: '2027-02-10T16:14:00Z', guardianName: 'Ana Ford', byName: 'Dana Reed' }]
+    const view = () => render(<QueueView schoolId="sc" date="2027-02-10" sends onSendNotes={() => {}} />)
+    view()
+    expect(screen.getByText('Done · 1')).toBeTruthy()
+    expect(screen.getByText(/Skipped by Dana Reed/)).toBeTruthy()
+    expect(screen.queryByText('No families waiting')).toBeNull()
+    cleanup()
+    state.doneState = 'failed'
+    state.queue = [{ sendId: 's', party: 'family:2', queuedAt: '2027-02-10T16:00:00Z', title: 'Absent today', guardianName: 'Lee Ng', studentName: 'Bo Ng', link: 'https://wa.me/19705550100?text=a' }]
+    view()
+    expect(screen.getByText(/Couldn’t load the families already done today/)).toBeTruthy()
   })
 
   it('is closed to everyone who does not send', () => {

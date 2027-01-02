@@ -162,3 +162,15 @@ export type CreateCoverOffer = CreateCoverOfferDto & { assign?: string }
 
 /** `accept`, `withdraw` and `release` are published; `assign` and `remind` are asked. */
 export type CoverOfferAction = CoverOfferActionDto | { action: 'remind' } | { action: 'assign'; staffId: string }
+
+/** A family already opened or skipped today. Never a phone number or a chat link. edforge uat, messaging.schema.ts. */
+export interface WhatsappDoneItem {
+  sendId: string
+  party: string
+  status: 'opened' | 'skipped'
+  at: string
+  title?: string
+  guardianName?: string
+  studentName?: string
+  byName?: string
+}

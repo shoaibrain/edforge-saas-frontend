@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Check, CircleCheck, Clock, ExternalLink, ListPlus, MessageSquare, Minus } from 'lucide-react'
 import type { WhatsappQueueItemDto } from '@aibrains/shared-types'
-import { useAbsenceNoteQueue, useMarkAbsenceNote } from '@edforge/api-client/hooks'
+import { useAbsenceNoteDone, useAbsenceNoteQueue, useMarkAbsenceNote } from '@edforge/api-client/hooks'
 import { Avatar, Button, EmptyState, ErrorState, OfflineLine, Skeleton, useOnlineStatus, buttonVariants, cn } from '@edforge/ui'
 import { formatSchoolTime } from '@edforge/date-utils'
 import { Refused } from './Refused'
@@ -18,6 +18,13 @@ import { BLOCKED, families, firstName, maskedNumber, queueKey, queueView, type D
 /** The most the server sends at once: a full page may have more behind it. */
 const PAGE = 25
 const groupHead = 'mx-4 mb-1 mt-3 text-phone-footnote font-semibold leading-4.5 text-text-secondary'
+
+/** `by` is unset for what this visit did, and null when the server can't name who did. */
+const doneWords = (d: Done) => {
+  const did = d.status === 'skipped' ? 'Skipped' : 'Opened'
+  if (d.by === undefined) return d.status === 'skipped' ? did : `${did} by you`
+  return d.by ? `${did} by ${d.by}` : did
+}
 
 /** The absence note inside the chat link, to show what the person is about to send. */
 function messageOf(link: string): { title: string; body: string } | null {
@@ -48,7 +55,17 @@ export function QueueView({ schoolId, date, sends, onSendNotes }: { schoolId: st
   const online = useOnlineStatus()
   const queue = useAbsenceNoteQueue(schoolId, { canRead: sends })
   const mark = useMarkAbsenceNote(schoolId)
-  const [done, setDone] = useState<Done[]>([])
+  const earlier = useAbsenceNoteDone(schoolId, { canRead: sends })
+  /** What this visit did. What was done before it comes from the server. */
+  const [mine, setDone] = useState<Done[]>([])
+  const done = useMemo(() => {
+    const here = new Set(mine.map((d) => queueKey(d.item)))
+    const before = (earlier.data ?? [])
+      .filter((d) => !here.has(queueKey(d)))
+      .map((d): Done => ({ item: { sendId: d.sendId, party: d.party, queuedAt: d.at, title: d.title ?? '', guardianName: d.guardianName, studentName: d.studentName }, status: d.status, at: Date.parse(d.at), by: d.byName ?? null }))
+      .sort((a, b) => a.at - b.at)
+    return [...before, ...mine]
+  }, [earlier.data, mine])
   const [failed, setFailed] = useState<{ item: WhatsappQueueItemDto; status: Done['status'] } | null>(null)
   const school = useSchoolChoices().activeSchool?.name
   // Notes still on the way arrive in about two minutes, so the queue asks again until they are here.
@@ -67,7 +84,7 @@ export function QueueView({ schoolId, date, sends, onSendNotes }: { schoolId: st
   }
   if (queue.state === 'off') return <Calm title={`${school ?? 'This school'} doesn’t text families from EdForge.`} detail="Families still get the school’s notes in Messages. An organization admin can turn the text queue on in Settings." />
   if (queue.state === 'failed' || queue.state === 'missing') return <ErrorState title="Couldn't load the text queue" onRetry={queue.refetch} />
-  if (queue.state === 'loading' || !queue.data) {
+  if (queue.state === 'loading' || !queue.data || (earlier.state === 'loading' && queue.data.items.length === 0)) {
     return (
       <div aria-busy="true">
         <p role="status" className="sr-only">Loading the text queue…</p>
@@ -140,7 +157,7 @@ export function QueueView({ schoolId, date, sends, onSendNotes }: { schoolId: st
   const WORD: Record<string, string> = { opened: 'opened', skipped: 'skipped', current: 'now', waiting: 'waiting', blocked: 'can’t be reached by text' }
   const message = current?.link ? messageOf(current.link) : null
   // After an open the card moves on by itself, and says it is the next family.
-  const next = done.at(-1)?.status === 'opened'
+  const next = mine.at(-1)?.status === 'opened'
   const openLabel = current ? `${next ? 'Next: open' : 'Open'} the text to ${firstName(current.guardianName)}` : ''
 
   return (
@@ -152,6 +169,11 @@ export function QueueView({ schoolId, date, sends, onSendNotes }: { schoolId: st
           ? `${opened} ${opened === 1 ? 'text' : 'texts'} opened, ${done.length - opened} skipped. EdForge knows only that each text was opened; your phone shows whether it arrived.`
           : [from, blocked.length > 0 && `${families(blocked.length)} can’t be reached by text`].filter(Boolean).join('; ') + (from || blocked.length ? '.' : '')}
       </p>
+      {(earlier.state === 'failed' || earlier.stale) && (
+        <p role="status" className="mb-2 text-sm leading-5 text-state-warning-fg">
+          Couldn’t load the families already done today. <button type="button" className="border-0 bg-transparent p-0 font-semibold underline" onClick={earlier.refetch}>Try again</button>
+        </p>
+      )}
       {queue.stale && <p role="status" className="mb-2 text-sm leading-5 text-state-warning-fg">Couldn’t refresh the queue, so it may be out of date.</p>}
       <ol aria-label="Families on the queue, in order" className="mb-4.5 mt-2.5 flex list-none flex-wrap gap-1.5 p-0">
         {strip.map(({ item, at }) => (
@@ -168,11 +190,11 @@ export function QueueView({ schoolId, date, sends, onSendNotes }: { schoolId: st
       <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_380px]">
         {current && (
           <section aria-label="Family to message now" className={cn(card, 'px-5 pb-5 pt-4.5 lg:sticky lg:top-18')}>
-            {done.at(-1)?.status === 'opened' && (
+            {mine.at(-1)?.status === 'opened' && (
               <div role="status" data-clarity-mask="true" className="mb-4 mt-3.5 flex items-start gap-2.5 rounded-xl bg-background-tertiary px-3.5 py-3 text-sm leading-5">
                 <CircleCheck aria-hidden="true" strokeWidth={2.5} className="h-5 w-5 flex-none" />
                 <span>
-                  <b className="font-semibold">{`Opened the text to ${firstName(done.at(-1)!.item.guardianName)} at ${formatSchoolTime(new Date(done.at(-1)!.at))}.`}</b> Send it there; EdForge can’t see whether it arrived.
+                  <b className="font-semibold">{`Opened the text to ${firstName(mine.at(-1)!.item.guardianName)} at ${formatSchoolTime(new Date(mine.at(-1)!.at))}.`}</b> Send it there; EdForge can’t see whether it arrived.
                 </span>
               </div>
             )}
@@ -252,7 +274,7 @@ export function QueueView({ schoolId, date, sends, onSendNotes }: { schoolId: st
               <>
                 <h3 className={groupHead}>{`Done · ${done.length}`}</h3>
                 <ul className="m-0 list-none p-0">
-                  {done.map((d) => <Row key={queueKey(d.item)} item={d.item} dim sub={`${d.status === 'skipped' ? 'Skipped' : 'Opened by you'} · ${formatSchoolTime(new Date(d.at))}`} />)}
+                  {done.map((d) => <Row key={queueKey(d.item)} item={d.item} dim sub={`${doneWords(d)} · ${formatSchoolTime(new Date(d.at))}`} />)}
                 </ul>
               </>
             )}

@@ -36,7 +36,7 @@ import { apiGet, apiPost, apiPut } from '../../index'
 import { asStaff, FRESH_MS, given, metaFor, seg, SLOW_MS, useKindPages, useKindRead, useKindWrite, withSchool, type Access, type Id, type ListPage } from './read'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { store } from './store'
-import type { AbsenceAutoNotice } from './unpublished'
+import type { AbsenceAutoNotice, WhatsappDoneItem } from './unpublished'
 
 export type Conversation = ConversationSummaryDto
 export type ConversationPage = ConversationMessagesDto
@@ -364,6 +364,24 @@ export function useAbsenceNoteQueue(schoolId: Id, { canRead }: Access = {}) {
     queryKey: messageKeys.textQueue(schoolId),
     fetch: () => apiGet<WhatsappQueueDto>('/messages/whatsapp/queue', { schoolId, limit: 25 }, asStaff),
     ready: !!schoolId, feature: 'acadWhatsappQueue', canRead,
+  })
+}
+
+/** The families already opened or skipped today, newest first. All of them, so the count is the day's. */
+export function useAbsenceNoteDone(schoolId: Id, { canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: [...messageKeys.textQueue(schoolId), 'done'],
+    fetch: async () => {
+      const items: WhatsappDoneItem[] = []
+      let cursor: string | undefined
+      do {
+        const page = await apiGet<{ items: WhatsappDoneItem[]; nextCursor?: string }>('/messages/whatsapp/queue/done', { schoolId, ...given({ cursor }) }, asStaff)
+        items.push(...page.items)
+        cursor = page.nextCursor
+      } while (cursor)
+      return items
+    },
+    ready: !!schoolId, feature: 'acadWhatsappQueue', canRead, awaitsRelease: true,
   })
 }
 

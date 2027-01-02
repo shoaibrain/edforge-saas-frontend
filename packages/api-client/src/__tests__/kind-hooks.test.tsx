@@ -304,6 +304,7 @@ const message = [
   read('usePushKey', () => kinds.usePushKey(), '/messages/push/key'),
   write('useMarkSchoolMessageRead', () => kinds.useMarkSchoolMessageRead(S), { sendId: 'm1', deliveredAt: `${DAY}T16:00:00Z` }, 'POST', '/messages/system/read', { schoolId: S, sendId: 'm1', deliveredAt: `${DAY}T16:00:00Z` }),
   read('useAbsenceNoteQueue', () => kinds.useAbsenceNoteQueue(S), '/messages/whatsapp/queue', { schoolId: S, limit: 25 }),
+  read('useAbsenceNoteDone', () => kinds.useAbsenceNoteDone(S), '/messages/whatsapp/queue/done', { schoolId: S }),
   read('useMessageFile', () => kinds.useMessageFile(S, 'v1', 'a1'), `${M}/v1/attachments/a1`, { schoolId: S }),
   read('useAbsenceNoteTemplate', () => kinds.useAbsenceNoteTemplate(S), `${A}/template`, { schoolId: S }),
   read('useAbsenceNotes', () => kinds.useAbsenceNotes(S, 'q1'), `${A}/q1`, { schoolId: S }),
@@ -427,8 +428,8 @@ describe('every hook asks for exactly one thing', () => {
   })
 })
 
-/** Not deployed (edforge #2393), or deployed and left out of the server's own list until edforge PR 2484. */
-const NOT_LISTED = new Set(['/academics/attendance/follow-ups', A, `${A}/template`, `${A}/q1`])
+/** Not deployed (edforge #2393 and the queue's done list), or deployed and left out of the server's own list until edforge PR 2484. */
+const NOT_LISTED = new Set(['/academics/attendance/follow-ups', '/messages/whatsapp/queue/done', A, `${A}/template`, `${A}/q1`])
 
 const spec = process.env.EDFORGE_API_SPEC
 describe('against the deployed API', () => {

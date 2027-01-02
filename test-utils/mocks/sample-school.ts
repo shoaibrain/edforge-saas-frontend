@@ -777,6 +777,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return HttpResponse.json({ date: body.date, recipients: body.studentIds.map((studentId) => ({ studentId, reason: HOLDS[names.get(studentId) ?? ''] })) })
     }),
     http.get('/api/messages/whatsapp/queue', () => HttpResponse.json(sampleTextQueue())),
+    http.get('/api/messages/whatsapp/queue/done', () => HttpResponse.json({ date: TODAY, items: [] })),
     http.post('/api/messages/whatsapp/queue/mark', async ({ request }) => HttpResponse.json({ status: ((await request.json()) as { status: string }).status, alreadyDone: false })),
     // Absence notes: who has agreed to the text queue. One family has not.
     http.get('/api/messages/consents', ({ request }) => {
