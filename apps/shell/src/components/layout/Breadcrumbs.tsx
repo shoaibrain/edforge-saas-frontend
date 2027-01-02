@@ -22,7 +22,7 @@
 
 import { useAssigned } from '../../config/place-assignments'
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useMatches } from '@tanstack/react-router'
+import { Link, useMatches, useRouterState } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { cn } from '../../lib/utils'
@@ -324,8 +324,22 @@ function v2Trail(trail: BreadcrumbItem[], pathname: string, role: V2Role, t: (ke
     })
 }
 
+/** A page's own view that hangs off it, which the URL holds in `?view=`. */
+const VIEW_TRAILS: Record<string, string> = { '/messages?view=supervised': 'supervised' }
+
+function viewTrail(pathname: string, view: unknown, t: (key: string) => string): BreadcrumbItem[] | null {
+  const name = typeof view === 'string' ? VIEW_TRAILS[`${pathname}?view=${view}`] : undefined
+  if (!name) return null
+  const page = { isDynamic: false, isNonNavigable: false }
+  return [
+    { ...page, id: `crumb-${pathname}`, label: t(pathname.slice(1)), path: pathname, isCurrentPage: false },
+    { ...page, id: `crumb-${name}`, label: t(`breadcrumb.${name}`), path: `${pathname}?view=${name}`, isCurrentPage: true },
+  ]
+}
+
 export function Breadcrumbs() {
   const matches = useMatches()
+  const view = useRouterState({ select: (state) => (state.location.search as { view?: unknown }).view })
   const { t: tNav } = useTranslation('nav')
   const { t: tPortal } = useTranslation('portal')
   const named = useCrumbLabels()
@@ -477,8 +491,8 @@ export function Breadcrumbs() {
         isNonNavigable: !item.path,
       }))
     }
-    return role ? v2Trail(trail, pathname, role, tNav) : personaTrail(trail, persona, tNav)
-  }, [trail, pathname, role, persona, tNav, sent])
+    return viewTrail(pathname, view, tNav) ?? (role ? v2Trail(trail, pathname, role, tNav) : personaTrail(trail, persona, tNav))
+  }, [trail, pathname, view, role, persona, tNav, sent])
 
   // A family reads a record or a class from Today, and has no staff list to go back to.
   const familyPage =

@@ -21,3 +21,10 @@ export function listTime(iso: string, w: When): string {
   if (day < w.today && day > addIsoDays(w.today, -7)) return weekdayName(day, w.language)
   return formatSchoolDate(day, 'monthDay', { language: w.language, timeZone: w.timeZone })
 }
+
+/** Today's line reads "Wednesday, Feb 10"; an older day already leads with its weekday. */
+export const dayDate = (day: string, when: When) => {
+  const style = { language: when.language, timeZone: when.timeZone }
+  const monthDay = formatSchoolDate(day, 'monthDay', style)
+  return day === when.today ? `${formatSchoolDate(day, 'weekday', style).split(',')[0]}, ${monthDay}` : monthDay
+}
