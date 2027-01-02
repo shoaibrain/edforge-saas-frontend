@@ -53,7 +53,7 @@ export function Supervised({ schoolId, openId, persona, school, when, online, re
   const { t } = useTranslation('messages')
   const phone = useConversationDevice() === 'phone'
   const list = useSupervisedConversations(schoolId)
-  const aboutOf = useAbout(schoolId, persona, list.rows)
+  const aboutOf = useAbout(schoolId, persona, list.rows).line
   const [find, setFind] = useState('')
   // The thread beside the list on arrival. Each read is recorded, so it is picked once from the whole
   // list: searching or a new order never opens a conversation nobody chose.
@@ -182,7 +182,7 @@ function ReadOnlyThread({ schoolId, conversation, about, school, when, notice }:
     <ConversationThread
       title={t('between', { a: s.staff, b: s.other })}
       sub={about}
-      pageHeading
+      pageTitle
       footInFlow
       // Both faces beside the names, the teacher's first: whose conversation it is, before a word of it.
       direct={{

@@ -318,6 +318,10 @@ export interface ConversationThreadProps {
   title: ReactNode
   /** "6 people · Daniel, Ryan, Dominic, Rebecca, Jasmine and you", or a colleague's job. */
   sub?: ReactNode
+  /** Whom the line under the title is about: their face leads it. */
+  subFace?: ConversationFace
+  /** On a phone the thread is its own page: its title is then the page's heading. */
+  pageTitle?: boolean
   /** A group's members, first five shown at the head. */
   members?: readonly ConversationFace[]
   /** A direct conversation: the other person's face beside the title. */
@@ -339,8 +343,6 @@ export interface ConversationThreadProps {
   foot?: ReactNode
   /** Where the thread opens: at the newest message, or at the top once earlier days are loaded. @default 'latest' */
   openAt?: 'latest' | 'top'
-  /** Phone: the thread is the page, so its title is the page's heading. */
-  pageHeading?: boolean
   /** Phone: the foot is a line that ends the page, not the message box fixed over it, so no room is kept under the last message. */
   footInFlow?: boolean
   className?: string
@@ -354,6 +356,8 @@ function pageScroller(el: HTMLElement): HTMLElement {
 export function ConversationThread({
   title,
   sub,
+  subFace,
+  pageTitle = false,
   members,
   direct,
   notice,
@@ -365,7 +369,6 @@ export function ConversationThread({
   onRetry,
   foot,
   openAt = 'latest',
-  pageHeading = false,
   footInFlow = false,
   className,
 }: ConversationThreadProps) {
@@ -410,18 +413,19 @@ export function ConversationThread({
     }
   }, [phone, openAt, last?.id])
 
-  const Title = phone && pageHeading ? 'h1' : 'h2'
-  const titleClass = cn(
-    heading,
-    phone && 'text-2xl leading-7.5',
-    phone && pageHeading && /* allow-arbitrary-spacing: the approved thread page's title is 22px at 650 */ 'text-[22px] leading-7 font-[650]',
-  )
+  const Title = phone && pageTitle ? 'h1' : 'h2'
+  const titleClass = cn(heading, phone && (pageTitle ? 'text-[1.375rem] leading-7 font-[650]' : 'text-2xl leading-7.5'))
   const head = direct ? (
     <div className="flex min-w-0 flex-1 items-center gap-3">
       <Face face={direct} className="h-10 w-10 flex-none" />
       <span className="min-w-0">
         <Title className={titleClass}>{title}</Title>
-        {sub && <p className={cn('m-0 mt-0.5 text-phone-footnote leading-4.5', secondary)}>{sub}</p>}
+        {sub && (
+          <p className={cn('m-0 mt-0.5 flex items-center gap-1.5 text-phone-footnote leading-4.5', secondary)}>
+            {subFace && <Face face={subFace} className="h-5 w-5 flex-none text-4xs" />}
+            <span className="min-w-0">{sub}</span>
+          </p>
+        )}
       </span>
     </div>
   ) : (
@@ -486,6 +490,7 @@ export function ConversationThread({
                   continued={i > 0 && newFrom?.id !== m.id && day.messages[i - 1].from.id === m.from.id && !m.replyTo && !day.messages[i - 1].readBy?.length}
                   last={m === lastSent}
                   onReply={onReply}
+                  replyShown={pageTitle}
                   onRetry={onRetry}
                 />
               </Fragment>
@@ -504,9 +509,11 @@ interface ConversationLineProps {
   last: boolean
   onReply?: (message: ConversationMessage) => void
   onRetry?: (message: ConversationMessage) => void
+  /** On a thread that is its own page, each message's Reply stays in sight on a phone. */
+  replyShown?: boolean
 }
 
-function ConversationLine({ message: m, continued, last, onReply, onRetry }: ConversationLineProps) {
+function ConversationLine({ message: m, continued, last, onReply, onRetry, replyShown }: ConversationLineProps) {
   const { t } = useTranslation('common')
   const touch = useMediaQuery('(pointer: coarse)')
   const device = useConversationDevice()
@@ -531,7 +538,7 @@ function ConversationLine({ message: m, continued, last, onReply, onRetry }: Con
         <div className="min-w-0 flex-1">
           {!continued && (
             <p className="m-0 flex items-baseline gap-2 text-sm leading-5">
-              <b className="font-semibold text-[rgb(var(--text-primary))]">{m.mine ? you : m.from.name}</b>
+              <b className="whitespace-nowrap font-semibold text-[rgb(var(--text-primary))]">{m.mine ? you : m.from.name}</b>
               <time className={cn(/* allow-arbitrary-spacing: the approved screen's times are 12px; text-xs is larger here */ 'text-[12px] tabular-nums', secondary)}>{m.at}</time>
               {m.isNew && <span className="rounded-full bg-[rgb(var(--tint-weak))] px-1.5 text-xs leading-4 font-semibold text-[rgb(var(--tint-ink))]">{m.isNew}</span>}
             </p>
@@ -573,7 +580,7 @@ function ConversationLine({ message: m, continued, last, onReply, onRetry }: Con
             onClick={() => onReply(m)}
             className={cn(
               'inline-flex min-h-8 flex-none cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent text-phone-footnote font-medium text-[rgb(var(--tint))]',
-              marked ? 'px-1.5' : 'px-2 opacity-0 group-hover/msg:opacity-100 focus-visible:opacity-100',
+              touch ? cn('px-1.5', !replyShown && 'opacity-0 group-focus-within/msg:opacity-100') : 'px-2 opacity-0 group-hover/msg:opacity-100 focus-visible:opacity-100',
               focusRing,
             )}
           >
@@ -634,6 +641,10 @@ export interface ConversationComposerProps {
   blocked?: boolean
   /** A line to read before typing, above the box. */
   caution?: ReactNode
+  /** Under the caution: whose name what you type goes out in. */
+  voice?: { face: ConversationFace; text: ReactNode }
+  /** The box's words where "Message {to}" is not what happens ("Reply as the school office"). */
+  placeholder?: string
   /** "Replying to Daniel · Booked. The office…", with a way to stop. */
   replying?: { name: ReactNode; text: ReactNode; onStop: () => void }
   /** Phone: Back beside the box, which takes the dock's place. */
@@ -647,8 +658,9 @@ export interface ConversationComposerProps {
   className?: string
 }
 
-export function ConversationComposer({ sendLabel, to, value, onChange, onSend, blocked, caution, replying, back, attach, tray, held, className }: ConversationComposerProps) {
+export function ConversationComposer({ sendLabel, voice, placeholder, to, value, onChange, onSend, blocked, caution, replying, back, attach, tray, held, className }: ConversationComposerProps) {
   const { t } = useTranslation('common')
+  const asks = placeholder ?? t('conversation.messageTo', { to, defaultValue: 'Message {{to}}' })
   const device = useConversationDevice()
   const phone = device === 'phone'
   const touch = device !== 'desktop'
@@ -700,6 +712,12 @@ export function ConversationComposer({ sendLabel, to, value, onChange, onSend, b
         <p data-composer-caution="" className={cn('m-0 flex items-start gap-2 text-sm leading-5 text-[rgb(var(--text-primary))]', phone ? 'px-2.5 pt-1' : 'px-1.5')}>
           <CircleAlert aria-hidden="true" className="mt-0.5 h-4 w-4 flex-none text-[rgb(var(--state-warning-fg))]" />
           <span>{caution}</span>
+        </p>
+      )}
+      {voice && (
+        <p className={cn('m-0 flex items-center gap-2 text-phone-footnote leading-4.5', secondary, phone ? 'px-2.5 pt-1' : 'px-1.5')}>
+          <Face face={voice.face} className="h-4.5 w-4.5 flex-none [&>*]:!h-4.5 [&>*]:!w-4.5" />
+          <span>{voice.text}</span>
         </p>
       )}
       {replying && (
@@ -756,18 +774,18 @@ export function ConversationComposer({ sendLabel, to, value, onChange, onSend, b
             value={value}
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={onKey}
-            aria-label={t('conversation.messageTo', { to, defaultValue: 'Message {{to}}' })}
-            placeholder={t('conversation.messageTo', { to, defaultValue: 'Message {{to}}' })}
+            aria-label={asks}
+            placeholder={asks}
             className={cn(
               'min-w-0 flex-1 rounded-[22px] px-3.5 text-[rgb(var(--text-primary))] placeholder:overflow-hidden placeholder:whitespace-nowrap placeholder:text-transparent [caret-color:rgb(var(--tint))]',
               desktopField(device),
-              phone ? 'bg-[color-mix(in_srgb,rgb(var(--background-secondary))_70%,transparent)]' : 'bg-[rgb(var(--background-tertiary))]',
+              phone ? 'bg-transparent' : 'bg-[rgb(var(--background-tertiary))]',
               focusRing,
             )}
           />
           {value === '' && (
             <span aria-hidden="true" className={cn('pointer-events-none absolute inset-x-3.5 top-1/2 -translate-y-1/2 truncate text-[rgb(var(--text-secondary))]', device === 'desktop' ? 'text-sm leading-5.5' : 'text-phone-subhead leading-5.5')}>
-              {t('conversation.messageTo', { to, defaultValue: 'Message {{to}}' })}
+              {asks}
             </span>
           )}
         </span>

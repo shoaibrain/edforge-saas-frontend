@@ -116,7 +116,7 @@ vi.mock('react-i18next', async () => {
   return { useTranslation: () => ({ t, i18n: { language: 'en' } }) }
 })
 vi.mock('../../../../components/layout/SchoolLine', () => ({ SchoolLine: () => null }))
-vi.mock('../useAbout', () => ({ useAbout: () => () => undefined }))
+vi.mock('../useAbout', () => ({ useAbout: () => ({ line: () => undefined, full: () => undefined }) }))
 vi.mock('../../PageTitle', () => ({ PageTitle: ({ title }: { title: string }) => <h1>{title}</h1> }))
 vi.mock('@edforge/config/dock-place', () => ({ useFramePage: () => undefined, useDockPlace: () => undefined }))
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (pick: (s: unknown) => unknown) => pick({ activeSchoolId: 'sc' }) }))

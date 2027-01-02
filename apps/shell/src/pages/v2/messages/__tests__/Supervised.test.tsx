@@ -16,7 +16,7 @@ vi.mock('@edforge/api-client/hooks', async (orig) => ({
     return { refetch: vi.fn(), state: 'ready', ...state.latest }
   },
 }))
-vi.mock('../useAbout', () => ({ useAbout: () => () => undefined }))
+vi.mock('../useAbout', () => ({ useAbout: () => ({ line: () => undefined }) }))
 
 import { Supervised } from '../Supervised'
 

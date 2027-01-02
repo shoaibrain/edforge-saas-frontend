@@ -33,13 +33,13 @@ describe('store, saying how far it has got', () => {
   it('reports the share sent, only when the browser knows it', async () => {
     const sent = storage(200)
     const progress = vi.fn()
-    await store('https://storage.test/put', file, progress)
+    await store('https://storage.test/put', file, { onProgress: progress })
     expect(progress.mock.calls).toEqual([[62]])
     expect(sent).toEqual({ url: 'https://storage.test/put', headers: { 'Content-Type': 'application/pdf' } })
   })
 
   it('fails with the status storage answered', async () => {
     storage(403)
-    await expect(store('https://storage.test/put', file, () => {})).rejects.toEqual(new DocumentUploadError(403))
+    await expect(store('https://storage.test/put', file, { onProgress: () => {} })).rejects.toEqual(new DocumentUploadError(403))
   })
 })
