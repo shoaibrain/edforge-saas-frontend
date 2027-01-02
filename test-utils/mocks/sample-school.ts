@@ -702,8 +702,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const to = url.searchParams.get('to')
       if (from && to) return HttpResponse.json({ sectionId: url.searchParams.get('sectionId'), schoolId: SAMPLE.school.id, from, to, dates: s ? sectionAttendanceDays(s, from, to) : [] })
       const marks = s ? sectionAttendance(s, url.searchParams.get('date') ?? TODAY) : []
-      // The homeroom's own register names who took it (edforge markedByName).
-      return HttpResponse.json({ items: s && !s.lesson && !family ? marks.map((r) => ({ ...r, markedByName: 'Claire Greene' })) : marks, hasMore: false })
+      return HttpResponse.json({ items: marks, hasMore: false })
     }),
     http.get(`${A}/attendance`, ({ request }) => {
       const q = new URL(request.url).searchParams
