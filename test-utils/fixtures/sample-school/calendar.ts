@@ -440,3 +440,14 @@ export function holidaySeedDto(): HolidaySeedResponse {
     },
   }
 }
+
+/** Ethan's work due on Thursday, as the approved Calendar draws it. */
+export function familyDueDtos() {
+  return ['English reading, chapter 7', 'Science lab write-up'].map((title, index) => ({
+    dueDate: '2027-02-11',
+    classworkItemId: id(8, index + 1),
+    sectionId: id(8, index + 11),
+    title,
+    className: title.split(' ')[0]!,
+  }))
+}
