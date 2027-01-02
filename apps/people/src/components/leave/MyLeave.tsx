@@ -111,7 +111,7 @@ function Rows({ title, footnote, rows, sub, end, action, opens }: {
             }
             return (
               <Fragment key={r.leave.leaveId}>
-                <a href={href} onClick={click} className={cn(ROW, 'text-inherit no-underline hover:bg-[rgb(var(--background-tertiary)/0.5)]', focusRingInset)}>{body(r)}</a>
+                <a data-row-id={r.leave.leaveId} href={href} onClick={click} className={cn(ROW, 'text-inherit no-underline hover:bg-[rgb(var(--background-tertiary)/0.5)]', focusRingInset)}>{body(r)}</a>
                 {action?.(r)}
               </Fragment>
             )
