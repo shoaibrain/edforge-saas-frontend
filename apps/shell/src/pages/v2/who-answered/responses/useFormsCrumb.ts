@@ -1,6 +1,5 @@
 /**
- * Names the trail of the family form pages: the list is "Family forms", and a
- * form's own crumb is its title.
+ * Names the trail of a family form's answers: "Family forms", then the form's title.
  */
 import { useEffect } from 'react'
 

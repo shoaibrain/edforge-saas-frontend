@@ -3,7 +3,6 @@
  * by classroom with what their family said, each question summed, and one
  * family's answers. Read only: nothing here sends anything.
  */
-import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 import { ChevronRight, PenLine } from 'lucide-react'
 import { useForm, useFormAnswers, useFormUnanswered } from '@edforge/api-client/hooks'
@@ -18,11 +17,9 @@ import { useAppStore } from '../../../../stores/app.store'
 import { useAuthStore } from '../../../../stores/auth.store'
 import { useSchoolChoices } from '../../../../hooks/useSchoolChoices'
 import { PageTitle } from '../../PageTitle'
-import { answerText, headline, leadLine, placeChildren, tally, word, type Answer, type Child, type Question } from './model'
+import { answerText, dayWords, headline, leadLine, placeChildren, tally, word, type Answer, type Child, type Question } from './model'
 import { useRooms } from './useRooms'
-import { useFormsCrumb } from '../forms/useFormsCrumb'
-import { dayWords } from '../forms/model'
-import { units } from '../roles'
+import { useFormsCrumb } from './useFormsCrumb'
 
 const card = 'rounded-2xl bg-background-secondary'
 const READERS = new Set(['admin', 'principal', 'vice-principal', 'staff', 'teacher'])
@@ -34,11 +31,11 @@ export function Answers({ formId }: { formId: string }) {
   const device = useConversationDevice()
   const role = v2Role(user, schoolId)
   useFramePage()
-  const navigate = useNavigate()
   const messages = role ? placeHref('messages', role) : null
   const [open, setOpen] = useState<Child | null>(null)
   useDockPlace(
-    device === 'desktop' ? null : { shape: 'list', kind: 'Notice and form', places: false, back: units['pending-forms-list'].length ? { label: 'Forms', onPress: () => void navigate({ href: '/messages/sent' }) } : messages ? { label: 'Messages', href: '/messages' } : { label: 'Today', href: '/home' } },
+    device === 'desktop' ? null : { shape: 'list', kind: 'Notice and form', places: false, // The drawing's way back is to the forms; until their list is built, they are reached from Messages.
+    back: messages ? { label: 'Forms', href: '/messages' } : { label: 'Today', href: '/home' } },
   )
   // One family's answers cover the page, so the dock steps aside (forms/responses, state one).
   const covered = !!open && device !== 'desktop'
@@ -100,7 +97,7 @@ function Body({ schoolId, formId, reads, mine, device, open, setOpen }: { school
   const refused = <NoAccess title="You can’t open these answers" who="School leaders, the office and teachers read them." />
 
   if (!reads) return frame('Answers', null, refused)
-  if (form.state === 'off') return frame('Family forms', null, <p className="m-0 max-w-140 rounded-[var(--radius-md)] bg-background-secondary px-5 py-4.5 text-phone-subhead leading-5.5 text-text-secondary">Family forms aren’t used at {schoolName ?? 'this school'}.</p>)
+  if (form.state === 'off') return frame('Family forms', null, <div className="max-w-140 rounded-[var(--radius-md)] bg-background-secondary px-5 py-4.5"><p className="m-0 text-phone-subhead leading-5.5 text-text-secondary">Family forms aren’t used at {schoolName ?? 'this school'}.</p></div>)
   const states = [form.state, answered.state, unanswered.state]
   if (states.includes('refused')) return frame('Answers', null, refused)
   if (form.state === 'missing') return frame('Answers', null, <EmptyState title="This form isn’t here" description="It may have been removed." />)
@@ -339,7 +336,7 @@ function Family({ child, questions, zone, due, closed }: { child: Child; questio
       </dl>
       {a.signature && (
         <div className="mt-4 flex flex-col gap-1 px-0.5 pt-3">
-          <span className="border-b-[1.5px] border-text-primary px-1 pb-1.5 text-[22px] leading-7 font-medium italic">{a.signature.name}</span>
+          <span className="border-b-[1.5px] border-text-primary px-1 pb-1.5 text-phone-title3 leading-7 font-medium italic">{a.signature.name}</span>
           <span className="flex items-center gap-1.5 text-phone-footnote leading-4.5 text-text-secondary">
             <PenLine aria-hidden="true" className="h-4 w-4 flex-none" />
             {`Signed by typing their name · ${signedDay(a.signature.signedAt, zone)}, ${formatSchoolTime(a.signature.signedAt, { timeZone: zone })}`}

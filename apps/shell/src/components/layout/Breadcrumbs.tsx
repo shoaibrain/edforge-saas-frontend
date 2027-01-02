@@ -193,7 +193,8 @@ const NO_TRAIL: RegExp[] = [/^\/finance\/payments\/[^/]+\/receipt$/, /^\/message
 
 /** A family form's answers go back to the list of forms, so their trail starts there, not at Messages. */
 const FORM_ANSWERS = /^\/messages\/sent\/[^/]+$/
-const FORM_LIST = '/messages/sent'
+// Messages, until the list of family forms is built with the form builder.
+const FORM_LIST = '/messages'
 
 /**
  * Id segments whose own path has no page; the crumb is left out of the trail.
@@ -489,8 +490,8 @@ export function Breadcrumbs() {
       return [crumb('crumb-forms', 'Family forms', FORM_LIST, false), crumb('crumb-form', named.send?.label ?? 'New family form', pathname, true)]
     }
     const own = role ? v2Trail(trail, pathname, role, tNav) : personaTrail(trail, persona, tNav)
-    if (pathname === FORM_LIST) return own.filter((crumb) => crumb.path !== '/messages/sent').map((crumb) => (crumb.path === FORM_LIST ? { ...crumb, label: 'Family forms' } : crumb))
-    return FORM_ANSWERS.test(pathname) ? own.filter((crumb) => crumb.path !== '/messages') : own
+    if (!FORM_ANSWERS.test(pathname)) return own
+    return own.filter((crumb) => crumb.path !== '/messages').map((crumb) => (crumb.path === '/messages/sent' ? { ...crumb, path: FORM_LIST } : crumb))
   }, [trail, pathname, role, persona, tNav, formView, named, sent])
 
   // A family reads a record or a class from Today, and has no staff list to go back to.

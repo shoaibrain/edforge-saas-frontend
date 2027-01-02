@@ -1,3 +1,4 @@
+import { formatSchoolDate } from '@edforge/date-utils'
 import type { GuardianFormResponseDto, GuardianFormStudentResponseDto } from '@aibrains/shared-types'
 
 export type Answer = GuardianFormStudentResponseDto
@@ -67,3 +68,9 @@ export function tally(q: Question, answers: readonly Answer[]) {
 }
 
 export const answerText = (value: string | boolean | undefined) => (value === true ? 'Yes' : value === false ? 'No' : value ? value : 'Left blank')
+
+/** A school day as the family form pages say it: "Monday, Mar 1". */
+export function dayWords(date: string): string {
+  const day = date.slice(0, 10)
+  return `${formatSchoolDate(day, 'weekday').split(',')[0]}, ${formatSchoolDate(day, 'monthDay')}`
+}
