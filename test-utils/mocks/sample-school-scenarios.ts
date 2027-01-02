@@ -7,7 +7,7 @@
  * Test only: never import this from application code.
  */
 
-import { sampleSupervised } from '../fixtures/sample-school/messages'
+import { sampleStaffTalks, sampleSupervised, sampleTalks } from '../fixtures/sample-school/messages'
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import { GRADE_LEVEL_OPTIONS, type SectionAttendanceResponseDto, type SendStaffMessageDto, type StaffMessageSendDto } from '@aibrains/shared-types'
 import { SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, studentsOf, workspaceSettingsDto, classByKey, userIdOf, academicYearDto, schoolDto, sessionPersona } from '../fixtures/sample-school'
@@ -24,7 +24,6 @@ import { timetableHandlers, winterPaperHandlers } from './sample-school-timetabl
 import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked, switchesOn, configuration } from './sample-school'
 import { LESSONS, MONEY_BIG } from '../fixtures/sample-school/drawn'
 import { DRAWN_INVOICE, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, askedVoid, expectedNotes } from '../fixtures/sample-school/money'
-import { sampleTalks } from '../fixtures/sample-school/messages'
 import { coverHandlers, drawnOffer } from './sample-school-cover'
 import { sampleAbsences } from '../fixtures/sample-school/absence-notes'
 import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
@@ -607,6 +606,28 @@ function filesScenario(state: string): HttpHandler[] {
   ]
 }
 
+/** The teacher's side of the same drawing: Rebecca Myers sends the doctor's note, Claire Greene sends the retest plan back. */
+export const TEACHER_FILES = [
+  { attachmentId: 'f0000001-0000-4000-8000-000000000003', fileName: 'Doctor’s note.jpg', fileType: 'image/jpeg' as const, fileSize: 1.2 * 1024 * 1024 },
+  { attachmentId: 'f0000001-0000-4000-8000-000000000004', fileName: 'Simon math retest plan.pdf', fileType: 'application/pdf' as const, fileSize: 184 * 1024 },
+]
+function teacherFiles(state: 'default' | 'gone' | 'off'): HttpHandler[] {
+  const talks = sampleStaffTalks({ staffId: staffNamed('Claire Greene').id })
+  const talk = talks.find((x) => x.conversation.lastMessagePreview === 'Thank you, he will be there.')!
+  const [teacher, family] = [talk.conversation.members[0]!.party, talk.conversation.members[1]!.party]
+  const lines = sampleSupervised().find((x) => x.messages.items.some((m) => m.text === 'Thank you, he will be there.'))!.messages.items
+  const items = lines.map((m, i) => ({ ...m, sender: i === 1 ? teacher : family, ...(i < 2 ? { attachments: [TEACHER_FILES[i]!] } : {}) }))
+  return [
+    http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { ...SWITCHES_ON, acadConversations: true, acadMessageAttachments: state !== 'off', acadSystemMessages: true } })),
+    http.get('/api/messages/conversations/:id/messages', ({ params }) => HttpResponse.json(params.id === talk.conversation.conversationId ? { ...talk.messages, items } : talks.find((x) => x.conversation.conversationId === params.id)!.messages)),
+    http.get('/api/messages/conversations/:id/attachments/:file', ({ params }) => {
+      const file = TEACHER_FILES.find((f) => f.attachmentId === params.file) ?? TEACHER_FILES[0]!
+      if (state === 'gone' && file.fileType === 'application/pdf') return HttpResponse.json({ code: 'ATTACHMENT_NOT_FOUND' }, { status: 404 })
+      return HttpResponse.json({ ...file, scan: 'clean', downloadUrl: file.fileType === 'image/jpeg' ? FILES_STOP : 'https://files.example.test/plan.pdf' })
+    }),
+  ]
+}
+
 const SUPERVISED = 'pending-messages-supervised'
 const supervisedList = (answer: Parameters<typeof http.get>[1]) => [http.get('/api/messages/conversations/supervised', answer)]
 /** The design's longer list: more conversations than a page holds. */
@@ -723,6 +744,8 @@ const RULES_SCENARIOS: Record<string, readonly HttpHandler[]> = {
 
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
   ...Object.fromEntries(['default', 'gone', 'scanning', 'rejected'].map((state) => [`final-conversations-attachments:${state}@parent`, filesScenario(state)])),
+  ...Object.fromEntries((['default', 'gone', 'off'] as const).map((state) => [`final-conversations-attachments:${state}@teacher`, teacherFiles(state)])),
+  'final-conversations-attachments:offline@teacher': teacherFiles('default'),
   'academics-classes-add-section:default': ADD_SECTION,
   ...Object.fromEntries(['default', 'offline'].map((st) => [`finance-reports-collections:${st}`, [collectionsDashboard(false)]])),
   'finance-reports-collections:big': [collectionsDashboard(true)],
