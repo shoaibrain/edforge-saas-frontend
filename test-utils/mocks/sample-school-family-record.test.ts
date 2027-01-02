@@ -29,7 +29,7 @@ describe("a parent's page for one child", () => {
     const days = (await ask('parent', `${A}/students/${ethan}/attendance?schoolId=${S}&startDate=2026-11-30&endDate=${SAMPLE.now.date}`)).body.items
     expect(days.filter((d: { status: string }) => d.status === 'absent')).toHaveLength(2)
     for (const path of ['health-room/family', 'incidents/family']) {
-      expect((await ask('parent', `${A}/${path}?studentId=${ethan}`)).body.items).toHaveLength(1)
+      expect((await ask('parent', `${A}/${path}?studentId=${ethan}`)).body.items).toMatchObject([path === 'incidents/family' ? { studentId: ethan, kind: 'care' } : { studentId: ethan }])
       expect((await ask('teacher', `${A}/${path}?studentId=${ethan}`)).status).toBe(403)
     }
   })

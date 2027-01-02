@@ -538,12 +538,12 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get(`${A}/health-room/family`, ({ request }) => {
       if (persona !== 'parent') return refused('FORBIDDEN')
       const asked = ethan && new URL(request.url).searchParams.get('studentId') === ethan.id
-      return HttpResponse.json({ items: asked ? [{ visitId: 'aaaaaaaa-0000-4000-8000-000000000001', arrivedAt: '2027-02-09T20:20:00.000Z', message: 'Ethan came in short of breath after lunch. He used his inhaler, rested for twenty minutes and went back to class. He may be tired tonight.', toldAt: '2027-02-09T21:05:00.000Z', acknowledgedAt: '2027-02-10T17:48:00.000Z' }] : [] })
+      return HttpResponse.json({ items: asked ? [{ visitId: 'aaaaaaaa-0000-4000-8000-000000000001', studentId: ethan.id, arrivedAt: '2027-02-09T20:20:00.000Z', message: 'Ethan came in short of breath after lunch. He used his inhaler, rested for twenty minutes and went back to class. He may be tired tonight.', toldAt: '2027-02-09T21:05:00.000Z', acknowledgedAt: '2027-02-10T17:48:00.000Z' }] : [] })
     }),
     http.get(`${A}/incidents/family`, ({ request }) => {
       if (persona !== 'parent') return refused('FORBIDDEN')
       const asked = ethan && new URL(request.url).searchParams.get('studentId') === ethan.id
-      return HttpResponse.json({ items: asked ? [{ incidentId: 'aaaaaaaa-0000-4000-8000-000000000002', occurredAt: '2027-01-14T19:05:00.000Z', message: 'Ethan slipped on the wet steps by the gym and scraped his elbow. The nurse cleaned it and put on a bandage. He finished the day in class.', toldAt: '2027-01-14T21:00:00.000Z', acknowledgedAt: '2027-01-14T23:30:00.000Z' }] : [] })
+      return HttpResponse.json({ items: asked ? [{ incidentId: 'aaaaaaaa-0000-4000-8000-000000000002', studentId: ethan.id, kind: 'care', occurredAt: '2027-01-14T19:05:00.000Z', message: 'Ethan slipped on the wet steps by the gym and scraped his elbow. The nurse cleaned it and put on a bandage. He finished the day in class.', toldAt: '2027-01-14T21:00:00.000Z', acknowledgedAt: '2027-01-14T23:30:00.000Z' }] : [] })
     }),
 
     http.get(`${A}/exam-duties/mine`, ({ request }) => HttpResponse.json(ownProctorDuties(persona, new URL(request.url).searchParams.get('date')))),
