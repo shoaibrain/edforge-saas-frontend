@@ -16,6 +16,7 @@ import { useSchoolClassPeriods } from '../../../hooks/useScheduleResources'
 import { useSchoolDays } from '../../../hooks/useSchoolDays'
 import { classPeriods, periodsUsed, taughtOn, weekCourses, wholeWeek, type BellPeriod, type TaughtPeriod } from './classTimetable'
 import { useClassGroup } from './useClassGroup'
+import { useTeachingHere } from './useTeachingHere'
 
 const fromServer = (p: TimetablePeriodDto): TaughtPeriod => {
   const teacher = p.staff.find((s) => s.role === 'primary') ?? p.staff[0]
@@ -34,6 +35,8 @@ export function useClassTimetable(section: SectionResponseDto, schoolId: string)
   const admin = useIsTenantAdmin()
   const leader = lead || admin
   const group = useClassGroup(section)
+  const teaching = useTeachingHere(group.rows, !leader)
+  const teacherView = teaching.ids.length > 0
   const { today, weekday, timeZone } = group.classes
   const schoolDays = useSchoolDays(schoolId)
   const week = schoolDays.days.map((d) => DAY_IDS.indexOf(d))
@@ -45,7 +48,7 @@ export function useClassTimetable(section: SectionResponseDto, schoolId: string)
   const day = leader ? school : classDayOff ? own : classDay
   const wholeClass = !leader && !classDayOff
 
-  const ready = day.state === 'ready' && !!day.data && day.data.isSchoolDay !== false && !group.classes.loading
+  const ready = day.state === 'ready' && !!day.data && day.data.isSchoolDay !== false && !group.classes.loading && !teaching.pending
   const ownBell = day.data?.bell?.source === 'calendar_date'
   const mine = ready ? day.data!.periods.filter((p) => group.ids.includes(p.sectionId)) : []
   const items = (bell.data?.items ?? []) as BellPeriod[]
@@ -65,21 +68,24 @@ export function useClassTimetable(section: SectionResponseDto, schoolId: string)
       ? theirs.flatMap((p) => (p.startTime && p.endTime ? [{ periodId: p.classPeriodId, classPeriodName: p.periodName ?? '', startTime: p.startTime, endTime: p.endTime }] : []))
       : items
     const unique = [...new Map(skeleton.map((p) => [p.periodId, p])).values()]
-    const ownTaught = new Map(theirs.filter((p) => group.ids.includes(p.sectionId)).map((p) => [p.classPeriodId, fromServer(p)]))
-    const taught = theirs.map((p) => ownTaught.get(p.classPeriodId) ?? { periodId: p.classPeriodId, course: p.periodName ?? '' })
+    // A teacher of the class is told their own lessons by name and every other period by its number.
+    const taught = theirs.map((p) =>
+      !teacherView ? fromServer(p) : teaching.ids.includes(p.sectionId) ? fromServer(p) : { periodId: p.classPeriodId, course: p.periodName ?? '' },
+    )
     periods = classPeriods(unique, new Set(theirs.map((p) => p.classPeriodId)), taught, i18n.language)
   } else if (ready && !ownBell && wholeWeek(items, group.rows, week)) {
     periods = classPeriods(items, periodsUsed(group.rows, week), taughtOn(group.rows, weekday), i18n.language)
   }
 
   return {
-    failed: bell.isError || (day.state === 'failed' && !leader),
+    failed: bell.isError || teaching.failed || (day.state === 'failed' && !leader),
     retry: () => {
       void bell.refetch()
       day.refetch()
+      if (teaching.failed) teaching.retry()
     },
-    /** Set for a teacher: the courses they take with the class, today. */
-    mine: leader ? undefined : new Set(group.rows.filter((r) => group.ids.includes(r.id)).map((r) => r.subject)),
+    /** Set for a teacher of the class: the courses they take with it. */
+    mine: teacherView ? new Set(group.rows.filter((r) => teaching.ids.includes(r.id)).map((r) => r.subject)) : undefined,
     name: group.name,
     shortName: group.shortName,
     today,

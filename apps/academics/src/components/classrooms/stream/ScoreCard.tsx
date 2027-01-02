@@ -92,7 +92,7 @@ export function ScoreCard({ card, time, author, course, sectionName, teacherName
             </a>
             {share && own && online && (
               // A failed write is asked again in the same direction: share what is unshared, stop what is still shared.
-              <Button variant={share.kind === 'shared' ? 'ghost' : 'secondary'} size="sm" className="min-h-11 rounded-[12px] px-4 text-sm leading-4.5 font-semibold lg:min-h-8" onClick={() => onShare(share.kind === 'staff')}>
+              <Button variant={share.kind === 'shared' ? 'plain' : 'secondary'} size="sm" className="min-h-11 rounded-[12px] px-4 text-sm leading-4.5 font-semibold lg:min-h-8" onClick={() => onShare(share.kind === 'staff')}>
                 {share.failed ? t('classroom.scores.retry') : share.kind === 'shared' ? t('classroom.scores.stop') : t('classroom.scores.share', { name: sectionName })}
               </Button>
             )}

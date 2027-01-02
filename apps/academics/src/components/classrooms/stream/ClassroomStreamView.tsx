@@ -8,7 +8,7 @@ import { useContext } from 'react'
 import { Bell, BookOpen } from 'lucide-react'
 import { ABACContext } from '@edforge/abac'
 import { useTranslation } from '@edforge/i18n'
-import { ErrorState, StreamComposer, useIsPhone } from '@edforge/ui'
+import { ErrorState, StreamComposer, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { ClassComingUp } from './ClassComingUp'
 import { clock, useNowMinutes } from './ClassSchedule'
@@ -16,6 +16,7 @@ import { useClassTimetable } from './useClassTimetable'
 import { ClassStream } from './ClassStream'
 import { ClassStudents } from './ClassStudents'
 import { ClassTeachers } from './ClassTeachers'
+import { FirstDay } from './FirstDay'
 import { usePostKinds } from './usePostKinds'
 import { useStaffScoreCards } from './useScoreCards'
 import { useClassGroup } from './useClassGroup'
@@ -28,6 +29,7 @@ export function ClassroomStreamView({ section, schoolId, closed }: { section: Se
   const navigate = useNavigate()
   const user = useContext(ABACContext)?.user
   const isPhone = useIsPhone()
+  const online = useOnlineStatus()
   const kinds = usePostKinds(section)
   const open = (tab: 'people') => navigate({ search: { tab } as never })
   const compose = (post?: string) => navigate({ search: { mode: 'post', ...(post && { post }) } as never })
@@ -60,18 +62,21 @@ export function ClassroomStreamView({ section, schoolId, closed }: { section: Se
         extras={[...register, ...scores.extras]}
         comingUp={<ClassComingUp section={section} schoolId={schoolId} />}
         now={day.periods.length > 0 ? clock(minutes, i18n.language) : undefined}
+        failedTitle={t('classroom.failedNamed', { name: group.name })}
+        firstDay={<FirstDay section={section} schoolId={schoolId} />}
+        firstNote={t('classroom.firstStaff', { name: shortName ?? group.name })}
         teacher={{ courseName: section.courseName || courses.get(section.sectionId) || '' }}
         composer={
           // A phone posts from the dock, so the stream starts at what is coming.
           !isPhone && !closed && kinds.length > 0 ? (
-            <StreamComposer author={{ name: user?.name ?? '' }} prompt={t('classroom.tell', { name: shortName ?? section.sectionName ?? section.courseName })} onCompose={compose} jobs={jobs} />
+            <StreamComposer author={{ name: user?.name ?? '' }} prompt={t('classroom.tell', { name: shortName ?? section.sectionName ?? section.courseName })} onCompose={compose} jobs={jobs} disabled={!online} />
           ) : undefined
         }
       />
       </div>
       {/* A phone has the class card above the stream and no rail; its teachers are in the week sheet. */}
       {!isPhone && (
-        <aside className="flex flex-col gap-7" aria-label={t('classroom.about')}>
+        <aside className="flex flex-col gap-7 md:sticky md:top-19" aria-label={t('classroom.about')}>
           <ClassStudents section={section} schoolId={schoolId} onOpen={() => open('people')} />
           <ClassTeachers section={section} />
         </aside>

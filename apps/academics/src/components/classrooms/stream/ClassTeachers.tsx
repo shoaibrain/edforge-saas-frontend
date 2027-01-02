@@ -3,22 +3,29 @@
 import { useTranslation } from '@edforge/i18n'
 import { Avatar } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
+import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { usePhoneClasses } from '../../school/classrooms/usePhoneClasses'
 import { classTeachers } from './teacherRows'
 import { railHeading } from './rail'
+import { useTeachingHere } from './useTeachingHere'
 
 export function ClassTeachers({ section }: { section: SectionResponseDto }) {
   const { t } = useTranslation('portal')
   const classes = usePhoneClasses({ ownClasses: false })
   const group = classes.sections.find((s) => s.classroomIds.includes(section.sectionId))
   const lines = group ? classTeachers(classes.rows, group.classroomIds, section.primaryTeacherId) : []
+  const lead = useIsSchoolLead(classes.schoolId)
+  const admin = useIsTenantAdmin()
+  // A teacher of the class is shown who teaches it, not the school's period counts.
+  const teaching = useTeachingHere(group ? classes.rows.filter((r) => group.classroomIds.includes(r.id)) : [], !lead && !admin)
+  const counts = teaching.ids.length === 0 && !teaching.pending
   const title = lines.length > 0 ? t('classroom.teachers') : t('classroom.teacher')
 
   return (
     <section aria-label={title}>
       <div className="flex items-baseline justify-between gap-3">
         <h2 className={railHeading}>{title}</h2>
-        {lines.length > 0 && <span className="text-xs leading-4 text-[rgb(var(--text-secondary))]">{t('classroom.periodsAWeek')}</span>}
+        {lines.length > 0 && counts && <span className="text-xs leading-4 text-[rgb(var(--text-secondary))]">{t('classroom.periodsAWeek')}</span>}
       </div>
       {lines.length > 0 ? (
         <div className="overflow-hidden rounded-xl bg-[rgb(var(--background-secondary))]">
@@ -31,7 +38,7 @@ export function ClassTeachers({ section }: { section: SectionResponseDto }) {
                   {line.homeroom ? t('classroom.homeroomTeacher', { name: line.teacher }) : line.teacher}
                 </span>
               </span>
-              {line.periods > 0 && <span className="text-sm leading-5.5 whitespace-nowrap tabular-nums text-[rgb(var(--text-secondary))]">{line.periods}</span>}
+              {counts && line.periods > 0 && <span className="text-sm leading-5.5 whitespace-nowrap tabular-nums text-[rgb(var(--text-secondary))]">{line.periods}</span>}
             </div>
           ))}
         </div>

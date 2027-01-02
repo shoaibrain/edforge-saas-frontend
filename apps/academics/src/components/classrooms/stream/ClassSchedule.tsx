@@ -61,7 +61,7 @@ export function ClassSchedule({ section, schoolId }: { section: SectionResponseD
   return (
     <>
       <SchedulePattern
-        className="mb-2"
+        className="mb-2 lg:mt-2"
         classPeriods={periods}
         nowMinutes={now}
         dayLabel={current ? `${said} ${t('classroom.schedule.nowIs', { course: current.courseTitle })}` : said}

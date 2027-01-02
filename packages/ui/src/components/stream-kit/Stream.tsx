@@ -198,7 +198,8 @@ const TAGS = {
 
 export interface StreamCardProps {
   /** The poster (`Staff`) and what the post is ("Science · homework"). */
-  author: StreamPerson & { role: string }
+  /** Left out for a card the page itself writes, such as the class's week. */
+  author?: StreamPerson & { role: string }
   /** Repeated under the name on phone, where there is no time column. */
   timeLabel?: string
   title?: ReactNode
@@ -224,23 +225,25 @@ export function StreamCard({ author, timeLabel, title, children, footer, tag, wa
         className,
       )}
     >
-      <header className="flex items-center gap-2.5">
-        <Avatar name={author.name} src={author.avatarSrc} decorative className="size-9" />
-        <span className="flex min-w-0 flex-col">
-          <span className="text-phone-subhead leading-5 font-semibold">{author.name}</span>
-          <span className={cn('text-xs leading-4', muted)}>
-            {author.role}
-            {isPhone && timeLabel ? (author.role ? ` · ${timeLabel}` : timeLabel) : ''}
+      {author && (
+        <header className="flex items-center gap-2.5">
+          <Avatar name={author.name} src={author.avatarSrc} decorative className="size-9" />
+          <span className="flex min-w-0 flex-col">
+            <span className="text-phone-subhead leading-5 font-semibold">{author.name}</span>
+            <span className={cn('text-xs leading-4', muted)}>
+              {author.role}
+              {isPhone && timeLabel ? (author.role ? ` · ${timeLabel}` : timeLabel) : ''}
+            </span>
           </span>
-        </span>
-        {tag && look && (
-          <span className="ms-auto inline-flex h-6 items-center gap-1.25 self-start rounded-full ps-1.75 pe-2.25 text-xs font-semibold whitespace-nowrap ring-1 ring-inset ring-[rgb(var(--separator))]">
-            <look.Icon className={cn('size-3.25', look.mark)} strokeWidth={2.25} aria-hidden="true" />
-            {tag.label}
-          </span>
-        )}
-      </header>
-      {title && <h3 className="ef-display mt-3 mb-0 text-lg leading-6 tracking-normal">{title}</h3>}
+          {tag && look && (
+            <span className="ms-auto inline-flex h-6 items-center gap-1.25 self-start rounded-full ps-1.75 pe-2.25 text-xs font-semibold whitespace-nowrap ring-1 ring-inset ring-[rgb(var(--separator))]">
+              <look.Icon className={cn('size-3.25', look.mark)} strokeWidth={2.25} aria-hidden="true" />
+              {tag.label}
+            </span>
+          )}
+        </header>
+      )}
+      {title && <h3 className={cn('ef-display mb-0 text-lg leading-6 tracking-normal', author ? 'mt-3' : 'mt-0')}>{title}</h3>}
       {children}
       {waiting ? (
         <StreamFooter>
@@ -431,10 +434,12 @@ export interface StreamComposerProps {
   jobs?: { kind: string; label: string; icon: LucideIcon }[]
   /** The open editor, owned by the page. */
   children?: ReactNode
+  /** Nothing can be posted now, as offline. */
+  disabled?: boolean
 }
 
 /** The composer's closed shape: a field that opens the page's editor, and the usual posts. */
-export function StreamComposer({ author, prompt, onCompose, jobs, children }: StreamComposerProps) {
+export function StreamComposer({ author, prompt, onCompose, jobs, disabled, children }: StreamComposerProps) {
   const isPhone = useBreakpoint() === 'phone'
   const { t } = useTranslation('common')
   return (
@@ -443,9 +448,10 @@ export function StreamComposer({ author, prompt, onCompose, jobs, children }: St
         <Avatar size="sm" name={author.name} src={author.avatarSrc} decorative />
         <button
           type="button"
+          disabled={disabled}
           onClick={() => onCompose()}
           className={cn(
-            'min-h-11 flex-1 cursor-text rounded-full border-0 bg-[rgb(var(--background-tertiary))] px-4 text-start text-phone-subhead leading-5',
+            'min-h-11 flex-1 cursor-text rounded-full border-0 bg-[rgb(var(--background-tertiary))] px-4 text-start text-phone-subhead leading-5 disabled:cursor-default disabled:opacity-45',
             muted,
             focusRing,
           )}
@@ -457,7 +463,7 @@ export function StreamComposer({ author, prompt, onCompose, jobs, children }: St
       {!isPhone && jobs && jobs.length > 0 && (
         <nav className="ms-12 mt-3 flex flex-wrap gap-2" aria-label={t('streamKit.stream.usualPosts')}>
           {jobs.map(({ kind, label, icon: Icon }) => (
-            <button key={kind} type="button" onClick={() => onCompose(kind)} className={buttons.job}>
+            <button key={kind} type="button" disabled={disabled} onClick={() => onCompose(kind)} className={cn(buttons.job, 'disabled:opacity-45')}>
               <Icon className="size-5" aria-hidden="true" />
               {label}
             </button>

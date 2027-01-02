@@ -14,7 +14,8 @@ export type PostKind = 'homework' | 'notice'
 export function usePostKinds(section: SectionResponseDto): PostKind[] {
   const noticesOn = useFeature('acadNotices')
   const teachersWrite = useFeature('acadTeacherNotices')
-  const leads = useResourcePermissions('scheduling').create
+  // The server has no notice permission; scheduling:edit is the one its school leaders hold.
+  const leads = useResourcePermissions('scheduling').edit
   const onStaff = useClassroomStaffWrite()
   const admin = useIsTenantAdmin()
   const kinds: PostKind[] = []

@@ -19,6 +19,7 @@ import { isPrePrimaryCourse, passMark } from '../../../lib/school/policy'
 import { ScoreCard, type ScoreCardProps } from './ScoreCard'
 import type { StreamExtra } from './useFamilyScoreCards'
 import { scoreCards } from './scores'
+import { useClassGroup } from './useClassGroup'
 import { useScoreSharing } from './useScoreSharing'
 
 /** A subject classroom of the class, beside the page's own. */
@@ -56,7 +57,8 @@ export function useStaffScoreCards(section: SectionResponseDto, schoolId: string
     staleTime: Infinity,
     retry: false,
   })
-  const name = section.sectionName ?? section.courseName ?? ''
+  // The class as it is said to it: "8 B".
+  const name = useClassGroup(section).shortName ?? section.sectionName ?? section.courseName ?? ''
   // A classroom the server refuses is not this reader's; any other miss is said.
   const lost = gradebooks.filter((g) => g.isError && readApiError(g.error).status !== 403)
   const retry = () => lost.forEach((g) => void g.refetch())

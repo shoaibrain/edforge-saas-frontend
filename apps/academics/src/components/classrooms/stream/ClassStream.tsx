@@ -46,7 +46,7 @@ const monthOf = (day: string) => {
   return { key: words.replace(/\b\d{1,2}\b/, ''), name: words.match(/[\p{L}\p{M}]+/u)?.[0] ?? '' }
 }
 
-export function ClassStream({ schoolId, sectionId, siblings = NONE, courses, feedReady = true, teacher, role, composer, extras, reader, comingUp, now }: { schoolId: string; sectionId: string; /** The class's other classrooms: their posts are the class's too. */ siblings?: readonly string[]; /** Subject by classroom, for a post from a sibling. */ courses?: ReadonlyMap<string, string>; /** False while the class's classrooms are still being found. */ feedReady?: boolean; teacher: ClassTeacher; role?: RoleContext; composer?: ReactNode; extras?: StreamExtra[]; reader?: ScoreReader; comingUp?: ReactNode; /** The clock now ("10:48 AM"), on a school day: draws the now line at the top of Today. */ now?: string }) {
+export function ClassStream({ schoolId, sectionId, siblings = NONE, courses, feedReady = true, teacher, role, composer, extras, reader, comingUp, now, firstDay, firstNote, failedTitle }: { schoolId: string; sectionId: string; /** The class's other classrooms: their posts are the class's too. */ siblings?: readonly string[]; /** Subject by classroom, for a post from a sibling. */ courses?: ReadonlyMap<string, string>; /** False while the class's classrooms are still being found. */ feedReady?: boolean; teacher: ClassTeacher; role?: RoleContext; composer?: ReactNode; extras?: StreamExtra[]; reader?: ScoreReader; comingUp?: ReactNode; /** The clock now ("10:48 AM"), on a school day: draws the now line at the top of Today. */ now?: string; /** What stands under Today before anything has happened. */ firstDay?: ReactNode; firstNote?: string; failedTitle?: string }) {
   const { t, i18n } = useTranslation('portal')
   const feed = useClassFeed(schoolId, sectionId, siblings, { role, enabled: feedReady })
   const own = useFamilyScoreCards(schoolId, sectionId, teacher, role, reader)
@@ -55,7 +55,7 @@ export function ClassStream({ schoolId, sectionId, siblings = NONE, courses, fee
 
   if (feed.state === 'loading') return <StreamLoading aside={false} />
   if (feed.state !== 'ready') {
-    return <StreamError title={t('classroom.failed')} onRetry={feed.refetch} />
+    return <StreamError title={failedTitle ?? t('classroom.failed')} onRetry={feed.refetch} />
   }
 
   const today = schoolToday()
@@ -99,9 +99,10 @@ export function ClassStream({ schoolId, sectionId, siblings = NONE, courses, fee
         {nowLine && (
           <StreamDay title={t('classroom.today')} date={dayWords(today, i18n.language)}>
             {nowLine}
+            {firstDay}
           </StreamDay>
         )}
-        <StreamFirstNote>{t('classroom.first')}</StreamFirstNote>
+        <StreamFirstNote>{firstNote ?? t('classroom.first')}</StreamFirstNote>
       </StreamFrame>
     )
   }

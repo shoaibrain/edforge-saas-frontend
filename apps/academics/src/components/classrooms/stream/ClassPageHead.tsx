@@ -16,11 +16,13 @@ import { useEnterMarks } from '../classroom-page/useEnterMarks'
 import { useClassGroup } from './useClassGroup'
 import { usePostKinds } from './usePostKinds'
 
-export function ClassPageHead({ section, schoolId, closed, markable, state, more = [], onTakeAttendance, onPost }: {
+export function ClassPageHead({ section, schoolId, closed, markable, refused = false, state, more = [], onTakeAttendance, onPost }: {
   section: SectionResponseDto
   schoolId: string
   closed: boolean
   markable: boolean
+  /** The server keeps this class's students from this reader, so the head reads nothing about them. */
+  refused?: boolean
   /** "Closed" or "Inactive", said in place of the line about the class. */
   state?: string
   /** The classroom's actions for the dock's More. */
@@ -37,7 +39,8 @@ export function ClassPageHead({ section, schoolId, closed, markable, state, more
   const lead = useIsSchoolLead(schoolId)
   const admin = useIsTenantAdmin()
   const leader = lead || admin
-  const glance = useClassroomGlance(section, schoolId)
+  // No school, no read: a refused roster read again on every mount would flip the page back and forth.
+  const glance = useClassroomGlance(section, refused ? '' : schoolId)
   const enterMarks = useEnterMarks(section.sectionId, glance)
   const canPost = usePostKinds(section).length > 0 && !closed
   const teacher = section.primaryTeacherName

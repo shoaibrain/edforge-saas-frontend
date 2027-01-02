@@ -698,7 +698,15 @@ const twoUnscored = http.get(`${A}/grades/section/:sectionId`, ({ params }) => {
   const late = [studentNamed('Simon Myers').id, studentNamed('Isaac Powell').id]
   return HttpResponse.json(classroomGradebook().map((g) => (late.includes(g.studentId) ? { ...g, assignments: g.assignments.filter((a) => a.assignmentName !== 'Ratios quiz') } : g)))
 })
+/** The class's first day: nothing posted, marked or scored yet, and no meeting called. */
+const firstDay = [
+  http.get(`${A}/sections/:sectionId/stream`, ({ params }) => HttpResponse.json({ sectionId: params.sectionId, items: [] })),
+  http.get(`${A}/section-attendance`, () => HttpResponse.json({ items: [], hasMore: false })),
+  http.get(`${A}/grades/section/:sectionId`, () => HttpResponse.json([])),
+]
 const STREAM_SCENARIOS: Record<string, readonly HttpHandler[]> = {
+  [`${STREAM}:empty`]: [streamSettings, ...firstDay],
+  [`${STREAM}:error`]: [...STREAM_PAGE, http.get(`${A}/sections/:sectionId/stream`, failed("The class's posts"))],
   // The students are the class's own teachers' to read: the page says so and keeps the class's name.
   [`${STREAM}:no-access`]: [streamSettings, http.get(`${A}/sections/:sectionId/students`, () => HttpResponse.json({ code: 'SECTION_OUT_OF_SCOPE', message: 'Not your class' }, { status: 403 }))],
   [`${STREAM}:default`]: STREAM_PAGE,

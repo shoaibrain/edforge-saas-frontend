@@ -364,7 +364,11 @@
       "bellIn": "{{period}} · bell in {{minutes}} min",
       "own_was": "Your <b>{{course}}</b> with {{name}} was at {{time}}",
       "own_now": "Your <b>{{course}}</b> with {{name}} is now",
-      "own_at": "Your <b>{{course}}</b> with {{name}} is at {{time}}"
+      "own_at": "Your <b>{{course}}</b> with {{name}} is at {{time}}",
+      "classWeek": "{{name}}'s week",
+      "yourWeek": "Your week with {{name}}",
+      "yourWeekSummary": "Your {{count}} periods with this class in a week.",
+      "yourWeekSummary_one": "Your {{count}} period with this class in a week."
     },
     "coming": {
       "title": "Coming up",
@@ -402,9 +406,15 @@
       "wasAway_other": "{{names}} were away",
       "everyone": "Everyone",
       "takenBy": "Taken by {{name}}",
-      "openRecord": "Open record"
+      "openRecord": "Open record",
+      "notTaken": "not taken yet",
+      "began": "{{count}} students, {{period}} began at {{time}}",
+      "began_one": "{{count}} student, {{period}} began at {{time}}"
     },
-    "earlierIn": "Earlier in {{month}}"
+    "earlierIn": "Earlier in {{month}}",
+    "failedNamed": "{{name}} couldn't open",
+    "firstStaff": "Homework, notices, scores and each day's attendance for {{name}} show here as they happen, newest first. Families see what is meant for them.",
+    "offline": "No internet. Showing what was here at {{time}}. You can’t make changes until you’re back online."
   },
   "homework": {
     "title": "Homework",

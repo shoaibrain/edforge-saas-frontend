@@ -29,8 +29,9 @@ import { z } from 'zod'
 import { readApiError } from '@edforge/api-client/errors'
 import { useAcadFlag, usePermission, useResourcePermissions } from '@edforge/abac'
 import { useFeature } from '@edforge/api-client/features'
+import { formatSchoolTime } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
-import { Button, InlineAlert, cn, MobilePageFrame, PageHero, Skeleton, Tabs, type TabItem, ConfirmSheet, useIsPhone, ErrorState, NoAccess } from '@edforge/ui'
+import { Button, InlineAlert, cn, MobilePageFrame, PageHero, Skeleton, Tabs, type TabItem, ConfirmSheet, useIsPhone, ErrorState, NoAccess, OfflineBanner, useOnlineStatus } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import { sectionKeys, useDeleteSection, useSection, useSectionRoster } from '../../hooks/useSections'
 import { ENDED_EMPLOYMENT, flattenStaffData, useSchoolStaff } from '../../hooks/useStaff'
@@ -140,7 +141,7 @@ function ClassroomDetail() {
   const sectionId = params.sectionId || ''
   const navigate = useNavigate()
   const schoolId = useActiveSchoolId() || ''
-  const { t } = useAcademicsI18n()
+  const { t, i18n } = useAcademicsI18n()
   const { t: tPortal } = useTranslation('portal')
   const isPhone = useIsPhone()
   const queryClient = useQueryClient()
@@ -150,6 +151,7 @@ function ClassroomDetail() {
   const canClose = useAcadFlag('acadSectionClosedLock')
   // With the stream on, it is what the classroom opens on; the other tabs stay.
   const streamOn = useFeature('acadClassroomStream')
+  const online = useOnlineStatus()
   const closing = canClose && search.mode === 'close'
   useEffect(() => {
     if (!canClose && search.mode === 'close') navigate({ search: { tab: search.tab ?? 'overview' } as never, replace: true })
@@ -207,7 +209,7 @@ function ClassroomDetail() {
     [ownScreen, queryClient, sectionId],
   )
 
-  const { data: section, isLoading, error, fetchStatus, refetch } = useSection({
+  const { data: section, dataUpdatedAt, isLoading, error, fetchStatus, refetch } = useSection({
     sectionId,
     schoolId,
     enabled: isValidId && !!schoolId,
@@ -289,7 +291,7 @@ function ClassroomDetail() {
     if (streamOn) {
       return (
         <div className="flex min-h-full flex-col gap-4 p-4 lg:p-5 lg:px-8">
-          <ClassPageHead section={section} schoolId={schoolId} closed markable={false} onPost={() => {}} />
+          <ClassPageHead section={section} schoolId={schoolId} closed markable={false} refused onPost={() => {}} />
           <NoAccess title={tPortal('classroom.notYours')} who={tPortal('classroom.notYoursStaffHint')} />
         </div>
       )
@@ -426,6 +428,11 @@ function ClassroomDetail() {
         />
       )}
 
+      {streamOn && !online && (
+        <div data-page-offline="">
+          <OfflineBanner message={t('portal:classroom.offline', { time: formatSchoolTime(new Date(dataUpdatedAt).toISOString(), { language: i18n.language }) })} />
+        </div>
+      )}
       {closed && !showClose && <ClosedClassroomBanner section={section} schoolId={schoolId} canReopen={schedPerms.delete} />}
       {teacherLeft && !showClose && (
         <InlineAlert variant="warning" icon={<AlertTriangle className="h-4 w-4" aria-hidden="true" />} title={t('school.classrooms.teacherLeft')}>
@@ -542,5 +549,5 @@ function ClassroomDetail() {
       </MobilePageFrame>
     )
   }
-  return <div className={cn('flex min-h-full flex-col gap-4 p-4 lg:p-5', streamOn && 'lg:px-8')}>{page}</div>
+  return <div className={cn('flex min-h-full flex-col gap-4 p-4 lg:p-5', streamOn && 'lg:px-8 lg:pt-2')}>{page}</div>
 }

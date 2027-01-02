@@ -364,7 +364,11 @@
       "bellIn": "{{period}} · {{minutes}} मिनेटमा घण्टी",
       "own_was": "{{name}} सँग तपाईंको <b>{{course}}</b> {{time}} मा थियो",
       "own_now": "{{name}} सँग तपाईंको <b>{{course}}</b> अहिले चल्दै छ",
-      "own_at": "{{name}} सँग तपाईंको <b>{{course}}</b> {{time}} मा छ"
+      "own_at": "{{name}} सँग तपाईंको <b>{{course}}</b> {{time}} मा छ",
+      "classWeek": "{{name}} को हप्ता",
+      "yourWeek": "{{name}} सँग तपाईंको हप्ता",
+      "yourWeekSummary": "हप्तामा यस कक्षासँग तपाईंका {{count}} घण्टी।",
+      "yourWeekSummary_one": "हप्तामा यस कक्षासँग तपाईंको {{count}} घण्टी।"
     },
     "coming": {
       "title": "आउँदै",
@@ -402,9 +406,15 @@
       "wasAway_other": "{{names}} अनुपस्थित",
       "everyone": "सबै जना",
       "takenBy": "{{name}}ले लिनुभएको",
-      "openRecord": "अभिलेख खोल्नुहोस्"
+      "openRecord": "अभिलेख खोल्नुहोस्",
+      "notTaken": "अझै लिइएको छैन",
+      "began": "{{count}} विद्यार्थी, {{period}} {{time}} मा सुरु भयो",
+      "began_one": "{{count}} विद्यार्थी, {{period}} {{time}} मा सुरु भयो"
     },
-    "earlierIn": "{{month}}मा अघिका"
+    "earlierIn": "{{month}}मा अघिका",
+    "failedNamed": "{{name}} खोल्न सकिएन",
+    "firstStaff": "{{name}} का गृहकार्य, सूचना, अंक र हरेक दिनको हाजिरी हुँदै जाँदा यहाँ देखिन्छ, नयाँ पहिले। परिवारले आफूका लागि लेखिएको देख्छन्।",
+    "offline": "इन्टरनेट छैन। {{time}} मा यहाँ भएको देखाइँदैछ। अनलाइन नभएसम्म परिवर्तन गर्न सकिँदैन।"
   },
   "homework": {
     "title": "गृहकार्य",

@@ -85,7 +85,7 @@ export function ClassStudents({ section, schoolId, onOpen, compact = false }: { 
       {said && <p className="m-0 -mt-2.5 mb-3 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{said}</p>}
       <ul className="m-0 grid list-none grid-cols-6 justify-items-center gap-x-1.5 gap-y-2 p-0">
         {students.map((s) => (
-          <li key={s.studentId} className={cn('rounded-full', away.has(s.studentId) && 'opacity-50 ring-1 ring-[rgb(var(--state-danger-fg))]')}>
+          <li key={s.studentId} className={cn('rounded-full', away.has(s.studentId) && 'opacity-35 shadow-[0_0_0_2px_rgb(var(--background-primary)),0_0_0_3.5px_rgb(var(--state-danger-mark))]')}>
             <Avatar size="sm" name={s.studentName} />
           </li>
         ))}
