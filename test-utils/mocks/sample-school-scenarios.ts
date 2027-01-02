@@ -7,7 +7,7 @@
  * Test only: never import this from application code.
  */
 
-import { sampleSupervised } from '../fixtures/sample-school/messages'
+import { sampleStaffTalks, sampleSupervised, sampleTalks } from '../fixtures/sample-school/messages'
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import { GRADE_LEVEL_OPTIONS, type SectionAttendanceResponseDto, type SendStaffMessageDto, type StaffMessageSendDto } from '@aibrains/shared-types'
 import { SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, studentsOf, workspaceSettingsDto, classByKey, userIdOf, academicYearDto, schoolDto, sessionPersona } from '../fixtures/sample-school'
@@ -159,16 +159,6 @@ const NO_CLASSES = [
     return HttpResponse.json({ schoolId: params.schoolId, from, to, items })
   }),
 ]
-/**
- * The school's day as the server lists it: only lessons that meet. The shared day fills a free
- * period with a class that has no lesson and no teacher, which reads as a class without one.
- */
-const LESSONS_ONLY = http.get(`${A}/sections`, ({ request }) => {
-  const q = new URL(request.url).searchParams
-  if (q.get('view') !== 'timetable' || q.get('from') || q.get('teacher')) return undefined
-  const periods = periodsOn(TODAY).filter((p) => p.order < 4 || p.courseName || p.staff.length)
-  return HttpResponse.json({ date: TODAY, schoolId: SAMPLE.school.id, isSchoolDay: true, bell: { bellScheduleId: null, name: null, dayType: null, source: 'class_periods' }, periods })
-})
 const PRINCIPAL_TEACHES = [{ order: 3, section: 'Grade 12 A', course: 'Government' }, { order: 7, section: 'Grade 11 A', course: 'Civics' }]
 /** A principal who also teaches two periods, as drawn: Government in Period 3 and Civics after lunch. */
 const TEACHES = [
@@ -176,8 +166,7 @@ const TEACHES = [
     const q = new URL(request.url).searchParams
     if (q.get('view') !== 'timetable' || q.get('from') || q.get('teacher')) return undefined
     const { staffId, firstName, lastName } = sessionPersona('principal').persona
-    // The same lessons as the ordinary day: a free period filled with a teacherless class is not one.
-    const periods = periodsOn(TODAY).filter((p) => p.order < 4 || p.courseName || p.staff.length).map((p) => {
+    const periods = periodsOn(TODAY).map((p) => {
       const taught = PRINCIPAL_TEACHES.find((t) => t.order === p.order && t.section === p.sectionName)
       return taught && staffId ? { ...p, sectionId: `taught-${p.sectionId}`, courseName: taught.course, staff: [staffRef(staffNamed(`${firstName} ${lastName}`))] } : p
     })
@@ -594,6 +583,51 @@ const homeEmpty = [
   http.get('/api/finance/schools/:schoolId/payments', () => HttpResponse.json({ items: [], hasMore: false })),
 ]
 
+/** Photos and files in the parent's conversation with Ethan's teacher: the trip form and the bus stop, checked and ready to open. */
+const FILES_STOP = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="360" height="200"%3E%3Crect width="360" height="200" fill="%23b7c9b0"/%3E%3C/svg%3E'
+export const SAMPLE_FILES = [
+  { attachmentId: 'f0000001-0000-4000-8000-000000000001', fileName: 'Museum trip form.pdf', fileType: 'application/pdf' as const, fileSize: 212 * 1024 },
+  { attachmentId: 'f0000001-0000-4000-8000-000000000002', fileName: 'Bus stop at the gate.jpg', fileType: 'image/jpeg' as const, fileSize: 840 * 1024 },
+]
+function filesScenario(state: string): HttpHandler[] {
+  const talks = sampleTalks('parent')
+  const talk = talks.find((x) => x.conversation.lastMessagePreview.startsWith('Here is where the bus'))!
+  const items = talk.messages.items.map((m, i) => (i === 1 ? m : { ...m, attachments: [SAMPLE_FILES[i === 0 ? 0 : 1]!] }))
+  return [
+    http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { ...SWITCHES_ON, acadConversations: true, acadMessageAttachments: true, acadSystemMessages: true } })),
+    http.get('/api/messages/conversations/:id/messages', ({ params }) => HttpResponse.json(params.id === talk.conversation.conversationId ? { ...talk.messages, items } : talks.find((x) => x.conversation.conversationId === params.id)!.messages)),
+    http.get('/api/messages/conversations/:id/attachments/:file', ({ params }) => {
+      const file = SAMPLE_FILES.find((f) => f.attachmentId === params.file)
+      if (state === 'gone' && file?.fileType === 'application/pdf') return HttpResponse.json({ code: 'ATTACHMENT_NOT_FOUND' }, { status: 404 })
+      return HttpResponse.json({ ...(file ?? SAMPLE_FILES[0]), attachmentId: params.file, scan: state === 'rejected' ? 'rejected' : state === 'scanning' ? 'pending' : 'clean', downloadUrl: file?.fileType === 'image/jpeg' ? FILES_STOP : 'https://files.example.test/form.pdf' })
+    }),
+    http.post('/api/messages/conversations/:id/attachments', () => HttpResponse.json({ attachmentId: 'f0000001-0000-4000-8000-000000000009', uploadUrl: 'https://uploads.example.test/put', uploadExpiresIn: 900 })),
+    http.put('https://uploads.example.test/put', () => new HttpResponse(null, { status: 200 })),
+  ]
+}
+
+/** The teacher's side of the same drawing: Rebecca Myers sends the doctor's note, Claire Greene sends the retest plan back. */
+export const TEACHER_FILES = [
+  { attachmentId: 'f0000001-0000-4000-8000-000000000003', fileName: 'Doctor’s note.jpg', fileType: 'image/jpeg' as const, fileSize: 1.2 * 1024 * 1024 },
+  { attachmentId: 'f0000001-0000-4000-8000-000000000004', fileName: 'Simon math retest plan.pdf', fileType: 'application/pdf' as const, fileSize: 184 * 1024 },
+]
+function teacherFiles(state: 'default' | 'gone' | 'off'): HttpHandler[] {
+  const talks = sampleStaffTalks({ staffId: staffNamed('Claire Greene').id })
+  const talk = talks.find((x) => x.conversation.lastMessagePreview === 'Thank you, he will be there.')!
+  const [teacher, family] = [talk.conversation.members[0]!.party, talk.conversation.members[1]!.party]
+  const lines = sampleSupervised().find((x) => x.messages.items.some((m) => m.text === 'Thank you, he will be there.'))!.messages.items
+  const items = lines.map((m, i) => ({ ...m, sender: i === 1 ? teacher : family, ...(i < 2 ? { attachments: [TEACHER_FILES[i]!] } : {}) }))
+  return [
+    http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { ...SWITCHES_ON, acadConversations: true, acadMessageAttachments: state !== 'off', acadSystemMessages: true } })),
+    http.get('/api/messages/conversations/:id/messages', ({ params }) => HttpResponse.json(params.id === talk.conversation.conversationId ? { ...talk.messages, items } : talks.find((x) => x.conversation.conversationId === params.id)!.messages)),
+    http.get('/api/messages/conversations/:id/attachments/:file', ({ params }) => {
+      const file = TEACHER_FILES.find((f) => f.attachmentId === params.file) ?? TEACHER_FILES[0]!
+      if (state === 'gone' && file.fileType === 'application/pdf') return HttpResponse.json({ code: 'ATTACHMENT_NOT_FOUND' }, { status: 404 })
+      return HttpResponse.json({ ...file, scan: 'clean', downloadUrl: file.fileType === 'image/jpeg' ? FILES_STOP : 'https://files.example.test/plan.pdf' })
+    }),
+  ]
+}
+
 const SUPERVISED = 'pending-messages-supervised'
 const supervisedList = (answer: Parameters<typeof http.get>[1]) => [http.get('/api/messages/conversations/supervised', answer)]
 /** The design's longer list: more conversations than a page holds. */
@@ -709,6 +743,9 @@ const RULES_SCENARIOS: Record<string, readonly HttpHandler[]> = {
 }
 
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  ...Object.fromEntries(['default', 'gone', 'scanning', 'rejected'].map((state) => [`final-conversations-attachments:${state}@parent`, filesScenario(state)])),
+  ...Object.fromEntries((['default', 'gone', 'off'] as const).map((state) => [`final-conversations-attachments:${state}@teacher`, teacherFiles(state)])),
+  'final-conversations-attachments:offline@teacher': teacherFiles('default'),
   'academics-classes-add-section:default': ADD_SECTION,
   ...Object.fromEntries(['default', 'offline'].map((st) => [`finance-reports-collections:${st}`, [collectionsDashboard(false)]])),
   'finance-reports-collections:big': [collectionsDashboard(true)],
@@ -990,7 +1027,6 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
         ],
       })
     }),
-    LESSONS_ONLY,
   ],
   [`${TODAY_PAGE}:not-taken`]: [
     http.get(`${A}/schools/:schoolId/residential-roll-call-alerts`, ({ request }) => {
