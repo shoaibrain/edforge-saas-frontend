@@ -17,6 +17,7 @@ import { calendarBlockDtos, calendarEventDtos, gradingPeriodDtos, schoolCalendar
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { GRADING_POLICY, SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
+import { DEVICES_ONE_QUIET, NEW_DEVICE } from '../fixtures/sample-school/devices'
 import { SAMPLE_ROUTES, TRANSPORT_RULES, childBus, tripAt } from '../fixtures/sample-school/transport'
 import { PHOTO_FORM, TRIP_FORM, sentResponse } from '../fixtures/sample-school/forms'
 import { SAMPLE_OCCUPANCY, passesAt, sheetFor } from '../fixtures/sample-school/residence'
@@ -429,6 +430,11 @@ const monthRead = (days: () => unknown[]) => staffDay(() => HttpResponse.json({ 
 
 const GATE = 'pending-devices-punches'
 const gateRead = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/devices/punches', answer)
+
+const DEVICE_PAGE = 'pending-devices-devices'
+const devicesPath = '/api/academics/devices'
+const deviceList = (answer: Parameters<typeof http.get>[1]) => http.get(devicesPath, answer)
+const newDevice = http.post(devicesPath, () => HttpResponse.json(NEW_DEVICE))
 
 const STAFF = 'people-staff-staff'
 /** Everyone in: the day marks all 48 present and nobody has leave today. */
@@ -1018,6 +1024,16 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${GATE}:loading`]: [gateRead(held)],
   [`${GATE}:error`]: [gateRead(failed('Gate times'))],
   [`${GATE}:off`]: [http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { ...SWITCHES_ON, acadDevices: false } }))],
+  ...Object.fromEntries(['default', 'offline', 'new', 'revoke'].map((s) => [`${DEVICE_PAGE}:${s}`, []])),
+  [`${DEVICE_PAGE}:key`]: [newDevice],
+  [`${DEVICE_PAGE}:copied`]: [newDevice],
+  [`${DEVICE_PAGE}:offline-device`]: [deviceList(() => HttpResponse.json({ items: DEVICES_ONE_QUIET }))],
+  [`${DEVICE_PAGE}:empty`]: [deviceList(() => HttpResponse.json({ items: [] }))],
+  [`${DEVICE_PAGE}:loading`]: [deviceList(held)],
+  [`${DEVICE_PAGE}:error`]: [deviceList(failed('The devices'))],
+  // The server refuses the read; the design draws it for a principal.
+  [`${DEVICE_PAGE}:denied`]: [deviceList(() => HttpResponse.json({ code: 'FORBIDDEN', message: 'Forbidden' }, { status: 403 }))],
+  [`${DEVICE_PAGE}:off`]: [http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { ...SWITCHES_ON, acadDevices: false } }))],
   [`${MESSAGES}:empty`]: inbox(() => HttpResponse.json({ items: [] })),
   [`${MESSAGES}:loading`]: inbox(held),
   [`${MESSAGES}:error`]: inbox(() => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 })),

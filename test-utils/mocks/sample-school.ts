@@ -90,6 +90,7 @@ import { examsFor, ownProctorDuties, readsExams, setupAttention } from '../fixtu
 import { sheetRoster, EXAM_ONLY_COURSES, UNIT_CHANGE_REQUESTS, UNIT_PAPERS, UNIT_SCORES, UNIT_TEST, WINTER_EXAM, WINTER_PAPERS, unitSheets } from '../fixtures/sample-school/exam-sheets'
 import { FALL_CARDS } from '../fixtures/sample-school/result-cards'
 import { GRADING_POLICY, PROMOTION_RULES } from '../fixtures/sample-school/scores'
+import { ALL_DEVICES } from '../fixtures/sample-school/devices'
 import { staffTaps, studentTaps } from '../fixtures/sample-school/gate'
 import { approvalsInbox, schoolSearch } from '../fixtures/sample-school/waiting'
 import { SURVEY_FORM, answersBack, noneBack, surveyForm, surveyResponses, tripForm, tripResponses } from '../fixtures/sample-school/form-answers'
@@ -1003,6 +1004,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       day = { ...day, entries: body.entries, version: day.version + 1, markedAt: SAMPLE.now.iso } satisfies StaffAttendanceDayDto
       return HttpResponse.json(day)
     }),
+    http.get('/api/academics/devices', () => HttpResponse.json({ items: ALL_DEVICES })),
     http.get('/api/academics/devices/punches', ({ request }) => {
       const q = new URL(request.url).searchParams
       const date = q.get('date') ?? TODAY
