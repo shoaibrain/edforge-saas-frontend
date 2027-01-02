@@ -50,13 +50,13 @@ const refundButton = () => screen.getByTestId('refund-submit') as HTMLButtonElem
 const pressRefund = async () => {
   await act(async () => fireEvent.click(refundButton()))
   await act(async () =>
-    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: /refundSheet\.refund/ })),
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /refundSheet\.refund/ })),
   )
 }
 const radio = (mode: string) => screen.getByDisplayValue(mode) as HTMLInputElement
 
 function renderDialog(payment: Payment, onConfirm = vi.fn(async (_d: CreateRefundDto) => {})) {
-  render(<RefundPaymentDialog payment={payment} schoolId="school-1" isPending={false} onConfirm={onConfirm} onCancel={vi.fn()} />)
+  render(<RefundPaymentDialog approver="Head" payment={payment} schoolId="school-1" isPending={false} onConfirm={onConfirm} onCancel={vi.fn()} />)
   fireEvent.change(reasonField(), { target: { value: 'Discount agreed' } })
   return onConfirm
 }
@@ -119,9 +119,10 @@ describe('RefundPaymentDialog modes (FIN-5.8)', () => {
     renderDialog(single(), onConfirm)
     fireEvent.click(radio('price_reduced'))
     await pressRefund()
-    expect(screen.getByRole('alert').textContent).toBe('paymentsList.refundRefused.adjustmentsDisabled')
+    expect(screen.getByRole('alert').textContent).toContain('paymentsList.refundRefused.adjustmentsDisabled')
     expect(screen.queryByDisplayValue('price_reduced')).toBeNull()
-    expect(screen.getByText('paymentsList.refundConsequence')).toBeTruthy()
+    await act(async () => fireEvent.click(refundButton()))
+    expect(screen.getByRole('dialog').textContent).toContain('paymentsList.refundConsequence')
   })
 
   it('someone who is not the Principal or a TenantAdmin sees price reduced disabled, and why', () => {
@@ -138,13 +139,14 @@ describe('RefundPaymentDialog modes (FIN-5.8)', () => {
     renderDialog(single(), onConfirm)
     fireEvent.click(radio('price_reduced'))
     await pressRefund()
-    expect(screen.getByRole('alert').textContent).toBe('paymentsList.refundRefused.approverRequired')
+    expect(screen.getByRole('alert').textContent).toContain('paymentsList.refundRefused.approverRequired')
   })
 
-  it('with the build flag off, offers no choice', () => {
+  it('with the build flag off, offers no choice', async () => {
     vi.stubEnv('PUBLIC_FINANCE_CHARGE_ADJUSTMENTS', 'false')
     renderDialog(single())
     expect(screen.queryByDisplayValue('price_reduced')).toBeNull()
-    expect(screen.getByText('paymentsList.refundConsequence')).toBeTruthy()
+    await act(async () => fireEvent.click(refundButton()))
+    expect(screen.getByRole('dialog').textContent).toContain('paymentsList.refundConsequence')
   })
 })

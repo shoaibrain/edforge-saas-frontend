@@ -50,6 +50,19 @@ const bounced = http.get('/api/finance/schools/:schoolId/billing-messages', () =
   HttpResponse.json({ items: [{ kind: 'receipt', id: PAID_RECEIPT.payment.id, state: 'failed', deliveryKnown: true, messages: [] }] }),
 )
 
+function heldSecondRead() {
+  let reads = 0
+  return [
+    http.get('/api/finance/payments/:paymentId/receipt', () => {
+      reads = 0
+      return undefined
+    }),
+    http.get('/api/finance/payments/:paymentId', async () => (++reads > 1 ? held() : undefined)),
+    // The drawing's paper is not ready either.
+    http.get('/api/finance/payments/:paymentId/receipt/pdf', held),
+  ]
+}
+
 const PAYMENTS = 'finance-payments-payments'
 const F = '/api/finance/schools/:schoolId'
 type PeriodSummary = (from: string, to: string) => ReturnType<typeof paymentsSummaryOf>
@@ -1257,6 +1270,13 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${INVOICE}:offline`]: [],
   [`${INVOICE}:error`]: [http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', failed('Payments'))],
   [`${INVOICE}:loading`]: [http.get('/api/finance/schools/:schoolId/invoices/:invoiceId', held)],
+  // The sheet opens over the receipt as the school has it; the capture cuts the network for offline.
+  ['finance-payments-refund:confirm']: [],
+  ['finance-payments-refund:error']: [],
+  ['finance-payments-refund:offline']: [],
+  ['finance-payments-refund:save-error']: [http.post('/api/finance/schools/:schoolId/payments/:paymentId/refund', () => HttpResponse.json({}, { status: 409 }))],
+  // The page reads the payment once; the sheet reads it again as it opens, and that read is held.
+  ['finance-payments-refund:loading']: heldSecondRead(),
   [`${RECEIPT}:default`]: [],
   // Blake's receipt, with the refund that waits: both are in the school as it is.
   [`${RECEIPT}:waiting`]: [],

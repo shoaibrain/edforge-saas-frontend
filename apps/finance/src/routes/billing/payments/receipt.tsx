@@ -77,7 +77,7 @@ export default function FinanceReceiptPage() {
 
   if (receipt.isLoading || receipt.isPending || payment.isLoading) return <Loading />
   if (!receipt.data || !payment.data) return <Failed error={receipt.error ?? payment.error} onRetry={() => void Promise.all([receipt.refetch(), payment.refetch()])} />
-  return <ReceiptView schoolId={schoolId ?? ''} receipt={receipt.data} payment={payment.data} readAt={receipt.dataUpdatedAt} />
+  return <ReceiptView schoolId={schoolId ?? ''} receipt={receipt.data} payment={payment.data} readAt={receipt.dataUpdatedAt} rereading={payment.isFetching} />
 }
 
 /** A receipt is one level down: on a phone the shell draws no bar above it, and the dock carries the way back. */
@@ -110,7 +110,7 @@ function Failed({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   return <ErrorState title={t(key)} onRetry={onRetry} />
 }
 
-function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string; receipt: Receipt; payment: Payment; readAt: number }) {
+function ReceiptView({ schoolId, receipt, payment, readAt, rereading }: { schoolId: string; receipt: Receipt; payment: Payment; readAt: number; rereading: boolean }) {
   const { t, i18n } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`receiptPage.${key}`, o)
   const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
@@ -182,6 +182,8 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
     kept ? savePdfCopy(kept, receiptFileName(payment.id, receipt.receiptNumber)) : download.mutate({ schoolId, paymentId: payment.id, receiptNumber: receipt.receiptNumber }, { onSuccess: paperRead.keep })
   // The paper is a PDF the server makes: it needs a connection, or the copy kept from when the page had one.
   const paperReady = online || !!kept
+  // On a phone or tablet the dock's paper waits while the refund sheet reads the money again.
+  const dockReady = paperReady && !(refunding && rereading)
   const sharePdf = () =>
     share.mutate(
       { paymentId: payment.id, schoolId, receiptNumber: receipt.receiptNumber, title: k('shareTitle', { number: receipt.receiptNumber, name: receipt.studentName }), kept, onFresh: paperRead.keep },
@@ -213,7 +215,7 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
         })
       : k('askedOn', { date: shortDate(waiting.createdAt) })
 
-  const printJob: DockJobAction = { onPress: print, icon: PrintGlyph, style: 'quiet', enabled: paperReady }
+  const printJob: DockJobAction = { onPress: print, icon: PrintGlyph, style: 'quiet', enabled: dockReady }
   useDockPlace({
     shape: 'record',
     kind: 'Payment',
@@ -221,8 +223,8 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
     values: deciding ? { amount: money(waiting!.amount) } : undefined,
     jobs: deciding
       ? { [k('decline')]: { onPress: declineWaiting, style: 'quiet', enabled: online }, [k('approveAmount', { amount: money(waiting!.amount) })]: { onPress: approveWaiting, style: 'filled', enabled: online } }
-      : { [k('print')]: printJob, [k('share')]: { onPress: sharePdf, icon: ShareGlyph, style: 'filled', enabled: paperReady } },
-    more: deciding && paperReady ? [{ label: k('printReceipt'), icon: Printer, onPress: print }, { label: k('shareReceipt'), icon: Share, onPress: sharePdf }] : undefined,
+      : { [k('print')]: printJob, [k('share')]: { onPress: sharePdf, icon: ShareGlyph, style: 'filled', enabled: dockReady } },
+    more: deciding && dockReady ? [{ label: k('printReceipt'), icon: Printer, onPress: print }, { label: k('shareReceipt'), icon: Share, onPress: sharePdf }] : undefined,
   })
 
   const status = payment.status
@@ -535,6 +537,7 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
         <RefundPaymentDialog
           payment={payment}
           schoolId={schoolId}
+          approver={approver}
           ask={refunding === 'ask'}
           isPending={refundNow.isPending || askRefund.isPending}
           onCancel={() => setRefunding(null)}

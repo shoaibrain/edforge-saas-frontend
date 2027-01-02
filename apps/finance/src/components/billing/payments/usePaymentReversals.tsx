@@ -101,6 +101,7 @@ export function usePaymentReversals(schoolId: string, { personas, rulesOn, askLi
           payment={refunding.payment}
           schoolId={schoolId}
           ask={refunding.mode === 'ask'}
+          approver={approver}
           offline={online ? undefined : t('paymentsPage.offline.reverse')}
           isPending={refundNow.isPending || askRefund.isPending}
           onCancel={() => setRefunding(null)}

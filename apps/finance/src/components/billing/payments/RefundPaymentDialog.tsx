@@ -16,9 +16,9 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Loader2 } from 'lucide-react'
-import { Button, ConfirmSheet, RadioGroup, Sheet, useOnlineStatus } from '@edforge/ui'
-import { Field, Input } from '@edforge/ui/forms'
+import { WifiOff } from 'lucide-react'
+import { RadioGroup, Skeleton, cn, useOnlineStatus } from '@edforge/ui'
+import { Input } from '@edforge/ui/forms'
 import { useTranslation } from '@edforge/i18n'
 import type { CreateRefundDto, Payment, RefundMode } from '@edforge/types'
 import { usePayment } from '@edforge/finance-services'
@@ -30,6 +30,7 @@ import { formatPaymentGateway } from '../invoice-detail/gateway-label'
 import { markChargeAdjustmentsDisabled, useChargeAdjustmentsEnabled } from '../../../lib/charge-adjustments'
 import { useIsConcessionApprover } from '@edforge/abac'
 import { canReducePrice } from './refund-mode'
+import { FinanceSheet } from '../../shared/FinanceSheet'
 
 const REFUSAL_KEYS: Record<string, string> = {
   PAYMENT_REFUND_EXCEEDS_AMOUNT: 'paymentsList.refundRefused.exceeds',
@@ -46,8 +47,7 @@ const REFUSAL_KEYS: Record<string, string> = {
 
 const REFUND_MODES: readonly RefundMode[] = ['return_money', 'price_reduced']
 
-// The drawn sheet's field: filled, with no line until it has the focus.
-const FILLED_FIELD = 'min-h-11 border-transparent bg-[rgb(var(--background-tertiary))] rounded-[var(--radius-md)]'
+const LABEL = 'text-phone-footnote font-semibold leading-[1.4]'
 
 export function refundableOf(payment: Pick<Payment, 'amount' | 'refunds'>): number {
   const refunded = (payment.refunds ?? [])
@@ -61,6 +61,7 @@ export function RefundPaymentDialog({
   schoolId,
   isPending,
   ask,
+  approver,
   offline,
   onConfirm,
   onCancel,
@@ -70,6 +71,8 @@ export function RefundPaymentDialog({
   isPending: boolean
   /** Sends the refund to the principal instead of paying it. */
   ask?: boolean
+  /** Who decides an asked refund. */
+  approver: string
   /** Why it can't be sent, when the connection went while this was open. */
   offline?: string
   /** Records the refund; rejects with the API error when the server refuses. */
@@ -84,6 +87,12 @@ export function RefundPaymentDialog({
   const currencySign = money.formatWhole(0).replace(/\s*[0-9०-९].*$/, '')
   const fresh = usePayment(listed.id, schoolId)
   const payment = fresh.data ?? listed
+  // The money is read again as the sheet opens; until it answers, no figure is offered.
+  const reread = fresh.refetch
+  useEffect(() => {
+    void reread?.()
+  }, [reread])
+  const reading = !!fresh.isFetching && !fresh.isFetchedAfterMount
   const totalRefunded = roundMoney(payment.amount - refundableOf(payment))
   const maxRefundable = refundableOf(payment)
 
@@ -103,9 +112,9 @@ export function RefundPaymentDialog({
   const [reason, setReason] = useState('')
   const adjustmentsOn = useChargeAdjustmentsEnabled()
   const singleInvoice = canReducePrice(payment)
-  const approver = useIsConcessionApprover(schoolId)
+  const concession = useIsConcessionApprover(schoolId)
   const [chosenMode, setMode] = useState<RefundMode>('return_money')
-  const priceReducedBlock = !approver ? 'approverOnly' : !singleInvoice ? 'singleInvoiceOnly' : null
+  const priceReducedBlock = !concession ? 'approverOnly' : !singleInvoice ? 'singleInvoiceOnly' : null
   const mode: RefundMode = adjustmentsOn && !priceReducedBlock ? chosenMode : 'return_money'
   const [submitError, setSubmitError] = useState<string | null>(null)
   const keyRef = useRef<{ signature: string; key: string } | null>(null)
@@ -167,95 +176,167 @@ export function RefundPaymentDialog({
             amount: format(left),
             status: t(`status.${current.status}`, { defaultValue: current.status.replace(/_/g, ' ') }),
           })
-        : (extractApiMessage(err) ?? t('paymentsList.refundFailed'))
+        : (extractApiMessage(err) ?? '')
       const status = (err as { response?: { status?: number } } | null)?.response?.status
       setFailure(refusal || (status && status >= 400 && status < 500) ? 'refused' : 'unknown')
       setSubmitError(message)
     }
   }
 
+  const actionLabel = () =>
+    failure
+      ? t('paymentsList.refundSheet.tryAgain')
+      : t(ask ? 'paymentsList.refundSheet.ask' : 'paymentsList.refundSheet.refund', { amount: format(parsedAmount > 0 ? parsedAmount : maxRefundable) })
+  const failed = () => ({
+    what: t(ask ? 'paymentsList.refundSheet.failedAsk' : 'paymentsList.refundSheet.failed'),
+    rest: [
+      submitError,
+      failure === 'refused'
+        ? t(ask ? 'paymentsList.refundSheet.nothingAsk' : 'paymentsList.refundSheet.nothing', { name: approver })
+        : t(ask ? 'paymentsList.refundSheet.unknownAsk' : 'paymentsList.refundSheet.unknown', { name: approver }),
+    ]
+      .filter(Boolean)
+      .join(' '),
+  })
   const method = formatPaymentGateway(payment.gateway, t).toLocaleLowerCase()
   const named = payment.payerName
   const amountText = format(parsedAmount > 0 ? parsedAmount : maxRefundable)
   const title = t(ask ? 'receiptPage.askRefund' : 'paymentsList.refundPayment')
-  const actionLabel =
-    failure === 'unknown'
-      ? t('paymentsList.refundSheet.tryAgain')
-      : t(ask ? 'paymentsList.refundSheet.ask' : 'paymentsList.refundSheet.refund', { amount: amountText })
+  // Paying back and asking are both said back before anything is sent.
+  const press = () => {
+    if (blocker || isPending || reading || !online) return
+    setConfirming(true)
+  }
   const consequence =
     adjustmentsOn && !ask ? t(`paymentsList.refundMode.${mode}.consequence`) : t(ask ? 'receiptPage.askRefundNote' : 'paymentsList.refundConsequence')
-  // Asking moves no money, so it is sent at once; paying back is confirmed first.
-  const press = () => {
-    if (blocker || isPending || !online) return
-    if (ask) void submit()
-    else setConfirming(true)
+
+  if (confirming) {
+    const back = () => setConfirming(false)
+    return ask ? (
+      <FinanceSheet
+        key="confirm"
+        title={t('paymentsList.refundSheet.askTitle', { name: approver, amount: amountText })}
+        cancelLabel={t('paymentsList.refundSheet.goBack')}
+        confirmLabel={t('paymentsList.refundSheet.send', { name: approver })}
+        tone="plain"
+        busy={isPending}
+        onClose={back}
+        onConfirm={() => void submit()}
+      >
+        <p className="mb-1.5">{t('paymentsList.refundSheet.askBody', { number: payment.receiptNumber ?? '', name: approver })}</p>
+      </FinanceSheet>
+    ) : (
+      <FinanceSheet
+        key="confirm"
+        title={
+          named
+            ? t('paymentsList.refundSheet.confirmTo', { amount: amountText, payer: named })
+            : t('paymentsList.refundSheet.confirm', { amount: amountText })
+        }
+        cancelLabel={t('paymentsList.refundSheet.dont')}
+        confirmLabel={t('paymentsList.refundSheet.refund', { amount: amountText })}
+        tone="danger"
+        busy={isPending}
+        onClose={back}
+        onConfirm={() => void submit()}
+      >
+        <p className="mb-1.5">
+          {named
+            ? t('paymentsList.refundSheet.goesTo', { amount: amountText, payer: named })
+            : t('paymentsList.refundSheet.goesBack', { amount: amountText })}{' '}
+          {consequence} {t('paymentsList.refundSheet.final')}
+        </p>
+      </FinanceSheet>
+    )
   }
 
   return (
-    <Sheet
-      open
-      onClose={onCancel}
-      closeDisabled={isPending}
-      className="ef-sheet--card"
+    <FinanceSheet
+      key="form"
       title={title}
-      description={[
-        payment.receiptNumber,
-        t(named ? 'paymentsList.refundSheet.takenFrom' : 'paymentsList.refundSheet.taken', {
-          amount: format(payment.amount),
-          method,
-          payer: named,
-        }),
-      ]
-        .filter(Boolean)
-        .join(' · ')}
+      onClose={onCancel}
+      onConfirm={press}
+      confirmLabel={actionLabel()}
+      confirmTestId="refund-submit"
+      confirmDisabled={reading || blocker !== null || !online}
+      tone={failure ? 'filled' : ask ? 'plain' : 'danger'}
+      busy={isPending}
+      failed={failure ? failed() : undefined}
     >
-      <div>
-        <div className="space-y-4">
-          <div>
-            <Field
-              controlId="refund-amount"
-              optionalText={null}
-              label={t('paymentsList.refundSheet.amount')}
-              helperText={[
-                t('paymentsList.refundSheet.upTo', { amount: format(maxRefundable) }),
-                totalRefunded > 0 ? t('paymentsList.refundSheet.already', { amount: format(totalRefunded) }) : null,
-              ]
-                .filter(Boolean)
-                .join(' ')}
-            >
-              <Input
-                type="text"
-                inputMode="decimal"
-                prefix={currencySign}
-                className={FILLED_FIELD}
-                value={amount}
-                onChange={(e) => {
-                  amountTouched.current = true
-                  setAmountNotice(null)
-                  setAmount(sanitizeAmountInput(e.target.value, amount))
-                }}
-                autoFocus
-              />
-            </Field>
+      {reading ? (
+        <div aria-busy="true" aria-label={t('paymentsList.refundSheet.reading')}>
+          <Skeleton className="h-3.5 w-3/5" />
+          <Skeleton className="mt-3 h-13 w-full rounded-xl" />
+          <Skeleton className="mt-4.5 h-14 w-full rounded-xl" />
+          <div className="h-3.5" />
+        </div>
+      ) : (
+        <>
+          {!online && (
+            <div className="rcp-note" role="status">
+              <WifiOff aria-hidden="true" size={18} strokeWidth={1.75} />
+              <span>
+                <b>{t('paymentsList.refundSheet.noInternet')}</b> {t('paymentsList.refundSheet.offline')}
+              </span>
+            </div>
+          )}
+          <p className="mb-3.5">
+            {[
+              payment.receiptNumber,
+              t(named ? 'paymentsList.refundSheet.takenFrom' : 'paymentsList.refundSheet.taken', { amount: format(payment.amount), method, payer: named }),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+          <div className="mb-3.5 flex flex-col gap-1.5">
+            <span className={LABEL} aria-hidden="true">
+              {t('paymentsList.refundSheet.amount')}
+            </span>
+            <Input
+              id="refund-amount"
+              type="text"
+              inputMode="decimal"
+              aria-label={t('paymentsList.refundSheet.amount')}
+              prefix={
+                <label htmlFor="refund-amount" className="text-base font-medium leading-[1.4] text-text-secondary">
+                  {currencySign}
+                </label>
+              }
+              className="min-h-11 text-lg font-semibold"
+              value={amount}
+              onChange={(e) => {
+                amountTouched.current = true
+                setAmountNotice(null)
+                setAmount(sanitizeAmountInput(e.target.value, amount))
+              }}
+            />
+            <p className="text-phone-footnote">
+              {totalRefunded > 0
+                ? `${t('paymentsList.refundSheet.upTo', { amount: format(maxRefundable) })} ${t('paymentsList.refundSheet.already', { amount: format(totalRefunded) })}`
+                : t('paymentsList.refundSheet.upToAll', { amount: format(maxRefundable) })}
+            </p>
             {amountNotice && (
-              <p role="status" className="mt-1.5 text-xs text-[rgb(var(--state-info-fg))]">
+              <p role="status" className="text-phone-footnote text-state-info-fg">
                 {amountNotice}
               </p>
             )}
           </div>
-
-          <Field controlId="refund-reason" optionalText={null} label={t('paymentsList.refundSheet.why')}>
+          <div className="mb-3.5 flex flex-col gap-1.5">
+            <span className={LABEL} aria-hidden="true">
+              {t('paymentsList.refundSheet.why')}
+            </span>
             <Input
-              className={FILLED_FIELD}
+              id="refund-reason"
+              aria-label={t('paymentsList.refundSheet.why')}
+              className="min-h-11 text-base"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder={t('paymentsList.refundReasonPlaceholder')}
             />
-          </Field>
-
-          {adjustmentsOn && !ask ? (
-            <div>
-              <p id="refund-mode-label" className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
+          </div>
+          {adjustmentsOn && !ask && (
+            <div className="mb-3.5">
+              <p id="refund-mode-label" className={cn(LABEL, 'mb-1.5')}>
                 {t('paymentsList.refundMode.label')}
               </p>
               <RadioGroup
@@ -278,56 +359,10 @@ export function RefundPaymentDialog({
                 })}
               />
             </div>
-          ) : (
-            <p className="text-xs text-[rgb(var(--text-tertiary))]">{t(ask ? 'receiptPage.askRefundNote' : 'paymentsList.refundConsequence')}</p>
           )}
-
-          {!online && (
-            <p role="status" className="text-sm text-[rgb(var(--text-secondary))]">
-              {t('paymentsList.refundSheet.offline')}
-            </p>
-          )}
-
-          {submitError && (
-            <div className="rounded-lg border border-[rgb(var(--state-danger-border))] bg-[rgb(var(--state-danger-bg))] px-3 py-2 text-sm text-[rgb(var(--state-danger-fg))]">
-              <p role="alert">{submitError}</p>
-              <p>{t(failure === 'refused' ? 'paymentsList.refundSheet.nothing' : 'paymentsList.refundSheet.unknown')}</p>
-            </div>
-          )}
-        </div>
-
-        <Button
-          variant="secondary"
-          onClick={press}
-          disabled={isPending || blocker !== null || !online}
-          aria-describedby={blocker ? 'refund-blocker' : undefined}
-          className="mt-5 w-full text-[rgb(var(--state-danger-fg))]"
-          data-testid="refund-submit"
-        >
-          {isPending ? <Loader2 className="w-4 h-4 animate-spin inline mr-1.5" /> : null}
-          {actionLabel}
-        </Button>
-        {blocker && (
-          <p id="refund-blocker" className="mt-2 text-xs text-[rgb(var(--text-tertiary))]">
-            {blocker}
-          </p>
-        )}
-        <ConfirmSheet
-          open={confirming}
-          presentation="auto"
-          tone="danger"
-          title={
-            named
-              ? t('paymentsList.refundSheet.confirmTo', { amount: amountText, payer: named })
-              : t('paymentsList.refundSheet.confirm', { amount: amountText })
-          }
-          body={`${consequence} ${t('paymentsList.refundSheet.final')}`}
-          cancelLabel={t('paymentsList.refundSheet.dont')}
-          confirmLabel={t('paymentsList.refundSheet.refund', { amount: amountText })}
-          onCancel={() => setConfirming(false)}
-          onConfirm={() => void submit()}
-        />
-      </div>
-    </Sheet>
+          {blocker && online && <p className="text-phone-footnote text-text-tertiary">{blocker}</p>}
+        </>
+      )}
+    </FinanceSheet>
   )
 }

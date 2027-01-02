@@ -140,6 +140,12 @@ export interface SheetProps {
    * @default false
    */
   closeOnBack?: boolean
+  /**
+   * The panel's element. The finance drawings draw their sheets as a `section`, so their buttons
+   * are not counted as navigation; every other sheet is drawn as an `aside`.
+   * @default 'aside'
+   */
+  panel?: 'aside' | 'section'
   /** `alertdialog` for a confirmation that interrupts. @default 'dialog' */
   role?: 'dialog' | 'alertdialog'
 }
@@ -168,6 +174,7 @@ export function Sheet({
   bodyClassName,
   bodyLayout = 'scroll',
   closeOnBack = false,
+  panel = 'aside',
   role = 'dialog',
 }: SheetProps) {
   const panelRef = useRef<HTMLDivElement>(null)
@@ -224,7 +231,7 @@ export function Sheet({
           leaveTo="ef-sheet-slide-gone"
         >
           <DialogPanel
-            as="aside"
+            as={panel}
             role="none"
             ref={panelRef}
             data-sheet=""
