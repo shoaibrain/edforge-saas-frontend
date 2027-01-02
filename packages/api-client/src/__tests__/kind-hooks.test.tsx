@@ -176,6 +176,7 @@ const attendance = [
   read('useSchoolOutAndLate', () => kinds.useSchoolOutAndLate(S, DAY), '/academics/attendance', { schoolId: S, date: DAY, status: 'absent,excused,late,tardy', limit: 200 }),
   read('useAttendanceDue', () => kinds.useAttendanceDue(S, { mine: true }), '/academics/attendance/summary', { schoolId: S, view: 'backlog', teacher: 'me' }),
   read('useAttendanceFollowUps', () => kinds.useAttendanceFollowUps(S, { days: 3 }), '/academics/attendance/follow-ups', { schoolId: S, days: 3 }),
+  read('useWatchList', () => kinds.useWatchList(S), '/academics/watch-list', { schoolId: S, limit: 200 }),
   read('useTakesAttendance', () => kinds.useTakesAttendance(S), '/schools/s1/configuration'),
   write('useCorrectAttendance', () => kinds.useCorrectAttendance(S), { date: DAY, sectionId: 'x1', studentId: 'st1', status: 'excused' }, 'PATCH', `/academics/section-attendance/${DAY}/x1/st1?schoolId=s1`, { status: 'excused' }),
   write('useClearAttendance', () => kinds.useClearAttendance(S), { date: DAY, sectionId: 'x1', studentId: 'st1', expectedVersion: 2 }, 'DELETE', `/academics/section-attendance/${DAY}/x1/st1?schoolId=s1`, { expectedVersion: 2 }),

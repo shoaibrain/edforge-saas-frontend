@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const asked = vi.hoisted(() => ({ followUps: [] as boolean[], exams: [] as unknown[], follow: {} as { state?: string; stale?: boolean; data?: object } }))
+const asked = vi.hoisted(() => ({ followUps: [] as boolean[], exams: [] as unknown[], follow: {} as { state?: string; stale?: boolean; data?: object }, watch: { state: 'off' } as { state: string; data?: object } }))
 vi.mock('@edforge/api-client/hooks', () => ({
+  useWatchList: (_s: string, { canRead }: { canRead: boolean }) => ({ refetch: () => {}, ...(canRead ? asked.watch : { state: 'refused' }) }),
   useAttendanceFollowUps: (_s: string, { canRead }: { canRead: boolean }) => {
     asked.followUps.push(canRead)
     return canRead && asked.follow.state
@@ -26,7 +27,7 @@ vi.mock('../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone
 
 import { StaffLensPage } from '../StaffLensPage'
 
-beforeEach(() => { asked.followUps = []; asked.exams = []; asked.follow = {} })
+beforeEach(() => { asked.followUps = []; asked.exams = []; asked.follow = {}; asked.watch = { state: 'off' } })
 
 describe('the nurse’s and counselor’s Today', () => {
   it('gives the counselor the absences with no note and what is coming up, and no notes line', () => {
@@ -62,6 +63,25 @@ describe('the nurse’s and counselor’s Today', () => {
     render(<StaffLensPage lens="counselor" schoolId="s" href={(to) => `/${to}`} />)
     expect(screen.getByText(/Couldn't load who needs following up/)).toBeInTheDocument()
     expect(screen.queryByText(/No absences are waiting|No one needs following up/)).toBeNull()
+  })
+
+  const watched = (studentId: string, studentName: string, reasons: object[]) => ({ studentId, studentName, gradeLevel: '10', sectionLetter: 'A', reasons })
+  const added = { rule: 'added', addedBy: 'me', addedAt: '2027-02-02T10:00:00Z', mine: true }
+
+  it('adds watch-list students over a school line, and See all lists everyone followed', () => {
+    asked.watch = { state: 'ready', data: { mineTotal: 2, items: [watched('s2', 'Nora Brown', [added, { rule: 'absent_days', value: 4, line: 3 }]), watched('s3', 'Ava Hernandez', [added])] } }
+    render(<StaffLensPage lens="counselor" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByRole('link', { name: /Nora Brown, Grade 10 A/ })).toHaveTextContent('Absent 4 days this month')
+    expect(screen.queryByText(/Ava Hernandez/)).toBeNull()
+    expect(screen.getByText('You follow 2 students')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('See all'))
+    expect(screen.getByRole('link', { name: /Ava Hernandez/ })).toHaveTextContent('Added by you on Feb 2')
+  })
+
+  it('says the list may be missing students when the watch list did not load', () => {
+    asked.watch = { state: 'failed' }
+    render(<StaffLensPage lens="counselor" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByText('This list may be missing students.')).toBeInTheDocument()
   })
 
   it('says a partial list may be missing students', () => {

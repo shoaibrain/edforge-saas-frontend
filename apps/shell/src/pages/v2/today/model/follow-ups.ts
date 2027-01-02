@@ -1,6 +1,10 @@
-/** The counselor's "To follow up" rows, from absences that carry no reason, note or leave (edforge #2393). */
+/**
+ * The counselor's "To follow up" rows: absences that carry no reason, note or
+ * leave (edforge #2393), then students of the watch list over a school line
+ * (edforge #2499).
+ */
 import { formatSchoolDate } from '@edforge/date-utils'
-import type { AttendanceFollowUpsResponse } from '@aibrains/shared-types'
+import type { AttendanceFollowUpsResponse, WatchListItem, WatchListReason } from '@aibrains/shared-types'
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const ms = (iso: string) => Date.parse(`${iso}T00:00:00Z`)
@@ -22,9 +26,40 @@ function absenceLine(item: { absentDates: readonly string[]; absentToday: boolea
   return `Absent ${days.length} days since ${dayName(first, today)} · no note yet`
 }
 
-export function followUpRows(data: AttendanceFollowUpsResponse) {
-  return data.items.map((i) => {
-    const grade = i.gradeLevel && (/^\d+$/.test(i.gradeLevel) ? `Grade ${i.gradeLevel}` : i.gradeLevel)
-    return { studentId: i.studentId, name: i.studentName, title: [i.studentName, grade].filter(Boolean).join(', '), sub: absenceLine(i, data.schoolDays, data.date) }
+const gradeText = (gradeLevel: string | undefined, letter?: string) => {
+  const grade = gradeLevel && (/^\d+$/.test(gradeLevel) ? `Grade ${gradeLevel}` : gradeLevel)
+  return grade && [grade, letter].filter(Boolean).join(' ')
+}
+
+export interface FollowRow {
+  studentId: string
+  name: string
+  title: string
+  sub: string
+  /** Something to follow up, not only a name on the list. */
+  flagged: boolean
+}
+
+export function followUpRows(data: AttendanceFollowUpsResponse): FollowRow[] {
+  return data.items.map((i) => ({ studentId: i.studentId, name: i.studentName, title: [i.studentName, gradeText(i.gradeLevel)].filter(Boolean).join(', '), sub: absenceLine(i, data.schoolDays, data.date), flagged: true }))
+}
+
+function reasonLine(r: WatchListReason): string {
+  if (r.rule === 'attendance_below') return `Attendance ${r.value}% this year, below ${r.line}%`
+  if (r.rule === 'absent_days') return `Absent ${r.value} days this month`
+  const by = r.mine ? ' by you' : r.addedByName ? ` by ${r.addedByName}` : ''
+  return `Added${by} on ${formatSchoolDate(r.addedAt.slice(0, 10), 'monthDay')}`
+}
+
+export function watchRows(items: readonly WatchListItem[]): FollowRow[] {
+  return items.map((i) => {
+    const lines = i.reasons.filter((r) => r.rule !== 'added')
+    return {
+      studentId: i.studentId,
+      name: i.studentName,
+      title: [i.studentName, gradeText(i.gradeLevel, i.sectionLetter)].filter(Boolean).join(', '),
+      sub: (lines.length ? lines : i.reasons).map(reasonLine).join(' · '),
+      flagged: lines.length > 0,
+    }
   })
 }

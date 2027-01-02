@@ -561,6 +561,18 @@ const PREFS_STATES = ['default', 'saved', 'save-error', 'push-off', 'quiet-now',
 
 const FINANCE_HOME = 'finance-overview-home'
 /** The overview's money as the approved screen draws it: owed by age (day spans), this term and the counter. */
+/** The counselor's twelve, two of them over a school line, beside the one absent with no note. */
+const COUNSELOR_LIST = ['Ava Hernandez', 'Nora Brown', 'Owen Wright', 'Naomi Thompson']
+const watchList = (followed: boolean) => http.get(`${A}/watch-list`, () => {
+  const added = { rule: 'added' as const, addedBy: 'me', addedAt: '2027-01-11T16:00:00Z', mine: true }
+  const over = [{ rule: 'absent_days' as const, value: 4, line: 3 }, { rule: 'attendance_below' as const, value: 86, line: 90 }]
+  const items = followed ? COUNSELOR_LIST.map((who, i) => {
+    const x = studentNamed(who)
+    return { studentId: x.id, studentName: who, gradeLevel: x.gradeLevel, reasons: over[i] ? [added, over[i]] : [added] }
+  }) : []
+  return HttpResponse.json({ date: TODAY, rules: { absentDaysThisMonth: 3, attendanceBelowPct: 90 }, items, total: followed ? 12 : 0, mineTotal: followed ? 12 : 0, hasMore: false })
+})
+
 const DRAWN_MONEY = {
   usual: { ages: [30_800, 33_460, 46_820, 63_000], collected: 4_218_960, billed: 4_372_040, families: 7, payments: 14, taken: 38_400, cash: 6_250 },
   big: { ages: [169_610, 184_270, 257_840, 346_980], collected: 23_234_620, billed: 24_077_640, families: 39, payments: 77, taken: 211_500, cash: 34_400 },
@@ -1028,11 +1040,11 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   ['shell-today-staff:empty']: [officeLeave(false)],
   ['shell-today-staff:loading']: [http.get('/api/staff/:staffId/leave', held), http.get(`${A}/schools/:schoolId/calendar-dates`, held), http.get('/api/schools/:schoolId/calendar-dates', held)],
   ['shell-today-staff:error']: [http.get('/api/staff/:staffId/leave', failed('Leave'))],
-  ['shell-today-counselor:default']: [],
-  ['shell-today-counselor:offline']: [],
-  ['shell-today-counselor:empty']: [http.get(`${A}/attendance/follow-ups`, () => HttpResponse.json({ schoolId: 's', date: '2027-02-10', schoolDays: [], items: [], total: 0, hasMore: false, sources: { absences: 'available', referrals: 'not_recorded', selfRequests: 'not_recorded' } }))],
-  ['shell-today-counselor:loading']: [http.get(`${A}/attendance/follow-ups`, held)],
-  ['shell-today-counselor:error']: [http.get(`${A}/attendance/follow-ups`, failed('Follow-ups'))],
+  ['shell-today-counselor:default']: [watchList(true)],
+  ['shell-today-counselor:offline']: [watchList(true)],
+  ['shell-today-counselor:empty']: [watchList(false), http.get(`${A}/attendance/follow-ups`, () => HttpResponse.json({ schoolId: 's', date: '2027-02-10', schoolDays: [], items: [], total: 0, hasMore: false, sources: { absences: 'available', referrals: 'not_recorded', selfRequests: 'not_recorded' } }))],
+  ['shell-today-counselor:loading']: [http.get(`${A}/attendance/follow-ups`, held), http.get(`${A}/watch-list`, held)],
+  ['shell-today-counselor:error']: [watchList(true)],
   // Bring scores in is opened from Enter scores by its button; it reads the school as it is.
   'academics-classes-marks-bring:default': [],
   [`${STUDENT_TODAY}:default`]: [sharingOn, sharedScores(STUDENT_SHARED)],
