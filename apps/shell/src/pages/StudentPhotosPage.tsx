@@ -5,17 +5,14 @@
  */
 import { lazy, Suspense, useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Building2, Camera, Contrast, Languages, LogOut, Settings, Sun, UserRound, Users, WifiOff, type LucideIcon } from 'lucide-react'
-import { toast } from 'sonner'
-import { ErrorState, FreshLine, MobilePageFrame, NoAccess, SettingsSkeleton, useOnlineStatus } from '@edforge/ui'
+import { Building2, Camera, CircleAlert, Contrast, Languages, LogOut, Settings, Sun, UserRound, Users, WifiOff, type LucideIcon } from 'lucide-react'
+import { ErrorState, FreshLine, MobilePageFrame, NoAccess, SettingsSkeleton, useHigToast, useOnlineStatus } from '@edforge/ui'
 import { Switch } from '@edforge/ui/forms'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-client/school-reads'
 import { useTranslation } from '@edforge/i18n'
 import { useAcadFlag } from '@edforge/abac'
-import { showErrorToast } from '@/components/RequestIdRef'
 import { rolesAt } from '@/lib/shell-people'
-import { serverErrorMessage } from '@/lib/settings/server-errors'
 import { tenantService } from '@/services/tenant.service'
 import { useAppStore } from '@/stores/app.store'
 import { useAuthStore } from '@/stores/auth.store'
@@ -54,6 +51,7 @@ function SchoolSetting({ schoolId, canChange }: { schoolId: string; canChange: b
   const { t } = useTranslation('settings')
   const online = useOnlineStatus()
   const queryClient = useQueryClient()
+  const toast = useHigToast()
   const key = schoolConfigurationKey(schoolId)
   const config = useQuery({
     queryKey: key,
@@ -64,11 +62,8 @@ function SchoolSetting({ schoolId, canChange }: { schoolId: string; canChange: b
     mutationFn: (next: boolean) => tenantService.updateSchoolConfiguration(schoolId, { features: { studentSelfPhotoUpload: next } } as never),
     onSuccess: async (_, next) => {
       await queryClient.invalidateQueries({ queryKey: key })
-      toast.success(t(next ? 'studentPhotos.turnedOn' : 'studentPhotos.turnedOff'), {
-        action: { label: t('studentPhotos.undo'), onClick: () => save.mutate(!next) },
-      })
+      toast({ message: t(next ? 'studentPhotos.turnedOn' : 'studentPhotos.turnedOff'), onUndo: () => save.mutate(!next) })
     },
-    onError: (err: unknown) => showErrorToast(serverErrorMessage(err, t), err),
   })
 
   const saved = (config.data as { features?: { studentSelfPhotoUpload?: boolean } } | undefined)?.features?.studentSelfPhotoUpload === true
@@ -136,7 +131,12 @@ function SchoolSetting({ schoolId, canChange }: { schoolId: string; canChange: b
                   />
                 </div>
                 {why && <p id="student-photos-why" className="m-0 bg-background-secondary px-4 pb-3.5 text-sm leading-5 text-text-secondary">{why}</p>}
-                {!why && failed && <p id="student-photos-failed" role="alert" className="m-0 bg-background-secondary px-4 pb-3.5 text-sm leading-5 text-state-danger-fg">{failed}</p>}
+                {!why && failed && (
+                  <p id="student-photos-failed" role="alert" className="m-0 flex items-start gap-2 border-t border-separator bg-background-secondary px-4 pb-2.5 pt-1 text-sm leading-5 text-state-danger-fg">
+                    <CircleAlert className="mt-px h-4.5 w-4.5 flex-none" aria-hidden="true" />
+                    {failed}
+                  </p>
+                )}
               </div>
               {count && <p className="mx-4 mb-0 mt-2.5 max-w-[68ch] text-sm leading-5 text-text-secondary">{count}</p>}
               <div className="mt-6 lg:hidden">

@@ -469,12 +469,27 @@ const PHOTOS = 'pending-settings-student-photos'
 const photoConfig = '/api/schools/:schoolId/configuration'
 /** The school with students' own photos switched on. */
 const photosOn = http.get(photoConfig, () => HttpResponse.json({ ...configuration(), features: { ...configuration().features, studentSelfPhotoUpload: true } }))
+/** The save turns the school on: the next read after it says so, and the one after starts over. */
+function savedOn(): readonly HttpHandler[] {
+  let justSaved = false
+  return [
+    http.patch(photoConfig, () => {
+      justSaved = true
+      return HttpResponse.json(configuration())
+    }),
+    http.get(photoConfig, () => {
+      if (!justSaved) return undefined
+      justSaved = false
+      return HttpResponse.json({ ...configuration(), features: { ...configuration().features, studentSelfPhotoUpload: true } })
+    }),
+  ]
+}
 const PHOTO_SCENARIOS: Record<string, readonly HttpHandler[]> = {
   [`${PHOTOS}:default`]: [],
   [`${PHOTOS}:offline`]: [],
   [`${PHOTOS}:on`]: [photosOn],
   // The switch is pressed by the capture: the save answers and the school reads as on.
-  [`${PHOTOS}:saved`]: [http.patch(photoConfig, () => HttpResponse.json(configuration()))],
+  [`${PHOTOS}:saved`]: savedOn(),
   [`${PHOTOS}:error`]: [http.patch(photoConfig, failed('The setting'))],
   // Held only for the page itself: Settings reads the same record before the capture opens the page.
   [`${PHOTOS}:loading`]: [http.get(photoConfig, ({ request }) => (request.referrer.includes('view=student-photos') || request.headers.get('referer')?.includes('view=student-photos') ? held() : undefined))],
