@@ -42,13 +42,13 @@ const NOTES: Record<string, string> = {
 export const SURVEY_FORM = relatedId(SCHOOL, 'ab000400')
 const surveyRooms = () => SECTIONS.filter((s) => !s.dto.courseId && ['Grade 8 B', 'Grade 11 A'].includes(s.dto.sectionName ?? ''))
 const SURVEY_MISSING = [[2, 14], [5, 11]]
-const SURVEY_NOTES: Record<string, string> = { '0:0': 'More reading time in the library.', '1:1': 'Sports on Fridays for the older classes.' }
+const SURVEY_NOTES: Record<string, string> = { '0:0': 'More reading time in the library.', '1:1': 'Sports on Fridays for the older classes.', '0:3': 'Art club after school.', '0:5': 'More music.', '0:6': 'Longer lunch break.', '0:8': 'Science projects at home.', '0:9': 'More time outside.', '1:0': 'A second library day.', '1:2': 'Chess club.', '1:3': 'Swimming in the spring.', '1:4': 'Study hall before exams.', '1:6': 'Visits from local artists.' }
 
 export const surveyForm = (): GuardianFormResponseDto => ({
   ...tripForm(), formId: SURVEY_FORM, title: 'End-of-term family survey', dueDate: '2027-02-26', requiresSignature: true, gradeLevels: undefined, sectionIds: undefined,
   questions: [
     { id: 'way', type: 'choice', label: 'How does your child get to school?', options: ['school bus', 'walk', 'family drops them'], required: true },
-    { id: 'stop', type: 'yes_no', label: 'Is the bus stop still right?', required: false },
+    { id: 'stop', type: 'yes_no', label: 'Is the bus stop still right?', required: true },
     { id: 'more', type: 'text', label: 'What should the school do more of?', required: false },
   ],
 }) as GuardianFormResponseDto

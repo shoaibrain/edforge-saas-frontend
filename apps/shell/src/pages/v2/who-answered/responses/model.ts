@@ -6,12 +6,14 @@ export type Question = GuardianFormResponseDto['questions'][number]
 export interface Room {
   sectionId: string
   name: string
-  students: Array<{ studentId: string; name: string }>
+  students: Array<{ studentId: string; name: string; number?: string }>
 }
 
 export interface Child {
   studentId: string
   name: string
+  /** The school's own ID for them. */
+  number?: string
   /** Undefined: nothing has come back for them. */
   answer?: Answer
 }
@@ -26,7 +28,7 @@ export function placeChildren(rooms: readonly Room[], answers: readonly Answer[]
     for (const s of room.students) {
       if (!asked.has(s.studentId) || placed.has(s.studentId)) continue
       placed.add(s.studentId)
-      children.push({ studentId: s.studentId, name: s.name, answer: answered.get(s.studentId) })
+      children.push({ studentId: s.studentId, name: s.name, number: s.number, answer: answered.get(s.studentId) })
     }
     return children.length ? [{ sectionId: room.sectionId, name: room.name, children }] : []
   })

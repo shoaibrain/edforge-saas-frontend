@@ -31,7 +31,7 @@ export function useRooms(schoolId: string, form: GuardianFormResponseDto | undef
   const loading = sections.state === 'loading' || rosters.some((r) => r.isPending)
   const rooms: Room[] = wanted.map((s, i) => ({
     ...s,
-    students: (rosters[i]?.data?.students ?? []).map((p) => ({ studentId: p.studentId, name: p.studentName ?? 'Student' })),
+    students: (rosters[i]?.data?.students ?? []).map((p) => ({ studentId: p.studentId, name: p.studentName ?? 'Student', number: p.studentNumber })),
   }))
   return {
     rooms,

@@ -134,6 +134,8 @@ export interface DrawerProps {
    * (kit .panel.ae-sheet: it fades in from 24px off the left edge). @default 'right'
    */
   side?: 'right' | 'left'
+  /** Off where the drawing leaves the page undimmed beside the panel. The side panel only; a sheet always dims. @default true */
+  scrim?: boolean
 }
 
 export type DrawerPresentation = 'auto' | 'drawer' | 'sheet'
@@ -167,6 +169,7 @@ export function Drawer({
   closeLabel = 'Close drawer',
   side = 'right',
   panelElement = 'aside',
+  scrim = true,
 }: DrawerProps) {
   const isPhone = useIsPhone()
   const handleClose = closeDisabled ? () => undefined : onClose
@@ -207,7 +210,7 @@ export function Drawer({
           leaveFrom="ef-sheet-fade-shown"
           leaveTo="ef-sheet-fade-hidden"
         >
-          <div className="ef-sheet-scrim" aria-hidden="true" />
+          <div className={scrim ? 'ef-sheet-scrim' : 'fixed inset-0'} aria-hidden="true" />
         </TransitionChild>
 
         <TransitionChild
