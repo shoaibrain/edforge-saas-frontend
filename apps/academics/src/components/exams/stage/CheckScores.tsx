@@ -6,7 +6,7 @@
  * Not built yet, with what each waits on: the time scores close, the photo sent
  * with a change, and a paper against earlier tests.
  */
-import { useContext, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Bell, Check, Lock } from 'lucide-react'
@@ -22,7 +22,9 @@ import type { ExamStageRead } from '../../../hooks/useExamStage'
 import type { ClassPaper } from '../../../lib/exams/stage'
 import { gradeListLabel } from '../../../lib/exams/grades'
 import { getSectionRoster } from '../../../services/academics.service'
+import { publishTrail } from '../../../lib/classroom-title'
 import { useAcademicsI18n } from '../../../lib/i18n'
+import { CheckSheet } from './CheckSheet'
 import { CloseScoring } from './CloseScoring'
 import { ExamDock, SECTION_HEADING, Stages, Title, useExamTrail } from './ExamHead'
 import { PaperCheck } from './PaperCheck'
@@ -69,11 +71,13 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
   const title = one ? `${one.courseName} · ${one.sectionName}` : k('title')
   const sub = [exam?.examName, one ? '' : grades].filter(Boolean).join(' · ')
   const backWord = one ? k('title') : (exam?.examName ?? k('back'))
-  useExamTrail(examId, read.denied ? undefined : exam?.examName, title)
+  useExamTrail(examId, read.denied ? undefined : exam?.examName, title, one ? k('title') : undefined)
+  // A page the reader can't open draws no trail: one of the page alone is none.
+  useEffect(() => (read.denied ? publishTrail(`/exams/${examId}`, [{ label: title }]) : undefined), [read.denied, examId, title])
   const head = docked ? (
     <>
       <ExamDock back={{ label: backWord, href: '/academics/exams', onPress: back }} />
-      <Title title={title} sub={sub} />
+      <Title compact title={title} sub={sub} />
     </>
   ) : (
     <PageHead title={title} sub={sub} />
@@ -101,7 +105,13 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
       </>
     )
 
-  if (one) return <>{head}<PaperCheck read={read} examId={examId} paper={one} onDone={back} /></>
+  // The page's own offline line, so the shell draws none.
+  const offline = online ? null : (
+    <div data-page-offline="" className="contents">
+      <OfflineBanner offline message={k('offline', { time: formatSchoolTime(new Date(read.readAt).toISOString(), { timeZone }) })} className="mb-4 [&>svg]:size-[18px]" />
+    </div>
+  )
+  if (one) return <>{head}{offline}<PaperCheck read={read} examId={examId} paper={one} off={!online} onDone={back} /></>
 
   const count = (stage: ClassPaper['stage']) => papers.filter((p) => p.stage === stage).length
   const entered = (p: ClassPaper) => Math.min(...p.parts.map((s) => s.progress.entered))
@@ -218,17 +228,12 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
   return (
     <>
       {head}
-      {online ? null : (
-        // The page's own offline line, so the shell draws none.
-        <div data-page-offline="" className="contents">
-          <OfflineBanner offline message={k('offline', { time: formatSchoolTime(new Date(read.readAt).toISOString(), { timeZone }) })} className="mb-4 [&>svg]:size-[18px]" />
-        </div>
-      )}
-      <Stages at="scoring" words={k} note={all ? undefined : k('note')} onSchedule={schedule} onResults={all && exam ? () => setDrawing(true) : undefined} />
+      {offline}
+      <Stages compact at="scoring" words={k} note={all ? undefined : k('note')} onSchedule={schedule} onResults={all && exam && online ? () => setDrawing(true) : undefined} />
       {!papers.length ? (
         <EmptyState title={k('emptyTitle')} description={k('emptyBody')} />
       ) : all ? (
-        <EmptyState icon={<Lock />} title={k('allLockedTitle')} description={k('allLockedBody', { exam: exam?.examName ?? '' })} action={exam ? <CloseScoring exam={exam} ctx={ctx} label={k('draw')} variant="filled" className="touch:text-base" asked={drawing} onDone={() => setDrawing(false)} /> : undefined} />
+        <EmptyState icon={<Lock />} title={k('allLockedTitle')} description={k('allLockedBody', { exam: exam?.examName ?? '' })} action={exam ? <CloseScoring exam={exam} ctx={ctx} label={k('draw')} variant="filled" className="touch:text-base" asked={drawing} off={!online} onDone={() => setDrawing(false)} /> : undefined} />
       ) : (
         <>
           {changes.data?.items.length || idle.size ? (
@@ -240,7 +245,7 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
                 ))}
                 {[...idle.values()].map((x) => (
                   <div key={`${x.name}|${x.course}`} className={`flex flex-wrap items-center gap-3 ${ROW}`}>
-                      {/* guardrail-allow style/row-icon-tile: drawn so; it sets the teacher to remind apart from the change request, which has a face */}
+                    {/* guardrail-allow style/row-icon-tile: drawn so; it sets the teacher to remind apart from the change request, which has a face */}
                     <span aria-hidden="true" className="grid size-8 flex-none place-items-center rounded-lg bg-background-tertiary text-text-secondary">
                       <Bell className="size-[18px]" strokeWidth={1.75} />
                     </span>
@@ -256,7 +261,7 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
           </p>
           {register}
           {/* The drawing offers no early close while a paper waits to be checked; once none does, a paper nobody will score can't hold the exam open. */}
-          {exam && !toCheck ? <div className="mt-5"><CloseScoring exam={exam} ctx={ctx} /></div> : null}
+          {exam && !toCheck ? <div className="mt-5"><CloseScoring exam={exam} ctx={ctx} off={!online} /></div> : null}
         </>
       )}
       {classOpen && phone ? (
@@ -275,7 +280,7 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
           </ul>
         </Modal>
       ) : null}
-      {asked ? <ChangeSheet request={asked} schoolId={ctx.schoolId} examId={examId} papers={papers} words={k} onClose={() => setAsked(null)} /> : null}
+      {asked ? <ChangeSheet request={asked} schoolId={ctx.schoolId} examId={examId} papers={papers} words={k} off={!online} onClose={() => setAsked(null)} /> : null}
     </>
   )
 }
@@ -351,7 +356,7 @@ function ChangeRow({ onOpen, ...props }: ChangeProps & { onOpen: () => void }) {
   )
 }
 
-function ChangeSheet({ examId, onClose, ...props }: ChangeProps & { examId: string; onClose: () => void }) {
+function ChangeSheet({ examId, off, onClose, ...props }: ChangeProps & { examId: string; off: boolean; onClose: () => void }) {
   const c = useChange(props)
   const { words, request, schoolId } = props
   const timeZone = useSchoolSettings()?.timezone
@@ -361,17 +366,17 @@ function ChangeSheet({ examId, onClose, ...props }: ChangeProps & { examId: stri
   const send = (decision: 'approve' | 'reject') =>
     decide.mutate({ requestId: request.requestId, decision, expectedVersion: request.version, ...(decision === 'reject' && { note: note.trim() }) }, { onSuccess: onClose })
   return (
-    <Modal open onClose={onClose} title={words('changeTitle')} presentation="panel" closeDisabled={decide.isPending}>
+    <CheckSheet title={words('changeTitle')} closeLabel={words('closeSheet')} busy={decide.isPending} onClose={onClose}>
       <div className="my-3 flex items-center gap-3">
         <Avatar name={c.student} decorative size="md" />
         <span className="min-w-0 flex-1">
-          <b className="block text-phone-subhead leading-5">{c.student}</b>
+          <b className="block text-sm leading-[1.55] font-bold">{c.student}</b>
           <span className="block text-phone-footnote leading-4.5 text-text-secondary">{[c.course, c.section, c.number].filter(Boolean).join(' · ')}</span>
         </span>
-        <span className="text-phone-title3 font-semibold tabular-nums"><s className="font-normal text-text-tertiary">{c.from}</s> {c.to}</span>
+        <span className="text-[22px] leading-[normal] font-semibold tabular-nums"><s className="font-normal text-text-tertiary">{c.from}</s> {c.to}</span>
       </div>
       {c.retryName ? <ErrorState size="inline" onRetry={c.retryName} /> : null}
-      <p className="text-phone-footnote leading-4.5">{[words('quoted', { reason: request.reason }), [c.who, formatSchoolTime(request.requestedAt, { timeZone })].filter(Boolean).join(', ')].join(' · ')}</p>
+      <p className="text-[13px] leading-[1.4]">{[words('quoted', { reason: request.reason }), [c.who, formatSchoolTime(request.requestedAt, { timeZone })].filter(Boolean).join(', ')].join(' · ')}</p>
       {declining ? (
         <label className="mb-3 block text-phone-footnote font-semibold">
           {words('noteToTeacher')}
@@ -381,14 +386,14 @@ function ChangeSheet({ examId, onClose, ...props }: ChangeProps & { examId: stri
       {decide.isError ? <p role="alert" className="text-phone-footnote text-state-danger-fg">{words('decideFailed')}</p> : null}
       <div className="flex flex-wrap gap-2">
         {declining ? (
-          <Button variant="filled" disabled={!note.trim() || decide.isPending || !!c.retryName} onClick={() => send('reject')}>{words('decline')}</Button>
+          <Button variant="filled" disabled={off || !note.trim() || decide.isPending || !!c.retryName} onClick={() => send('reject')}>{words('decline')}</Button>
         ) : (
           <>
-            <Button variant="filled" disabled={decide.isPending || !!c.retryName} onClick={() => send('approve')}>{words('approveTo', { to: c.to })}</Button>
-            <Button variant="plain" disabled={decide.isPending || !!c.retryName} onClick={() => setDeclining(true)}>{words('declineNote')}</Button>
+            <Button variant="filled" disabled={off || decide.isPending || !!c.retryName} onClick={() => send('approve')}>{words('approveTo', { to: c.to })}</Button>
+            <Button variant="plain" disabled={off || decide.isPending || !!c.retryName} onClick={() => setDeclining(true)}>{words('declineNote')}</Button>
           </>
         )}
       </div>
-    </Modal>
+    </CheckSheet>
   )
 }

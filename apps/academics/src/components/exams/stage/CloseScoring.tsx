@@ -13,7 +13,7 @@ import { closesEarly, overrideReasonProblem, transitionRefusal } from '../../../
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { EarlyCloseReason } from '../detail/EarlyCloseReason'
 
-export function CloseScoring({ exam, ctx, label, variant = 'gray', className, asked = false, onDone }: { exam: ExamResponseDto; ctx: ExamsContext; label?: string; variant?: 'gray' | 'filled'; className?: string; asked?: boolean; onDone?: () => void }) {
+export function CloseScoring({ exam, ctx, label, variant = 'gray', className, asked = false, off = false, onDone }: { exam: ExamResponseDto; ctx: ExamsContext; label?: string; variant?: 'gray' | 'filled'; className?: string; asked?: boolean; off?: boolean; onDone?: () => void }) {
   const { t, formatNumber } = useAcademicsI18n()
   const transition = useTransitionExamStatus()
   const [ask, setAsk] = useState<'close' | 'missing' | null>(null)
@@ -57,7 +57,7 @@ export function CloseScoring({ exam, ctx, label, variant = 'gray', className, as
 
   return (
     <>
-      <Button variant={variant} className={className} onClick={() => setAsk('close')}>{label ?? t('examCheck.close')}</Button>
+      <Button variant={variant} className={className} disabled={off} onClick={() => setAsk('close')}>{label ?? t('examCheck.close')}</Button>
       <ConfirmSheet
         open={ask === 'close' || (asked && !ask)}
         tone="danger"
@@ -70,7 +70,7 @@ export function CloseScoring({ exam, ctx, label, variant = 'gray', className, as
         }
         confirmLabel={t('examModule.confirm.in_progress_closed.cta')}
         cancelLabel={t('examModule.confirm.cancel')}
-        busy={transition.isPending}
+        busy={transition.isPending || off}
         onConfirm={() => close(false)}
         onCancel={done}
       />
@@ -81,7 +81,7 @@ export function CloseScoring({ exam, ctx, label, variant = 'gray', className, as
         body={t('examModule.confirm.missingMarks.body', { left: formatNumber(left) })}
         confirmLabel={t('examModule.confirm.missingMarks.ctaClose')}
         cancelLabel={t('examModule.confirm.cancel')}
-        busy={transition.isPending}
+        busy={transition.isPending || off}
         onConfirm={() => close(true)}
         onCancel={done}
       />

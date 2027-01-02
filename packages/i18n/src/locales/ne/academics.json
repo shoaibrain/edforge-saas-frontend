@@ -7135,6 +7135,7 @@
     "denyWho": "Families see the schedule on Today."
   },
   "examCheck": {
+    "closeSheet": "बन्द गर्नुहोस्",
     "title": "Check scores",
     "back": "Exams",
     "grades": "Grades {{grades}}",

@@ -13,9 +13,10 @@ import type { ExamStageRead } from '../../../hooks/useExamStage'
 import type { ClassPaper } from '../../../lib/exams/stage'
 import { STAGES } from '../../../lib/exams/sheets'
 import { useAcademicsI18n } from '../../../lib/i18n'
+import { CheckSheet } from './CheckSheet'
 import { SECTION_HEADING } from './ExamHead'
 
-export function PaperCheck({ read, examId, paper, onDone }: { read: ExamStageRead; examId: string; paper: ClassPaper; onDone: () => void }) {
+export function PaperCheck({ read, examId, paper, off, onDone }: { read: ExamStageRead; examId: string; paper: ClassPaper; off: boolean; onDone: () => void }) {
   const { t, formatNumber } = useAcademicsI18n()
   const phone = useIsPhone()
   const k = (key: string, o?: Record<string, unknown>) => t(`examCheck.${key}`, o)
@@ -74,7 +75,7 @@ export function PaperCheck({ read, examId, paper, onDone }: { read: ExamStageRea
               <span className="min-w-0 flex-1">
                 <b className="block text-phone-footnote leading-4.5">{s.by ?? s.partLabel ?? k('scores')}</b>
                 <span className="block text-xs leading-4 text-text-secondary">{[s.by ? s.partLabel : '', inOf, finished].filter(Boolean).join(' · ')}</span>
-                {s.progress.missing ? <span className="block text-xs leading-4 text-state-warning-fg">{k('missing', { count: s.progress.missing })}</span> : null}
+                {s.progress.missing ? <span className="block text-xs leading-4 text-text-secondary">{k('missing', { count: s.progress.missing })}</span> : null}
               </span>
             </div>
           )
@@ -82,27 +83,27 @@ export function PaperCheck({ read, examId, paper, onDone }: { read: ExamStageRea
       </div>
       {failed ? <p role="alert" className="mx-1 text-phone-footnote text-state-danger-fg">{k('moveFailed')}</p> : null}
       <div className="flex flex-wrap items-center gap-2">
-        {can('check').length ? <Button variant="filled" disabled={busy} onClick={() => void run('check')}>{k('approve', { count: scores })}</Button> : null}
-        {can('return').length ? <Button variant="plain" disabled={busy} onClick={() => setReturning(true)}>{sendBackTo}</Button> : null}
-        {can('lock').length ? <Button variant="gray" disabled={busy} onClick={() => setLocking(true)}>{k('lock')}</Button> : null}
+        {can('check').length ? <Button variant="filled" disabled={off || busy} onClick={() => void run('check')}>{k('approve', { count: scores })}</Button> : null}
+        {can('return').length ? <Button variant="plain" disabled={off || busy} onClick={() => setReturning(true)}>{sendBackTo}</Button> : null}
+        {can('lock').length ? <Button variant="gray" disabled={off || busy} onClick={() => setLocking(true)}>{k('lock')}</Button> : null}
         <Button variant="plain" onClick={() => void navigate({ to: '/classrooms/$sectionId/marks', params: { sectionId: paper.sectionId }, search: { exam: examId } })}>{k('openSheet')}</Button>
       </div>
       <Modal open={locking} onClose={() => setLocking(false)} title={k('lockTitle')} description={k('lockHelp')} presentation="dialog" size="sm" question showCloseButton={false} closeDisabled={busy}>
         {failed ? <p role="alert" className="text-phone-footnote text-state-danger-fg">{k('moveFailed')}</p> : null}
         <div className="mt-1 flex justify-end gap-2">
           <Button variant="gray" disabled={busy} onClick={() => setLocking(false)}>{k('cancel')}</Button>
-          <Button variant="filled" disabled={busy} onClick={() => void run('lock')}>{k('lock')}</Button>
+          <Button variant="filled" disabled={off || busy} onClick={() => void run('lock')}>{k('lock')}</Button>
         </div>
       </Modal>
-      <Modal open={returning} onClose={() => setReturning(false)} title={sendBackTo} presentation="panel" closeDisabled={busy}>
+      {returning ? <CheckSheet title={sendBackTo} closeLabel={k('closeSheet')} busy={busy} onClose={() => setReturning(false)}>
         <p className="mt-0 text-phone-footnote text-text-secondary">{senders.length === 1 ? k('returnHelpNamed', { name: senders[0]!.split(' ')[0] }) : k('returnHelp')}</p>
         <label className="mb-3 block text-phone-footnote font-semibold">
           {k('noteToTeacher')}
           <Textarea className="mt-1 text-phone-subhead font-normal" rows={4} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
         </label>
         {failed ? <p role="alert" className="text-phone-footnote text-state-danger-fg">{k('moveFailed')}</p> : null}
-        <Button variant="filled" disabled={!note.trim() || busy} onClick={() => void run('return')}>{k('sendBack')}</Button>
-      </Modal>
+        <Button variant="filled" className="w-full justify-center" disabled={off || !note.trim() || busy} onClick={() => void run('return')}>{k('sendBack')}</Button>
+      </CheckSheet> : null}
     </>
   )
 }

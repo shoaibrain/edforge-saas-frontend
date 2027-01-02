@@ -1,5 +1,6 @@
 /** The checker's register: what waits, a failed read never passing as checked, and approving every part of a paper. */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ExamStageRead } from '../../../../hooks/useExamStage'
 import { classPapers } from '../../../../lib/exams/stage'
@@ -146,5 +147,38 @@ describe('Remind', () => {
     render(<CheckScores read={{ ...read, papers: named }} examId="e1" />)
     fireEvent.click(screen.getByRole('button', { name: 'Remind Dana' }))
     expect(remind).toHaveBeenCalledWith({ examId: 'e1', academicYearId: undefined, sectionIds: ['9A'] })
+  })
+})
+
+describe('offline', () => {
+  const off = () => vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false)
+
+  it("turns the paper's buttons off and says why", () => {
+    const spy = off()
+    try {
+      render(<CheckScores read={read} examId="e1" paper="Math" section="8A" />)
+      expect(screen.getByRole('button', { name: 'Approve 17 scores' })).toBeDisabled()
+      expect(screen.getByRole('button', { name: /^Send back/ })).toBeDisabled()
+      expect(screen.getByText(/No internet/)).toBeInTheDocument()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('still opens a change to read it, with approve and decline off', () => {
+    const spy = off()
+    try {
+      changes.current = { state: 'success', data: { items: [{ requestId: 'r1', examCourseId: 'Math', sectionIds: [], studentId: 'x', reason: 'Added wrong', requestedAt: '2027-02-09T10:05:00Z', version: 1, current: { rawScore: 41 }, proposed: { rawScore: 46 } }] }, refetch: vi.fn() }
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <CheckScores read={read} examId="e1" />
+        </QueryClientProvider>,
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'Look at the change' }))
+      expect(screen.getByRole('button', { name: 'Approve 46' })).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Decline with a note' })).toBeDisabled()
+    } finally {
+      spy.mockRestore()
+    }
   })
 })
