@@ -14,8 +14,8 @@ import { parseAmountInput, sanitizeAmountInput } from '../../../utils/amount'
 
 export interface CloseDrawerDialogProps {
   dayLabel: string
-  /** What the page counts in the drawer today; a reference, the server's figure decides. */
-  inDrawer: number
+  /** What the page counts in the drawer today, when it can; a reference, the server's figure decides. */
+  inDrawer?: number
   money: (n: number) => string
   isPending: boolean
   onClose: () => void
@@ -66,7 +66,7 @@ export function CloseDrawerDialog({ dayLabel, inDrawer, money, isPending, onClos
           </>
         ) : (
           <>
-            <p className="text-sm text-[rgb(var(--text-secondary))]">{k('lead', { amount: money(Math.max(0, inDrawer)) })}</p>
+            <p className="text-sm text-[rgb(var(--text-secondary))]">{inDrawer === undefined ? k('leadNoFigure') : k('lead', { amount: money(Math.max(0, inDrawer)) })}</p>
             <label className="block text-sm font-medium text-[rgb(var(--text-primary))]">
               {k('countedLabel')}
               <Input inputMode="decimal" value={counted} onChange={(e) => setCounted(sanitizeAmountInput(e.target.value))} className="mt-1" />

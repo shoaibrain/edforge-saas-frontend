@@ -1905,7 +1905,8 @@
       "over": "बढी",
       "short": "कम",
       "closed": "{{count}} नगद भुक्तानीमा दराज बन्द भयो।",
-      "done": "भयो"
+      "done": "भयो",
+      "leadNoFigure": "नगद गनेर त्यहाँ भएको रकम लेख्नुहोस्; अपेक्षित रकम विद्यालयको अभिलेखले तय गर्छ।"
     }
   },
   "bill": {
@@ -4879,10 +4880,10 @@
     "referenceHint": "Printed on the receipt, so it matches your statement.",
     "giveExtraBack": "Give {{amount}} back in cash",
     "receiptIsFor": "The receipt is for {{amount}}.",
-    "nothingOver": "{{amount}} is over the ticked bills. Extra money can’t yet be kept as credit or recorded as sent back, and only cash can be given back as change. Tick another bill or enter less.",
+    "nothingOver": "टिक गरिएका बिलभन्दा {{amount}} बढी छ। काउन्टरमा अहिले बढी रकम राख्न मिल्दैन। अर्को बिल टिक गर्नुहोस्, वा {{total}} लिनुहोस्।",
     "paidMinutes_one": "Paid {{count}} minute ago",
     "paidMinutes_other": "Paid {{count}} minutes ago",
-    "takeOnlyIfSecond": "{{amount}} was taken for one of these bills, receipt {{receipt}}. Take it again only if this is a second payment.",
+    "takeOnlyIfSecond": "यीमध्ये एउटा बिलका लागि {{time}} मा {{amount}} लिइसकिएको छ, रसिद {{receipt}}। दोस्रो भुक्तानी हो भने मात्र फेरि लिनुहोस्।",
     "notRecorded": "It was not recorded. You can take it again.",
     "theReceipt": "The receipt",
     "receiptPreview": "Receipt preview",
@@ -4903,7 +4904,7 @@
       "given": "Enter the cash given",
       "reference": "Enter the number from their slip",
       "discount": "Finish the discount",
-      "date": "Choose the day it was paid"
+      "date": "तिरेको दिन जाँच्नुहोस्"
     },
     "checkRecorded": "Check if it was recorded",
     "take": "Take {{amount}}",
@@ -4933,11 +4934,30 @@
     "paidToday": "Paid today",
     "paidOnDay": "Paid {{date}}",
     "paidOn": "Paid on",
-    "note": "Note",
+    "note": "टिप्पणी (ऐच्छिक)",
     "noteHint": "Kept with the payment on the bill.",
     "noteAdded": "note added",
     "discount": "Discount",
-    "discounted": "{{amount}} off"
+    "discounted": "{{amount}} off",
+    "takenFailed": "आजका रसिदहरू लोड भएनन्।",
+    "noMatchHelp": "अभिभावकको फोन नम्बर वा नामको केही भाग लेखेर हेर्नुहोस्।",
+    "addSibling": "{{name}} को {{fee}} थप्नुहोस्",
+    "giveBackSentence": "{{amount}} फिर्ता दिनुहोस्।",
+    "giveBackWord": "फिर्ता दिनुहोस्",
+    "changeDue": "फिर्ता रकम",
+    "whereExtra": "{{amount}} कहाँ जान्छ",
+    "openPayment": "भुक्तानी खोल्नुहोस्",
+    "noInternet": "इन्टरनेट छैन।",
+    "offlineWhy": "भुक्तानी लिन इन्टरनेट चाहिन्छ। यो पृष्ठ खुला रहुन्जेल तपाईंले लेखेको रहन्छ।",
+    "whoStep": "कसले तिर्दै हुनुहुन्छ",
+    "methodBank": "बैंक",
+    "noChangeAfter": "परिवर्तन छैन",
+    "receivedFromOn": "{{name}} बाट {{date}} मा {{method}} मार्फत प्राप्त।",
+    "receivedOn": "{{date}} मा {{method}} मार्फत प्राप्त।",
+    "nothingLeft": "तिर्न बाँकी केही छैन",
+    "takeLoading": "भुक्तानी लिनुहोस्",
+    "dayNotCome": "त्यो दिन आएको छैन। आज, {{date}}, वा त्यसअघिको दिन छान्नुहोस्।",
+    "dayBeforeAccount": "{{name}} को खाता {{date}} देखि सुरु हुन्छ। त्यो दिन वा पछिको छान्नुहोस्।"
   },
   "collectionsPage": {
     "all": "सबै {{count}}",

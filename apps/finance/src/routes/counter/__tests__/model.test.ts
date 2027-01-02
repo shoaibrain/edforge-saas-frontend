@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import type { Payment } from '@edforge/types'
-import { drawerView, justPaid, momentOf } from '../model'
+import type { DashboardSummary, Payment } from '@edforge/types'
+import { drawerDay, justPaid, momentOf, takenOn } from '../model'
 
 const pay = (id: string, paidBy: string, gateway: string, amount: number, extra: Partial<Payment> = {}) =>
   ({ id, paidBy, gateway, amount, status: 'completed', paidAt: '2027-02-10T16:00:00Z', applications: [], ...extra }) as unknown as Payment
@@ -8,23 +8,40 @@ const pay = (id: string, paidBy: string, gateway: string, amount: number, extra:
 const today = '2027-02-10'
 const zone = 'America/Denver'
 
-describe('the drawer', () => {
-  const taken = [
-    pay('a', 'me', 'cash', 100),
-    pay('b', 'me', 'cheque', 50, { paidAt: '2027-02-10T17:00:00Z' }),
-    pay('c', 'colleague', 'cash', 900),
-    pay('d', 'me', 'cash', 40, { paidAt: '2027-02-09T16:00:00Z' }),
-    pay('e', 'me', 'cash', 70, { status: 'cancelled' }),
-  ]
+const summary = (extra: Record<string, unknown> = {}) =>
+  ({
+    cashToday: { date: today, total: 38400, paymentCount: 14, byMethod: { cash: 6250, stripe: 20080, cheque: 6970, bank_transfer: 5100 } },
+    paymentsByGateway: { cash: 3, stripe: 8, cheque: 2, bank_transfer: 1 },
+    ...extra,
+  }) as unknown as DashboardSummary
 
-  it('counts only what an accountant recorded themselves, today', () => {
-    const view = drawerView(taken, today, zone, 'me')
-    expect([view.total, view.count, view.cash]).toEqual([150, 2, 100])
-    expect(view.taken.map((p) => p.id)).toEqual(['b', 'a'])
+describe('the drawer', () => {
+  it('is the server’s own totals and counts, cash first and the check and bank last', () => {
+    const day = drawerDay(summary(), today)!
+    expect([day.total, day.count, day.cash]).toEqual([38400, 14, 6250])
+    expect(day.rows).toEqual([
+      { method: 'cash', amount: 6250, count: 3 },
+      { method: 'stripe', amount: 20080, count: 8 },
+      { method: 'cheque', amount: 6970, count: 2 },
+      { method: 'bank_transfer', amount: 5100, count: 1 },
+    ])
   })
 
-  it('shows the whole counter to those who do not keep a drawer', () => {
-    expect(drawerView(taken, today, zone, null).total).toBe(1050)
+  it('says nothing at all from an answer that is partial, missing or for another day', () => {
+    expect(drawerDay(summary({ truncated: true }), today)).toBeNull()
+    expect(drawerDay(summary({ cashToday: undefined }), today)).toBeNull()
+    expect(drawerDay(summary(), '2027-02-11')).toBeNull()
+    expect(drawerDay(undefined, today)).toBeNull()
+  })
+
+  it('lists today’s completed receipts, newest first', () => {
+    const list = [
+      pay('a', 'me', 'cash', 100),
+      pay('b', 'me', 'cheque', 50, { paidAt: '2027-02-10T17:00:00Z' }),
+      pay('d', 'me', 'cash', 40, { paidAt: '2027-02-09T16:00:00Z' }),
+      pay('e', 'me', 'cash', 70, { status: 'cancelled' }),
+    ]
+    expect(takenOn(list, today, zone).map((p) => p.id)).toEqual(['b', 'a'])
   })
 })
 
@@ -47,7 +64,7 @@ describe('a payment given only its day', () => {
 
   it('is timed by when it was recorded, never as midnight UTC', () => {
     expect(momentOf(dayOnly)).toBe('2027-02-10T20:15:00Z')
-    expect(drawerView([dayOnly], today, zone, null).total).toBe(30)
+    expect(takenOn([dayOnly], today, zone)).toHaveLength(1)
   })
 
   it('still warns in the ten minutes after it', () => {

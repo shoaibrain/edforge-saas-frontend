@@ -29,6 +29,7 @@ const h = vi.hoisted(() => ({
   history: [] as unknown[],
   archetype: null as string | null,
   approver: false,
+  summary: undefined as unknown,
 }))
 
 vi.mock('@edforge/abac', async (importOriginal) => ({ ...(await importOriginal<typeof Abac>()), usePersonas: () => h.personas, useFinanceFlag: () => false, useIsConcessionApprover: () => h.approver }))
@@ -47,6 +48,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => ({
   useCounterMethods: () => ({ data: undefined }),
   useCloseDrawer: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useDownloadReceiptPdf: () => ({ mutate: vi.fn() }),
+  useDashboardSummary: () => ({ data: h.summary, isLoading: false, refetch: vi.fn() }),
 }))
 vi.mock('../../../hooks/useSchoolArchetype', () => ({ useSchoolArchetype: () => h.archetype }))
 const frame = vi.hoisted(() => ({ phone: false, shellBar: false }))
@@ -94,6 +96,7 @@ beforeEach(() => {
   h.history = []
   h.archetype = null
   h.approver = false
+  h.summary = undefined
 })
 
 describe('who may use it', () => {
@@ -146,7 +149,7 @@ describe('taking the money', () => {
     show()
     fireEvent.click(take())
     expect(await screen.findByText(/\$10 was not recorded and is still owed/)).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: '$200' })).toBeInTheDocument()
+    expect(screen.getByText('$200', { selector: '.ct-hero' })).toBeInTheDocument()
     expect(screen.queryByText('Paid up')).toBeNull()
     expect(screen.queryByText('Fee b20')).toBeNull()
   })
@@ -255,7 +258,7 @@ describe('the bills and the ways to pay', () => {
 
   it('a bank transfer waits for the number on their slip', () => {
     show()
-    fireEvent.click(screen.getByRole('radio', { name: 'Bank transfer' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Bank' }))
     expect(screen.getByText('Enter the number from their slip')).toBeTruthy()
     expect(take().disabled).toBe(true)
   })
@@ -304,7 +307,7 @@ describe('the jobs the office could already do', () => {
     show()
     fireEvent.click(screen.getByRole('button', { name: 'Paid today' }))
     fireEvent.change(screen.getByLabelText('Paid on'), { target: { value: '2027-02-11' } })
-    expect(screen.getByText('Choose the day it was paid')).toBeTruthy()
+    expect(screen.getByText('Check the day it was paid')).toBeTruthy()
     expect(take().disabled).toBe(true)
   })
 
@@ -340,6 +343,38 @@ describe('the jobs the office could already do', () => {
   })
 })
 
+describe('today’s takings beside the search', () => {
+  const day = { date: '2027-02-10', total: 500, paymentCount: 2, byMethod: { cash: 500 }, lastPaymentAt: null }
+
+  it('are the server’s figures', () => {
+    h.search = {}
+    h.personas = ['admin']
+    h.summary = { cashToday: day, paymentsByGateway: { cash: 2 } }
+    show()
+    expect(screen.getByText('2 receipts')).toBeInTheDocument()
+    expect(screen.getByText('$500 in cash to count before you close')).toBeInTheDocument()
+  })
+
+  it('are never shown as zero when the answer is partial', () => {
+    h.search = {}
+    h.summary = { cashToday: day, paymentsByGateway: { cash: 2 }, truncated: true }
+    show()
+    expect(screen.getByText('Today’s takings didn’t load.')).toBeInTheDocument()
+    expect(screen.queryByText(/receipts?$/)).toBeNull()
+  })
+
+  it('show the counter’s cash before and after to an admin, and only what is added to an accountant', () => {
+    h.summary = { cashToday: day, paymentsByGateway: { cash: 2 } }
+    h.personas = ['admin']
+    const first = show()
+    expect(screen.getByText('Cash in your drawer').nextElementSibling?.textContent).toBe('$500 → $800')
+    first.unmount()
+    h.personas = ['accountant']
+    show()
+    expect(screen.getByText('Cash in your drawer').nextElementSibling?.textContent).toBe('+ $300')
+  })
+})
+
 describe('with no internet', () => {
   const offline = () => vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
   afterEach(() => vi.restoreAllMocks())
@@ -349,16 +384,15 @@ describe('with no internet', () => {
     show()
     type('150')
     expect(take().disabled).toBe(true)
-    expect(screen.getByText('Taking a payment needs a connection.')).toBeInTheDocument()
+    expect(screen.getByRole('status').textContent).toContain('Taking a payment needs a connection.')
     expect((screen.getByLabelText('Amount received') as HTMLInputElement).value).toBe('150')
     expect(h.record).not.toHaveBeenCalled()
   })
 
-  it('says when the figures on the screen were read', () => {
+  it('says what stays while there is no connection', () => {
     offline()
     show()
-    // The banner picks its "at {{since}}" line only when it is given a time.
-    expect(screen.getByRole('status').textContent).toContain('Showing what was here at')
+    expect(screen.getByRole('status').textContent).toBe('No internet. Taking a payment needs a connection. What you typed stays while this page is open.')
   })
 })
 
@@ -367,7 +401,7 @@ describe('with the keyboard', () => {
     show()
     type('300')
     fireEvent.click(take())
-    const amount = await screen.findByRole('heading', { name: '$300' })
+    const amount = await screen.findByText('$300', { selector: '.ct-hero' })
     await waitFor(() => expect(amount).toHaveFocus())
   })
 

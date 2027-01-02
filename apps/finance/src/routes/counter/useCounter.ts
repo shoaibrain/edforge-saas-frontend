@@ -8,6 +8,7 @@
  * the extra are not offered until it can hold them.
  */
 import { useMemo, useRef, useState } from 'react'
+import { useDrawerDay } from './useDrawerDay'
 import { useFinanceFlag, useIsConcessionApprover, usePersonas } from '@edforge/abac'
 import { useOnlineStatus } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
@@ -15,13 +16,11 @@ import {
   useCounterMethods,
   usePayerPayments,
   useRecordManualPayment,
-  useContactReach,
   useFamiliesMembers,
   useStudent,
   useStudentFamily,
   useStudentsPayables,
 } from '@edforge/finance-services'
-import { familyContactId } from '@edforge/types'
 import type { Invoice, Payment, RecordManualPaymentDto } from '@edforge/types'
 import { useSchoolToday } from '../../hooks/useSchoolToday'
 import { useSchoolArchetype } from '../../hooks/useSchoolArchetype'
@@ -62,6 +61,8 @@ export function useCounter(schoolId: string, search: CounterSearch) {
   const today = useSchoolToday()
   const personas = usePersonas(undefined, schoolId).filter(isFinancePersona)
   const allowed = moneyRight(personas, 'take-payment') === 'do'
+  // An accountant closes a drawer of their own; the admin and principal do not keep one.
+  const ownsDrawer = personas.includes('accountant') && !personas.includes('admin') && !personas.includes('principal')
   const multiLeg = useFinanceFlag('finS5Contracts')
   const approver = useIsConcessionApprover(schoolId)
   const { money } = useCounterWords()
@@ -76,11 +77,7 @@ export function useCounter(schoolId: string, search: CounterSearch) {
   const family = useStudentFamily(schoolId, studentId)
   const siblings = family.data?.siblings.filter((s) => s.studentId !== studentId) ?? []
   const people = studentId ? [studentId, ...siblings.map((s) => s.studentId)] : []
-  // The family contact's number, unless any child's record marks that person not to be contacted.
   const familyRecord = family.data?.family ?? null
-  const { mayReach } = useContactReach(schoolId, familyRecord ? people : [])
-  const contact = familyRecord?.primaryContact
-  const contactPhone = contact && mayReach({ ...contact, contactId: familyContactId(familyRecord!) }) ? contact.phone : undefined
   const payables = useStudentsPayables(schoolId, people)
 
   const stamp = payables.map((q) => q.dataUpdatedAt).join(',')
@@ -148,6 +145,17 @@ export function useCounter(schoolId: string, search: CounterSearch) {
   const [notes, setNotes] = useState('')
 
   const counted = counterSums({ ticked: tickedTotal, amountText, method: ruleMethod, givenText, placed })
+  // The server refuses a day before the student's account starts.
+  const accountStart = people
+    .flatMap((id, i) => {
+      const start = payables[i]?.data?.account?.openingBalanceAsOf?.slice(0, 10)
+      return start && tickedLines.some((l) => l.studentId === id) ? [{ studentId: id, start }] : []
+    })
+    .sort((a, b) => b.start.localeCompare(a.start))[0]
+  const dateProblem: 'future' | 'early' | 'missing' | null = !date ? 'missing' : date > today ? 'future' : accountStart && date < accountStart.start ? 'early' : null
+  const drawer = useDrawerDay(schoolId, today, { enabled: !!studentId })
+  // The school's cash is not an accountant's drawer, so it is not shown as theirs.
+  const cashInDrawer = ownsDrawer ? undefined : drawer.day?.cash
   // The server counts a drawer by the day paid, so cash taken for an earlier day leaves today's drawer as it was.
   const sums = date < today ? { ...counted, drawerCash: 0 } : counted
   const extraChoices = tickedTotal > 0 && ruleMethod === 'cash' ? extraMoneyChoices(personas, true).filter((c) => c === 'change') : []
@@ -172,7 +180,7 @@ export function useCounter(schoolId: string, search: CounterSearch) {
   const [partRecorded, setPartRecorded] = useState(0)
   const [taken, setTaken] = useState<Payment[] | null>(null)
   /** What was on screen when the money was taken: the paid view must not move when the bills re-read. */
-  const [settled, setSettled] = useState<{ lines: typeof lines; sums: typeof sums; method: ManualMethod; date: string; paid: ReadonlyMap<string, number>; notRecorded: number } | null>(null)
+  const [settled, setSettled] = useState<{ lines: typeof lines; sums: typeof sums; method: ManualMethod; date: string; paid: ReadonlyMap<string, number>; notRecorded: number; cashBefore?: number } | null>(null)
   const sentAt = useRef(0)
 
   const online = useOnlineStatus()
@@ -194,7 +202,7 @@ export function useCounter(schoolId: string, search: CounterSearch) {
     ? 'discount'
     : sums.hold === 'place-extra' && extraChoices.length === 0
       ? 'nothing-over'
-      : (sums.hold ?? (referenceMissing ? 'reference' : !date || date > today ? 'date' : null))
+      : (sums.hold ?? (referenceMissing ? 'reference' : dateProblem ? 'date' : null))
 
   const reread = () => {
     void family.refetch()
@@ -266,6 +274,7 @@ export function useCounter(schoolId: string, search: CounterSearch) {
         date,
         paid: done,
         notRecorded: missed,
+        cashBefore: cashInDrawer,
       })
       setTaken(recorded)
     }
@@ -335,7 +344,10 @@ export function useCounter(schoolId: string, search: CounterSearch) {
     },
     student: student.data,
     family: familyRecord,
-    contactPhone,
+    ownsDrawer,
+    cashInDrawer,
+    dateProblem,
+    accountStart,
     siblings,
     lines,
     ticked,

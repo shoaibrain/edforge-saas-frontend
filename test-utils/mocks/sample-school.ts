@@ -272,6 +272,15 @@ const thisMorning = () => {
   for (const p of PAYMENTS_TODAY) byMethod[p.gateway] = (byMethod[p.gateway] ?? 0) + p.amount
   return cashTodayOf(MONEY_TODAY.morning.total, MONEY_TODAY.morning.payments, byMethod)
 }
+const byGatewayThisMorning = () => {
+  const paymentsByGateway: Record<string, number> = {}
+  const paymentsByGatewayAmount: Record<string, number> = {}
+  for (const p of PAYMENTS_TODAY) {
+    paymentsByGateway[p.gateway] = (paymentsByGateway[p.gateway] ?? 0) + 1
+    paymentsByGatewayAmount[p.gateway] = (paymentsByGatewayAmount[p.gateway] ?? 0) + p.amount
+  }
+  return { paymentsByGateway, paymentsByGatewayAmount }
+}
 export const moneyDashboard = (cashToday: ReturnType<typeof cashTodayOf> = thisMorning()): Pick<DashboardSummary, 'invoicesByStatus' | 'overdue' | 'truncated' | 'cashToday'> => ({ invoicesByStatus: { overdue: MONEY_TODAY.late.count }, overdue: MONEY_TODAY.late.amount, truncated: false, cashToday })
 /** Every payment held here, the latest first: this morning's 14, February's three taken back, and the two receipts drawn. */
 export const paymentsHeld = (): Payment[] => [...PAYMENTS_TODAY, ...PAYMENTS_REVERSED, ...DRAWN_RECEIPTS.map((r) => r.payment)].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -956,7 +965,12 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return HttpResponse.json(paymentsSummary(q.get('from') ?? TODAY, q.get('to') ?? TODAY))
     }),
     // The year's figures are asked for by year; Today asks for the morning.
-    http.get('/api/finance/schools/:schoolId/dashboard/summary', ({ request }) => HttpResponse.json({ ...moneyDashboard(), ...(new URL(request.url).searchParams.get('academicYear') ? yearMoney() : {}) })),
+    http.get('/api/finance/schools/:schoolId/dashboard/summary', ({ request }) => {
+      const q = new URL(request.url).searchParams
+      // The counter asks for today: this morning's money by method, as the server counts it.
+      const day = q.get('from') === TODAY && q.get('to') === TODAY ? byGatewayThisMorning() : {}
+      return HttpResponse.json({ ...moneyDashboard(), ...day, ...(q.get('academicYear') ? yearMoney() : {}) })
+    }),
     // The payments the screens draw; the year's others are not held, so a question about one student, family or word is not answered.
     http.get('/api/finance/schools/:schoolId/payments', ({ request }) => {
       if (!readsMoney(persona)) return refused('FORBIDDEN')

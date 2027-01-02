@@ -1,19 +1,25 @@
-/** The counter's own small pieces: a card, its rows, a section's name and a failed read. */
+/** The counter's own small pieces: a group of rows, a section's name and a failed read. */
 import type { HTMLAttributes, ReactNode } from 'react'
 import { AlertCircle, RefreshCw } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
 import { cn, focusRingInset } from '@edforge/ui'
 import { useCounterWords } from './words'
 
-export function Card({ className, children, ...props }: HTMLAttributes<HTMLElement> & { children: ReactNode }) {
+export function Group({ className, children, ...props }: HTMLAttributes<HTMLDivElement> & { children: ReactNode }) {
   return (
-    <section className={cn('overflow-hidden rounded-[12px] bg-[rgb(var(--background-secondary))]', className)} {...props}>
+    <div className={cn('ef-group ct-group', className)} {...props}>
       {children}
-    </section>
+    </div>
   )
 }
 
-export function SectionTitle({ children }: { children: ReactNode }) {
-  return <h2 className="mx-1 mt-5.5 mb-2 font-display text-lg leading-[1.45] font-semibold tracking-normal text-[rgb(var(--text-primary))]">{children}</h2>
+export function SectionHead({ title, children }: { title: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="ct-gh">
+      <h2>{title}</h2>
+      {children}
+    </div>
+  )
 }
 
 interface RowProps {
@@ -21,27 +27,34 @@ interface RowProps {
   title: ReactNode
   sub?: ReactNode
   trailing?: ReactNode
-  onPress: () => void
+  onPress?: () => void
+  /** A row that opens a recorded payment's receipt is a link. */
+  receipt?: string
 }
 
-export function Row({ lead, title, sub, trailing, onPress }: RowProps) {
-  return (
-    <button
-      type="button"
-      data-row-id=""
-      onClick={onPress}
-      className={cn('ef-press relative flex w-full items-center gap-3 px-4 py-2 text-left before:absolute before:top-0 before:right-0 before:left-16 before:h-px before:bg-[rgb(var(--separator))] first:before:hidden', focusRingInset)}
-    >
+export function Row({ lead, title, sub, trailing, onPress, receipt }: RowProps) {
+  const inside = (
+    <>
       {lead}
-      <span className="min-w-0 flex-1" data-clarity-mask="true">
-        <span className="block break-words text-base leading-[1.4] font-medium text-[rgb(var(--text-primary))]">{title}</span>
-        {sub ? <span className={/* allow-arbitrary-spacing: the counter's drawn sizes */ 'block text-[13px] leading-[1.4] text-[rgb(var(--text-secondary))]'}>{sub}</span> : null}
+      <span className="ct-main" data-clarity-mask="true">
+        <span className="ct-title">{title}</span>
+        {sub ? <span className="ct-sub">{sub}</span> : null}
       </span>
       {trailing ? (
-        <span className={/* allow-arbitrary-spacing: the counter's drawn sizes */ 'text-[13px] leading-[1.4] tabular-nums text-[rgb(var(--text-primary))]'} data-clarity-mask="true">
+        <span className="ct-val" data-clarity-mask="true">
           {trailing}
         </span>
       ) : null}
+    </>
+  )
+  const className = cn('ef-press ct-row', focusRingInset)
+  return receipt ? (
+    <Link to="/payments/$paymentId/receipt" params={{ paymentId: receipt }} className={className}>
+      {inside}
+    </Link>
+  ) : (
+    <button type="button" onClick={onPress} className={className}>
+      {inside}
     </button>
   )
 }

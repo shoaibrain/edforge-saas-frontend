@@ -3,12 +3,9 @@
  * their bills and the money, then the receipt. Only the admin, the accountant
  * and the principal reach it.
  */
-import { useEffect, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useDockPlace } from '@edforge/config/dock-place'
 import { navigateApp } from '@edforge/config/school-context-channel'
-import { getIdTokenPayload } from '@edforge/auth'
-import { usePersonas } from '@edforge/abac'
 import { NoAccess, PageHead, TaskCommit, TaskPage, useIsPhone, useMediaQuery, useTaskFrame } from '@edforge/ui'
 import { useAppStore } from '../../stores/app.store'
 import { useCounter, type CounterSearch } from './useCounter'
@@ -18,6 +15,8 @@ import { PaidStep } from './PaidStep'
 import { useTakeHold, useTakeLabel } from './Take'
 import { HeldPaymentNotice } from '../../components/shared/HeldPaymentNotice'
 import { useCounterWords } from './words'
+import { AlertCircle, Plus, RefreshCw } from 'lucide-react'
+import './counter.css'
 
 export default function CounterPage() {
   const schoolId = useAppStore((s) => s.activeSchoolId)
@@ -27,22 +26,8 @@ export default function CounterPage() {
   return <Counter key={schoolId} schoolId={schoolId} search={search} />
 }
 
-/** The accountant's drawer is their own; the admin and principal see the whole counter. */
-function useOwnDrawer(schoolId: string): string | null | undefined {
-  const personas = usePersonas(undefined, schoolId)
-  const own = personas.includes('accountant') && !personas.includes('admin') && !personas.includes('principal')
-  /** Undefined while the sign-in is read; empty when it names nobody, so no drawer is guessed. */
-  const [userId, setUserId] = useState<string>()
-  useEffect(() => {
-    // The server records the services' user id, not the sign-in's own.
-    void getIdTokenPayload().then((p) => setUserId(((p as Record<string, unknown> | null)?.['custom:edforgeUserId'] as string | undefined) ?? p?.sub ?? ''))
-  }, [])
-  return own ? userId : null
-}
-
 function Counter({ schoolId, search }: { schoolId: string; search: CounterSearch }) {
   const c = useCounter(schoolId, search)
-  const own = useOwnDrawer(schoolId)
   const { k } = useCounterWords()
   const navigate = useNavigate()
   const phone = useIsPhone()
@@ -62,7 +47,7 @@ function Counter({ schoolId, search }: { schoolId: string; search: CounterSearch
     <TaskPage>
       {desktop ? (
         <PageHead
-          back={c.step === 'pay' ? { label: k('title'), onPress: () => c.pick(null) } : { label: k('payments'), onPress: () => void navigate({ to: '/payments' }) }}
+          back={{ label: k('payments'), onPress: () => void navigate({ to: '/payments' }) }}
           title={c.step === 'find' ? k('whoTitle') : k('title')}
           sub={c.step === 'find' ? k('whoSub') : undefined}
         />
@@ -81,27 +66,47 @@ function Counter({ schoolId, search }: { schoolId: string; search: CounterSearch
           onSettled={c.reread}
         />
       )}
-      {c.step === 'find' && <FindStep schoolId={schoolId} today={c.today} own={own} onPick={c.pick} />}
-      {c.step === 'pay' && <PayStep c={c} />}
+      {c.step === 'find' && <FindStep schoolId={schoolId} today={c.today} ownsDrawer={c.ownsDrawer} onPick={c.pick} />}
+      {c.step === 'pay' && <PayStep c={c} commits={desktop} />}
       {c.step === 'paid' && (
         <PaidStep
           c={c}
           schoolId={schoolId}
-          onOpenAccount={() => void navigate({ to: '/accounts/$studentId', params: { studentId: c.studentId! }, search: {} })}
+          commits={desktop}
         />
       )}
       {!desktop && c.step === 'find' && <TaskCommit wayOut={{ label: k('cancel'), onPress: cancel }} />}
-      {!desktop && !phone && c.step === 'pay' && <TaskCommit wayOut={{ label: k('cancel'), onPress: () => c.pick(null) }} />}
       {!desktop && c.step === 'paid' && (
-        <TaskCommit finished quiet={{ label: k('done'), onPress: cancel }} commit={{ label: k('nextPayment'), onPress: c.next }} />
+        <TaskCommit finished quiet={{ label: k('done'), onPress: cancel }} commit={{ label: k('nextPayment'), icon: <Plus aria-hidden="true" className="h-4.5 w-4.5" />, onPress: c.next }} />
       )}
-      {phone && c.step === 'pay' && (
+      {!desktop && c.step === 'pay' && c.loading && (
+        <TaskCommit wayOut={{ label: k('cancel'), onPress: () => c.pick(null) }} commit={{ label: k('takeLoading'), enabled: false, onPress: () => {} }} />
+      )}
+      {!desktop && c.step === 'pay' && !c.loading && (
         <TaskCommit
-          outcome={unsure ? k('connectionDropped') : k('summary', { count: c.ticked.size })}
-          blocked={unsure && c.hold !== 'offline' ? undefined : (hold ?? undefined)}
+          // A tablet has the drawer and the reason on the page; a phone says them in the foot.
+          outcome={
+            unsure ? (
+              <span role="alert" className="ct-unsure ct-unsure-foot ef-glass">
+                <AlertCircle aria-hidden="true" />
+                <span>
+                  <b>{k('mayBeRecorded')}</b> {k('connectionDropped')}
+                </span>
+              </span>
+            ) : phone ? (
+              k('summary', { count: c.ticked.size })
+            ) : undefined
+          }
+          // Offline is said by the line at the top; the button is off.
+          blocked={phone && !unsure && c.hold !== 'offline' ? (hold ?? undefined) : undefined}
           busy={c.state === 'busy' ? k('taking') : undefined}
           wayOut={{ label: k('cancel'), onPress: () => c.pick(null) }}
-          commit={{ label, enabled: c.state !== 'checking' && c.hold !== 'offline' && c.lines.length > 0, onPress: () => void (unsure ? c.check() : c.take()) }}
+          commit={{
+            label,
+            icon: unsure ? <RefreshCw aria-hidden="true" className="h-4.5 w-4.5" /> : undefined,
+            enabled: c.state !== 'checking' && c.hold !== 'offline' && (unsure || (!hold && c.lines.length > 0)),
+            onPress: () => void (unsure ? c.check() : c.take()),
+          }}
         />
       )}
     </TaskPage>

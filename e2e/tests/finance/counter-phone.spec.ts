@@ -77,7 +77,7 @@ test.describe('The counter on a phone', () => {
 
     const row = page.locator('[data-task-line]').filter({ hasText: 'INV-2082-0201' })
     const bill = (await row.getByText(/INV-2082-0201/).boundingBox())!
-    const amount = (await row.getByText('NPR 82,150', { exact: true }).boundingBox())!
+    const amount = (await row.getByText('82,150', { exact: true }).boundingBox())!
     // The title's last line ends above the bill's line, and line height grows with the text.
     const lines = await row.getByText(/INV-2082-0201/).evaluate((el) => {
       const range = document.createRange()
