@@ -31,7 +31,7 @@ import {
   type PlaceDef,
 } from './persona-places'
 import { isTaskScreen, type PhonePersona } from './phone-persona'
-import { modulePlaces, rolePlaces, v2Lit, visitedModule, VISITOR_PLACES, type V2Place, type V2Role } from '../config/nav-v2'
+import { isSettingsSetupPage, modulePlaces, rolePlaces, v2Lit, visitedModule, VISITOR_PLACES, type V2Place, type V2Role } from '../config/nav-v2'
 
 export { dockNavGroups, type DockCounts, type DockModule }
 
@@ -112,6 +112,7 @@ export function pushedFor(pathname: string, persona: PhonePersona | null): strin
 /** The same in the v2 frame, where the design draws no Back on the calendar: it is never pushed. */
 export function pushedParentV2(pathname: string): string | null {
   const path = normalise(pathname)
+  if (isSettingsSetupPage(path)) return '/settings'
   return owns(path, '/calendar') ? null : pushedParent(path)
 }
 
