@@ -67,6 +67,8 @@ const PILL =
 const ROUND = 'ef-glass-clear-control ef-press relative grid h-9 w-9 flex-none place-items-center rounded-full border-0 text-[rgb(var(--text-primary))] after:absolute after:-inset-1 after:content-[""]'
 const STAFF_MORNING = { from: 390, to: 600 }
 const STUDENT_MORNING = { from: 510, to: 600 }
+/** The whole school's bars start ten minutes sooner, as drawn. */
+const WHOLE_MORNING = { from: 500, to: 600 }
 
 function useClockWords() {
   const { i18n } = useTranslation('people')
@@ -274,7 +276,7 @@ function Gate({ schoolId, on, asking }: { schoolId: string; on: boolean; asking:
         </>
       )
 
-    const morning = students ? STUDENT_MORNING : STAFF_MORNING
+    const morning = !students ? STAFF_MORNING : whole ? WHOLE_MORNING : STUDENT_MORNING
     const span = gateWindow(
       inn.map((r) => r.in),
       due === null ? morning : { from: Math.min(morning.from, due - 60), to: Math.max(morning.to, due + 30) },
@@ -352,7 +354,7 @@ function Gate({ schoolId, on, asking }: { schoolId: string; on: boolean; asking:
         {bar}
         <div className="-mb-0.5">
           <p className="ef-display max-w-[40ch] text-xl leading-6.5 text-text-primary md:text-2xl md:leading-7.5">{[count, after].filter(Boolean).join(' ')}</p>
-          <div className="mt-1.5">{online ? <FreshLine asOf={punches.dataUpdatedAt || null} /> : <OfflineFresh asOf={punches.dataUpdatedAt || null} />}</div>
+          <div className="mt-1.5">{online ? <FreshLine asOf={punches.dataUpdatedAt || null} /> : <OfflineFresh asOf={punches.dataUpdatedAt || null} note={t('gateTimes.offlineNote')} />}</div>
         </div>
         <div className={cn(CARD, 'mb-2 px-3 pb-2.5 pt-3.5 md:px-5 md:pb-3 md:pt-4.5')}>
           <GateLine

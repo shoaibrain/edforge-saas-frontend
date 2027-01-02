@@ -56,7 +56,7 @@ export function GateLine({ taps, from, to, due, ticks, time, label, bars = false
                   key={s.at}
                   data-late={late || undefined}
                   className={cn('absolute bottom-0 w-2.25 -translate-x-1/2 rounded-t-[3px] lg:w-5.5', late ? 'bg-[rgb(var(--state-warning-mark))]' : 'bg-[rgb(var(--text-secondary))]')}
-                  style={{ left: pc(s.at), height: Math.round((s.taps.length / tallest) * (height - 40)) }}
+                  style={{ left: pc(s.at), height: Math.round((s.taps.length / tallest) * (height - (phone ? 25 : 20))) }}
                 />
               )
             })

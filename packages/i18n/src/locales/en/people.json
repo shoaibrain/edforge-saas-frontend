@@ -2516,6 +2516,7 @@
     "title": "Gate times",
     "noAccess": "Gate times are for school leaders",
     "sub": "{{day}} · from the gate readers",
+    "offlineNote": "some things won’t load until you’re back online",
     "markStaff": "Mark staff attendance",
     "whose": "Whose times",
     "staff": "Staff",

@@ -24,6 +24,7 @@ import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAske
 import { LEFT_ON, LESSONS, MONEY_BIG } from '../fixtures/sample-school/drawn'
 import { DRAWN_INVOICE, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, askedVoid, expectedNotes } from '../fixtures/sample-school/money'
 import { coverHandlers, drawnOffer } from './sample-school-cover'
+import { studentTaps } from '../fixtures/sample-school/gate'
 import { sampleAbsences } from '../fixtures/sample-school/absence-notes'
 import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
 
@@ -418,6 +419,22 @@ function gateStudents(): HttpHandler {
     const end = start + items.length
     return HttpResponse.json({ items, hasMore: end < rows.length, ...(end < rows.length && { lastEvaluatedKey: String(end) }), total: rows.length })
   })
+}
+
+/** The frame's whole-school morning: how many tapped in each five minutes from 8:30, the last three after the 9:30 bell. */
+const GATE_BINS = [4, 9, 14, 22, 31, 38, 46, 84, 58, 44, 34, 22, 3, 2, 1]
+function gateMorning(): HttpHandler {
+  const times = GATE_BINS.flatMap((count, bin) => Array.from({ length: count }, (_, i) => 511 + bin * 5 + (i % 4)))
+  const here = new Set(SAMPLE.students.filter((s) => !LEFT_ON[`${s.firstName} ${s.lastName}`]).map((s) => s.id))
+  const tapped = studentTaps(TODAY).filter((t) => here.has(t.personId))
+  const ids = new Set(tapped.map((t) => t.personId))
+  const rest = [...here].filter((id) => !ids.has(id)).map((personId) => ({ ...tapped[0]!, personId }))
+  const items = [...tapped, ...rest].slice(0, times.length).map((t, i) => {
+    // 181 shares no factor with the 412 taps, so each time is used once and the classes mix.
+    const at = times[(i * 181) % times.length]!
+    return { ...t, firstIn: `${String(Math.floor(at / 60)).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}`, lastOut: undefined }
+  })
+  return gateRead(({ request }) => (new URL(request.url).searchParams.get('personType') === 'student' ? HttpResponse.json({ items }) : undefined))
 }
 
 const STAFF = 'people-staff-staff'
@@ -851,7 +868,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${STAFF_MONTH}:empty`]: [monthRead(() => [])],
   [`${STAFF_MONTH}:loading`]: [staffDay(held)],
   [`${STAFF_MONTH}:error`]: [staffDay(failed('Staff attendance'))],
-  ...Object.fromEntries(['default', 'big', 'offline'].map((s) => [`${GATE}:${s}`, staffRead()])),
+  ...Object.fromEntries(['default', 'offline'].map((s) => [`${GATE}:${s}`, staffRead()])),
+  [`${GATE}:big`]: [gateMorning(), ...staffRead()],
   [`${GATE}:students`]: [gateStudents()],
   [`${GATE}:empty`]: [gateRead(() => HttpResponse.json({ items: [] }))],
   [`${GATE}:loading`]: [gateRead(held)],
