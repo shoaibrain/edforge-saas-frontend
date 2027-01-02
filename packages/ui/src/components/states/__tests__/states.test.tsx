@@ -245,3 +245,13 @@ describe('state copy', () => {
     expect(keys(neCommon.states)).toEqual(keys(enCommon.states))
   })
 })
+
+describe('NoAccess drawn with a button', () => {
+  it('goes back through a button instead of a link', () => {
+    const onClick = vi.fn()
+    render(<NoAccess back={{ button: true, onClick }} />)
+    expect(screen.queryByRole('link')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /back to today/i }))
+    expect(onClick).toHaveBeenCalledTimes(1)
+  })
+})

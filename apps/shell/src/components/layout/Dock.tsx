@@ -42,7 +42,7 @@ import { useBadgeWords } from '../../hooks/useNavBadges'
 import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
 import { preloadFor } from '../../hooks/useTabLayout'
 import { DOCK_HOLD_MS, dockTapAllowed } from '../../lib/tab-bar'
-import { deriveDock, deriveDockV2, dockDrawsStaffCount, dockNavGroups, placeAt, familyParent, pushedFor, pushedParentV2, type DockModel, type DockPlace } from '../../lib/phone-dock'
+import { deriveDock, deriveDockV2, dockDrawsPeopleCount, dockDrawsStaffCount, dockNavGroups, placeAt, familyParent, pushedFor, pushedParentV2, type DockModel, type DockPlace } from '../../lib/phone-dock'
 import { routeOnUat, v2FrameOn, v2NavGroups, v2Role, visitedModule, type V2Role } from '../../config/nav-v2'
 import { contextDock, type ContextBase, type ContextDock } from '../../lib/phone-context-dock'
 import { phonePersona, portalPersona } from '../../lib/phone-persona'
@@ -837,7 +837,11 @@ export function Dock({ device, onFinding }: {
   const visiting = role ? visitedModule(pathname, role)?.module : undefined
   const v2Groups = useSecureNavGroups(role ? v2NavGroups(role, visiting) : NO_GROUPS)
   const v2Allowed = useMemo(() => new Set(v2Groups.flatMap((g) => g.items.map((item) => item.id))), [v2Groups])
-  const needs = useV2Needs(role, v2Allowed.has('people'))
+  const peopleDrawn = useMemo(
+    () => !!role && dockDrawsPeopleCount(pathname, location.search as Record<string, unknown>, role, { allowed: v2Allowed, hideTabBar }),
+    [role, pathname, location.search, v2Allowed, hideTabBar],
+  )
+  const needs = useV2Needs(role, peopleDrawn)
   // A list in selection mode turns any level's dock into Done plus its action (DT-4), on a root screen too.
   const selecting = !!chrome?.back
   const derived = useMemo(
