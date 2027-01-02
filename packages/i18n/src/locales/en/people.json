@@ -991,8 +991,6 @@
     "adminOnly": "Only the principal or an organization admin can add staff.",
     "optional": "optional",
     "cancel": "Cancel",
-    "save": "Add staff",
-    "saveSend": "Add and send login",
     "fix_one": "Fix {{count, number}} thing above",
     "fix_other": "Fix {{count, number}} things above",
     "error": {
@@ -1039,14 +1037,6 @@
       "teaches": "Teaches",
       "another": "Another subject",
       "anotherPh": "Subject, then Enter",
-      "classrooms": "Classrooms",
-      "later": {
-        "she": "Later, from her profile",
-        "he": "Later, from his profile",
-        "they": "Later, from their profile"
-      },
-      "pickNow": "Pick now",
-      "classroomsHint": "Most schools set sections once the timetable is ready. Assign them any time from the profile, under Work, or from the classroom itself.",
       "department": "Department",
       "pickDepartment": "Pick a department"
     },
@@ -1069,17 +1059,10 @@
     },
     "login": {
       "title": "Sign-in",
-      "hint": "you can always give one later",
-      "now": "Send now",
       "later": "Not now",
-      "signsInAs": "Signs in as {{role}}, from the job. Another role, like Accountant, can be given after, on the Access tab.",
-      "send": "Send a login",
       "notNow": {
-        "she": "She goes on the staff list without a login. Send one from her profile a few days before she starts.",
-        "he": "He goes on the staff list without a login. Send one from his profile a few days before he starts.",
         "they": "They go on the staff list without a login. Send one from their profile a few days before they start."
       },
-      "goes": "The invite goes to {{email}} when you press Add staff. The link works for 7 days.",
       "placeholder": "This email is a placeholder, so no invite can be sent. They'll be added without a login until you enter their real email."
     },
     "link": {
@@ -1090,43 +1073,21 @@
       "goes": "{{name}} keeps signing in with {{email}}. No new login is made and no invite email is sent.",
       "adds": "The {{role}} role from this job is added to the roles they already have.",
       "notNow": "The staff record is added without a login. Link the existing one later with Give login on their profile.",
-      "rail": "The existing login is linked",
-      "save": "Add and link login",
       "gone": "That login was linked to another staff record in the meantime, so it can't be linked here. Add the staff member without it, or check Users & access."
     },
     "rail": {
       "label": "What the ID card will look like",
       "record": "Record with phone and birth date",
       "theirEmail": "their email",
-      "recordT": "Staff record",
-      "recordDone": "Staff ID {{id}} · phone and date of birth",
-      "recordTodo": "Staff ID {{id}} · finish the {{what}}",
-      "whatMobile": "mobile number",
-      "whatDob": "date of birth",
-      "whatBoth": "mobile number and date of birth",
       "roleT": "School role",
       "roleDone": "{{job}} from {{date}}",
       "roleTodo": "Pick a job",
       "loginT": "Login",
-      "loginNow": "Sent when they are added",
-      "loginAdmin": "Only an organization admin can give logins",
-      "loginLater2": {
-        "she": "Send it from her profile a few days before she starts",
-        "he": "Send it from his profile a few days before he starts",
-        "they": "Send it from their profile a few days before they start"
-      },
       "roomsT": "Classrooms",
-      "roomsLater": {
-        "she": "Assign later, from her profile",
-        "he": "Assign later, from his profile",
-        "they": "Assign later, from their profile"
-      },
-      "roomsNow": "Pick them right after saving",
       "noteA": "Nothing is saved or sent until you press"
     },
     "done": {
       "plain": "{{name}} added",
-      "withLogin": "{{name}} added. Login sent to {{email}}.",
       "linked": "{{name}} added and linked to their existing login."
     },
     "sub": "Anyone who works here: teachers, office, residence heads, drivers, bus aides.",
@@ -1158,9 +1119,6 @@
       "computer": "Computer"
     },
     "dock": {
-      "toFinish_one": "{{n}} thing to finish: {{what}}",
-      "toFinish_other": "{{n}} things to finish: {{what}}",
-      "another": "Add another after this",
       "starts": "starts {{date}}"
     },
     "saveAs": "Add {{name}} as {{job}}",
@@ -1168,11 +1126,8 @@
       "role": "Role",
       "subjects": "Teaches",
       "staffNo": "Staff no.",
-      "emergency": "In an emergency",
-      "note": "In the school's own colors and crest, as set in Settings."
+      "emergency": "In an emergency"
     },
-    "saveAsA": "Add {{name}} as a {{job}}",
-    "saveAsAn": "Add {{name}} as an {{job}}",
     "drawn": {
       "add": "Add staff member",
       "invited": "{{name}} added. Their invite is on its way.",

@@ -1,7 +1,6 @@
 /**
  * People › Add staff as drawn (people/staff/add-staff): four steps beside the
- * ID card they make, and one button that names the result. The older form
- * (StaffFormPage) still adds for schools without the flag, and edits.
+ * ID card they make, and one button that names the result.
  *
  * A person is made once. When the record is saved and the login or a class is
  * not, the page says which part was saved and sends only the rest again.
@@ -128,7 +127,7 @@ export function AddStaffPage() {
   const unanswered = useRef<{ email: string; staffUniqueId: string } | null>(null)
   const sending_ = useRef(false)
 
-  // The same-person checks, as the older form has them.
+  // The same-person checks.
   const [emailTaken, setEmailTaken] = useState<StaffResponseDto | null>(null)
   /** The workspace login that already signs in with the email typed and backs no staff record. */
   const [foundLogin, setFoundLogin] = useState<UserResponseDto | null>(null)

@@ -1,41 +1,30 @@
 /**
- * People › Add staff (/people/staff/new) and Edit staff
- * (/people/staff/$staffId/edit): one task page, not a wizard, as on the
- * approved canvas. A tinted head with the school and Cancel; Who → Job →
+ * People › Edit staff (/people/staff/$staffId/edit): one task page. Who → Job →
  * Contact (→ Government register, PABSON) → Login under numbered rule
- * headings; the staff card and "Ready on day one" on the right; a dock that
- * sums up the person and saves.
+ * headings, with the staff card beside them.
  *
- * Create: the staff ID is made from the initials when the page opens and
- * checked on the server. A same-name match (people who left included) offers
- * Rehire instead. The sign-in role follows the job on the server. A login is
- * sent now or not at all; when the email already signs in to the workspace
- * and backs no staff record, that login is offered for linking instead, so
- * no second login is made and no invite goes out.
- *
- * Edit: the form is read from the record (`formFromStaff`) and only what
- * changed is sent (`toUpdateStaff`). The staff ID is shown, never changed.
- * The start date can be corrected until the person first leaves or is
- * rehired (`canEditHireDate`); after that it is shown only, since a rehire is
- * a status change. The job belongs to a
- * school assignment (Work tab), the employment status to its own change flow,
- * and the login to the Access tab, so none of them is edited here; the email
- * is read-only once there is a login.
+ * The form is read from the record (`formFromStaff`) and only what changed is
+ * sent (`toUpdateStaff`). The staff ID is shown, never changed. The start date
+ * can be corrected until the person first leaves or is rehired
+ * (`canEditHireDate`); after that it is shown only, since a rehire is a status
+ * change. The job belongs to a school assignment (Work tab), the employment
+ * status to its own change flow, and the login to the Access tab, so none of
+ * them is edited here; the email is read-only once there is a login.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, FlaskConical, Globe, Monitor, Plus, Shapes, Sigma, Users } from 'lucide-react'
+import { Check, FlaskConical, Globe, Monitor, Plus, Shapes, Sigma } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { useConfirm } from '../people-ui/confirm'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { isUnansweredWrite, readApiError } from '@edforge/api-client/errors'
-import { isPlaceholderEmail, shownEmail } from '@edforge/types'
+import { shownEmail } from '@edforge/types'
 import { IdCard, InlineAlert, PAPER, StickySaveBar, brandFromSchool, cn, isVersionConflict, onVersionConflict, useTaskFrame, type SchoolBrandSource } from '@edforge/ui'
-import { Field, Input, NativeSelect, Switch } from '@edforge/ui/forms'
-import { NEPAL_PROVINCES, type StaffResponseDto, type UserResponseDto } from '@aibrains/shared-types'
+import { Field, Input, NativeSelect } from '@edforge/ui/forms'
+import { NEPAL_PROVINCES, type StaffResponseDto } from '@aibrains/shared-types'
 import { apiGet } from '../../lib/api'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { staffService } from '../../services/staff.service'
@@ -53,18 +42,12 @@ import {
   NATIONALITIES,
   addStaffErrors,
   buildRoster,
-  emptyAddStaffForm,
   formFromStaff,
   isNepalMobile,
   jobKey,
-  pronounsOf,
-  sameName,
   staffCode,
-  staffIdFor,
-  suggestedSignInRole,
   teaches,
   titleOf,
-  toCreateStaff,
   toUpdateStaff,
   type AddStaffField,
   type AddStaffForm,
@@ -80,8 +63,6 @@ import { EmploymentStatusDialog, GiveLoginDialog, resendFailed } from '../staff'
 
 /** The paper's colour until the school sets its own. */
 const CARD_COLOR = PAPER.inkSoft
-/** "as a teacher", "as an IT contractor"; a mass noun ("admin staff") takes no article. */
-const articleFor = (job: string) => (/(staff|crew)$/.test(job) ? 'saveAs' : /^[aeiou]/.test(job) ? 'saveAsAn' : 'saveAsA')
 const GENDERS: Gender[] = ['female', 'male', 'non_binary', 'prefer_not_to_say']
 /** CAL-10: a staff date of birth opens about this many years back, not on this month. */
 const STAFF_DOB_YEARS_BACK = 30
@@ -122,77 +103,66 @@ const Note = ({ children }: { children: ReactNode }) => (
   <p className={cn('flex flex-wrap items-center gap-x-1.5 rounded-xl px-3.5 py-2.5 text-sm leading-5', SOFT.neutral)}>{children}</p>
 )
 
-export type StaffFormProps =
-  | { mode: 'create'; staff?: undefined; from?: undefined }
-  /** `from` is the profile tab Edit was opened from; Save and Cancel go back to it. */
-  | { mode: 'edit'; staff: StaffResponseDto; from?: ProfileTab }
+export interface StaffFormProps {
+  staff: StaffResponseDto
+  /** The profile tab Edit was opened from; Save and Cancel go back to it. */
+  from?: ProfileTab
+}
 
-export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
-  const editing = mode === 'edit'
+export function StaffFormPage({ staff, from }: StaffFormProps) {
   const { t, i18n } = useTranslation('people')
   const { ask, sheet: confirmSheet } = useConfirm()
   const navigate = useNavigate()
   const qc = useQueryClient()
   const activeSchoolId = useActiveSchoolId()
-  const schoolId = editing ? staff.primarySchoolId : activeSchoolId
-  // Add needs create:staff and Edit needs edit:staff at the school (Principal or a TenantAdmin).
-  const rights = useStaffRights(schoolId)
-  const allowed = editing ? rights.canEditStaff : rights.canAddStaff
-  // Sign-ins are the organization admin's: nobody else is offered one, and no save of theirs makes or links one.
+  const schoolId = staff.primarySchoolId
+  // Edit needs edit:staff at the school (Principal or a TenantAdmin).
+  const { canEditStaff } = useStaffRights(schoolId)
+  // Sign-ins are the organization admin's: nobody else is offered one.
   const givesLogins = useIsTenantAdmin()
   const archetype = useTenantContext().archetype ?? null
   const isPabson = archetype === 'PABSON'
   const { today, format } = useSchoolDate()
   const { schoolMap } = useSchools()
-  // Add staff shows the staff alone (the count, a same-name match); Edit also shows their classrooms.
-  const roster = usePeopleRoster(activeSchoolId, { classrooms: editing })
+  const roster = usePeopleRoster(activeSchoolId, { classrooms: true })
   const { data: departments = [] } = useDepartments(schoolId ?? undefined)
-  const { data: history } = useStaffEmploymentHistory(editing ? staff.staffId : undefined)
-  const hireDateEditable = editing && canEditHireDate(staff, history)
+  const { data: history } = useStaffEmploymentHistory(staff.staffId)
+  const hireDateEditable = canEditHireDate(staff, history)
   const schoolName = schoolId ? schoolMap.get(schoolId) : undefined
   // The card wears the school's own colour, crest and motto once they are set.
   const { data: school } = useQuery({ queryKey: ['schools', 'brand', schoolId], queryFn: () => apiGet<SchoolBrandSource>(`/schools/${schoolId}`), enabled: !!schoolId, staleTime: 5 * 60 * 1000 })
   const n = (v: number) => localDigits(v, i18n.language)
   const subjectKeys = isPabson ? ['prePrimary', 'english', 'nepali', 'maths', 'science', 'social', 'computer'] : ['english', 'maths', 'science', 'social', 'computer']
   const subjects = subjectKeys.map((k) => ({ key: k, label: t(`addStaff.subjects.${k}`) }))
-  const [digits, setDigits] = useState(() => String(Math.floor(1000 + Math.random() * 9000)))
-  /** The form as the record was read (edit) — what Save compares against. */
-  const [before] = useState<AddStaffForm>(() => (editing ? formFromStaff(staff, { isPabson, subjects: subjects.map((s) => s.label) }) : emptyAddStaffForm(today)))
+  /** The form as the record was read — what Save compares against. */
+  const [before] = useState<AddStaffForm>(() => formFromStaff(staff, { isPabson, subjects: subjects.map((s) => s.label) }))
   const [form, setForm] = useState<AddStaffForm>(before)
   const [tried, setTried] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [another, setAnother] = useState(false)
   const [newSubject, setNewSubject] = useState<string | null>(null)
   const [emailTaken, setEmailTaken] = useState<StaffResponseDto | null>(null)
-  /** The workspace login that already signs in with the email typed and backs no staff record. */
-  const [foundLogin, setFoundLogin] = useState<UserResponseDto | null>(null)
-  const [linkLogin, setLinkLogin] = useState(true)
-  /** One lookup per email typed, so Save can wait for the one the blur started. */
-  const lookup = useRef<{ email: string; found: Promise<{ staff: StaffResponseDto | null; login: UserResponseDto | null }> } | null>(null)
-  const [notThem, setNotThem] = useState<string | null>(null)
-  const [rehire, setRehire] = useState<StaffResponseDto | null>(null)
+  /** One lookup per email typed. */
+  const lookup = useRef<{ email: string; found: Promise<StaffResponseDto | null> } | null>(null)
   const [statusOpen, setStatusOpen] = useState(false)
   const [giveLoginOpen, setGiveLoginOpen] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
   const [lockedFields, setLockedFields] = useState<string[]>([])
 
-  const savedName = editing ? [staff.firstName, staff.lastSurname].filter(Boolean).join(' ') : ''
-  const pageTitle = editing ? t('addStaff.edit.title', { name: savedName }) : t('addStaff.title')
+  const savedName = [staff.firstName, staff.lastSurname].filter(Boolean).join(' ')
+  const pageTitle = t('addStaff.edit.title', { name: savedName })
   // The trail reads People › Staff › <name> › Edit ("edit" has its own nav label).
-  const crumbSegment = editing ? staff.staffId : 'new'
-  const crumbLabel = editing ? savedName : pageTitle
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: crumbSegment, label: crumbLabel } }))
-  }, [crumbSegment, crumbLabel])
+    window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: staff.staffId, label: savedName } }))
+  }, [staff.staffId, savedName])
   const errors = useMemo(() => {
     const e = addStaffErrors(form, { isPabson })
     // A locked start date isn't edited here, so a record without one can't be stopped by it.
-    if (editing && !hireDateEditable) delete e.hireDate
+    if (!hireDateEditable) delete e.hireDate
     return e
-  }, [form, isPabson, editing, hireDateEditable])
-  const patch = useMemo(() => (editing ? toUpdateStaff(before, form, { isPabson, hireDateEditable }) : {}), [editing, before, form, isPabson, hireDateEditable])
-  // Add: anything typed counts; Edit: what Save would send.
-  const dirty = editing ? Object.keys(patch).length > 0 : JSON.stringify(form) !== JSON.stringify(before)
+  }, [form, isPabson, hireDateEditable])
+  const patch = useMemo(() => toUpdateStaff(before, form, { isPabson, hireDateEditable }), [before, form, isPabson, hireDateEditable])
+  // What Save would send.
+  const dirty = Object.keys(patch).length > 0
 
   // The app's unsaved-changes pattern: the browser warns on reload or close; Cancel asks first.
   useEffect(() => {
@@ -210,82 +180,60 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
 
   const show = (field: AddStaffField) => (tried && errors[field] ? t(`addStaff.error.${errors[field]}`) : undefined)
   const set = (patch: Partial<AddStaffForm>) => setForm((prev) => ({ ...prev, ...patch }))
-  const pron = pronounsOf(form.gender)
   const name = [form.firstName.trim(), form.middleName.trim(), form.lastSurname.trim()].filter(Boolean).join(' ')
-  const staffId = editing ? staffCode(staff) ?? '' : staffIdFor(form.firstName, form.lastSurname, digits)
-  const signIn = form.job ? suggestedSignInRole(form.job) : undefined
-  const linking = givesLogins && !editing && !!foundLogin && linkLogin
-  // A placeholder address can never receive the invite, so the login waits for a real one.
-  const placeholderEmail = isPlaceholderEmail(form.email)
-  const sending = givesLogins && !editing && !foundLogin && form.sendLogin && !placeholderEmail
-  const loginName = foundLogin ? [foundLogin.firstName, foundLogin.lastName].filter(Boolean).join(' ') || foundLogin.email : ''
+  const staffId = staffCode(staff) ?? ''
   const isTeacher = !!form.job && teaches(form.job)
   const jobName = form.job ? t(jobKey(form.job), { defaultValue: form.job }) : ''
   const startsOn = form.hireDate ? format(form.hireDate, 'medium') : ''
   const inDays = form.hireDate ? Math.round((Date.parse(form.hireDate) - Date.parse(today)) / 86_400_000) : 0
 
-  // Edit: the person as the profile reads them (login, classrooms), from the same roster.
-  const row = editing
-    ? roster.rows.find((r) => r.id === staff.staffId) ?? buildRoster({ staff: [staff], schoolId: staff.primarySchoolId, leaves: [], today })[0]
-    : undefined
+  // The person as the profile reads them (login, classrooms), from the same roster.
+  const row = roster.rows.find((r) => r.id === staff.staffId) ?? buildRoster({ staff: [staff], schoolId: staff.primarySchoolId, leaves: [], today })[0]
   // A login the roster couldn't resolve counts as one when a user is linked.
-  const login = !row ? 'none' : row.login === 'unknown' ? (staff?.userId ? 'active' : 'none') : row.login
-  const emailLocked = editing && login !== 'none'
+  const login = !row ? 'none' : row.login === 'unknown' ? (staff.userId ? 'active' : 'none') : row.login
+  const emailLocked = login !== 'none'
 
-  const match = editing ? undefined : roster.rows.find((r) => sameName(form, r.staff) && r.id !== notThem)
   const phoneOk = !!form.phone.trim() && (isPabson ? isNepalMobile(form.phone) : !errors.phone)
-  const missing = [!phoneOk && 'mobile', !form.birthDate && 'dob'].filter(Boolean) as Array<'mobile' | 'dob'>
-  const missingText = missing.length === 2 ? t('addStaff.rail.whatBoth') : missing[0] === 'mobile' ? t('addStaff.rail.whatMobile') : t('addStaff.rail.whatDob')
 
   /** Back to the profile, on the tab Edit was opened from. */
   const backToProfile = () => {
-    if (editing) void navigate({ to: '/staff/$staffId', params: { staffId: staff.staffId }, search: from && from !== 'overview' ? { tab: from } : {} })
+    void navigate({ to: '/staff/$staffId', params: { staffId: staff.staffId }, search: from && from !== 'overview' ? { tab: from } : {} })
   }
   /** Leave the page; asks first when there are unsaved changes. */
   const leave = (go: () => void) => async () => {
     if (dirty && !(await ask({ title: t('common.phone.discardTitle'), body: t('common.phone.discardBody'), confirmLabel: t('common.phone.discard'), cancelLabel: t('common.phone.keepEditing'), tone: 'danger' }))) return
     go()
   }
-  const toTab = (tab: ProfileTab) => leave(() => editing && void navigate({ to: '/staff/$staffId', params: { staffId: staff.staffId }, search: { tab } }))
-  const cancel = editing ? leave(backToProfile) : leave(() => void navigate({ to: '/staff' }))
+  const toTab = (tab: ProfileTab) => leave(() => void navigate({ to: '/staff/$staffId', params: { staffId: staff.staffId }, search: { tab } }))
+  const cancel = leave(backToProfile)
 
-  const lookUp = (email: string) => {
-    if (lookup.current?.email !== email) {
-      const holder = staffService.getStaffByEmail(email).then((s) => (s && (!editing || s.staffId !== staff.staffId) ? s : null), () => null)
-      const user = editing || !givesLogins ? Promise.resolve(undefined) : staffService.findLoginByEmail(email).catch(() => undefined)
-      lookup.current = { email, found: Promise.all([holder, user]).then(([s, u]) => ({ staff: s, login: !s && u && !u.staffId ? u : null })) }
-    }
-    return lookup.current.found
-  }
-
-  /** Who already holds the email: a staff record (a warning), or a login nobody is linked to yet (an offer). */
+  /** A warning when another staff record already holds the email. */
   const checkEmail = async () => {
     const email = form.email.trim().toLowerCase()
-    if (!email || errors.email || (editing && email === before.email.trim().toLowerCase())) {
+    if (!email || errors.email || email === before.email.trim().toLowerCase()) {
       setEmailTaken(null)
-      setFoundLogin(null)
-      return null
+      return
     }
-    const found = await lookUp(email)
-    if (lookup.current?.email !== email) return null
-    setEmailTaken(found.staff)
-    setFoundLogin(found.login)
-    return found
+    if (lookup.current?.email !== email) {
+      lookup.current = { email, found: staffService.getStaffByEmail(email).then((s) => (s && s.staffId !== staff.staffId ? s : null), () => null) }
+    }
+    const found = await lookup.current.found
+    if (lookup.current?.email === email) setEmailTaken(found)
   }
 
   const sendAgain = async () => {
-    if (!staff?.userId) return
+    if (!staff.userId) return
     try {
       await staffService.sendInvitation(staff.userId)
       toast.success(t('staffLook.sent', { name: savedName }))
       invalidatePeople(qc)
     } catch (err) {
-      resendFailed(err, { t, queryClient: qc, openAccess: editing ? toTab('access') : undefined })
+      resendFailed(err, { t, queryClient: qc, openAccess: toTab('access') })
     }
   }
 
   const failed = (err: unknown) => {
-    if (editing && isVersionConflict(err)) {
+    if (isVersionConflict(err)) {
       void onVersionConflict(qc, [staffKeys.detail(staff.staffId), staffKeys.lists()], t('common:conflict.reloaded'))
       backToProfile()
       return
@@ -296,12 +244,6 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
       return
     }
     const { code, payload } = readApiError(err)
-    if (code === 'USER_ALREADY_LINKED' || code === 'USER_NOT_FOUND') {
-      lookup.current = null
-      setFoundLogin(null)
-      setServerError(t('addStaff.link.gone'))
-      return
-    }
     if (code === 'EMAIL_NOT_DELIVERABLE') {
       setServerError(t('refusal.notDeliverable', { name: form.firstName.trim() || savedName }))
       return
@@ -322,44 +264,13 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
       window.setTimeout(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(), 0)
       return
     }
-    if (editing && !dirty) return backToProfile()
+    if (!dirty) return backToProfile()
     setSaving(true)
     try {
-      if (editing) {
-        await staffService.updateStaff(staff.staffId, patch)
-        invalidatePeople(qc)
-        toast.success(t('addStaff.edit.saved'))
-        backToProfile()
-        return
-      }
-      // Save can be pressed before the blur's lookup answers. An offer that only now shows (or goes) is read first.
-      const offer = (await checkEmail())?.login ?? null
-      if (offer?.userId !== foundLogin?.userId) {
-        window.setTimeout(() => document.getElementById('add-login')?.scrollIntoView?.({ block: 'center' }), 0)
-        return
-      }
-      const dto = toCreateStaff({ ...form, sendLogin: sending, staffUniqueId: staffId }, schoolId, { isPabson })
-      const created = sending
-        ? await staffService.createStaffWithUser(dto as never)
-        : await staffService.createStaff((linking && offer ? { ...dto, userId: offer.userId } : dto) as never)
-      const newId = (created as { staff?: { staffId: string }; staffId?: string }).staff?.staffId ?? (created as { staffId: string }).staffId
+      await staffService.updateStaff(staff.staffId, patch)
       invalidatePeople(qc)
-      if (linking && offer?.accountStatus === 'disabled') toast.warning(t('addStaff.done.linked', { name }), { description: t('giveLogin.done.linkedDisabled') })
-      else toast.success(linking ? t('addStaff.done.linked', { name }) : sending ? t('addStaff.done.withLogin', { name, email: form.email.trim() }) : t('addStaff.done.plain', { name }))
-      if (another) {
-        setFoundLogin(null)
-        setLinkLogin(true)
-        setForm(emptyAddStaffForm(today))
-        setDigits(String(Math.floor(1000 + Math.random() * 9000)))
-        setTried(false)
-        // The page scrolls inside the shell's main, not the window: back to the top, typing the next first name.
-        window.setTimeout(() => {
-          document.getElementById('main-content')?.scrollTo?.({ top: 0 })
-          document.getElementById('add-first')?.focus({ preventScroll: true })
-        }, 0)
-      } else {
-        void navigate({ to: '/staff/$staffId', params: { staffId: newId }, search: form.classroomsNow && isTeacher ? { tab: 'work' } : {} })
-      }
+      toast.success(t('addStaff.edit.saved'))
+      backToProfile()
     } catch (err) {
       failed(err)
     } finally {
@@ -370,10 +281,10 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
   // The shell's task bar carries the title and Cancel on a phone and a tablet in the hand (FS-8): one Cancel per screen.
   const shellCancel = useTaskFrame({ title: pageTitle, onCancel: cancel })
 
-  if (!allowed) {
+  if (!canEditStaff) {
     return (
       <div className="p-6">
-        <InlineAlert variant="info">{editing ? t('addStaff.edit.adminOnly') : t('addStaff.adminOnly')}</InlineAlert>
+        <InlineAlert variant="info">{t('addStaff.edit.adminOnly')}</InlineAlert>
       </div>
     )
   }
@@ -384,18 +295,9 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
   const rooms = row?.teaching.classrooms.length ?? 0
 
   const steps = [
-    { key: 'record', title: t('addStaff.rail.recordT'), done: missing.length === 0, sub: staffId ? (missing.length ? t('addStaff.rail.recordTodo', { id: staffId, what: missingText }) : t('addStaff.rail.recordDone', { id: staffId })) : t('addStaff.rail.recordTodo', { id: '—', what: missingText }), todo: missing.length > 0 && !!staffId },
-    { key: 'role', title: t('addStaff.rail.roleT'), done: !!form.job, sub: form.job ? t('addStaff.rail.roleDone', { job: jobName, date: form.hireDate ? format(form.hireDate, 'monthDay') : '' }) : t('addStaff.rail.roleTodo'), todo: false },
-    editing
-      ? { key: 'login', title: t('addStaff.rail.loginT'), done: login === 'active', sub: loginText, todo: false }
-      : { key: 'login', title: t('addStaff.rail.loginT'), done: sending || linking, sub: linking ? t('addStaff.link.rail') : sending ? t('addStaff.rail.loginNow') : givesLogins ? t(`addStaff.rail.loginLater2.${pron}`) : t('addStaff.rail.loginAdmin'), todo: false },
-    ...(isTeacher || !form.job
-      ? [
-          editing
-            ? { key: 'rooms', title: t('addStaff.rail.roomsT'), done: rooms > 0, sub: rooms > 0 ? t('addStaff.edit.rooms', { count: rooms, n: n(rooms) }) : t('addStaff.edit.roomsNone'), todo: false }
-            : { key: 'rooms', title: t('addStaff.rail.roomsT'), done: false, sub: form.classroomsNow ? t('addStaff.rail.roomsNow') : t(`addStaff.rail.roomsLater.${pron}`), todo: false },
-        ]
-      : []),
+    { key: 'role', title: t('addStaff.rail.roleT'), sub: form.job ? t('addStaff.rail.roleDone', { job: jobName, date: form.hireDate ? format(form.hireDate, 'monthDay') : '' }) : t('addStaff.rail.roleTodo') },
+    { key: 'login', title: t('addStaff.rail.loginT'), sub: loginText },
+    ...(isTeacher || !form.job ? [{ key: 'rooms', title: t('addStaff.rail.roomsT'), sub: rooms > 0 ? t('addStaff.edit.rooms', { count: rooms, n: n(rooms) }) : t('addStaff.edit.roomsNone') }] : []),
   ]
   // The dock's line: the job, then when they start (only once a job is picked, so it never opens on a lone "·").
   const dockParts = [jobName, jobName && startsOn ? t('addStaff.dock.starts', { date: startsOn }) : ''].filter(Boolean)
@@ -408,7 +310,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
       {/* A phone's task bar already carries the title. */}
       <header className={cn('flex flex-col gap-1', shellCancel && 'max-md:sr-only')}>
         <h1 className="title-1 m-0 text-[rgb(var(--text-primary))]">{pageTitle}</h1>
-        <p className="max-w-xl text-sm text-[rgb(var(--text-secondary))]">{editing ? t('addStaff.edit.sub') : t('addStaff.sub')}</p>
+        <p className="max-w-xl text-sm text-[rgb(var(--text-secondary))]">{t('addStaff.edit.sub')}</p>
       </header>
 
       {hasRefusal && (
@@ -446,29 +348,9 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
                 <Segmented labelId="add-gender" value={form.gender} options={GENDERS.map((g) => ({ value: g, label: t(`addStaff.gender.${g}`) }))} onChange={(g) => set({ gender: g })} />
               </div>
             </div>
-            {editing && (
-              <Field label={t('addStaff.who.staffId')} optionalText={null} readOnly helperText={t('addStaff.edit.staffIdHint')} controlId="add-staff-id">
-                <Input id="add-staff-id" className="font-mono" value={staffId || '—'} readOnly />
-              </Field>
-            )}
-            {match && (
-              <div role="note" className={cn('flex items-start gap-3 rounded-xl px-4 py-3 text-sm leading-5', SOFT.neutral)}>
-                <Users className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>
-                  <b className="font-semibold">{t('addStaff.dup.left', { name: match.name })}</b>{' '}
-                  {match.today.kind === 'left'
-                    ? t(`addStaff.dup.${match.today.on ? 'leftMore' : 'leftMoreUndated'}.${pronounsOf(match.staff.gender as Gender | undefined)}`, { name: match.name, date: match.today.on ? format(match.today.on, 'medium') : '', what: [t(jobKey(match.staff.role), { defaultValue: match.staff.role }), match.staff.title, staffCode(match.staff)].filter(Boolean).join(' · ') })
-                    : t('addStaff.dup.onStaff', { name: match.name, what: [t(jobKey(match.staff.role), { defaultValue: match.staff.role }), staffCode(match.staff)].filter(Boolean).join(' · ') })}{' '}
-                  {match.today.kind === 'left' && !match.staff.archivedAt ? (
-                    <button type="button" className="font-semibold underline" onClick={() => setRehire(match.staff)}>{t('addStaff.dup.rehire')}</button>
-                  ) : (
-                    <button type="button" className="font-semibold underline" onClick={() => void navigate({ to: '/staff/$staffId', params: { staffId: match.id } })}>{t('addStaff.dup.open')}</button>
-                  )}
-                  {' · '}
-                  <button type="button" className="underline" onClick={() => setNotThem(match.id)}>{t('addStaff.dup.someoneElse')}</button>
-                </span>
-              </div>
-            )}
+            <Field label={t('addStaff.who.staffId')} optionalText={null} readOnly helperText={t('addStaff.edit.staffIdHint')} controlId="add-staff-id">
+              <Input id="add-staff-id" className="font-mono" value={staffId || '—'} readOnly />
+            </Field>
           </section>
 
           <section className={STEP} aria-labelledby="add-job">
@@ -478,19 +360,17 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
               done={!!form.job}
               title={t('addStaff.job.title')}
             />
-            <JobPicker value={form.job} onChange={(job) => set({ job })} disabled={editing} invalid={!!show('job')} describedBy={show('job') ? 'add-job-error' : editing ? 'add-job-locked' : undefined} />
+            <JobPicker value={form.job} onChange={(job) => set({ job })} disabled invalid={!!show('job')} describedBy={show('job') ? 'add-job-error' : 'add-job-locked'} />
             {show('job') && <p id="add-job-error" className="text-sm font-semibold text-[rgb(var(--state-danger-fg))]">{show('job')}</p>}
-            {editing && (
-              <Note>
-                <span id="add-job-locked">{t('addStaff.edit.jobLocked')}</span>
-                <button type="button" className={LINK} onClick={toTab('work')}>{t('addStaff.edit.jobOpenWork')}</button>
-              </Note>
-            )}
+            <Note>
+              <span id="add-job-locked">{t('addStaff.edit.jobLocked')}</span>
+              <button type="button" className={LINK} onClick={toTab('work')}>{t('addStaff.edit.jobOpenWork')}</button>
+            </Note>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Field label={t('addStaff.job.jobTitle')} optionalText={t('addStaff.optional')} helperText={t('addStaff.job.titleHint')} controlId="add-title">
                 <Input id="add-title" value={form.title} placeholder={t('addStaff.job.titlePh')} onChange={(e) => set({ title: e.target.value })} />
               </Field>
-              {editing && !hireDateEditable ? (
+              {!hireDateEditable ? (
                 <Field label={t('addStaff.job.starts')} optionalText={null} readOnly helperText={t('addStaff.edit.startsLocked')} controlId="add-starts">
                   <Input id="add-starts" value={startsOn || '—'} readOnly />
                 </Field>
@@ -523,57 +403,46 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
                 />
               )}
             </div>
-            {editing && (
-              <Note>
-                <span>{t('addStaff.edit.status', { status: statusLabel(t, staff.employmentStatus) })}</span>
-                <button type="button" className={LINK} onClick={() => setStatusOpen(true)}>{t('staffLook.changeStatus')}</button>
-              </Note>
-            )}
+            <Note>
+              <span>{t('addStaff.edit.status', { status: statusLabel(t, staff.employmentStatus) })}</span>
+              <button type="button" className={LINK} onClick={() => setStatusOpen(true)}>{t('staffLook.changeStatus')}</button>
+            </Note>
             {isTeacher && (
-              <>
-                <div className="flex flex-col gap-1.5">
-                  <Label id="add-teaches">{t('addStaff.job.teaches')}</Label>
-                  <div className="flex flex-wrap gap-2" role="group" aria-labelledby="add-teaches">
-                    {subjects.map((s) => (
-                      <ChoiceChip key={s.key} role="checkbox" on={form.subjects.includes(s.label)} tone="neutral" icon={SUBJECT_ICON[s.key]} onClick={() => toggleSubject(s.label)}>{s.label}</ChoiceChip>
-                    ))}
-                    {custom.map((s) => (
-                      <ChoiceChip key={s} role="checkbox" on tone="neutral" icon={<b className="text-xs font-bold">{s.charAt(0)}</b>} onClick={() => toggleSubject(s)}>{s}</ChoiceChip>
-                    ))}
-                    {newSubject === null ? (
-                      <button type="button" onClick={() => setNewSubject('')} className={cn('inline-flex h-10 items-center gap-2 rounded-full border border-dashed border-[rgb(var(--border-primary)/0.6)] pl-1 pr-3.5 text-sm text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))]', FOCUS)}>
-                        <span className={cn('grid h-8 w-8 place-items-center rounded-full', SOFT.neutral)} aria-hidden="true"><Plus className="h-4 w-4" /></span>
-                        {t('addStaff.job.another')}
-                      </button>
-                    ) : (
-                      <Input
-                        autoFocus
-                        aria-label={t('addStaff.job.another')}
-                        className="h-10 w-full sm:w-48"
-                        value={newSubject}
-                        placeholder={t('addStaff.job.anotherPh')}
-                        onChange={(e) => setNewSubject(e.target.value)}
-                        onBlur={() => setNewSubject(null)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault()
-                            const v = newSubject.trim()
-                            if (v && !form.subjects.includes(v)) set({ subjects: [...form.subjects, v] })
-                            setNewSubject(null)
-                          } else if (e.key === 'Escape') setNewSubject(null)
-                        }}
-                      />
-                    )}
-                  </div>
+              <div className="flex flex-col gap-1.5">
+                <Label id="add-teaches">{t('addStaff.job.teaches')}</Label>
+                <div className="flex flex-wrap gap-2" role="group" aria-labelledby="add-teaches">
+                  {subjects.map((s) => (
+                    <ChoiceChip key={s.key} role="checkbox" on={form.subjects.includes(s.label)} tone="neutral" icon={SUBJECT_ICON[s.key]} onClick={() => toggleSubject(s.label)}>{s.label}</ChoiceChip>
+                  ))}
+                  {custom.map((s) => (
+                    <ChoiceChip key={s} role="checkbox" on tone="neutral" icon={<b className="text-xs font-bold">{s.charAt(0)}</b>} onClick={() => toggleSubject(s)}>{s}</ChoiceChip>
+                  ))}
+                  {newSubject === null ? (
+                    <button type="button" onClick={() => setNewSubject('')} className={cn('inline-flex h-10 items-center gap-2 rounded-full border border-dashed border-[rgb(var(--border-primary)/0.6)] pl-1 pr-3.5 text-sm text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))]', FOCUS)}>
+                      <span className={cn('grid h-8 w-8 place-items-center rounded-full', SOFT.neutral)} aria-hidden="true"><Plus className="h-4 w-4" /></span>
+                      {t('addStaff.job.another')}
+                    </button>
+                  ) : (
+                    <Input
+                      autoFocus
+                      aria-label={t('addStaff.job.another')}
+                      className="h-10 w-full sm:w-48"
+                      value={newSubject}
+                      placeholder={t('addStaff.job.anotherPh')}
+                      onChange={(e) => setNewSubject(e.target.value)}
+                      onBlur={() => setNewSubject(null)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          const v = newSubject.trim()
+                          if (v && !form.subjects.includes(v)) set({ subjects: [...form.subjects, v] })
+                          setNewSubject(null)
+                        } else if (e.key === 'Escape') setNewSubject(null)
+                      }}
+                    />
+                  )}
                 </div>
-                {!editing && (
-                  <div className="flex flex-col gap-1.5">
-                    <Label id="add-rooms">{t('addStaff.job.classrooms')}</Label>
-                    <Segmented labelId="add-rooms" value={form.classroomsNow ? 'now' : 'later'} options={[{ value: 'later', label: t(`addStaff.job.later.${pron}`) }, { value: 'now', label: t('addStaff.job.pickNow') }]} onChange={(v) => set({ classroomsNow: v === 'now' })} />
-                    <p className="text-xs text-[rgb(var(--text-secondary))]">{t('addStaff.job.classroomsHint')}</p>
-                  </div>
-                )}
-              </>
+              </div>
             )}
           </section>
 
@@ -598,7 +467,6 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
                     value={form.email}
                     onChange={(e) => {
                       set({ email: e.target.value })
-                      setFoundLogin(null)
                       setEmailTaken(null)
                     }}
                     onBlur={() => void checkEmail()}
@@ -618,11 +486,6 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
                   {t('addStaff.contact.duplicate', { name: `${emailTaken.firstName} ${emailTaken.lastSurname}` })}
                   <button type="button" className="font-semibold underline" onClick={leave(() => void navigate({ to: '/staff/$staffId', params: { staffId: emailTaken.staffId } }))}>{t('addStaff.contact.openThem')}</button>
                 </span>
-              </InlineAlert>
-            )}
-            {foundLogin && (
-              <InlineAlert variant="info" title={t('addStaff.link.found', { name: loginName })}>
-                {t('addStaff.link.foundMore')}
               </InlineAlert>
             )}
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -697,54 +560,19 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
             </section>
           )}
 
-          {(editing || givesLogins) && <section className={STEP} aria-labelledby="add-login">
-            {editing ? (
-              <>
-                <RuleHead n={next()} id="add-login" done={login === 'active'} title={t('addStaff.login.title')} />
-                <Note>
-                  <span>{loginText}</span>
-                  {!givesLogins ? null : login === 'none' && canGiveLogin(staff) ? (
-                    <button type="button" className={LINK} onClick={() => setGiveLoginOpen(true)}>{t('staffLook.do.giveLogin')}</button>
-                  ) : login === 'invited' && staff.userId ? (
-                    <button type="button" className={LINK} onClick={() => void sendAgain()}>{t('staffLook.do.resendLogin')}</button>
-                  ) : login !== 'none' ? (
-                    <button type="button" className={LINK} onClick={toTab('access')}>{t('addStaff.edit.manageLogin')}</button>
-                  ) : null}
-                </Note>
-              </>
-            ) : foundLogin ? (
-              <>
-                <RuleHead n={next()} id="add-login" done={linking} title={t('addStaff.login.title')} />
-                <Label id="add-link">{t('addStaff.link.label')}</Label>
-                <Segmented
-                  labelId="add-link"
-                  value={linkLogin ? 'link' : 'later'}
-                  options={[{ value: 'link', label: t('addStaff.link.now') }, { value: 'later', label: t('addStaff.login.later') }]}
-                  onChange={(v) => setLinkLogin(v === 'link')}
-                />
-                <p className="text-xs text-[rgb(var(--text-secondary))]">
-                  {linkLogin ? t('addStaff.link.goes', { name: loginName, email: foundLogin.email }) : t('addStaff.link.notNow')}
-                  {linkLogin && signIn && <> {t('addStaff.link.adds', { role: t(`lifecycle.schoolRole.${signIn}`) })}</>}
-                </p>
-              </>
-            ) : (
-              <>
-                <RuleHead n={next()} id="add-login" done={sending} title={t('addStaff.login.title')} hint={t('addStaff.login.hint')} />
-                <Label id="add-send">{t('addStaff.login.send')}</Label>
-                <Segmented
-                  labelId="add-send"
-                  value={form.sendLogin ? 'now' : 'later'}
-                  options={[{ value: 'now', label: t('addStaff.login.now') }, { value: 'later', label: t('addStaff.login.later') }]}
-                  onChange={(v) => set({ sendLogin: v === 'now' })}
-                />
-                {form.sendLogin && placeholderEmail && <InlineAlert variant="warning">{t('addStaff.login.placeholder')}</InlineAlert>}
-                <p className="text-xs text-[rgb(var(--text-secondary))]">
-                  {sending ? t('addStaff.login.goes', { email: form.email.trim() || t('addStaff.rail.theirEmail') }) : t(`addStaff.login.notNow.${pron}`)}
-                  {signIn && <> {t('addStaff.login.signsInAs', { role: t(`lifecycle.schoolRole.${signIn}`) })}</>}
-                </p>
-              </>
-            )}
-          </section>}
+          <section className={STEP} aria-labelledby="add-login">
+            <RuleHead n={next()} id="add-login" done={login === 'active'} title={t('addStaff.login.title')} />
+            <Note>
+              <span>{loginText}</span>
+              {!givesLogins ? null : login === 'none' && canGiveLogin(staff) ? (
+                <button type="button" className={LINK} onClick={() => setGiveLoginOpen(true)}>{t('staffLook.do.giveLogin')}</button>
+              ) : login === 'invited' && staff.userId ? (
+                <button type="button" className={LINK} onClick={() => void sendAgain()}>{t('staffLook.do.resendLogin')}</button>
+              ) : login !== 'none' ? (
+                <button type="button" className={LINK} onClick={toTab('access')}>{t('addStaff.edit.manageLogin')}</button>
+              ) : null}
+            </Note>
+          </section>
         </div>
 
         <aside className="flex min-w-0 flex-col gap-3 xl:sticky xl:top-4" aria-label={t('addStaff.rail.label')}>
@@ -763,7 +591,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
             back={[{ label: t('addStaff.card.emergency'), value: form.emergency.trim() || '—' }]}
           />
           <ul className="flex flex-col divide-y divide-[rgb(var(--border-secondary))] rounded-2xl bg-[rgb(var(--background-secondary))] px-4">
-            {steps.filter((x) => x.key !== 'record').map((x) => (
+            {steps.map((x) => (
               <li key={x.key} className="flex flex-col py-3">
                 <b className="text-sm font-semibold text-[rgb(var(--text-primary))]">{x.title}</b>
                 <span className="text-sm text-[rgb(var(--text-secondary))]">{x.sub}</span>
@@ -771,7 +599,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
             ))}
           </ul>
           <p className="text-xs leading-5 text-[rgb(var(--text-secondary))]">
-            {editing ? <>{t('addStaff.rail.noteA')} <b className="font-semibold text-[rgb(var(--text-primary))]">{t('addStaff.edit.save')}</b>.</> : t('addStaff.card.note')}
+            {t('addStaff.rail.noteA')} <b className="font-semibold text-[rgb(var(--text-primary))]">{t('addStaff.edit.save')}</b>.
           </p>
         </aside>
       </div>
@@ -785,31 +613,14 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
             </span>
           ) : undefined
         }
-        status={
-          tried && Object.keys(errors).length > 0
-            ? t('addStaff.fix', { count: Object.keys(errors).length })
-            : editing
-              ? dirty
-                ? t('addStaff.edit.unsaved')
-                : undefined
-              : name && !phoneOk
-                ? t('addStaff.dock.toFinish', { count: 1, n: n(1), what: t('addStaff.rail.whatMobile') })
-                : undefined
-        }
+        status={tried && Object.keys(errors).length > 0 ? t('addStaff.fix', { count: Object.keys(errors).length }) : dirty ? t('addStaff.edit.unsaved') : undefined}
         statusTone={tried && Object.keys(errors).length > 0 ? 'danger' : 'warning'}
-        leading={editing ? undefined : <Switch checked={another} onChange={setAnother} label={t('addStaff.dock.another')} size="sm" />}
-        secondary={editing || !shellCancel ? { label: t('addStaff.cancel'), onPress: cancel } : undefined}
-        primary={{
-          label: editing ? t('addStaff.edit.save') : linking ? t('addStaff.link.save') : sending ? t('addStaff.saveSend') : form.firstName.trim() && form.job ? t(`addStaff.${articleFor(form.job)}`, { name: form.firstName.trim(), job: jobName.replace(/^([A-Z])([a-z])/, (_, x: string, y: string) => x.toLowerCase() + y) }) : t('addStaff.save'),
-          onPress: () => void submit(),
-          disabled: saving,
-          busy: saving,
-        }}
+        secondary={{ label: t('addStaff.cancel'), onPress: cancel }}
+        primary={{ label: t('addStaff.edit.save'), onPress: () => void submit(), disabled: saving, busy: saving }}
       />
 
-      {rehire && <EmploymentStatusDialog staff={rehire} initialStatus="active" onClose={() => setRehire(null)} />}
-      {editing && statusOpen && <EmploymentStatusDialog staff={staff} onClose={() => setStatusOpen(false)} />}
-      {editing && giveLoginOpen && <GiveLoginDialog staff={staff} row={row} onClose={() => setGiveLoginOpen(false)} />}
+      {statusOpen && <EmploymentStatusDialog staff={staff} onClose={() => setStatusOpen(false)} />}
+      {giveLoginOpen && <GiveLoginDialog staff={staff} row={row} onClose={() => setGiveLoginOpen(false)} />}
       {confirmSheet}
     </div>
   )

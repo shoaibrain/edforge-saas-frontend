@@ -1,6 +1,6 @@
 /**
- * People › a person › Edit (/people/staff/$staffId/edit?from=): the Add staff
- * form in edit mode, filled from GET /staff/:id. `from` is the profile tab
+ * People › a person › Edit (/people/staff/$staffId/edit?from=): the staff
+ * form, filled from GET /staff/:id. `from` is the profile tab
  * Edit was opened from; Save and Cancel go back to it.
  */
 import { Link, useParams, useSearch } from '@tanstack/react-router'
@@ -41,5 +41,5 @@ export default function StaffEditPage() {
     )
   }
   // Keyed by the record so a different person never inherits the last one's form.
-  return <StaffFormPage key={staff.staffId} mode="edit" staff={staff} from={from} />
+  return <StaffFormPage key={staff.staffId} staff={staff} from={from} />
 }

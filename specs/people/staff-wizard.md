@@ -1,36 +1,26 @@
-# People — Staff Creation Wizard (`/people/staff/new`)
+# People — Add staff (`/people/staff/new`)
 
-The 5-step staff creation wizard (`StaffWizard`, built on `@edforge/wizard`):
-`personal → contact → employment → assignment → review`. `activeStep`
-(`currentStep`) is React state (0-indexed), no URL param. Same remote +
-active-school gating.
+One task page (`AddStaffPage`): Who is joining → What they do → How to reach
+them → Sign-in (organization admin only), beside the ID card they make. One
+button, which names the result. Same remote + active-school gating as the rest
+of People.
 
 ## Load
-- **No API call on initial render.** `GET /api/schools` fires only when the user
-  reaches the Assignment step (already covered by the shell `/schools` mock).
-  Submit on the Review step fires ONE of:
-  - `POST /api/staff/with-user` when "Create user account" is toggled on
-    (toast "Staff member and user account created successfully"), or
-  - `POST /api/staff` otherwise (toast "Staff member created successfully"),
-  - then `POST /api/staff/:id/assignments` per additional assignment.
+- `GET /api/staff`, `GET /api/academics/sections` and `GET /api/schools/:id`
+  (the card's colours). Leaving the email field reads
+  `GET /api/staff/by-email` and `GET /api/users`.
+- Saving fires ONE of:
+  - `POST /api/staff/with-user` while the login is given (the default), or
+  - `POST /api/staff` when it is left for later,
+  - then `PATCH /api/academics/sections/:id` per class handed to a teacher.
 
 ## Cases
-1. **Wizard mounts on step 1** (@smoke). Navigate to `/people/staff/new`; the
-   page header "Add Staff Member" + the "Personal Info" step + the
-   "Wizard progress" stepper render, with the "Continue" primary action and the
-   required "First Name" field. No console errors, no module error.
-
-## Follow-up (not in this PR)
-Full create drive (fill all 5 steps → assert the exact `POST /staff` |
-`/staff/with-user` body + assignment fan-out via `captureStaffWrites`). Deferred
-because each step gates "Continue" on step-specific required fields (firstName /
-lastName / staffId, then contact, employment, assignment) — a reliable drive
-needs per-step field mapping. `captureStaffWrites` (e2e/fixtures/people.ts) is
-already in place to record the fan-out when that spec is written.
+1. **A teacher without a login** (@smoke): name, job, subject, work email,
+   Sign-in "Later"; the create carries them and the new profile opens.
+2. **With the login**: the default; the page says the invite goes on save.
 
 ## Stable chrome
-- `heading` "Add Staff Member" (page header).
-- Step title "Personal Info"; field label "First Name".
-- `navigation` `aria-label` "Wizard progress".
-- Buttons: "Continue" (steps 1–4), "Back" (steps 2–5), "Create Staff Member"
-  (final). Nav labels are hardcoded English from `@edforge/wizard`.
+- `heading` "Add staff" (page header, desktop).
+- Labels "Full name", "Joins on", "Subject", "Mobile", "Work email".
+- Job and sign-in choices are radios.
+- The commit button reads "Add <first name> as <job>".

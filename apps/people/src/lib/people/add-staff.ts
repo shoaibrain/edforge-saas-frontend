@@ -2,7 +2,7 @@
  * Add staff and Edit staff, as data: one form, what it checks, the create it
  * sends, and — for an existing person — the form read back from the record
  * (`formFromStaff`) and the PATCH of only what changed (`toUpdateStaff`).
- * Classrooms always come later, from the profile. The sign-in role follows
+ * The sign-in role follows
  * the job on the server (Teacher for a teacher, Staff for office and support);
  * another one is given afterwards on the Access tab or in Users & Access.
  *
@@ -41,8 +41,6 @@ export interface AddStaffForm {
   emergency: string
   /** Send the login now, or give it later from the profile. */
   sendLogin: boolean
-  /** Open the profile's Work tab after saving, to pick classrooms. */
-  classroomsNow: boolean
   /** The school's department, when it has any. */
   departmentId: string
   // Government register (CEHRD IEMIS Flash-II), PABSON only. '' = not given.
@@ -78,7 +76,6 @@ export function emptyAddStaffForm(today: string): AddStaffForm {
     street: '',
     emergency: '',
     sendLogin: false,
-    classroomsNow: false,
     departmentId: '',
     emisStaffId: '',
     nationality: '',
@@ -249,7 +246,6 @@ export function formFromStaff(s: StaffResponseDto, opts: { isPabson?: boolean; s
     street: address?.streetNumberName ?? '',
     emergency: first ? [first.name, first.relationship, first.phone].filter(Boolean).join(', ') : '',
     sendLogin: false,
-    classroomsNow: false,
     departmentId: s.departmentId ?? '',
     emisStaffId: s.emisStaffId ?? '',
     nationality: s.nationality ?? '',
