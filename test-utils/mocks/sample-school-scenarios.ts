@@ -450,6 +450,17 @@ const ADD_SECTION = [
     return HttpResponse.json({ items: rooms.map((room, i) => ({ locationId: relatedId(SAMPLE.school.id, `10c${String(i).padStart(5, '0')}`), schoolId: SAMPLE.school.id, roomNumber: room, isActive: true })), hasMore: false })
   }),
 ]
+// The drawn Rooms page: 26 classrooms by floor, a lab and four shared rooms.
+const SETUP_ROOMS = [
+  ...SAMPLE.classes.map((c) => c.room).filter((r) => r.startsWith('Room ')).map((r) => ({ roomNumber: r.slice(5), locationType: 'classroom', floorNumber: Number(r[5]) })),
+  ...['Sunflower', 'Rainbow', 'Butterfly'].map((roomNumber) => ({ roomNumber, locationType: 'classroom', buildingName: 'Early years' })),
+  { roomNumber: 'Science lab', locationType: 'lab' },
+  { roomNumber: 'Library', locationType: 'library' },
+  { roomNumber: 'Auditorium', locationType: 'auditorium' },
+  { roomNumber: 'Health room', locationType: 'other' },
+  { roomNumber: 'Staff room', locationType: 'office' },
+].map((room, i) => ({ locationId: relatedId(SAMPLE.school.id, `10d${String(i).padStart(5, '0')}`), schoolId: SAMPLE.school.id, capacity: 20, isActive: true, version: 1, ...room }))
+const ROOMS_PAGE = [http.get('/api/schools/:schoolId/locations', () => HttpResponse.json({ items: SETUP_ROOMS, hasMore: false }))]
 const NEW = 'shell-today-new-school'
 const none = () => HttpResponse.json({ items: [], hasMore: false })
 /** A school before its first day with nobody enrolled: no timetable and no fees yet. */
@@ -885,6 +896,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   'final-inquiries-public-form:default': [
     http.get('/api/public-inquiries/:token', () => HttpResponse.json({ schoolName: SAMPLE.school.name, grades: ['1', '2', '3', '4', '5', '6', '7', '8'] })),
   ],
+  'shell-settings-rooms:default': ROOMS_PAGE,
   ...PHOTO_SCENARIOS,
   ...RULES_SCENARIOS,
   // A state the person reaches by pressing a preset or typing reads the school as it is.

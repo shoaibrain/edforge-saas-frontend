@@ -261,6 +261,7 @@ describe('phone (PhoneRooms)', () => {
 describe('settings page (drawn)', () => {
   beforeEach(() => {
     route.manage = undefined
+    route.navigate.mockClear()
   })
   afterEach(() => {
     route.manage = true
@@ -268,11 +269,14 @@ describe('settings page (drawn)', () => {
 
   it('counts classrooms by floor, each row opening the editor', async () => {
     renderPage()
-    const first = await screen.findByRole('link', { name: /First floor/ })
+    const first = await screen.findByRole('button', { name: /First floor/ })
     expect(first).toHaveTextContent('101')
-    expect(first).toHaveAttribute('href', '/academics/setup/rooms')
-    expect(screen.getByRole('link', { name: /Second floor/ })).toHaveTextContent('102')
-    expect(screen.getByRole('link', { name: /Other classrooms/ })).toHaveTextContent('B-1')
+    fireEvent.click(first)
+    expect(route.navigate).toHaveBeenCalledWith({ to: '/academics/setup/rooms', search: { manage: true } })
+    expect(screen.getByRole('button', { name: /Second floor/ })).toHaveTextContent('102')
+    expect(screen.getByRole('button', { name: /Other classrooms/ })).toHaveTextContent('B-1')
+    fireEvent.click(screen.getByRole('button', { name: 'Add a room' }))
+    expect(route.navigate).toHaveBeenCalledTimes(2)
     expect(screen.queryByRole('button', { name: 'Add room' })).not.toBeInTheDocument()
     expect(screen.queryByText(/A principal or an organization admin can change them/)).not.toBeInTheDocument()
   })
@@ -280,12 +284,13 @@ describe('settings page (drawn)', () => {
   it('offers the first room to someone who can add it', async () => {
     svc.rooms = []
     renderPage()
-    expect(await screen.findByRole('link', { name: 'Add a room' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Add a room' })).toBeInTheDocument()
   })
 
   it('reads only for someone who cannot change rooms', async () => {
     perms.granted = new Set(['view:scheduling'])
     renderPage()
     expect(await screen.findByText(/A principal or an organization admin can change them/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /floor|Add a room/ })).not.toBeInTheDocument()
   })
 })

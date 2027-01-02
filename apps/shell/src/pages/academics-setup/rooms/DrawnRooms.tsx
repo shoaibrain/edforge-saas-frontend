@@ -4,8 +4,8 @@
  * room is added, changed or deleted until the settings editors are drawn. The
  * drawn rules and scope lines are left out: the server holds no value for them.
  */
-import { Link } from '@tanstack/react-router'
-import { ChevronRight } from 'lucide-react'
+import { useNavigate } from '@tanstack/react-router'
+import { ChevronRight, Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
 import { useDockPlace } from '@edforge/config/dock-place'
@@ -31,6 +31,7 @@ export function DrawnRoomsPage({ schoolId, readOnly, canCreate }: { schoolId: st
   const { k, n, language } = useRoomsText()
   const { t } = useTranslation('nav')
   const { activeSchool } = useActiveSchool()
+  const navigate = useNavigate()
   const data = useRoomsData(schoolId)
   const phone = useBreakpoint() === 'phone'
   useDockPlace({ shape: 'record', kind: 'SchoolSettings', back: { label: t('settings'), href: '/settings' } })
@@ -56,18 +57,30 @@ export function DrawnRoomsPage({ schoolId, readOnly, canCreate }: { schoolId: st
     return k('drawn.more', { names: names.slice(0, 2).join(', '), n: n(names.length - 2) })
   }
 
+  const row = 'flex min-h-14 w-full items-center gap-3 px-4 py-2'
+  const inside = (line: DrawnLine, counted: boolean) => (
+    <>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <b className="text-base leading-5.5 font-medium">{title(line)}</b>
+        {detail(line) && <small className="text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{detail(line)}</small>}
+      </span>
+      {counted && <span className="text-phone-subhead tabular-nums text-[rgb(var(--text-secondary))]">{n(line.names.length)}</span>}
+    </>
+  )
+
+  // Someone who changes nothing gets the facts with nothing to press.
   const rows = (lines: DrawnLine[], counted: boolean) => (
     <ul role="list" className="m-0 list-none overflow-hidden rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-0">
       {lines.map((line) => (
         <li key={line.key} className="border-t border-[rgb(var(--separator))] first:border-t-0">
-          <Link {...EDITOR} className={`flex min-h-14 items-center gap-3 px-4 py-2 text-[rgb(var(--text-primary))] no-underline ${focusRingInset}`}>
-            <span className="flex min-w-0 flex-1 flex-col">
-              <b className="text-base leading-5.5 font-medium">{title(line)}</b>
-              {detail(line) && <small className="text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{detail(line)}</small>}
-            </span>
-            {counted && <span className="tabular-nums text-[rgb(var(--text-secondary))]">{n(line.names.length)}</span>}
-            <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-[rgb(var(--text-tertiary))]" />
-          </Link>
+          {canCreate ? (
+            <button type="button" onClick={() => void navigate(EDITOR)} className={`${row} cursor-pointer border-0 bg-transparent text-left font-[inherit] text-[rgb(var(--text-primary))] ${focusRingInset}`}>
+              {inside(line, counted)}
+              <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none" />
+            </button>
+          ) : (
+            <div className={row}>{inside(line, counted)}</div>
+          )}
         </li>
       ))}
     </ul>
@@ -76,7 +89,7 @@ export function DrawnRoomsPage({ schoolId, readOnly, canCreate }: { schoolId: st
   return (
     <SettingsPage
       busy={data.isLoading}
-      head={<PageHead title={k('title')} sub={activeSchool?.name} className={phone ? '[&>div]:mt-0' : undefined} />}
+      head={<PageHead title={k('title')} sub={activeSchool?.name} schoolLine className={phone ? '[&>div]:mt-0' : undefined} />}
     >
       {data.isLoading ? (
         <SettingsSkeleton />
@@ -87,15 +100,23 @@ export function DrawnRoomsPage({ schoolId, readOnly, canCreate }: { schoolId: st
           <b>{k('drawn.emptyTitle')}</b>
           <span className="text-[rgb(var(--text-secondary))]">{k(canCreate ? 'drawn.emptyBody' : 'drawn.emptyBodyReadOnly')}</span>
           {canCreate && (
-            <Link {...EDITOR} className="ef-btn filled touch">
+            <button type="button" className="ef-btn filled touch" onClick={() => void navigate(EDITOR)}>
               {k('drawn.add')}
-            </Link>
+            </button>
           )}
         </div>
       ) : (
         <>
           {classrooms.length > 0 && (
-            <SettingsSection title={k('drawn.classrooms')}>{rows(classrooms, true)}</SettingsSection>
+            <SettingsSection title={k('drawn.classrooms')}>
+              {rows(classrooms, true)}
+              {canCreate && (
+                <button type="button" className="ef-tlink mx-2! mt-1 mb-0 phone:mb-3.5 inline-flex items-center gap-1.5 text-phone-subhead! leading-[1.35] font-semibold! text-tint-ink!" onClick={() => void navigate(EDITOR)}>
+                  <Plus aria-hidden="true" className="h-4.5 w-4.5" />
+                  {k('drawn.add')}
+                </button>
+              )}
+            </SettingsSection>
           )}
           {shared.length > 0 && (
             <SettingsSection title={k('drawn.shared')} foot={k('drawn.foot')}>
