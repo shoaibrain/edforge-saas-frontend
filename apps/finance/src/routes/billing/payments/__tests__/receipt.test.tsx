@@ -19,6 +19,7 @@ const h = vi.hoisted(() => ({
   invoice: undefined as unknown,
   online: true,
   kept: undefined as Blob | undefined,
+  paperFailed: false,
   saved: [] as unknown[][],
   calendar: 'gregorian',
   sheet: undefined as undefined | { rules?: boolean; onConfirm: (data: Record<string, unknown>) => Promise<void> },
@@ -26,7 +27,14 @@ const h = vi.hoisted(() => ({
 
 const idle = { mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }
 
-vi.mock('@edforge/ui', async (load) => ({ ...(await load<Record<string, unknown>>()), useOnlineStatus: () => h.online }))
+vi.mock('@edforge/ui', async (load) => ({
+  ...(await load<Record<string, unknown>>()),
+  useOnlineStatus: () => h.online,
+  // The shared paper draws the file; here only what the page hands it matters.
+  PdfPaper: (p: { label: string; file?: Blob; failed?: boolean; offline?: boolean }) => (
+    <div role="group" aria-label={p.label} data-file={p.file ? 'yes' : 'no'} data-failed={String(!!p.failed)} data-offline={String(!!p.offline)} />
+  ),
+}))
 vi.mock('@edforge/abac', () => ({ usePersonas: () => h.personas, useFinanceFlag: () => h.askFlag }))
 vi.mock('@edforge/api-client', () => ({ apiGet: vi.fn() }))
 vi.mock('@tanstack/react-query', () => ({ useQuery: () => ({ data: { principalName: 'Margaret Whitfield' } }) }))
@@ -60,7 +68,7 @@ vi.mock('../../../../layouts/FinanceLayout', () => ({ useFinanceSettings: () => 
 vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => h.today, useSchoolTimeZone: () => h.zone }))
 vi.mock('../../../../hooks/useCurrentUserName', () => ({ useCurrentUserName: () => 'Kevin Doyle' }))
 vi.mock('../../../../lib/share-receipt', () => ({ useShareReceipt: () => idle, savePdfCopy: (...a: unknown[]) => h.saved.push(a), receiptFileName: () => 'R-1131.pdf' }))
-vi.mock('../../../../lib/useKeptReceiptPdf', () => ({ useKeptReceiptPdf: () => ({ data: h.kept, isError: false, keep: vi.fn() }) }))
+vi.mock('../../../../lib/useKeptReceiptPdf', () => ({ useKeptReceiptPdf: () => ({ data: h.kept, isError: h.paperFailed, keep: vi.fn(), retry: vi.fn() }) }))
 vi.mock('../../../../components/billing/payments/RefundPaymentDialog', () => ({ RefundPaymentDialog: (p: NonNullable<typeof h.sheet>) => { h.sheet = p; return null } }))
 vi.mock('../../../../components/billing/payments/VoidReceiptAlert', () => ({ VoidReceiptAlert: () => null }))
 
@@ -187,36 +195,17 @@ describe('the day a recorded moment falls on', () => {
 })
 
 describe('receipt money facts', () => {
-  it('names who entered a desk payment as the receiver, never as the payer', () => {
+  it('names the payer only when the payment records one, never who entered it', () => {
     receipt.paidBy = 'Kevin Doyle'
-    render(<FinanceReceiptPage />)
-    expect(screen.getByText('receiptPage.receivedBy')).toBeTruthy()
-    expect(screen.queryByText('Kevin Doyle')).toBeNull()
-    expect(screen.queryByText('receiptPage.receivedFrom')).toBeNull()
+    const page = render(<FinanceReceiptPage />)
     expect(screen.queryByText('receiptPage.asReceived')).toBeNull()
     expect(screen.queryByText(/receiptPage\.paidBy/)).toBeNull()
+    page.unmount()
     receipt.paidBy = 'Jennifer Adams'
-  })
-
-  it('names the payer only when the payment records one', () => {
     h.payment = { ...paid, payerName: 'Jennifer Adams' }
     render(<FinanceReceiptPage />)
-    expect(screen.getByText('receiptPage.receivedFrom')).toBeTruthy()
-    expect(screen.getByText('Jennifer Adams')).toBeTruthy()
-  })
-
-  it('names no receiver when the server has only the student’s name', () => {
-    receipt.paidBy = receipt.studentName
-    render(<FinanceReceiptPage />)
-    expect(screen.queryByText('receiptPage.receivedBy')).toBeNull()
-    receipt.paidBy = 'Jennifer Adams'
-  })
-
-  it('keeps the minus on a line that takes money off', () => {
-    receipt.lineItems.push({ description: 'Sibling credit', amount: -50, taxAmount: 0, total: -50 })
-    render(<FinanceReceiptPage />)
-    expect(screen.getByText('−50')).toBeTruthy()
-    receipt.lineItems.pop()
+    expect(screen.getByText('receiptPage.asReceived')).toBeTruthy()
+    expect(screen.getByText(/receiptPage\.paidBy/)).toBeTruthy()
   })
 
   it('says what a partly refunded payment gave back, and lists the refund', () => {
@@ -232,16 +221,8 @@ describe('receipt money facts', () => {
   it('does not call a cheque paid until the bank clears it', () => {
     h.payment = { ...paid, gateway: 'cheque', clearance: 'pending' }
     render(<FinanceReceiptPage />)
-    expect(screen.getAllByText('words.payment.chequeNotCleared').length).toBe(2)
+    expect(screen.getByText('words.payment.chequeNotCleared')).toBeTruthy()
     expect(screen.queryByText('receiptPage.status.completed')).toBeNull()
-  })
-
-  it('shows what had been credited when the receipt was issued, and nothing credited later', () => {
-    h.payment = { ...paid, createdAt: '2027-01-28T18:00:00Z' }
-    h.invoice = { amountDue: 0, adjustments: [{ amount: 300, createdAt: '2027-01-20T10:00:00Z' }, { amount: 45, createdAt: '2027-02-02T10:00:00Z' }] }
-    render(<FinanceReceiptPage />)
-    expect(screen.getByText('receiptPage.credited')).toBeTruthy()
-    expect(screen.getByText('−300')).toBeTruthy()
   })
 
   it('holds the principal’s decision while offline', () => {
@@ -317,10 +298,30 @@ describe('receipt dates on a Bikram Sambat school', () => {
 })
 
 describe('receipt paper', () => {
-  it('prints no balance from the one bill, which is not the family account', () => {
+  const paper = () => screen.getByRole('group', { name: /theReceipt$/ })
+
+  it('is the file Print gives, and draws nothing of its own from the one bill', () => {
+    h.kept = new Blob(['%PDF'], { type: 'application/pdf' })
     h.invoice = { id: 'i1', invoiceNumber: 'INV-2026-0398', amountDue: 1250, adjustments: [] }
     render(<FinanceReceiptPage />)
-    expect(screen.getByLabelText(/theReceipt$/).textContent).not.toMatch(/owedNow|receiptPage\.balance|1250/)
+    expect(paper().dataset.file).toBe('yes')
+    expect(paper().textContent).toBe('')
+  })
+
+  it('tells a file that could not be read from one still on its way', () => {
+    const page = render(<FinanceReceiptPage />)
+    expect(paper().dataset).toMatchObject({ file: 'no', failed: 'false', offline: 'false' })
+    h.paperFailed = true
+    page.rerender(<FinanceReceiptPage />)
+    expect(paper().dataset.failed).toBe('true')
+    h.paperFailed = false
+  })
+
+  it('says it needs a connection, not that it failed, when offline', () => {
+    Object.assign(h, { online: false, paperFailed: true })
+    render(<FinanceReceiptPage />)
+    expect(paper().dataset).toMatchObject({ failed: 'false', offline: 'true' })
+    Object.assign(h, { online: true, paperFailed: false })
   })
 })
 
