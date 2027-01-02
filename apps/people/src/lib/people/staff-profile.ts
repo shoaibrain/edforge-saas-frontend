@@ -2,7 +2,7 @@
  * The Staff profile (design 2.0.2, people/staff/staff-profile): one home for
  * one person, shaped by who is looking. Who this is, what needs this reader,
  * the contact row, then grouped one-line rows that each open one level down
- * (`?state=teaches|leave|contact|details`).
+ * (`?state=teaches|leave|contact|details|papers`).
  *
  * The rights are the People kit's: Edit details, Record leave and Print ID
  * card for those who edit staff (admin, principal), Give a login for the
@@ -16,7 +16,7 @@ import { ENDED_EMPLOYMENT } from '../staff-lifecycle'
 import { isTaken, isWaiting } from './leave'
 import type { SectionLite } from './types'
 
-export const PROFILE_PAGES = ['teaches', 'leave', 'contact', 'details'] as const
+export const PROFILE_PAGES = ['teaches', 'leave', 'contact', 'details', 'papers'] as const
 export type ProfilePage = (typeof PROFILE_PAGES)[number]
 
 /** The record as this reader gets it: the whole record, or the directory projection a colleague reads (#2375). */
