@@ -6,7 +6,7 @@
  * Clubs, drills, health checks and fee dates are known once the server says what
  * kind each event was added as; until then an event is a school event.
  */
-import type { CalendarDateListResponseDto, CalendarDateResponseDto, ClassworkDueItemDto, ClassworkDueListDto, LeaveType, SchoolLeaveListResponse } from '@aibrains/shared-types'
+import type { CalendarDateListResponseDto, CalendarDateResponseDto, LeaveType, SchoolLeaveListResponse } from '@aibrains/shared-types'
 import { readApiError } from '@edforge/api-client'
 import { isFeatureOn } from '@edforge/api-client/features'
 import { addIsoDays, schoolToday } from '@edforge/date-utils'
@@ -159,15 +159,21 @@ export async function eventsOf(schoolId: string, months: CalendarRange, { family
   return places ? withPlaces(events, places) : events
 }
 
+/** GET /academics/classwork/due (edforge#2679), as much of an item as a day's line says. */
+interface DueWork {
+  dueDate: string
+  title: string
+}
+
 /** A student's work due between two dates; null where the server has no such read yet (off, it answers 404). */
-async function workDue(schoolId: string, { from, to }: CalendarRange, signal?: AbortSignal): Promise<ClassworkDueItemDto[] | null> {
+async function workDue(schoolId: string, { from, to }: CalendarRange, signal?: AbortSignal): Promise<DueWork[] | null> {
   const parts: CalendarRange[] = []
   for (let start = from; start <= to; start = addIsoDays(start, DETAIL_DAYS)) {
     const end = addIsoDays(start, DETAIL_DAYS - 1)
     parts.push({ from: start, to: end < to ? end : to })
   }
   try {
-    const answers = await Promise.all(parts.map((part) => apiGet<ClassworkDueListDto>('/academics/classwork/due', { schoolId, ...part }, { ...roleRequest('Student'), signal })))
+    const answers = await Promise.all(parts.map((part) => apiGet<{ items: DueWork[] }>('/academics/classwork/due', { schoolId, ...part }, { ...roleRequest('Student'), signal })))
     return answers.flatMap((answer) => answer.items)
   } catch (error) {
     if (readApiError(error).status === 404) return null
@@ -176,7 +182,7 @@ async function workDue(schoolId: string, { from, to }: CalendarRange, signal?: A
 }
 
 /** Everything due on one day is one item. */
-function dueItems(work: readonly ClassworkDueItemDto[]): CalendarItem[] {
+function dueItems(work: readonly DueWork[]): CalendarItem[] {
   const byDay = new Map<string, string[]>()
   for (const { dueDate, title } of work) byDay.set(dueDate, [...(byDay.get(dueDate) ?? []), title])
   return [...byDay].map(([day, titles]) => ({
