@@ -169,6 +169,22 @@ const MENU_ROWS = [
   ['signOut', LogOut, null],
 ] as const
 
+/** Whose menu the preview is: nobody in particular, so a person's outline stands for the face. */
+function PreviewPerson() {
+  const { t } = useTranslation('settings')
+  return (
+    <div className="mb-1 flex items-center gap-2.5 border-b border-separator px-2 pb-2.5 pt-1.5">
+      <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-background-tertiary text-text-secondary">
+        <UserRound className="h-4.5 w-4.5" />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-sm font-semibold leading-5 text-text-primary">{t('studentPhotos.preview.name')}</span>
+        <span className="block text-xs leading-4 text-text-secondary">{t('studentPhotos.preview.role')}</span>
+      </span>
+    </div>
+  )
+}
+
 /** A student's account menu, as each setting draws it; the current one is marked Now. */
 function Preview({ on }: { on: boolean }) {
   const { t } = useTranslation('settings')
@@ -184,15 +200,7 @@ function Preview({ on }: { on: boolean }) {
               {withRow === on && <span className="rounded-full bg-background-tertiary px-2 text-xs text-text-primary">{t('studentPhotos.preview.now')}</span>}
             </p>
             <div className={`rounded-2xl border border-separator bg-background-secondary p-2 ${withRow === on ? '' : 'border-dashed'}`}>
-              <div className="mb-1 flex items-center gap-2.5 border-b border-separator px-2 pb-2.5 pt-1.5">
-                <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-background-tertiary text-text-secondary">
-                  <UserRound className="h-4.5 w-4.5" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold leading-5 text-text-primary">{t('studentPhotos.preview.name')}</span>
-                  <span className="block text-xs leading-4 text-text-secondary">{t('studentPhotos.preview.role')}</span>
-                </span>
-              </div>
+              <PreviewPerson />
               {withRow && (
                 <div className="my-0.5 flex min-h-9 items-center gap-2.5 rounded-[10px] bg-[color-mix(in_srgb,rgb(var(--tint))_8%,rgb(var(--background-secondary)))] px-2 text-sm font-semibold leading-5 text-text-primary ring-2 ring-inset ring-[rgb(var(--tint))]">
                   <Camera className="h-4 w-4 flex-none text-[rgb(var(--tint))]" />
@@ -259,7 +267,7 @@ function WhichShows() {
           {steps.map(([step, Icon]) => (
             <li key={step} className="flex items-center gap-2.5">
               <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-background-tertiary text-text-secondary">
-                {step === 'initials' ? <span aria-hidden="true" className="text-[11px] font-semibold">AB</span> : <Icon className="h-4.5 w-4.5" aria-hidden="true" />}
+                {step === 'initials' ? <span aria-hidden="true" className="text-2xs font-semibold">AB</span> : <Icon className="h-4.5 w-4.5" aria-hidden="true" />}
               </span>
               <span className="min-w-0">
                 <span className="block text-sm font-semibold leading-5 text-text-primary">{t(`studentPhotos.which.${step}`)}</span>
