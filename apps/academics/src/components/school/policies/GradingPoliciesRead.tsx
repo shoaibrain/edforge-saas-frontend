@@ -7,21 +7,16 @@ import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { Award, CircleCheck, ListChecks, Lock, Pencil, type LucideIcon } from 'lucide-react'
 import type { GradingPolicyResponseDto } from '@aibrains/shared-types'
-import { useSchoolEnabledGradeOptions } from '@edforge/api-client/school-reads'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { formatSchoolTime, useSchoolDate } from '@edforge/date-utils'
-import { useTenantContext } from '@edforge/forms'
 import { EmptyState, ErrorState, NoAccess, OfflineBanner, PageHead, Skeleton, useBreakpoint, useMediaQuery, useOnlineStatus } from '@edforge/ui'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useCurrentAcademicYear } from '../../../hooks'
 import { useGradingPolicies } from '../../../hooks/useGrades'
-import { usePromotionRules } from '../../../hooks/usePromotionRules'
 import { publishTrail } from '../../../lib/classroom-title'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import { gradeWord } from '../classes/classes-model'
 import { Title } from '../../exams/stage/ExamHead'
-import { letterScale, promotionGroups, promotionKey, type PromotionGroup } from './gradingLines'
-import { archetypeDefaults } from './promotionDefaults'
+import { letterScale } from './gradingLines'
 import { useScoresDue } from './useScoresDue'
 
 
@@ -44,13 +39,6 @@ function scoreLines(policy: GradingPolicyResponseDto, t: Translate, list: (items
   const weights = policy.categoryWeights.filter((w) => w.weight > 0)
   if (weights.length) lines.push({ icon: ListChecks, text: t(k('weights'), { list: list(weights.map((w) => t(k('weight'), { name: w.categoryName, pct: w.weight }))) }) })
   return lines
-}
-
-function promotionLines(groups: PromotionGroup[], t: Translate, list: (items: string[]) => string, grade: (code: string) => string): Line[] {
-  return groups.map((g) => ({
-    icon: CircleCheck,
-    text: t(k(promotionKey(g, groups.length === 1)), { pass: `${g.pass}%`, attendance: `${g.attendance}%`, grades: list(g.grades.map(grade)) }),
-  }))
 }
 
 function Group({ title, lines }: { title: string; lines: Line[] }) {
@@ -82,9 +70,6 @@ export function GradingPoliciesRead({ refused = false }: { refused?: boolean }) 
   const schoolId = useActiveSchoolId() || ''
   const year = useCurrentAcademicYear(schoolId)
   const policies = useGradingPolicies(refused ? '' : schoolId)
-  const rules = usePromotionRules(refused ? '' : schoolId)
-  const grades = useSchoolEnabledGradeOptions(schoolId)
-  const archetype = useTenantContext().archetype ?? null
   const due = useScoresDue(schoolId, year.data?.yearId ?? '', !refused)
   const { format } = useSchoolDate()
   const online = useOnlineStatus()
@@ -95,20 +80,21 @@ export function GradingPoliciesRead({ refused = false }: { refused?: boolean }) 
   const sub = year.data?.name ? t(k('year'), { year: year.data.name }) : ''
   const list = (items: string[]) => new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(items)
   const policy = policies.data?.find((p) => p.isDefault && p.isActive !== false)
-  const moving = promotionLines(promotionGroups(rules.data ?? [], grades.options.map((o) => o.value), archetypeDefaults(archetype)), t, list, (code) => gradeWord(code, t, String))
+  // The server holds back a student with a failed subject, not one under a percent or a letter grade.
+  const moving: Line[] = [{ icon: CircleCheck, text: t(k('movesUpPassed')) }]
 
   const dueLine: Line[] = due.date ? [{ icon: Lock, text: t(k(due.lastDay ? 'scoresUntilLastDay' : 'scoresUntil'), { date: format(due.date, 'monthDayLong') }) }] : []
 
   // Offline with the page already read, it stays; with nothing saved there is nothing to show.
-  const saved = !!policies.data && !!rules.data
-  const failed = year.isError || policies.isError || rules.isError || due.isError || grades.failed
+  const saved = !!policies.data
+  const failed = year.isError || policies.isError || due.isError
 
   let body: ReactNode
   if (refused) {
     body = <NoAccess title={tErrors('accessDenied.screens.grading.title')} who={tErrors('accessDenied.screens.grading.who')} />
   } else if (online ? failed : !saved) {
-    body = <ErrorState title={t(k('errorTitle'))} description={t(k('errorBody'))} onRetry={() => { void year.refetch(); void policies.refetch(); void rules.refetch(); void due.refetch(); grades.retry() }} size="card" />
-  } else if (!saved || year.isLoading || due.isLoading || grades.isLoading) {
+    body = <ErrorState title={t(k('errorTitle'))} description={t(k('errorBody'))} onRetry={() => { void year.refetch(); void policies.refetch(); void due.refetch() }} size="card" />
+  } else if (!saved || year.isLoading || due.isLoading) {
     body = (
       <div role="status" aria-label={t(k('loading'))}>
         <Skeleton className="h-50 w-full rounded-[var(--radius-md)]" />
@@ -121,7 +107,7 @@ export function GradingPoliciesRead({ refused = false }: { refused?: boolean }) 
     body = (
       <div className="max-w-160">
         <Group title={t(k('scores'))} lines={[...scoreLines(policy, t, list), ...dueLine]} />
-        {moving.length > 0 && <Group title={t(k('movingUp'))} lines={moving} />}
+        <Group title={t(k('movingUp'))} lines={moving} />
         <p className="m-0 px-1 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{t(k('setBy'))}</p>
       </div>
     )
@@ -134,7 +120,7 @@ export function GradingPoliciesRead({ refused = false }: { refused?: boolean }) 
         {!online && saved && !refused && (
           // The shell draws no offline line of its own over a page that has one.
           <div data-page-offline="">
-            <OfflineBanner className="mb-4 [&>svg]:!h-4.5 [&>svg]:!w-4.5" message={t(k('offline'), { time: formatSchoolTime(new Date(Math.min(policies.dataUpdatedAt, rules.dataUpdatedAt)), { language: i18n.language }) })} />
+            <OfflineBanner className="mb-4 [&>svg]:!h-4.5 [&>svg]:!w-4.5" message={t(k('offline'), { time: formatSchoolTime(new Date(policies.dataUpdatedAt), { language: i18n.language }) })} />
           </div>
         )}
         {body}

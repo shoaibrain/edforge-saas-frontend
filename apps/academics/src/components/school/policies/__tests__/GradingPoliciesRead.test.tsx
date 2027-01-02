@@ -2,11 +2,9 @@ import { render, screen } from '@testing-library/react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initI18n } from '@edforge/i18n'
 import type * as Ui from '@edforge/ui'
-import { GRADING_POLICY, PROMOTION_RULES } from '../../../../../../../test-utils/fixtures/sample-school/scores'
+import { GRADING_POLICY } from '../../../../../../../test-utils/fixtures/sample-school/scores'
 
-const reads = vi.hoisted(() => ({ policies: {} as object, rules: {} as object, grades: {} as object, year: {} as object, periods: {} as object, online: true }))
-vi.mock('@edforge/api-client/school-reads', () => ({ useSchoolEnabledGradeOptions: () => reads.grades }))
-vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'GENERIC' }) }))
+const reads = vi.hoisted(() => ({ policies: {} as object, year: {} as object, periods: {} as object, online: true }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('@edforge/config/dock-place', () => ({ useDockPlace: () => {}, useFramePage: () => {} }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school' }))
@@ -14,7 +12,6 @@ vi.mock('../../../../hooks', () => ({ useCurrentAcademicYear: () => reads.year }
 vi.mock('../../../../hooks/useSchool', () => ({ useGradingPeriods: () => reads.periods }))
 vi.mock('@edforge/ui', async (original) => ({ ...(await original<typeof Ui>()), useOnlineStatus: () => reads.online, OfflineBanner: ({ message }: { message: string }) => <p>{message}</p> }))
 vi.mock('../../../../hooks/useGrades', () => ({ useGradingPolicies: () => reads.policies }))
-vi.mock('../../../../hooks/usePromotionRules', () => ({ usePromotionRules: () => reads.rules }))
 vi.mock('../../../../lib/i18n', () => ({ useAcademicsI18n: () => ({ t: (key: string, v?: object) => (v ? `${key} ${JSON.stringify(v)}` : key), i18n: { language: 'en' } }) }))
 
 import { GradingPoliciesRead } from '../GradingPoliciesRead'
@@ -32,14 +29,12 @@ describe('grading policies to read', () => {
     reads.periods = ok([{ termId: 't2', name: 'Winter term', startDate: '2026-11-30', endDate: '2027-02-26', sequence: 2, isCurrent: true, gradesDueDate: '2027-02-26' }])
     reads.year = ok({ name: '2026–27' })
     reads.policies = ok([GRADING_POLICY])
-    reads.rules = ok(PROMOTION_RULES)
-    reads.grades = { options: PROMOTION_RULES.map((r) => ({ value: r.gradeLevel })), isLoading: false, failed: false, retry: vi.fn() }
   })
 
   it('says how grades work and how students move up, with nothing to press', () => {
     render(<GradingPoliciesRead />)
     expect(screen.getByText(/school\.gradingRead\.letters .*"aPct":90.*"bPct":80/)).toBeTruthy()
-    expect(screen.getByText(/school\.gradingRead\.movesUpPlain .*"pass":"60%"/)).toBeTruthy()
+    expect(screen.getByText('school.gradingRead.movesUpPassed')).toBeTruthy()
     expect(screen.queryByRole('button')).toBeNull()
   })
 
@@ -61,7 +56,6 @@ describe('grading policies to read', () => {
   it('keeps what was read when offline, and says so', () => {
     reads.online = false
     reads.policies = { ...ok([GRADING_POLICY]), dataUpdatedAt: Date.now() }
-    reads.rules = { ...ok(PROMOTION_RULES), dataUpdatedAt: Date.now() }
     render(<GradingPoliciesRead />)
     expect(screen.getByText(/school\.gradingRead\.offline /)).toBeTruthy()
     expect(screen.getByText('school.gradingRead.scores')).toBeTruthy()
@@ -81,14 +75,6 @@ describe('grading policies to read', () => {
     expect(screen.queryByText('school.gradingRead.scores')).toBeNull()
   })
 
-  it('names the grades when only one has a rule of its own', () => {
-    reads.rules = ok([{ ...PROMOTION_RULES[PROMOTION_RULES.length - 1], passingThresholdPct: 40 }])
-    render(<GradingPoliciesRead />)
-    expect(screen.queryByText(/movesUp(Plain)? /)).toBeNull()
-    expect(screen.getByText(/movesUpFor\w* .*"pass":"40%"/)).toBeTruthy()
-    expect(screen.getByText(/movesUpFor .*"pass":"60%","attendance":"90%"/)).toBeTruthy()
-  })
-
   it('reads A and B from the plain letters when the school uses signs', () => {
     const letter = (letter: string, minPercentage: number) => ({ letter, minPercentage, maxPercentage: 100, gpaPoints: 0, isPassing: true })
     reads.policies = ok([{ ...GRADING_POLICY, letterGrades: [letter('A', 93), letter('A-', 90), letter('B+', 87), letter('B', 83), letter('B-', 80), letter('F', 0)] }])
@@ -96,13 +82,7 @@ describe('grading policies to read', () => {
     expect(screen.getByText(/lettersSigned .*"aPct":93.*"bPct":83/)).toBeTruthy()
   })
 
-  it('shows the failure when the school\'s grades cannot be read', () => {
-    reads.grades = { options: [], isLoading: false, failed: true, retry: vi.fn() }
-    render(<GradingPoliciesRead />)
-    expect(screen.getByText('school.gradingRead.errorTitle')).toBeTruthy()
-  })
-
-  it.each(['year', 'policies', 'rules', 'periods'] as const)('shows the failure, not a shorter page, when the %s read fails', (which) => {
+  it.each(['year', 'policies', 'periods'] as const)('shows the failure, not a shorter page, when the %s read fails', (which) => {
     reads[which] = failed
     render(<GradingPoliciesRead />)
     expect(screen.getByText('school.gradingRead.errorTitle')).toBeTruthy()
