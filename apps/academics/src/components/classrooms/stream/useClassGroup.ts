@@ -4,6 +4,7 @@
  */
 
 import type { SectionResponseDto } from '@aibrains/shared-types'
+import { useAllSchoolCourses } from '../../../hooks/useCourses'
 import { usePhoneClasses } from '../../school/classrooms/usePhoneClasses'
 import { gradeName } from '../../school/curriculum/labels'
 import { classroomTitle } from '../../../lib/classroom-title'
@@ -12,6 +13,8 @@ import { useAcademicsI18n } from '../../../lib/i18n'
 export function useClassGroup(section: SectionResponseDto) {
   const { t } = useAcademicsI18n()
   const classes = usePhoneClasses({ ownClasses: false })
+  // Each classroom's subject is named here, whether or not its grade needed the courses read.
+  useAllSchoolCourses(classes.schoolId, {}, true)
   const group = classes.sections.find((s) => s.classroomIds.includes(section.sectionId))
   const ids = group?.classroomIds ?? [section.sectionId]
   const letter = group?.letter ?? ''

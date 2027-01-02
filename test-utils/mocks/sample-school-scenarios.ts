@@ -10,7 +10,7 @@
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import { GRADE_LEVEL_OPTIONS, type SectionAttendanceResponseDto, type SendStaffMessageDto, type StaffMessageSendDto } from '@aibrains/shared-types'
 import { SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, studentsOf, workspaceSettingsDto, classByKey, userIdOf, academicYearDto, schoolDto, sessionPersona } from '../fixtures/sample-school'
-import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay, SECTIONS, lessonSectionDto, courseDto, staffRef } from '../fixtures/sample-school/day'
+import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionAttendance, sectionsSummary, staffAttendanceDay, SECTIONS, lessonSectionDto, courseDto, staffRef } from '../fixtures/sample-school/day'
 import { calendarEventDtos } from '../fixtures/sample-school/calendar'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
@@ -19,6 +19,7 @@ import { SAMPLE_ROUTES, TRANSPORT_RULES, childBus, tripAt } from '../fixtures/sa
 import { PHOTO_FORM, TRIP_FORM, sentResponse } from '../fixtures/sample-school/forms'
 import { SAMPLE_OCCUPANCY, passesAt, sheetFor } from '../fixtures/sample-school/residence'
 import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
+import { classroomGradebook } from '../fixtures/sample-school/stream'
 import { timetableHandlers, winterPaperHandlers } from './sample-school-timetable'
 import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked, switchesOn, configuration } from './sample-school'
 import { LESSONS, MONEY_BIG } from '../fixtures/sample-school/drawn'
@@ -672,6 +673,40 @@ const absentMorning: HttpHandler[] = [
     return HttpResponse.json(mine ? { ...all, items: all.items.filter((s) => TAUGHT.includes(s.sectionName ?? '')) } : all)
   }),
 ]
+const STREAM = 'academics-classes-classroom-stream'
+/** 8 B's register as the class page draws it: Zoe Morris is away too, with what was written for her. */
+const streamRegister = http.get(`${A}/section-attendance`, ({ request }) => {
+  const url = new URL(request.url)
+  const section = sectionById(url.searchParams.get('sectionId'))
+  if (url.searchParams.get('from') || !section || section.lesson) return undefined
+  const marks = sectionAttendance(section, url.searchParams.get('date') ?? SAMPLE.now.date)
+  const zoe = studentNamed('Zoe Morris')
+  const saved = marks[0]
+  if (!saved) return undefined
+  const away: SectionAttendanceResponseDto = { ...saved, sectionAttendanceId: relatedId(zoe.id, 'ab000000'), studentId: zoe.id, studentName: name(zoe), status: 'absent', notes: 'Fever. Her mother asked for sick leave at 6:55 AM.' }
+  return HttpResponse.json({ items: [...marks, away].map((r) => ({ ...r, markedByName: 'Claire Greene' })), hasMore: false })
+})
+const streamSettings = http.get('/api/tenants/my/settings', ({ request }) =>
+  HttpResponse.json({ regional: workspaceSettingsDto().regional, ...(new URL(request.url).searchParams.get('include')?.includes('switches') && { featureSwitches: { ...switchesOn(), acadScoreSharing: true } }) }),
+)
+const STREAM_PAGE = [streamSettings, streamRegister]
+/** Before the teacher shares: only staff see the scores. */
+const notShared = http.get(`${A}/grades/section/:sectionId/shares`, () => HttpResponse.json({ items: [] }))
+/** Two students have no ratios quiz score yet. */
+const twoUnscored = http.get(`${A}/grades/section/:sectionId`, ({ params }) => {
+  if (params.sectionId !== classByKey('8B').id) return undefined
+  const late = [studentNamed('Simon Myers').id, studentNamed('Isaac Powell').id]
+  return HttpResponse.json(classroomGradebook().map((g) => (late.includes(g.studentId) ? { ...g, assignments: g.assignments.filter((a) => a.assignmentName !== 'Ratios quiz') } : g)))
+})
+const STREAM_SCENARIOS: Record<string, readonly HttpHandler[]> = {
+  [`${STREAM}:default`]: STREAM_PAGE,
+  // The capture cuts the network once the page is read.
+  [`${STREAM}:offline`]: STREAM_PAGE,
+  [`${STREAM}:to-share`]: [...STREAM_PAGE, notShared],
+  [`${STREAM}:just-shared`]: [...STREAM_PAGE, notShared],
+  [`${STREAM}:sharing-stopped`]: STREAM_PAGE,
+  [`${STREAM}:some-missing`]: [...STREAM_PAGE, notShared, twoUnscored],
+}
 const RULES = 'people-transport-transport-rules'
 const rulesPath = '/api/academics/transport/rules'
 const rules = (over: Record<string, unknown> = {}) => ({ schoolId: configuration().schoolId, rules: { ...TRANSPORT_RULES, ...over } })
@@ -686,6 +721,7 @@ const RULES_SCENARIOS: Record<string, readonly HttpHandler[]> = {
 }
 
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  ...STREAM_SCENARIOS,
   'academics-classes-add-section:default': ADD_SECTION,
   ...Object.fromEntries(['default', 'offline'].map((st) => [`finance-reports-collections:${st}`, [collectionsDashboard(false)]])),
   'finance-reports-collections:big': [collectionsDashboard(true)],

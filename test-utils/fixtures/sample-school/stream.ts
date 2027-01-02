@@ -1,7 +1,6 @@
 /**
  * Grade 8 B's classroom posts, as the school's story tells them on Wednesday, Feb 10: this morning's
- * fractions homework with its two comments, the principal's note about the conference day, the exam
- * schedule and the parent-teacher meeting. Only what the server keeps as a post: classwork, notices
+ * fractions homework with its two comments and the principal's note about the conference day. Only what the server keeps as a post: classwork, notices
  * and diary notes.
  *
  * Test only: never import this from application code.
@@ -32,16 +31,6 @@ export function classroomPosts(persona?: string): StreamPostDto[] {
       kind: 'notice', postId: postId(2), postedAt: at('2027-02-10', '08:05'), ...by('Margaret Whitfield'), title: 'No school on Wednesday, Feb 24, Conference day',
       text: 'Families of Kindergarten to Grade 7 meet the teachers that day. The history exam is on Monday, Feb 22, and scores still close on Friday, Feb 26.',
       notice: { requiresAck: true }, commentsOpen: false, canComment: false, commentCount: 0,
-    },
-    {
-      kind: 'notice', postId: postId(3), postedAt: at('2027-02-09', '11:02'), ...by('Daniel Okafor'), title: 'Winter term exam schedule',
-      text: 'February · 1:00 to 3:30 PM each day. Testing tickets on Thursday, Feb 11.',
-      notice: { requiresAck: false }, commentsOpen: false, canComment: false, commentCount: 0,
-    },
-    {
-      kind: 'notice', postId: postId(4), postedAt: at('2027-02-07', '15:10'), ...by('Claire Greene'), title: 'Parent-teacher meeting before the exams',
-      text: 'I’d like ten minutes with each family on Thursday or Friday afternoon, in Room 203.',
-      notice: { requiresAck: false }, commentsOpen: false, canComment: false, commentCount: 0,
     },
   ]
 }

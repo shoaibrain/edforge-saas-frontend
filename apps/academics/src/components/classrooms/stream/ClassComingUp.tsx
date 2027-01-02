@@ -5,14 +5,15 @@
  */
 
 import { useNavigate } from '@tanstack/react-router'
-import { studentsBooked, useClassPosts, useExamList, useExamPapers, useMeetingDays, useMeetingTimes, useRangeEvents } from '@edforge/api-client/hooks'
+import { useExamList, useExamPapers, useMeetingDays, useMeetingTimes, useRangeEvents } from '@edforge/api-client/hooks'
 import { addIsoDays, formatSchoolDate, periodClockLabel, weekdayName } from '@edforge/date-utils'
+import { navigateApp } from '@edforge/config/school-context-channel'
 import { useTranslation } from '@edforge/i18n'
-import { ComingUp, ErrorState } from '@edforge/ui'
+import { ComingUp } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
-import { useSectionRoster } from '../../../hooks/useSections'
 import { AHEAD_DAYS, classComingUp, type Dated } from './comingUpItems'
 import { dayWords } from './dayWords'
+import { useClassFeed } from './useClassFeed'
 import { useClassGroup } from './useClassGroup'
 
 const dow = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay()
@@ -24,16 +25,17 @@ export function ClassComingUp({ section, schoolId }: { section: SectionResponseD
   const group = useClassGroup(section)
   const today = group.classes.today
   const to = addIsoDays(today, AHEAD_DAYS)
-  const posts = useClassPosts(schoolId, section.sectionId)
+  // The stream's own read, shared.
+  const posts = useClassFeed(schoolId, section.sectionId, group.ids, { enabled: !group.classes.loading })
   const exams = useExamList(schoolId, { limit: 50 })
   const events = useRangeEvents(schoolId, today, to)
   const meetings = useMeetingDays(schoolId, today)
 
   const reads = [posts, exams, events, meetings]
-  const settled = !group.classes.loading && reads.every((r) => r.state !== 'loading' && r.state !== 'failed')
+  const settled = !group.classes.loading && !posts.partial && reads.every((r) => r.state !== 'loading' && r.state !== 'failed')
   const { shown, later } = classComingUp(
     {
-      homework: posts.state === 'ready' ? posts.rows.flatMap((p) => (p.kind === 'classwork' && p.classwork?.type !== 'material' ? [{ postId: p.postId, title: p.title ?? '', due: p.classwork?.dueDate }] : [])) : [],
+      homework: posts.state === 'ready' ? posts.posts.flatMap((p) => (p.kind === 'classwork' && p.classwork?.type !== 'material' ? [{ postId: p.postId, title: p.title ?? '', due: p.classwork?.dueDate }] : [])) : [],
       exams: exams.state === 'ready' ? exams.rows : [],
       events: events.state === 'ready' ? events.data?.items ?? [] : [],
       meetings: meetings.state === 'ready' ? meetings.data?.items ?? [] : [],
@@ -45,7 +47,6 @@ export function ClassComingUp({ section, schoolId }: { section: SectionResponseD
   const times = useMeetingTimes(schoolId, meeting?.id ?? '', { canRead: !!meeting })
   const exam = shown.find((d) => d.kind === 'exam')
   const papers = useExamPapers(schoolId, exam?.id ?? '', { canRead: !!exam })
-  const roster = useSectionRoster({ sectionId: section.sectionId, schoolId, enabled: !!meeting })
 
   if (!settled || shown.length === 0) return null
 
@@ -59,7 +60,7 @@ export function ClassComingUp({ section, schoolId }: { section: SectionResponseD
     const mine = new Set(group.rows.map((r) => r.courseId))
     const paper = (papers.state === 'ready' ? papers.data?.items ?? [] : [])
       .filter((p) => mine.has(p.courseId) && p.sittingDate && p.startTime)
-      .sort((a, b) => `${a.sittingDate} ${a.startTime}`.localeCompare(`${b.sittingDate} ${b.startTime}`))[0]
+      .sort((a, b) => `${a.sittingDate} ${a.startTime} ${a.courseName}`.localeCompare(`${b.sittingDate} ${b.startTime} ${b.courseName}`))[0]
     return paper && t('classroom.coming.firstPaper', { subject: paper.courseName, time: periodClockLabel(paper.startTime!, i18n.language) })
   }
   const meetingDetail = () => {
@@ -67,13 +68,14 @@ export function ClassComingUp({ section, schoolId }: { section: SectionResponseD
     if (slots.length === 0) return ''
     const from = slots.map((s) => s.startTime).sort()[0]
     const until = slots.map((s) => s.endTime).sort().at(-1)!
-    const hours = hoursWords(periodClockLabel(from, i18n.language), periodClockLabel(until, i18n.language))
-    const students = roster.data?.students
-    if (!students?.length) return hours
-    return `${hours} · ${t('classroom.coming.booked', { booked: studentsBooked(slots, students.map((s) => s.studentId)), count: students.length })}`
+    return hoursWords(periodClockLabel(from, i18n.language), periodClockLabel(until, i18n.language))
   }
   const detail = (d: Dated) => {
-    if (d.kind === 'homework') return [section.courseName, section.primaryTeacherName].filter(Boolean).join(' · ')
+    if (d.kind === 'homework') {
+      const post = posts.posts.find((p) => p.postId === d.id)
+      const row = group.rows.find((r) => r.id === post?.sectionId)
+      return [row?.subject || section.courseName, row?.teacher || section.primaryTeacherName].filter(Boolean).join(' · ')
+    }
     if (d.kind === 'exam') {
       const count = daysBetween(today, d.date)
       const paper = d.id === exam?.id ? firstPaper() : undefined
@@ -99,24 +101,23 @@ export function ClassComingUp({ section, schoolId }: { section: SectionResponseD
   const oneMonth = shown.every((d) => month(d.date) === month(shown[0].date))
 
   return (
-    <>
-    {meeting && roster.isError && <ErrorState size="inline" onRetry={() => void roster.refetch()} />}
-      <ComingUp
-        title={oneMonth ? t('classroom.coming.titleIn', { month: month(shown[0].date) }) : t('classroom.coming.title')}
-        items={shown.map((d) => {
-          const open = d.open ? openers[d.kind] : undefined
-          return {
-            id: d.id,
-            day: Number(d.date.slice(8, 10)),
-            weekday: weekdayName(dow(d.date), i18n.language, 'short'),
-            kind: d.kind,
-            title: title(d),
-            detail: detail(d),
-            ...(open && { onSelect: () => open(d.open!) }),
-          }
-        })}
-        footnote={later ? t(later.title ? 'classroom.coming.alsoNoSchool' : 'classroom.coming.alsoNoSchoolBare', { date: dayWords(later.date, i18n.language), name: later.title }) : undefined}
-      />
-    </>
+    <ComingUp
+      title={oneMonth ? t('classroom.coming.titleIn', { month: month(shown[0].date) }) : t('classroom.coming.title')}
+      items={shown.map((d) => {
+        const open = d.open ? openers[d.kind] : undefined
+        // Every dated row leads somewhere: its own page, else that day on the calendar.
+        const onSelect = open ? () => open(d.open!) : () => navigateApp(`/calendar?view=day&date=${d.date}`)
+        return {
+          id: d.id,
+          day: Number(d.date.slice(8, 10)),
+          weekday: weekdayName(dow(d.date), i18n.language, 'short'),
+          kind: d.kind,
+          title: title(d),
+          detail: detail(d),
+          onSelect,
+        }
+      })}
+      footnote={later.length ? t('classroom.coming.alsoNoSchoolBare', { date: new Intl.ListFormat(i18n.language === 'ne' ? 'ne' : 'en-GB').format(later.map((d) => dayWords(d.date, i18n.language))) }) : undefined}
+    />
   )
 }

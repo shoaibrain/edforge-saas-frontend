@@ -8,7 +8,7 @@ import { useContext } from 'react'
 import { Bell, BookOpen } from 'lucide-react'
 import { ABACContext } from '@edforge/abac'
 import { useTranslation } from '@edforge/i18n'
-import { StreamComposer, useIsPhone } from '@edforge/ui'
+import { ErrorState, StreamComposer, useIsPhone } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { ClassComingUp } from './ClassComingUp'
 import { clock, useNowMinutes } from './ClassSchedule'
@@ -29,26 +29,38 @@ export function ClassroomStreamView({ section, schoolId, closed }: { section: Se
   const user = useContext(ABACContext)?.user
   const isPhone = useIsPhone()
   const kinds = usePostKinds(section)
-  const open = (tab: 'people' | 'classwork') => navigate({ search: { tab } as never })
+  const open = (tab: 'people') => navigate({ search: { tab } as never })
   const compose = (post?: string) => navigate({ search: { mode: 'post', ...(post && { post }) } as never })
   const jobs = kinds.map((kind) => ({ kind, label: t(`classroom.jobs.${kind}`), icon: JOB_ICON[kind] }))
-  const scores = useStaffScoreCards(section, schoolId)
+  const group = useClassGroup(section)
+  const others = group.rows.filter((r) => r.id !== section.sectionId)
+  const scores = useStaffScoreCards(
+    section,
+    schoolId,
+    others.map((r) => ({ sectionId: r.id, courseName: r.subject, teacherId: r.teacherId, teacherName: r.teacher, coTeacherIds: r.coTeacherIds ?? [] })),
+  )
   const day = useClassTimetable(section, schoolId)
-  const { shortName } = useClassGroup(section)
+  const { shortName } = group
+  const courses = new Map(group.rows.map((r) => [r.id, r.subject]))
   const register = useTodayRegister(section, schoolId)
   const minutes = useNowMinutes(day.timeZone)
 
   return (
     <div className="grid items-start gap-7 md:grid-cols-[minmax(0,1fr)_288px] lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10">
       <ClassStudents compact section={section} schoolId={schoolId} onOpen={() => open('people')} />
+      <div className="min-w-0">
+      {group.classes.error && <ErrorState size="inline" onRetry={group.classes.retry} />}
+      {scores.failed && <ErrorState size="inline" onRetry={scores.retry} />}
       <ClassStream
         schoolId={schoolId}
         sectionId={section.sectionId}
-        extras={[...register, ...scores]}
-        receipts={kinds.length > 0}
+        siblings={group.ids}
+        courses={courses}
+        feedReady={!group.classes.loading}
+        extras={[...register, ...scores.extras]}
         comingUp={<ClassComingUp section={section} schoolId={schoolId} />}
         now={day.periods.length > 0 ? clock(minutes, i18n.language) : undefined}
-        teacher={{ courseName: section.courseName ?? '' }}
+        teacher={{ courseName: section.courseName || courses.get(section.sectionId) || '' }}
         composer={
           // A phone posts from the dock, so the stream starts at what is coming.
           !isPhone && !closed && kinds.length > 0 ? (
@@ -56,9 +68,10 @@ export function ClassroomStreamView({ section, schoolId, closed }: { section: Se
           ) : undefined
         }
       />
+      </div>
       <aside className="flex flex-col gap-7" aria-label={t('classroom.about')}>
         <ClassStudents section={section} schoolId={schoolId} onOpen={() => open('people')} />
-        <ClassTeachers section={section} onClasswork={() => open('classwork')} />
+        <ClassTeachers section={section} />
       </aside>
     </div>
   )

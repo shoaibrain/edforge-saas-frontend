@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { MessageCircle } from 'lucide-react'
+import { ChevronRight, MessageCircle } from 'lucide-react'
 import { cn, focusRing } from '../../utils'
 import { Avatar } from '../Avatar'
 import { buttons, faint, muted } from './styles'
@@ -63,25 +63,36 @@ export interface AbsenceListProps {
 export function AbsenceList({ absences, note, noteIcon }: AbsenceListProps) {
   return (
     <div className="mt-2">
-      <ul className="m-0 list-none p-0">
-        {absences.map((a) => (
-          <li key={a.studentUniqueId} className="flex items-center gap-3 border-t-[0.5px] border-[rgb(var(--separator))] py-2.5">
-            <Avatar size="sm" name={a.name} src={a.avatarSrc} decorative />
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="text-phone-footnote leading-4.5 font-semibold text-[rgb(var(--text-primary))]">{a.name}</span>
-              <span className={cn('text-xs leading-4', a.tone === 'warning' ? 'text-[rgb(var(--state-warning-fg))]' : muted)}>
-                {a.attendanceEventReason}
-              </span>
+      {absences.map((a) => (
+        <div key={a.studentUniqueId} className="flex items-center gap-3 border-t-[0.5px] border-[rgb(var(--separator))] py-2.5">
+          <Avatar size="sm" name={a.name} src={a.avatarSrc} decorative />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-[13px] leading-4.5 font-semibold text-[rgb(var(--text-primary))]">{a.name}</span>
+            <span className={cn('text-xs leading-4', a.tone === 'warning' ? 'text-[rgb(var(--state-warning-fg))]' : muted)}>
+              {a.attendanceEventReason}
             </span>
-            {a.action && (
+          </span>
+          {a.action &&
+            (a.action.href ? (
+              <a
+                href={a.action.href}
+                onClick={(e) => {
+                  e.preventDefault()
+                  a.action!.onSelect()
+                }}
+                className={cn(buttons.job, 'text-inherit no-underline')}
+              >
+                {a.action.label}
+                <ChevronRight className="size-5" aria-hidden="true" />
+              </a>
+            ) : (
               <button type="button" onClick={a.action.onSelect} className={buttons.job}>
-                <MessageCircle className="size-4.5" aria-hidden="true" />
+                <MessageCircle className="size-5" aria-hidden="true" />
                 {a.action.label}
               </button>
-            )}
-          </li>
-        ))}
-      </ul>
+            ))}
+        </div>
+      ))}
       {note && (
         <p className={cn('mt-1.5 mb-0 flex items-center gap-1.5 text-xs leading-4', muted)}>
           {noteIcon}

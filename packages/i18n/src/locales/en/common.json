@@ -307,7 +307,8 @@
       "nowSuffix": " · now"
     },
     "stream": {
-      "waiting": "Saved on this phone · sends when online"
+      "waiting": "Saved on this phone · sends when online",
+      "usualPosts": "Usual posts"
     },
     "states": {
       "loading": "Loading the stream",

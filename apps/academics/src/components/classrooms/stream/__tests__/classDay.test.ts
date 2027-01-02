@@ -70,7 +70,7 @@ describe('coming up for a class', () => {
   it('takes this class’s next three, earliest first, and names a later day off once', () => {
     const { shown, later } = classComingUp(sources, { today: '2027-02-10', to: '2027-03-10', grade: '8', sectionIds: ['s'] })
     expect(shown.map((d) => d.title)).toEqual(['Parent-teacher meeting', 'Fractions worksheet', 'Winter term exams'])
-    expect(later).toMatchObject({ date: '2027-02-24', title: 'Spring break' })
+    expect(later).toMatchObject([{ date: '2027-02-24', title: 'Spring break' }])
   })
 
   it('calls a staff day no school, and a part of a day not', () => {

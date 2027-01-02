@@ -56,7 +56,8 @@ export interface RegisterAbsence extends StreamPerson {
   attendanceEventReason: string
   /** Warning when the absence needs someone to act (no word from home). */
   tone?: 'neutral' | 'warning'
-  action?: { label: string; onSelect: () => void }
+  /** With an `href` it is a way to a page: a link, with a chevron. */
+  action?: { label: string; onSelect: () => void; href?: string }
 }
 
 /** One `StudentGradebookEntry.pointsEarned` on a `GradebookEntry`. */

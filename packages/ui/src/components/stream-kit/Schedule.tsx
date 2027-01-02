@@ -61,9 +61,9 @@ export function NowNext({ current, next, sentence, trailing, onOpenWeek }: NowNe
           <button
             type="button"
             onClick={onOpenWeek}
-            className={cn(buttons.plain, 'min-h-9 px-2.5', isPhone && 'absolute -top-2 -end-2.5')}
+            className={cn(buttons.plain, 'min-h-9 px-2.5 text-[rgb(var(--tint))]', isPhone && 'absolute -top-2 -end-2.5')}
           >
-            <CalendarDays className="size-4" aria-hidden="true" />
+            <CalendarDays className="size-4.5" aria-hidden="true" />
             {t('streamKit.schedule.week')}
           </button>
         </>
@@ -123,7 +123,7 @@ export function BellBar({ classPeriods, nowMinutes, label, showLabels }: BellBar
                   style={{ width: `${fill}%` }}
                   className={cn(
                     'absolute inset-y-0 start-0 origin-left rtl:origin-right',
-                    isCurrent ? 'rounded-s-[4px] bg-[rgb(var(--tint))]' : 'rounded-[4px] bg-[rgb(var(--text-tertiary)/0.7)]',
+                    isCurrent ? 'rounded-s-[4px] bg-[rgb(var(--tint))]' : 'rounded-[4px] bg-[color-mix(in_srgb,rgb(var(--text-tertiary))_70%,transparent)]',
                   )}
                 />
               )}
@@ -181,7 +181,7 @@ export function BellBar({ classPeriods, nowMinutes, label, showLabels }: BellBar
 export function ScheduleException({ children }: { children: ReactNode }) {
   return (
     <p className="mt-3 mb-0 flex items-center gap-2 text-phone-footnote leading-4.5 text-[rgb(var(--state-warning-fg))]">
-      <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
+      <TriangleAlert className="size-4.5 shrink-0" aria-hidden="true" />
       <span>{children}</span>
     </p>
   )

@@ -52,8 +52,8 @@ export interface ComingUpItem {
 }
 
 const COMING = {
-  exam: { Icon: ListChecks, tile: 'bg-[rgb(var(--area-academics-soft))] text-[rgb(var(--area-academics-ink))]', mark: 'text-[rgb(var(--area-academics))]' },
-  meeting: { Icon: Users, tile: 'bg-[rgb(var(--area-people-soft))] text-[rgb(var(--area-people-ink))]', mark: 'text-[rgb(var(--area-people))]' },
+  exam: { Icon: ListChecks, tile: 'bg-[color-mix(in_srgb,rgb(var(--area-academics))_30%,rgb(var(--background-secondary)))] text-[rgb(var(--area-academics-ink))]', mark: 'text-[rgb(var(--area-academics))]' },
+  meeting: { Icon: Users, tile: 'bg-[color-mix(in_srgb,rgb(var(--area-people))_9%,rgb(var(--background-secondary)))] dark:bg-[color-mix(in_srgb,rgb(var(--area-people))_22%,rgb(var(--background-secondary)))] text-[rgb(var(--area-people-ink))]', mark: 'text-[rgb(var(--area-people))]' },
   homework: { Icon: Pencil, tile: 'bg-[rgb(var(--background-tertiary))]', mark: 'text-[rgb(var(--text-secondary))]' },
   noSchool: { Icon: CalendarOff, tile: 'bg-[rgb(var(--background-tertiary))]', mark: 'text-[rgb(var(--text-secondary))]' },
 }
@@ -70,47 +70,53 @@ export function ComingUp({ title, items, footnote }: ComingUpProps) {
   const n = useLocalNumber()
   return (
     <section aria-label={title}>
-      <h2 className={cn(sectionTitle, 'mx-1 mb-2')}>{title}</h2>
-      <ul className={cn(card, 'm-0 list-none overflow-hidden p-0')}>
+      <h2 className={cn(sectionTitle, 'mx-1 mb-2 tracking-normal')}>{title}</h2>
+      <div className="overflow-hidden rounded-[12px] bg-[rgb(var(--background-secondary))]">
         {items.slice(0, 3).map((it, i) => {
           const look = it.kind ? COMING[it.kind] : undefined
           const inner = (
             <>
               <span className={cn('flex min-h-11 w-16 shrink-0 flex-col items-center justify-center rounded-[12px]', look?.tile ?? 'bg-[rgb(var(--background-tertiary))]')}>
-                <b className="ef-display text-xl leading-5.5 font-semibold tabular-nums">{n(it.day)}</b>
-                <small className={cn('text-xs leading-3.5 whitespace-nowrap', muted)}>{it.weekday}</small>
+                <b className="ef-display text-xl leading-5.5 tracking-normal tabular-nums">{n(it.day)}</b>
+                <small className={cn('text-[11px] leading-3.5 whitespace-nowrap', muted)}>{it.weekday}</small>
               </span>
               <span className="min-w-0 flex-1 text-start">
-                <span className="block text-phone-subhead leading-5 font-semibold">
+                <span className="block text-[15px] leading-5 font-semibold">
                   {look && <look.Icon className={cn('me-1.5 inline size-[15px] align-[-2px]', look.mark)} aria-hidden="true" />}
                   {it.title}
                 </span>
                 <span
                   className={cn(
-                    'block text-phone-footnote leading-4.5',
+                    'block text-[13px] leading-4.5',
                     it.tone === 'warning' ? 'font-medium text-[rgb(var(--state-warning-fg))]' : muted,
                   )}
                 >
                   {it.detail}
                 </span>
               </span>
-              {(it.onSelect || it.href) && <ChevronRight className={cn('size-4 shrink-0', faint)} aria-hidden="true" />}
+              {(it.onSelect || it.href) && <ChevronRight className={cn('size-4.5 shrink-0', faint)} aria-hidden="true" />}
             </>
           )
-          const row = cn('flex w-full items-center gap-3 px-4 py-2', focusRing)
+          const row = cn('flex min-h-14 w-full items-center gap-3 px-4 py-2', i > 0 && 'border-t-[0.5px] border-[rgb(var(--separator))]', focusRing)
+          if (!it.href && !it.onSelect) return <div key={it.id} className={row}>{inner}</div>
           return (
-            <li key={it.id} className={cn(i > 0 && 'border-t-[0.5px] border-[rgb(var(--separator))]')}>
-              {it.href ? (
-                <a href={it.href} className={cn(row, 'text-inherit no-underline')}>{inner}</a>
-              ) : it.onSelect ? (
-                <button type="button" onClick={it.onSelect} className={cn(row, 'border-0 bg-transparent text-inherit')}>{inner}</button>
-              ) : (
-                <div className={row}>{inner}</div>
-              )}
-            </li>
+            <a
+              key={it.id}
+              href={it.href ?? '#'}
+              onClick={
+                it.onSelect &&
+                ((e) => {
+                  e.preventDefault()
+                  it.onSelect!()
+                })
+              }
+              className={cn(row, 'text-inherit no-underline')}
+            >
+              {inner}
+            </a>
           )
         })}
-      </ul>
+      </div>
       {footnote && <p className={cn('mx-1 mt-2 mb-0 text-xs leading-4', faint)}>{footnote}</p>}
     </section>
   )
@@ -129,8 +135,8 @@ export function StreamDay({ title, date, children }: StreamDayProps) {
   return (
     <section className="mt-7" aria-label={`${title}, ${date}`}>
       <h2 className={cn('m-0 mb-1.5 ms-1 flex items-baseline gap-2.5 font-semibold', pastTimes)}>
-        <span className="ef-display text-lg leading-6.5">{title}</span>
-        <span className={cn('text-phone-subhead leading-5.5 font-normal', muted)}>{date}</span>
+        <span className="ef-display text-lg leading-6.5 font-semibold tracking-normal">{title}</span>
+        <span className={cn('text-[15px] leading-5.5 font-normal', muted)}>{date}</span>
       </h2>
       {children}
     </section>
@@ -234,7 +240,7 @@ export function StreamCard({ author, timeLabel, title, children, footer, tag, wa
           </span>
         )}
       </header>
-      {title && <h3 className="ef-display mt-3 mb-0 text-lg leading-6 font-semibold">{title}</h3>}
+      {title && <h3 className="ef-display mt-3 mb-0 text-lg leading-6 tracking-normal">{title}</h3>}
       {children}
       {waiting ? (
         <StreamFooter>
@@ -250,7 +256,7 @@ export function StreamCard({ author, timeLabel, title, children, footer, tag, wa
 
 /** Body text of a post. Bold with <b>. */
 export function StreamBody({ children, className }: { children: ReactNode; className?: string }) {
-  return <p className={cn('mt-2.5 mb-0 text-phone-subhead leading-5.5 [&_b]:font-semibold', className)}>{children}</p>
+  return <p className={cn('mt-2.5 mb-0 text-[15px] leading-5.5 text-[rgb(var(--text-primary))] [&_b]:font-semibold', className)}>{children}</p>
 }
 
 /** The line under a post: receipts, a privacy note, one action. */
@@ -330,14 +336,14 @@ export function StreamSystemEvent({ icon: Icon, head, detail, timeLabel, variant
           strip ? 'ms-1 size-6' : 'size-8 bg-[rgb(var(--background-tertiary))]',
         )}
       >
-        <Icon className="size-4" aria-hidden="true" />
+        <Icon className="size-4.5" aria-hidden="true" />
       </span>
       <div className="min-w-0 flex-1">
-        <div className={cn('[&_b]:font-semibold', strip ? cn('pt-0.5 text-sm leading-5', muted, '[&_b]:text-[rgb(var(--text-primary))]') : 'pt-1.25 text-phone-subhead leading-5.5')}>
+        <div className={cn('[&_b]:font-semibold', strip ? cn('pt-0.5 text-sm leading-5', muted, '[&_b]:text-[rgb(var(--text-primary))]') : 'pt-1.25 text-[15px] leading-5.5')}>
           {head}
           {isPhone && timeLabel && <span className={cn('text-xs', faint)}> · {timeLabel}</span>}
         </div>
-        {detail && <div className={cn(strip ? 'text-sm leading-5' : 'text-phone-footnote leading-4.5', muted)}>{detail}</div>}
+        {detail && <div className={cn(strip ? 'text-sm leading-4.5' : 'text-[13px] leading-4.5', muted)}>{detail}</div>}
         {children}
       </div>
     </div>
@@ -365,15 +371,15 @@ export function StreamAttachment({ title, detail, href, onOpen }: StreamAttachme
     <>
       <span
         aria-hidden="true"
-        className="flex h-11.5 w-9 shrink-0 flex-col gap-1 rounded-[3px] bg-[rgb(var(--background-primary))] px-1.5 py-1.75 ring-[0.5px] ring-[rgb(var(--separator))]"
+        className="flex h-11.5 w-9 shrink-0 flex-col gap-1 rounded-[3px] bg-[rgb(var(--background-primary))] px-1.5 py-1.75 shadow-[0_0_0_0.5px_rgb(var(--text-primary)/0.2)]"
       >
-        <i className="h-0.5 rounded-[1px] bg-[rgb(var(--text-tertiary))]" />
-        <i className="h-0.5 w-[70%] rounded-[1px] bg-[rgb(var(--text-tertiary))]" />
-        <i className="h-0.5 rounded-[1px] bg-[rgb(var(--text-tertiary))]" />
-        <b className="mx-auto mt-0.5 size-3.5 rounded-full ring-[1.5px] ring-[rgb(var(--text-tertiary))] ring-inset" />
+        <i className="h-0.5 rounded-[1px] bg-[rgb(var(--text-primary)/0.35)]" />
+        <i className="h-0.5 w-[70%] rounded-[1px] bg-[rgb(var(--text-primary)/0.35)]" />
+        <i className="h-0.5 rounded-[1px] bg-[rgb(var(--text-primary)/0.35)]" />
+        <b className="mx-auto mt-0.5 size-3.5 rounded-full ring-[1.5px] ring-[rgb(var(--text-primary)/0.45)] ring-inset" />
       </span>
       <span className="flex min-w-0 flex-col text-start">
-        <span className="text-phone-subhead leading-5 font-semibold">{title}</span>
+        <span className="text-[13px] leading-4.5 font-semibold">{title}</span>
         <span className={cn('text-xs leading-4', muted)}>{detail}</span>
       </span>
     </>
@@ -390,7 +396,7 @@ export function StreamAttachment({ title, detail, href, onOpen }: StreamAttachme
 /** One comment under a post (backend: comments on classwork are not available yet). */
 export function StreamComment({ author, timeLabel, children }: { author: StreamPerson; timeLabel?: string; children: ReactNode }) {
   return (
-    <div className="flex items-start gap-2.5 text-sm leading-5">
+    <div className="flex items-start gap-2.5 text-sm leading-5 text-[rgb(var(--text-primary))]">
       <Avatar name={author.name} src={author.avatarSrc} decorative className="size-7 shrink-0 text-xs" />
       <div>
         <b className="font-semibold">{author.name}</b> {children}
@@ -430,6 +436,7 @@ export interface StreamComposerProps {
 /** The composer's closed shape: a field that opens the page's editor, and the usual posts. */
 export function StreamComposer({ author, prompt, onCompose, jobs, children }: StreamComposerProps) {
   const isPhone = useBreakpoint() === 'phone'
+  const { t } = useTranslation('common')
   return (
     <section aria-label={prompt} className={cn(card, 'px-4 py-3.5')}>
       <div className="flex items-center gap-3">
@@ -438,7 +445,7 @@ export function StreamComposer({ author, prompt, onCompose, jobs, children }: St
           type="button"
           onClick={() => onCompose()}
           className={cn(
-            'min-h-11 flex-1 cursor-text rounded-full border-0 bg-[rgb(var(--background-tertiary))] px-4 text-start text-phone-subhead leading-5',
+            'min-h-11 flex-1 cursor-text rounded-full border-0 bg-[rgb(var(--background-tertiary))] px-4 text-start text-[15px] leading-5',
             muted,
             focusRing,
           )}
@@ -448,14 +455,14 @@ export function StreamComposer({ author, prompt, onCompose, jobs, children }: St
       </div>
       {children}
       {!isPhone && jobs && jobs.length > 0 && (
-        <div className="ms-12 mt-3 flex flex-wrap gap-2">
+        <nav className="ms-12 mt-3 flex flex-wrap gap-2" aria-label={t('streamKit.stream.usualPosts')}>
           {jobs.map(({ kind, label, icon: Icon }) => (
             <button key={kind} type="button" onClick={() => onCompose(kind)} className={buttons.job}>
-              <Icon className="size-4.5" aria-hidden="true" />
+              <Icon className="size-5" aria-hidden="true" />
               {label}
             </button>
           ))}
-        </div>
+        </nav>
       )}
     </section>
   )

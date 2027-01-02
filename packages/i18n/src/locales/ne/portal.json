@@ -240,7 +240,6 @@
   "classroom": {
     "message": "{{name}} लाई सन्देश",
     "today": "आज",
-    "earlier": "पहिलेका पोस्ट",
     "failed": "कक्षा खुल्न सकेन",
     "first": "यस कक्षाका शिक्षकहरूको गृहकार्य र सूचना यहाँ नयाँ पहिले देखिन्छन्।",
     "notice": "सूचना",
@@ -270,7 +269,6 @@
     "classList": "कक्षा सूची खोल्नुहोस्",
     "teacher": "कक्षा शिक्षक",
     "noTeacher": "अझै कक्षा शिक्षक छैन",
-    "classwork": "कक्षाकार्य",
     "stream": "गतिविधि",
     "post": {
       "title": "{{name}} मा नयाँ पोस्ट",
@@ -378,10 +376,7 @@
       "noSchool": "विद्यालय बन्द",
       "noSchoolFor": "विद्यालय बन्द, {{name}}",
       "fromCalendar": "विद्यालय पात्रोबाट",
-      "booked": "{{count}} मध्ये {{booked}} परिवारले समय लिए",
-      "booked_one": "{{count}} मध्ये {{booked}} परिवारले समय लिए",
       "hours": "{{from}} देखि {{to}}",
-      "alsoNoSchool": "साथै: {{date}} मा विद्यालय बन्द, {{name}}।",
       "alsoNoSchoolBare": "साथै: {{date}} मा विद्यालय बन्द।",
       "begin": "{{exam}} सुरु",
       "firstPaper": "पहिले {{subject}}, {{time}}",
@@ -404,22 +399,11 @@
       "excused": "अनुमति लिएको",
       "wasAway_one": "{{names}} अनुपस्थित",
       "wasAway_other": "{{names}} अनुपस्थित",
-      "everyone": "सबै जना"
+      "everyone": "सबै जना",
+      "takenBy": "{{name}}ले लिनुभएको",
+      "openRecord": "अभिलेख खोल्नुहोस्"
     },
-    "receipts": {
-      "seen_one": "{{count}} मध्ये {{done}} परिवारले हेरे",
-      "seen_other": "{{count}} मध्ये {{done}} परिवारले हेरे",
-      "acknowledged_one": "{{count}} मध्ये {{done}} परिवारले स्वीकार गरे",
-      "acknowledged_other": "{{count}} मध्ये {{done}} परिवारले स्वीकार गरे",
-      "remind_one": "बाँकी {{count}} लाई सम्झाउनुहोस्",
-      "remind_other": "बाँकी {{count}} लाई सम्झाउनुहोस्",
-      "remindedToday": "आज सम्झाइयो",
-      "sent": "एपमा सम्झना पठाइयो",
-      "already_sent": "आज सम्झना पठाइसकिएको छ",
-      "nobody": "सबैले हेरिसके",
-      "disabled": "सम्झना पठाउने सुविधा खुला छैन",
-      "failed": "सम्झना पठाइएन। फेरि प्रयास गर्नुहोस्।"
-    }
+    "earlierIn": "{{month}}मा अघिका"
   },
   "homework": {
     "title": "गृहकार्य",

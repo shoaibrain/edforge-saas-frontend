@@ -55,10 +55,13 @@ export function ClassStudents({ section, schoolId, onOpen, compact = false }: { 
     return (
       <>
         {failed && <ErrorState size="inline" className="md:hidden" onRetry={retry} />}
-        <button
-          type="button"
-          onClick={onOpen}
-          className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border-0 bg-[rgb(var(--background-secondary))] px-3.5 py-3 text-start md:hidden"
+        <a
+          href="?tab=people"
+          onClick={(e) => {
+            e.preventDefault()
+            onOpen()
+          }}
+          className="flex min-h-14 w-full items-center gap-3 rounded-[12px] bg-[rgb(var(--background-secondary))] px-3.5 py-3 text-start text-inherit no-underline md:hidden"
         >
           <span className="flex shrink-0 gap-1" aria-hidden="true">
             {students.slice(0, PHONE_FACES).map((s) => (
@@ -66,11 +69,11 @@ export function ClassStudents({ section, schoolId, onOpen, compact = false }: { 
             ))}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-phone-footnote font-semibold text-[rgb(var(--text-primary))]">{taken ? `${title} · ${t('classroom.day.hereShort', { here })}` : title}</span>
+            <span className="block text-[13px] leading-4.5 font-semibold text-[rgb(var(--text-primary))]">{taken ? `${title} · ${t('classroom.day.hereShort', { here })}` : title}</span>
             {said && <span className="block text-xs leading-4 text-[rgb(var(--text-secondary))]">{taken && away.size > 0 ? t('classroom.day.awayShort', { names }) : said}</span>}
           </span>
-          <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
-        </button>
+          <ChevronRight className="size-4.5 shrink-0" aria-hidden="true" />
+        </a>
       </>
     )
   }
@@ -79,7 +82,7 @@ export function ClassStudents({ section, schoolId, onOpen, compact = false }: { 
     <section aria-label={title} className="hidden md:block">
       <h2 className={railHeading}>{title}</h2>
       {failed && <ErrorState size="inline" onRetry={retry} />}
-      {said && <p className="m-0 -mt-2 mb-3 text-phone-footnote text-[rgb(var(--text-secondary))]">{said}</p>}
+      {said && <p className="m-0 -mt-2.5 mb-3 text-[13px] leading-4.5 text-[rgb(var(--text-secondary))]">{said}</p>}
       <ul className="m-0 grid list-none grid-cols-6 justify-items-center gap-x-1.5 gap-y-2 p-0">
         {students.map((s) => (
           <li key={s.studentId} className={cn('rounded-full', away.has(s.studentId) && 'opacity-50 ring-1 ring-[rgb(var(--state-danger-fg))]')}>
@@ -87,10 +90,17 @@ export function ClassStudents({ section, schoolId, onOpen, compact = false }: { 
           </li>
         ))}
       </ul>
-      <button type="button" className={railMore} onClick={onOpen}>
+      <a
+        href="?tab=people"
+        onClick={(e) => {
+          e.preventDefault()
+          onOpen()
+        }}
+        className={railMore}
+      >
         {t('classroom.classList')}
-        <ChevronRight className="size-4" aria-hidden="true" />
-      </button>
+        <ChevronRight className="size-4.5" aria-hidden="true" />
+      </a>
     </section>
   )
 }

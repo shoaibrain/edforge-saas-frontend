@@ -240,7 +240,6 @@
   "classroom": {
     "message": "Message {{name}}",
     "today": "Today",
-    "earlier": "Earlier posts",
     "failed": "The class couldn't open",
     "first": "Homework and notices from this class's teachers show here, newest first.",
     "notice": "Notice",
@@ -270,7 +269,6 @@
     "classList": "Open the class list",
     "teacher": "Class teacher",
     "noTeacher": "No class teacher yet",
-    "classwork": "Classwork",
     "stream": "Stream",
     "post": {
       "title": "New post in {{name}}",
@@ -378,10 +376,7 @@
       "noSchool": "No school",
       "noSchoolFor": "No school, {{name}}",
       "fromCalendar": "From the school calendar",
-      "booked": "{{booked}} of {{count}} families booked",
-      "booked_one": "{{booked}} of {{count}} family booked",
       "hours": "{{from}} to {{to}}",
-      "alsoNoSchool": "Also: no school on {{date}}, {{name}}.",
       "alsoNoSchoolBare": "Also: no school on {{date}}.",
       "begin": "{{exam}} begin",
       "firstPaper": "{{subject}} first, {{time}}",
@@ -404,22 +399,11 @@
       "excused": "Excused",
       "wasAway_one": "{{names}} was away",
       "wasAway_other": "{{names}} were away",
-      "everyone": "Everyone"
+      "everyone": "Everyone",
+      "takenBy": "Taken by {{name}}",
+      "openRecord": "Open record"
     },
-    "receipts": {
-      "seen_one": "Seen by {{done}} of {{count}} family",
-      "seen_other": "Seen by {{done}} of {{count}} families",
-      "acknowledged_one": "{{done}} of {{count}} family acknowledged",
-      "acknowledged_other": "{{done}} of {{count}} families acknowledged",
-      "remind_one": "Remind the {{count}}",
-      "remind_other": "Remind the {{count}}",
-      "remindedToday": "Reminded today",
-      "sent": "Reminder sent in the app",
-      "already_sent": "A reminder already went today",
-      "nobody": "Everyone has seen it",
-      "disabled": "Reminders are not turned on",
-      "failed": "The reminder didn't send. Try again."
-    }
+    "earlierIn": "Earlier in {{month}}"
   },
   "homework": {
     "title": "Homework",

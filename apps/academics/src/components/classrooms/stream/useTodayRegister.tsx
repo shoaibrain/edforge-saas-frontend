@@ -4,6 +4,7 @@
  * lines. Only for the classroom that takes the daily register.
  */
 
+import { useNavigate } from '@tanstack/react-router'
 import { UserCheck } from 'lucide-react'
 import { useFeature } from '@edforge/api-client/features'
 import { useSectionDays } from '@edforge/api-client/hooks'
@@ -17,11 +18,13 @@ import type { StreamExtra } from './useFamilyScoreCards'
 const AWAY = new Set(['absent', 'excused'])
 const PAST_DAYS = 3
 
-type Status = 'present' | 'absent' | 'late' | 'unmarked'
-const seat = (status: string | undefined): Status => (!status ? 'unmarked' : AWAY.has(status) ? 'absent' : status === 'late' ? 'late' : 'present')
+type Status = 'present' | 'absent' | 'unmarked'
+/** The register as drawn: here or away; a late student is here. */
+const seat = (status: string | undefined): Status => (!status ? 'unmarked' : AWAY.has(status) ? 'absent' : 'present')
 
 export function useTodayRegister(section: SectionResponseDto, schoolId: string): StreamExtra[] {
   const { t, i18n } = useTranslation('portal')
+  const navigate = useNavigate()
   const { students, records, away, here, state } = useClassDay(section, schoolId)
   const on = useFeature('acadClassroomStream')
   const today = schoolToday()
@@ -68,7 +71,14 @@ export function useTodayRegister(section: SectionResponseDto, schoolId: string):
   const marked = new Map(records.map((r) => [r.studentId, r]))
   const at = records.reduce((latest, r) => (r.createdAt > latest ? r.createdAt : latest), '')
   const time = formatSchoolTime(at, { language: i18n.language })
-  const absent = students.filter((s) => away.has(s.studentId))
+  // Nothing written for an absence: it still needs someone to act, so it leads and opens the record.
+  const unexplained = (studentId: string) => {
+    const r = marked.get(studentId)
+    return r?.status === 'absent' && !r.excuseReason && !r.notes
+  }
+  const absent = students.filter((s) => away.has(s.studentId)).sort((a, b) => Number(unexplained(b.studentId)) - Number(unexplained(a.studentId)))
+  // Who marked it, where the server names them.
+  const taker = records.map((r) => (r as { markedByName?: string }).markedByName).find((n) => n && !n.includes('@'))
   const label = t('classroom.register.label', { here, count: students.length, away: absent.length })
   // What the person who took it wrote; nothing says a family was told, which the server can't prove.
   const why = (studentId: string) => {
@@ -90,6 +100,7 @@ export function useTodayRegister(section: SectionResponseDto, schoolId: string):
                 {t('classroom.register.head')} · <b>{t('classroom.register.of', { here, count: students.length })}</b> {t('classroom.register.here')}
               </>
             }
+            detail={taker ? t('classroom.register.takenBy', { name: taker }) : undefined}
             timeLabel={time}
           >
             <AttendanceRegister
@@ -102,6 +113,14 @@ export function useTodayRegister(section: SectionResponseDto, schoolId: string):
                   studentUniqueId: s.studentId,
                   name: s.studentName ?? '',
                   attendanceEventReason: why(s.studentId),
+                  ...(unexplained(s.studentId) && {
+                    tone: 'warning' as const,
+                    action: {
+                      label: t('classroom.register.openRecord'),
+                      href: `/academics/students/${s.studentId}`,
+                      onSelect: () => void navigate({ to: '/students/$studentId', params: { studentId: s.studentId } as never }),
+                    },
+                  }),
                 }))}
               />
             )}

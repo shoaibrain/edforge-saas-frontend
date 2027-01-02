@@ -47,5 +47,5 @@ export function classComingUp(sources: ComingSources, { today, to, grade, sectio
     ...noSchool.values(),
   ].sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title))
   const shown = all.slice(0, SHOWN)
-  return { shown, later: all.slice(SHOWN).find((d) => d.kind === 'noSchool') }
+  return { shown, later: all.slice(SHOWN).filter((d) => d.kind === 'noSchool') }
 }

@@ -4,7 +4,7 @@
  * where the school lets them write to their own classes' families.
  */
 
-import { useResourcePermissions } from '@edforge/abac'
+import { useIsTenantAdmin, useResourcePermissions } from '@edforge/abac'
 import { useFeature } from '@edforge/api-client/features'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useClassroomStaffWrite } from '../../../hooks/useClassroomStaffWrite'
@@ -16,9 +16,11 @@ export function usePostKinds(section: SectionResponseDto): PostKind[] {
   const teachersWrite = useFeature('acadTeacherNotices')
   const leads = useResourcePermissions('scheduling').create
   const onStaff = useClassroomStaffWrite()
+  const admin = useIsTenantAdmin()
   const kinds: PostKind[] = []
   const teaches = onStaff({ teacherId: section.primaryTeacherId, coTeacherIds: section.coTeacherIds ?? [] })
-  if (teaches) kinds.push('homework')
+  // Homework is the classroom's teachers' and the school admin's.
+  if (teaches || admin) kinds.push('homework')
   if (noticesOn && (leads || (teaches && teachersWrite))) kinds.push('notice')
   return kinds
 }

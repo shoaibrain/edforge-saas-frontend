@@ -621,10 +621,14 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     }),
     http.get(`${A}/sections/:sectionId/stream`, ({ params }) => HttpResponse.json({ sectionId: params.sectionId, items: params.sectionId === classByKey('8B').id ? classroomPosts(persona) : [] })),
     http.get(`${A}/sections/:sectionId/stream/:kind/:postId/comments`, ({ params }) => HttpResponse.json({ items: classroomComments(String(params.postId)) })),
-    // The quizzes on the class page, read by the homeroom teacher and leaders. Nothing is shared from them yet.
+    // The quizzes on the class page, read by the homeroom teacher and leaders, and shared with families.
     http.get(`${A}/grades/section/:sectionId`, ({ params, request }) =>
-      params.sectionId !== classByKey('8B').id ? notFound(new URL(request.url).pathname) : family ? refused('FORBIDDEN') : HttpResponse.json(classroomGradebook())),
-    http.get(`${A}/grades/section/:sectionId/shares`, ({ params, request }) => (params.sectionId !== classByKey('8B').id ? notFound(new URL(request.url).pathname) : HttpResponse.json({ items: [] }))),
+      params.sectionId !== classByKey('8B').id ? (sectionById(params.sectionId) ? HttpResponse.json([]) : notFound(new URL(request.url).pathname)) : family ? refused('FORBIDDEN') : HttpResponse.json(classroomGradebook())),
+    http.get(`${A}/grades/section/:sectionId/shares`, ({ params, request }) => {
+      // The homeroom's two quizzes went out to families the afternoon of Feb 9.
+      const items = params.sectionId === classByKey('8B').id ? classroomGradebook()[0]!.assignments.map(({ assignmentId }) => ({ assignmentId, sharedAt: '2027-02-09T21:30:00.000Z' })) : []
+      return sectionById(params.sectionId) ? HttpResponse.json({ items }) : notFound(new URL(request.url).pathname)
+    }),
     http.get(`${A}/sections/:sectionId/lessons`, ({ params }) => {
       const s = sectionById(params.sectionId)
       return s && !family ? HttpResponse.json(lessonList(s)) : refused('FORBIDDEN')
@@ -687,7 +691,9 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const from = url.searchParams.get('from')
       const to = url.searchParams.get('to')
       if (from && to) return HttpResponse.json({ sectionId: url.searchParams.get('sectionId'), schoolId: SAMPLE.school.id, from, to, dates: s ? sectionAttendanceDays(s, from, to) : [] })
-      return HttpResponse.json({ items: s ? sectionAttendance(s, url.searchParams.get('date') ?? TODAY) : [], hasMore: false })
+      const marks = s ? sectionAttendance(s, url.searchParams.get('date') ?? TODAY) : []
+      // The homeroom's own register names who took it (edforge markedByName).
+      return HttpResponse.json({ items: s && !s.lesson && !family ? marks.map((r) => ({ ...r, markedByName: 'Claire Greene' })) : marks, hasMore: false })
     }),
     http.get(`${A}/attendance`, ({ request }) => {
       const q = new URL(request.url).searchParams

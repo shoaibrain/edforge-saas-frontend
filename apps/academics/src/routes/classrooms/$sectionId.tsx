@@ -390,7 +390,6 @@ function ClassroomDetail() {
           closed={closed}
           markable={markable}
           state={closed ? t('classrooms.closed.status') : section.isActive ? undefined : t('status.inactive')}
-          menu={actions}
           more={moreItems}
           onTakeAttendance={canTakeAttendance && !closed ? () => navigate({ search: { tab: 'progress', mode: 'attendance' } as never }) : undefined}
           onPost={() => navigate({ search: { mode: 'post' } as never })}
@@ -445,10 +444,19 @@ function ClassroomDetail() {
         />
       )}
       {streamOn && !showClose && (activeTab === 'classwork' || activeTab === 'people') && (
-        <Button variant="ghost" size="sm" className="self-start" onClick={() => setActiveTab('overview')}>
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          {t('portal:classroom.stream')}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" size="sm" onClick={() => setActiveTab('overview')}>
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            {t('portal:classroom.stream')}
+          </Button>
+          <span className="flex-1" />
+          {activeTab === 'people' && (
+            <Button variant="ghost" size="sm" onClick={() => setActiveTab('classwork')}>
+              {t('classrooms.tabs.classwork')}
+            </Button>
+          )}
+          {!isPhone && actions}
+        </div>
       )}
 
       {/* Tabs — shared @edforge/ui primitive (house standard, accessible) */}

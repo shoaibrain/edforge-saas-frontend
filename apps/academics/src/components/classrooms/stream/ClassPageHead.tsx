@@ -10,23 +10,20 @@ import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { useDockPlace, type DockMoreItem } from '@edforge/config/dock-place'
 import { useTranslation } from '@edforge/i18n'
 import { Button, PageHead, PageSchoolLine, useIsPhone, useShellTaskBarShown } from '@edforge/ui'
-import type { ReactNode } from 'react'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useClassroomGlance } from '../classroom-page/useClassroomGlance'
 import { useEnterMarks } from '../classroom-page/useEnterMarks'
 import { useClassGroup } from './useClassGroup'
 import { usePostKinds } from './usePostKinds'
 
-export function ClassPageHead({ section, schoolId, closed, markable, state, menu, more = [], onTakeAttendance, onPost }: {
+export function ClassPageHead({ section, schoolId, closed, markable, state, more = [], onTakeAttendance, onPost }: {
   section: SectionResponseDto
   schoolId: string
   closed: boolean
   markable: boolean
   /** "Closed" or "Inactive", said in place of the line about the class. */
   state?: string
-  /** The classroom's ⋯ menu, on a desktop. */
-  menu?: ReactNode
-  /** The same actions for the dock's More. */
+  /** The classroom's actions for the dock's More. */
   more?: readonly DockMoreItem[]
   /** Left out when the person can't take attendance here. */
   onTakeAttendance?: () => void
@@ -80,7 +77,7 @@ export function ClassPageHead({ section, schoolId, closed, markable, state, menu
         {/* On a phone the shell's header draws the name and the school. */}
         {!isPhone && (
           <>
-            <h1 className="large-title m-0 md:touch:text-2xl md:touch:leading-7.5">{name}</h1>
+            <h1 className="large-title m-0 tracking-[-0.005em] md:touch:text-2xl md:touch:leading-7.5">{name}</h1>
             <PageSchoolLine className="[&>button]:mt-2.75" />
           </>
         )}
@@ -103,10 +100,9 @@ export function ClassPageHead({ section, schoolId, closed, markable, state, menu
                 </Button>
               ),
           )}
-          {menu}
         </>
       }
-      className="[&>div]:mt-0 [&>div]:mb-0"
+      className="[&>div]:mt-0 [&>div]:mb-0 [&_h1]:tracking-[-0.005em]"
     />
   )
 }
