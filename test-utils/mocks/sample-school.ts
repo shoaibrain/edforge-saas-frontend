@@ -509,7 +509,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       // A parent's read of their own child carries the home address and the health record, as the server sends them.
       if (s && persona === 'parent' && ownChildren?.has(s.id)) {
         const { contactInfo, medicalInfo } = studentProfileDto(s)
-        return HttpResponse.json({ ...studentDto(s), ...(contactInfo && { contactInfo }), ...(medicalInfo && { medicalInfo }), ...(s.id === ethan?.id && { residency: 'day_scholar', homeLanguage: 'English' }) })
+        // Their own child's read lists no allergy, as the record drawing does; the staff record keeps the long list for its alert states.
+        return HttpResponse.json({ ...studentDto(s), ...(contactInfo && { contactInfo }), ...(medicalInfo && { medicalInfo: { ...medicalInfo, allergies: [] } }), ...(s.id === ethan?.id && { residency: 'day_scholar', homeLanguage: 'English' }) })
       }
       if (s) return HttpResponse.json(studentDto(s))
       if (view === 'leader' && params.studentId === LEAVING_PUPIL.studentId) return HttpResponse.json(LEAVING_PUPIL)
