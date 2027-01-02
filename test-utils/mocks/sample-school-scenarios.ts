@@ -28,6 +28,7 @@ import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAske
 import { LESSONS, MONEY_BIG } from '../fixtures/sample-school/drawn'
 import { DRAWN_INVOICE, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, askedVoid, expectedNotes } from '../fixtures/sample-school/money'
 import { coverHandlers, drawnOffer } from './sample-school-cover'
+import { ownChildren } from './academics-scenarios'
 import { invoicePaper, receiptPaper } from './sample-papers'
 import { HOLDS, sampleAbsences, sampleTextQueue } from '../fixtures/sample-school/absence-notes'
 import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
@@ -1422,7 +1423,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${STUDENTS}:big`]: [bigSchool],
   [`${STUDENTS}:empty`]: [students(() => HttpResponse.json({ items: [], hasMore: false, total: 0 }))],
   [`${STUDENTS}:error`]: [students(() => HttpResponse.json({ message: 'Students could not be read' }, { status: 500 }))],
-  [`${STUDENTS}:no-access`]: [students(() => HttpResponse.json({ message: 'Forbidden' }, { status: 403 }))],
+  [`${STUDENTS}:no-access`]: [students(({ request }) => (ownChildren(request) ? undefined : HttpResponse.json({ message: 'Forbidden' }, { status: 403 })))],
   [`${STUDENTS}:loading`]: [students(held)],
   [`${STUDENTS}:offline`]: [savedThenOffline],
 
