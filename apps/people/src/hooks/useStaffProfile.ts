@@ -12,7 +12,7 @@ import { ABACContext, useIsSchoolLead, useIsTenantAdmin, usePermission } from '@
 import { useClassTeachers, useSchoolDocuments } from '@edforge/api-client/hooks'
 import { schoolProfileKey, SCHOOL_READ_STALE_MS } from '@edforge/api-client/school-reads'
 import { apiGet } from '../lib/api'
-import { isDirectory, type ProfileStaff, type ProfileViewer, type SectionLite } from '../lib/people'
+import { classesWentTo, isDirectory, isLeft, type ProfileStaff, type ProfileViewer, type SectionLite } from '../lib/people'
 import { useStaffCredentials, useStaffDetail, useStaffLeaveRequests } from './useStaff'
 import { useSchoolRoster, useStaffAttendance, useTeacherClassesScope } from './usePeopleData'
 import { useCurrentAcademicYear } from './useAcademicYear'
@@ -38,6 +38,30 @@ function useTaughtSections(staffId: string | undefined, schoolId: string | null)
         cursor = page.hasMore ? page.lastEvaluatedKey : undefined
         pages += 1
       } while (cursor && pages < 10)
+      return items
+    },
+  })
+}
+
+/** Every classroom of the school year, with who taught each and when. */
+function useYearSections(schoolId: string | null, academicYearId: string | undefined, enabled: boolean) {
+  return useQuery<SectionLite[]>({
+    queryKey: ['sections', 'year', schoolId, academicYearId, 'staff-history'],
+    enabled: enabled && !!schoolId && !!academicYearId,
+    staleTime: 60_000,
+    retry: false,
+    queryFn: async () => {
+      const items: SectionLite[] = []
+      let cursor: string | undefined
+      let pages = 0
+      do {
+        const page = await apiGet<{ items?: SectionLite[]; lastEvaluatedKey?: string; hasMore?: boolean }>('/academics/sections', { schoolId, academicYearId, limit: 200, ...(cursor && { cursor }) })
+        items.push(...(page.items ?? []))
+        cursor = page.hasMore ? page.lastEvaluatedKey : undefined
+        pages += 1
+      } while (cursor && pages < 10)
+      // A part of the year's classes can't say where all of someone's went.
+      if (cursor) throw new Error('too many classes to read')
       return items
     },
   })
@@ -94,12 +118,21 @@ export function useStaffProfile(staffId: string, schoolId: string | null, today:
     queryFn: () => apiGet<SchoolCard>(`/schools/${schoolId}`),
   })
 
-  const roster = useSchoolRoster(lead && reads.papers ? schoolId : null)
+  // Only the school's leaders read every class and the staff list, which saying where someone's classes went takes.
+  const gone = lead && !!staff && isLeft(staff)
+  const yearSections = useYearSections(schoolId, year.data?.yearId, gone)
+  const roster = useSchoolRoster(gone || (lead && reads.papers) ? schoolId : null)
   const people = roster.data?.items
   const nameOfUser = (userId: string) => {
     const person = people?.find((m) => m.userId === userId)
     return person && [person.firstName, person.lastSurname].filter(Boolean).join(' ')
   }
+
+  const handed = gone && yearSections.data ? classesWentTo(yearSections.data, staffId) : undefined
+  const takers = handed?.staffIds.map((id) => {
+    const person = people?.find((m) => m.staffId === id)
+    return person && [person.firstName, person.lastSurname].filter(Boolean).join(' ')
+  })
 
   const checkIn: StaffAttendanceEntryDto | undefined = attendance.data?.days
     ?.find((d) => d.date === today)
@@ -127,6 +160,8 @@ export function useStaffProfile(staffId: string, schoolId: string | null, today:
     retryNames: roster.isError ? () => void roster.refetch() : undefined,
     homeroom: homeroom.data?.items.find((i) => i.staffId === staffId)?.sections ?? [],
     checkIn,
+    /** Who took their classes, once they have left and every name is read. */
+    wentTo: handed && takers?.every((name): name is string => !!name) ? { names: takers, date: handed.date } : undefined,
     yearStart: year.data?.startDate,
     school: card.data,
   }

@@ -34,6 +34,8 @@ export interface IdCardProps {
   photoUrl?: string | null
   /** Without a photo, print the holder's initials in the photo box instead of leaving it empty and labelled. */
   photoInitials?: boolean
+  /** Without a photo, leave the photo box blank (kit `.sp-photo.sp-none`), as a record's own card shows it. */
+  blankPhoto?: boolean
   /** Three or four lines for the front. */
   fields?: IdCardField[]
   /** What a finder or a guard needs: guardian or emergency phone, blood group. */
@@ -120,6 +122,7 @@ export function IdCard({
   nameAlt,
   photoUrl,
   photoInitials = false,
+  blankPhoto = false,
   fields = [],
   back = [],
   validity,
@@ -171,6 +174,8 @@ export function IdCard({
       <div className="sp-body">
         {photoUrl ? (
           <img className="sp-photo" src={photoUrl} alt={holder ? p('photoOf', { name: holder }) : p('photo')} />
+        ) : blankPhoto ? (
+          <span className="sp-photo sp-none" role="img" aria-label={p('noPhoto')} />
         ) : photoInitials && holder ? (
           <InitialsPhoto name={holder} label={p('noPhoto')} />
         ) : (

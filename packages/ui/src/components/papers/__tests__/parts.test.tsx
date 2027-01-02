@@ -114,6 +114,11 @@ describe('Tile and Row', () => {
     expect(pic.querySelector('.ed-win .ed-leaf')).not.toBeNull()
   })
 
+  it('a still row is shown but is not a control', () => {
+    render(<Row kind="form" face={ready} name="Papers" line="Teaching license" still />)
+    expect(screen.getByRole('button', { name: 'Papers Teaching license' })).toBeDisabled()
+  })
+
   it('a shelf and a list pass the accessibility check', async () => {
     const { container } = render(
       <div>

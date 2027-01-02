@@ -43,6 +43,9 @@ export function StaffCard({ school, name, photoUrl, role, department, staffNo, e
         kind="staff"
         name={name}
         photoUrl={photoUrl}
+        blankPhoto
+        // The kit's signature line takes the drawing's 22 px line, which the app's page does not hand down.
+        className="[&_.sp-sign]:leading-5.5"
         fields={fields}
         back={emergency ? [{ label: t('staffProfile.contact.emergency'), value: emergency }] : []}
         side={size === 'phone' ? 'front' : 'both'}

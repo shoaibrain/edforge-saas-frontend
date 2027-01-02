@@ -16,7 +16,9 @@ export interface SectionLite {
   gradeLevel?: string
   primaryTeacherId?: string
   coTeacherIds?: string[]
-  staff?: Array<{ staffId: string; classroomPosition?: string; endDate?: string }>
+  staff?: Array<{ staffId: string; classroomPosition?: string; beginDate?: string; endDate?: string }>
+  /** Ended assignments; `endDate` is the last day. */
+  staffHistory?: Array<{ staffId: string; classroomPosition?: string; beginDate?: string; endDate: string }>
   meetings?: Array<{ dayOfWeek: number; classPeriodId: string }>
   studentCount?: number
   enrolledCount?: number
