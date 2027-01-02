@@ -74,6 +74,7 @@ describe('PaperSides', () => {
       />,
     )
     expect(screen.getByRole('radio', { name: 'Fronts' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: 'Fronts' }).className).toContain('bg-[rgb(var(--segment-selected))]')
     fireEvent.keyDown(screen.getByRole('radiogroup', { name: 'Side' }), { key: 'ArrowRight' })
     expect(onChange).toHaveBeenCalledWith('back')
   })

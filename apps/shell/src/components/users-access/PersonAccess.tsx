@@ -12,7 +12,7 @@ import { Plus } from 'lucide-react'
 import type { RoleAssignmentResponseDto } from '@aibrains/shared-types'
 import { isCode } from '@edforge/api-client/errors'
 import { formatSchoolDate } from '@edforge/date-utils'
-import { Button, QuickLookBlock } from '@edforge/ui'
+import { Button, QuickLookBlock, Skeleton, SkeletonStatus } from '@edforge/ui'
 import { useUserRoles } from '@/hooks/useUsers'
 import type { SchoolNameOf, Translate } from '@/lib/users-access'
 import type { UserResponseDto } from '@/services/users.service'
@@ -50,7 +50,7 @@ export function PersonAccess({
   isSelf: boolean
   /** The last active organization admin: their global role stays as it is. */
   isLastAdmin?: boolean
-  /** The server keeps a disabled account's global role as it is. */
+  /** A disabled account's global role can be lowered, never raised. */
   disabled: boolean
   schools: readonly { id: string; name: string }[]
   schoolName: SchoolNameOf
@@ -64,7 +64,11 @@ export function PersonAccess({
 
   let schoolRoles
   if (roles.isPending) {
-    schoolRoles = <div className="h-10 animate-pulse rounded-lg bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
+    schoolRoles = (
+      <SkeletonStatus>
+        <Skeleton className="h-10 rounded-lg" />
+      </SkeletonStatus>
+    )
   } else if (roles.isError) {
     schoolRoles = isCode(roles.error, 'ROLE_READ_FORBIDDEN') ? (
       <p className={QUIET}>{t('usersAccess.drawer.refusal.roleReadForbidden')}</p>
@@ -138,7 +142,7 @@ export function PersonAccess({
           <Button
             variant="outline"
             size="sm"
-            disabled={isSelf || disabled || isLastAdmin}
+            disabled={isSelf || isLastAdmin || (disabled && person.globalRole !== 'TenantAdmin')}
             onClick={() => setDialog({ kind: 'global' })}
             aria-label={t('usersAccess.drawer.changeGlobalRole')}
           >
