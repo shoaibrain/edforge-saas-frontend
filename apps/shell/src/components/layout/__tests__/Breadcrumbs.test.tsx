@@ -221,5 +221,17 @@ describe('Breadcrumbs', () => {
       render(<Breadcrumbs />)
       expect(screen.queryByRole('navigation', { name: 'Breadcrumb navigation' })).toBeNull()
     })
+
+    it("a parent reads Today › the child on the child's page, once the page has said so", () => {
+      who.user = at('Parent')
+      pathname = `/academics/students/${INVOICE_ID}`
+      render(<Breadcrumbs />)
+      expect(screen.queryByRole('navigation', { name: 'Breadcrumb navigation' })).toBeNull()
+      act(() => {
+        window.dispatchEvent(new CustomEvent('edforge:trail', { detail: { path: pathname, items: [{ label: 'Today', path: '/home' }, { label: 'Asha Rai' }] } }))
+      })
+      expect(screen.getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/home')
+      expect(screen.getByRole('navigation', { name: 'Breadcrumb navigation' })).toHaveTextContent('Today›Asha Rai')
+    })
   })
 })
