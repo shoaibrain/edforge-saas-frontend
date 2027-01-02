@@ -96,7 +96,7 @@ export default function YourPicturePage() {
     >
       <div className="mx-auto mt-4 max-w-115 text-center">
         <Avatar decorative shape="circle" src={picture.data?.downloadUrl} name={name} className="mx-auto h-32 w-32 text-5xl" />
-        {fromSchool && <p className="mb-0 mt-3 text-footnote leading-4.5 text-text-secondary">{t('yourPicture.schoolShows')}</p>}
+        {fromSchool && <p className="mb-0 mt-3 text-phone-footnote leading-4.5 text-text-secondary">{t('yourPicture.schoolShows')}</p>}
         <p className="ef-display mx-auto mb-0 mt-4.5 max-w-[30ch] text-xl font-semibold leading-6.5 text-text-primary">{t('yourPicture.lead')}</p>
         {!phone && (
           <div className="mt-5 flex justify-center">
