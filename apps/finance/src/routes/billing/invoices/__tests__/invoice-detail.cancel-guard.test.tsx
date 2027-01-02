@@ -101,7 +101,7 @@ afterEach(() => {
 function openCancel() {
   render(<InvoiceDetailPage />)
   fireEvent.click(screen.getByText('open cancel'))
-  return screen.getByRole('dialog')
+  return screen.getByRole('alertdialog')
 }
 
 describe('InvoiceDetailPage cancel guard', () => {
@@ -126,7 +126,7 @@ describe('InvoiceDetailPage cancel guard', () => {
     h.invoice.amountPaid = 0
     const dialog = openCancel()
     expect(dialog.textContent).not.toContain('financeErrors.approverRequiredFor.cancel_overdue')
-    fireEvent.change(dialog.querySelector('textarea')!, { target: { value: 'Billed twice' } })
+    fireEvent.change(dialog.querySelector('input')!, { target: { value: 'Billed twice' } })
     expect(screen.getByRole('button', { name: 'invoicePage.askVoidConfirm' })).not.toBeDisabled()
     h.invoice.amountPaid = paid
   })
