@@ -9,7 +9,7 @@ import { Button, CheckClear, ErrorState, ImportNotice, ImportSteps, NoAccess, Of
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { useEnterScores } from '../../../hooks/useEnterScores'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import { classroomTitle, publishClassroomCrumb, publishTrail } from '../../../lib/classroom-title'
+import { classroomTitle, publishClassroomCrumb, publishNoTrail, publishTrail } from '../../../lib/classroom-title'
 import { paperTitle, typedOf } from '../../../lib/exams/enter-scores'
 import { editFromSaved, type MarkEdit } from '../../../lib/exams/marks'
 import { Face, NowOnPaper, Question, SheetGrid, Way, quiet } from './parts'
@@ -71,19 +71,22 @@ export function BringScores({ sectionId, exam: askedExam }: { sectionId: string;
   useTaskFrame({ title: k('shortTitle'), onCancel: toMarks })
   useDockPlace({ shape: 'task', kind: 'StudentAssessment' })
   useEffect(() => publishClassroomCrumb(sectionId, crumb), [sectionId, crumb])
+  // A refusal is told before a failed read, and only a finished read can say the paper isn't theirs.
+  const refusedHere = s.denied || (!s.error && !s.missing && !s.loading && !!s.exam && !s.canEdit)
+  useEffect(() => (refusedHere ? publishNoTrail('marks') : undefined), [refusedHere])
   const examId = s.exam?.examId
   const scored = s.exam?.examName ?? ''
   const examsLabel = String(t('enterScores.exams'))
   const here = k('crumb')
   useEffect(() => {
-    if (!examId || !title) return
+    if (!examId || !title || refusedHere) return
     return publishTrail(`/classrooms/${sectionId}/marks`, [
       { label: examsLabel, path: '/academics/exams' },
       { label: scored, path: `/academics/exams/${examId}` },
       { label: title, path: `/academics/classrooms/${sectionId}/marks?exam=${examId}` },
       { label: here },
     ])
-  }, [sectionId, examId, scored, title, examsLabel, here])
+  }, [sectionId, examId, scored, title, examsLabel, here, refusedHere])
 
   const [sheet, setSheet] = useState<Sheet | null>(null)
   const [unread, setUnread] = useState<{ why: 'columns' | 'file' } | { why: 'twice'; part: string; columns: string } | null>(null)

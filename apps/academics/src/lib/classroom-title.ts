@@ -31,6 +31,13 @@ export function publishClassroomCrumb(sectionId: string, title: string): void {
   window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: sectionId, label: title } }))
 }
 
+/** A page refused to this reader draws no trail, as the design draws it; returns what gives the segment back. */
+export function publishNoTrail(segment: string): () => void {
+  const send = (detail: unknown) => window.dispatchEvent(new CustomEvent('edforge:crumb', { detail }))
+  send({ segment, label: '', alone: true })
+  return () => send({ segment, label: '' })
+}
+
 /** Sends the shell the page's whole breadcrumb trail; returns what takes it back. */
 export function publishTrail(path: string, items: { label: string; path?: string }[]): () => void {
   const send = (detail: unknown) => window.dispatchEvent(new CustomEvent('edforge:trail', { detail }))

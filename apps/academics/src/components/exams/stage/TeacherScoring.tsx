@@ -7,6 +7,7 @@
  * is assigned until they do), who entered the other part (no writer per part)
  * and the time scores close (the exam has none).
  */
+import { useEffect } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { ChevronRight, FileText, PenLine } from 'lucide-react'
 import { useFramePage } from '@edforge/config/dock-place'
@@ -17,6 +18,7 @@ import type { ClassPaper } from '../../../lib/exams/stage'
 import { gradeListLabel } from '../../../lib/exams/grades'
 import { ExamDock, Stages, Title, useExamTrail } from './ExamHead'
 import { useAcademicsI18n } from '../../../lib/i18n'
+import { publishNoTrail } from '../../../lib/classroom-title'
 
 const TOUCH = '(pointer: coarse)'
 const ROW = 'flex min-h-16 w-full items-center gap-3 border-0 border-t-[0.5px] border-solid border-separator px-4 py-2 leading-[1.4] first:border-t-0'
@@ -35,6 +37,7 @@ export function TeacherScoring({ read, examId }: { read: ExamStageRead; examId: 
   const { exam, papers, ctx } = read
   // A refused page has no way back but its own.
   useExamTrail(examId, read.denied ? undefined : exam?.examName)
+  useEffect(() => (read.denied ? publishNoTrail(examId) : undefined), [read.denied, examId])
   const grades = exam?.gradeLevels?.length ? k('grades', { grades: gradeListLabel(exam.gradeLevels, ctx.gradeOrder, ctx.gradeLabel, (from, to) => t('examSchedule.span', { from, to })) }) : ''
   const toList = () => void navigate({ to: '/exams' })
   // A phone names the page itself; wider screens draw the page head, and a screen in the hand has Back in the dock.
