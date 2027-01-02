@@ -8,12 +8,14 @@ import {
   onboardingSessionKey,
   paymentCallbackKey,
   isOwnDraft,
+  noticeDraftKey,
   purgeForeignDrafts,
   purgeUserScopedStorage,
   registerDraftSender,
   sendUnsentDrafts,
   setStorageOwnerSource,
   unsentRollCallKeys,
+  PAPER_RENEWALS_KEY,
   SCHOOL_SESSION_KEY,
   wizardDraftKey,
   searchRecentKey,
@@ -48,6 +50,7 @@ describe('user-scoped storage registry (H5, S1-09)', () => {
       wizardDraftKey('enrol'),
       activeSchoolKey('u-1'),
       searchRecentKey('sch-1'),
+      PAPER_RENEWALS_KEY,
     ]
     const session = [onboardingSessionKey('ten-1'), paymentCallbackKey('cs_1'), SCHOOL_SESSION_KEY]
     for (const k of local) localStorage.setItem(k, 'x')
@@ -131,5 +134,16 @@ describe('draft owners and unsent roll calls (S1-10)', () => {
     const off2 = registerDraftSender(async () => localStorage.setItem(key, roll(me, false)))
     expect(await sendUnsentDrafts()).toBe(0)
     off2()
+  })
+})
+
+describe('a notice being written', () => {
+  it('is kept when a session expires, and removed on sign-out', () => {
+    const key = noticeDraftKey('u-1', 'sch-1')
+    localStorage.setItem(key, '{}')
+    purgeUserScopedStorage({ keepDrafts: true })
+    expect(localStorage.getItem(key)).toBe('{}')
+    purgeUserScopedStorage()
+    expect(localStorage.getItem(key)).toBeNull()
   })
 })

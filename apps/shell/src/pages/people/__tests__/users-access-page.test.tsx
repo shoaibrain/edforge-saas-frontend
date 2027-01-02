@@ -1,11 +1,11 @@
 /**
  * Users & Access page (/settings/organization/access), mocked at the apiGet/apiPost
- * boundary with the real wire envelope: the pulse band counts a complete
- * list, the URL filters reach GET /users, each account shows its badge and
+ * boundary with the real wire envelope: the account presets count a
+ * complete list, the URL filters reach GET /users, each account shows its badge and
  * note, and Resend / New invite toast success or the plain-words refusal.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
-import { render, screen, within, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, within, fireEvent, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Outlet, RouterProvider, createMemoryHistory, createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
 import { initI18n } from '@edforge/i18n'
@@ -75,11 +75,13 @@ function conflict(code: string) {
   })
 }
 
+let queryClient: QueryClient
+
 function renderAt(url: string) {
   const rootRoute = createRootRoute({ component: Outlet })
   const accessRoute = createRoute({ getParentRoute: () => rootRoute, path: '/settings/organization/access', component: UsersAccessPage, validateSearch: validateAccessSearch })
   const router = createRouter({ routeTree: rootRoute.addChildren([accessRoute]), history: createMemoryHistory({ initialEntries: [url] }) })
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router as never} />
@@ -130,16 +132,12 @@ describe('Users & Access page', () => {
     expect(screen.queryByText(/Casey/)).not.toBeInTheDocument()
   })
 
-  it('counts the pulse band from a complete list', async () => {
+  it('counts a complete list on the account presets, with no totals band or count of who is online', async () => {
     renderAt('/settings/organization/access')
-    const band = await screen.findByRole('region', { name: 'Accounts at a glance' })
-    await within(band).findByText('4 people with an account', { exact: false })
-    expect(within(band).getAllByText('1 active · 1 invited · 1 expired · 1 disabled').length).toBeGreaterThan(0)
-    expect(within(band).getByRole('img', { name: '1 active · 1 invited · 1 expired · 1 disabled' })).toBeInTheDocument()
-    // To check: links to the expired and invited filters.
-    expect(within(band).getByRole('link', { name: /1\s*invitation expired/ })).toBeInTheDocument()
-    expect(within(band).getByRole('link', { name: /1\s*not accepted yet/ })).toBeInTheDocument()
-    // The band's census (100 a page) and the list's first server page (25 rows, S8-09), side by side.
+    for (const name of [/^All\s*4$/, /^Active\s*1$/, /^Invited\s*1$/]) expect(await screen.findByRole('button', { name })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Accounts at a glance' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Online now')).not.toBeInTheDocument()
+    // The count's read (100 a page) and the list's first server page (25 rows, S8-09), side by side.
     expect(mock(apiGet).mock.calls).toEqual(expect.arrayContaining([['/users', { limit: 100 }], ['/users', { limit: 25 }]]))
     expect(mock(apiGet).mock.calls.filter(([u]) => u === '/users')).toHaveLength(2)
     expect(screen.queryByText('Showing 4 people')).not.toBeInTheDocument()
@@ -150,14 +148,11 @@ describe('Users & Access page', () => {
       Promise.resolve(params.cursor === 'page-5' ? { items: [], hasMore: true, lastEvaluatedKey: 'page-6' } : { items: [ROWS[0]], hasMore: true, lastEvaluatedKey: params.cursor ? `page-${Number(params.cursor.slice(5)) + 1}` : 'page-2' }),
     )
     renderAt('/settings/organization/access')
-    await screen.findByText('This workspace has more than 500 people, so the totals are left out.')
-    // Five census pages, and one list page.
-    expect(mock(apiGet).mock.calls.filter(([, p]) => p.limit === 100)).toHaveLength(5)
+    // Five pages of counting, and one list page.
+    await waitFor(() => expect(mock(apiGet).mock.calls.filter(([, p]) => p.limit === 100)).toHaveLength(5))
     expect(mock(apiGet).mock.calls.filter(([, p]) => p.limit === 25)).toEqual([['/users', { limit: 25 }]])
-    const band = screen.getByRole('region', { name: 'Accounts at a glance' })
-    // No partial totals: "—", named for screen readers.
-    expect(within(band).getAllByLabelText('Not counted').length).toBeGreaterThanOrEqual(1)
-    expect(within(band).queryByText(/\d+ people with an account/)).not.toBeInTheDocument()
+    // No partial totals.
+    expect(screen.queryByRole('button', { name: /^All\s*\d/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Previous/ })).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: /Next/ }))
@@ -268,15 +263,14 @@ describe('Users & Access page', () => {
     expect(apiPost).toHaveBeenCalledWith('/users/user-c/invitations', {})
   })
 
-  it('puts Invite a person in the page header row above the band, and export in the toolbar\'s More', async () => {
+  it('puts Invite a person in the page header row above the table, and export in the toolbar\'s More', async () => {
     renderAt('/settings/organization/access')
     await screen.findByText('Avery Example')
     const invite = screen.getByRole('button', { name: 'Invite a person' })
-    const band = screen.getByRole('region', { name: 'Accounts at a glance' })
     const search = screen.getByRole('searchbox', { name: 'Search people' })
     const view = screen.getByRole('radiogroup', { name: 'View' })
     const more = screen.getByRole('button', { name: 'More' })
-    expect(invite.compareDocumentPosition(band) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(invite.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(search.closest('[data-table-toolbar]')?.contains(invite)).toBe(false)
     expect(view.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     fireEvent.click(more)
@@ -351,6 +345,101 @@ describe('Users & Access page', () => {
     expect(within(cards).getAllByRole('listitem')).toHaveLength(4)
     expect(within(cards).getByText('Sent 7 Mangsir · lasts 7 days')).toBeInTheDocument()
     expect(screen.queryByRole('grid')).not.toBeInTheDocument()
+  })
+
+  describe('the phone list, loaded as its end comes near (SC-17)', () => {
+    let nearEnd: () => Promise<void>
+    beforeEach(() => {
+      setPhone()
+      let seen: IntersectionObserverCallback | undefined
+      vi.stubGlobal(
+        'IntersectionObserver',
+        class {
+          constructor(cb: IntersectionObserverCallback) {
+            seen = cb
+          }
+          observe() {}
+          disconnect() {}
+          unobserve() {}
+          takeRecords() {
+            return []
+          }
+        },
+      )
+      nearEnd = async () => act(async () => seen?.([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver))
+    })
+    afterEach(() => vi.unstubAllGlobals())
+
+    /** Everyone for the counts (100 a read); the list itself one person a page. */
+    const pages = (second: () => Promise<unknown>) =>
+      mock(apiGet).mockImplementation((_url: string, params: { cursor?: string; limit: number }) =>
+        params.limit === 100
+          ? Promise.resolve({ items: ROWS, hasMore: false })
+          : params.cursor
+            ? second()
+            : Promise.resolve({ items: [ROWS[0]], hasMore: true, lastEvaluatedKey: 'page-2' }),
+      )
+
+    it('keeps the rows and adds the next ones, with no button, page size or Previous', async () => {
+      pages(() => Promise.resolve({ items: [ROWS[1]], hasMore: false }))
+      renderAt('/settings/organization/access')
+      expect(await screen.findByText('1 of 4')).toBeInTheDocument()
+      expect(screen.queryByText('Rows per page')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Previous|Show \d+ more/ })).not.toBeInTheDocument()
+      await nearEnd()
+      expect(await screen.findByText('Blake Example')).toBeInTheDocument()
+      expect(screen.getByText('Avery Example')).toBeInTheDocument()
+      expect(screen.getByText('2 of 4')).toBeInTheDocument()
+    })
+
+    it('counts the people under the pressed preset, not everyone, and gives no count under a search', async () => {
+      mock(apiGet).mockImplementation((_url: string, params: { status?: string; limit: number }) =>
+        Promise.resolve({ items: params.limit === 100 ? ROWS : [ROWS[0]], hasMore: false }),
+      )
+      const router = renderAt('/settings/organization/access?account=active')
+      expect(await screen.findByText('1 of 1')).toBeInTheDocument()
+      await act(async () => void router.navigate({ to: '/settings/organization/access', search: { q: 'avery' } } as never))
+      await waitFor(() => expect(screen.queryByText(/^\d+ of \d+$/)).not.toBeInTheDocument())
+    })
+
+    it('says at the end of the list that the next people did not load, and tries that page again', async () => {
+      let fail = true
+      pages(() => (fail ? Promise.reject(new Error('down')) : Promise.resolve({ items: [ROWS[1]], hasMore: false })))
+      renderAt('/settings/organization/access')
+      const avery = await screen.findByText('Avery Example')
+      await nearEnd()
+      const notice = await screen.findByText("We couldn't load people just now. Nothing was changed.")
+      expect(avery.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      fail = false
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+      expect(await screen.findByText('Blake Example')).toBeInTheDocument()
+      expect(screen.getByText('Avery Example')).toBeInTheDocument()
+      expect(screen.queryByText("We couldn't load people just now. Nothing was changed.")).not.toBeInTheDocument()
+    })
+
+    it('never asks for the next people while the list is being read again, which would cancel the refresh', async () => {
+      pages(() => Promise.resolve({ items: [ROWS[1]], hasMore: false }))
+      renderAt('/settings/organization/access')
+      await screen.findByText('1 of 4')
+      let answer: (v: unknown) => void = () => {}
+      const nextReads = () => mock(apiGet).mock.calls.filter(([, params]) => (params as { cursor?: string })?.cursor).length
+      mock(apiGet).mockImplementation((_url: string, params?: { limit?: number }) =>
+        params?.limit === 25 ? new Promise((resolve) => (answer = resolve)) : Promise.resolve({ items: ROWS, hasMore: false }),
+      )
+      act(() => void queryClient.invalidateQueries())
+      await nearEnd()
+      expect(nextReads()).toBe(0)
+      await act(async () => answer({ items: [ROWS[2]], hasMore: true, lastEvaluatedKey: 'page-2' }))
+      expect(await screen.findByText('Casey Example')).toBeInTheDocument()
+    })
+
+    it('reads on past an empty page before it says no one matches', async () => {
+      mock(apiGet).mockImplementation((_url: string, params: { cursor?: string; limit: number }) =>
+        Promise.resolve(params.limit === 100 || params.cursor ? { items: [ROWS[1]], hasMore: false } : { items: [], hasMore: true, lastEvaluatedKey: 'page-2' }),
+      )
+      renderAt('/settings/organization/access?q=blake')
+      expect(await screen.findByText('Blake Example')).toBeInTheDocument()
+    })
   })
 
   it('gives a phone list rows with three fields, never a table or a view switch (DT-5)', async () => {

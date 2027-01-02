@@ -31,7 +31,7 @@ import {
   type PlaceDef,
 } from './persona-places'
 import { isTaskScreen, type PhonePersona } from './phone-persona'
-import { modulePlaces, rolePlaces, v2Lit, visitedModule, VISITOR_PLACES, type V2Place, type V2Role } from '../config/nav-v2'
+import { isSettingsSetupPage, modulePlaces, rolePlaces, v2Lit, visitedModule, VISITOR_PLACES, type V2Place, type V2Role } from '../config/nav-v2'
 
 export { dockNavGroups, type DockCounts, type DockModule }
 
@@ -112,6 +112,7 @@ export function pushedFor(pathname: string, persona: PhonePersona | null): strin
 /** The same in the v2 frame, where the design draws no Back on the calendar: it is never pushed. */
 export function pushedParentV2(pathname: string): string | null {
   const path = normalise(pathname)
+  if (isSettingsSetupPage(path)) return '/settings'
   return owns(path, '/calendar') ? null : pushedParent(path)
 }
 
@@ -232,4 +233,14 @@ export function deriveDockV2(pathname: string, search: Record<string, unknown>, 
   const activeId = lit.place && places.some((p) => p.id === lit.place) ? lit.place : null
   const goTo = everywhere.filter((p) => allowed(p.id))
   return { level: 'root', places: v2DockPlaces(places, needs), activeId, goTo: v2DockPlaces(goTo) }
+}
+
+/**
+ * Whether the v2 dock on this page draws the count on People: only at the top
+ * level, as a module's places carry no badge. Elsewhere its read would be
+ * thrown away, so the dock doesn't make it.
+ */
+export function dockDrawsPeopleCount(pathname: string, search: Record<string, unknown>, role: V2Role, env: DockEnv = {}): boolean {
+  const model = deriveDockV2(pathname, search, role, new Map([['people', 1]]), env)
+  return model.level === 'root' && model.places.some((p) => p.badge > 0)
 }

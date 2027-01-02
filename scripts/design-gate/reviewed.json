@@ -81,9 +81,9 @@
       "academics-classes-add-section",
       "academics-classes-list",
       "academics-classes-rollcall"
-      ]
-    },
-    {
+    ]
+  },
+  {
     "pr": 1820,
     "head": "c54f26f1a84c8fcd510b2502042fe9b801a69155",
     "verdict": "PR-1820-c54f26f.md",
@@ -140,6 +140,84 @@
       "shell-calendar-schedule",
       "shell-calendar-term",
       "shell-calendar-week"
+    ]
+  },
+  {
+    "pr": 2592,
+    "head": "7514122b0cf1dde01e34e2cde39caea08b994715",
+    "verdict": "PR-2592-7514122b0.md",
+    "pages": [
+      "final-documents-staff-papers",
+      "people-staff-give-login"
+    ]
+  },
+  {
+    "pr": 2598,
+    "head": "799652f734902147d322ee6443a40aca4279f1a5",
+    "verdict": "PR-2598-799652f73.md",
+    "pages": [
+      "academics-classes-add-section",
+      "academics-classes-grading-policies",
+      "academics-classes-list",
+      "academics-students-list",
+      "academics-students-record",
+      "finance-accounts-accounts",
+      "finance-billing-invoices",
+      "finance-counter-take-payment",
+      "pending-documents-documents"
+    ]
+  },
+  {
+    "pr": 2508,
+    "head": "4618db578fbd45c004ffb151c2d3f05673fdafaa",
+    "verdict": "PR-2508-4618db578.md",
+    "pages": [
+      "final-documents-staff-papers",
+      "pending-student-leave-queue",
+      "people-leave-decide-leave",
+      "people-leave-leave",
+      "people-staff-give-login"
+    ]
+  },
+  {
+    "pr": 2603,
+    "head": "8d2e608c0212a2ccb8a0d867b25c45660b8789af",
+    "verdict": "PR-2603-8d2e608c0.md",
+    "pages": [
+      "people-staff-give-login"
+    ]
+  },
+  {
+    "pr": 2665,
+    "head": "219903951f074c6f78b7c4da24acf64376cd492a",
+    "verdict": "PR-2665-219903951.md",
+    "pages": [
+      "pending-cheques-cheques"
+    ]
+  },
+  {
+    "pr": 2668,
+    "head": "f0760b83457c4f9d034ed1cfdbdee8f6ecb29d7a",
+    "verdict": "PR-2668-f0760b834.md",
+    "pages": [
+      "pending-student-leave-ask",
+      "pending-today-needs-you",
+      "people-residence-child-residence",
+      "people-residence-student-room",
+      "shell-navigation-account",
+      "shell-navigation-dock",
+      "shell-navigation-install",
+      "shell-navigation-sidebar",
+      "shell-schools-all-schools",
+      "shell-schools-switcher",
+      "shell-today-approvals",
+      "shell-today-counts",
+      "shell-today-driver",
+      "shell-today-helper",
+      "shell-today-librarian",
+      "shell-today-new-school",
+      "shell-today-staff",
+      "shell-today-warden"
     ]
   }
 ]

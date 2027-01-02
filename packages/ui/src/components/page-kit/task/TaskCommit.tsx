@@ -15,7 +15,7 @@
  *   no foot, the outcome's own buttons carry on.
  */
 import { useEffect, useState, type ReactNode } from "react";
-import { CircleAlert, Loader2, X } from "lucide-react";
+import { CircleAlert, Loader2, X, type LucideIcon } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { cn, focusRingInset } from "../../../utils";
@@ -39,8 +39,8 @@ export interface TaskCommitProps {
   outcome?: ReactNode;
   /** Why the commit can't run yet; replaces the outcome. */
   blocked?: ReactNode;
-  /** The way out ("Cancel"). The page asks before discarding changes. */
-  wayOut?: TaskCommitAction;
+  /** The way out ("Cancel"). The page asks before discarding changes. Its glyph is X, or a back chevron when the way out is the place the task came from. */
+  wayOut?: Omit<TaskCommitAction, "icon"> & { icon?: LucideIcon };
   /** The quiet choice ("Keep as draft"). */
   quiet?: TaskCommitAction;
   /** The one filled button, naming the result with its count. Left out while there is nothing to commit (a question to answer first, no access): the foot is the way out alone. */
@@ -115,6 +115,7 @@ export function TaskCommit({
   ) : (
     (blocked ?? outcome)
   );
+  const WayOutIcon = wayOut?.icon ?? X;
   const enabled = commit?.enabled !== false && !blocked && !busy;
   const lineId = failed
     ? "task-commit-failed"
@@ -169,10 +170,10 @@ export function TaskCommit({
           focusRingInset,
         )}
       >
-        <X
+        <WayOutIcon
           aria-hidden="true"
           className={cn(
-            "text-[rgb(var(--tint))]",
+            "stroke-2 text-[rgb(var(--tint))]",
             tablet ? "h-6 w-6" : "h-5.5 w-5.5",
           )}
         />
@@ -188,6 +189,7 @@ export function TaskCommit({
         disabled={quiet.enabled === false}
         className={cn(
           "ef-press inline-flex h-13.5 flex-initial items-center justify-center rounded-full px-3.5 text-phone-body leading-5 font-semibold text-[rgb(var(--tint))]",
+          "disabled:cursor-not-allowed disabled:opacity-45",
           focusRingInset,
         )}
       >
@@ -249,8 +251,12 @@ export function TaskCommit({
         id={lineId}
         role={failed ? "alert" : undefined}
         className={cn(
-          "min-w-0 flex-1 leading-4.5",
-          footnote === "always" ? "text-phone-footnote" : "text-sm tabular-nums",
+          "min-w-0 flex-1",
+          // The leading follows the size: a text size class merged after it drops it. The footnote is drawn
+          // at 18px; the outcome line keeps its size's own leading, as the other tasks draw it.
+          footnote === "always" ? "text-phone-footnote leading-4.5" : "text-sm tabular-nums",
+          // A save that failed is drawn at 18px too, whichever size it takes.
+          failed && "leading-4.5",
           failed
             ? "flex items-start gap-1.5"
             : "[&_b]:text-[rgb(var(--text-primary))]",
@@ -266,6 +272,7 @@ export function TaskCommit({
           disabled={quiet.enabled === false}
           className={cn(
             "ef-press inline-flex min-h-11 items-center rounded-[var(--radius-md)] px-4.5 text-phone-subhead font-semibold text-[rgb(var(--tint))]",
+            "disabled:cursor-not-allowed disabled:opacity-45",
             focusRingInset,
           )}
         >

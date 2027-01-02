@@ -97,6 +97,8 @@ export type Step = (
   | { upload: { selector: string; file: string } }
   /** The signal goes, after what came before: the page keeps what it read and hears the browser's offline event. */
   | { offline: true }
+  /** Brings one element to the middle of the screen, as a drawing that scrolls to its own part does. */
+  | { scroll: { selector: string } }
   /** Back to the top with the pointer away, after presses that scrolled or left a button hovered: the frame is drawn at rest. */
   | { top: true }
 ) & {
@@ -111,8 +113,13 @@ const SAMPLES = fileURLToPath(new URL('./samples', import.meta.url))
  * judgement, and any other path would hand a file of the judging machine to its app.
  */
 export function sampleFile(name: string): string {
-  if (!/^[a-z0-9][a-z0-9-]*\.(csv|xlsx)$/.test(name)) throw new Error(`not a sample file name: ${name}`)
+  if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]| (?=[A-Za-z0-9-])|(?<=[A-Za-z0-9])\.(?=[A-Za-z0-9]))*\.(csv|xlsx|pdf|jpg|png|doc)$/.test(name)) throw new Error(`not a sample file name: ${name}`)
   return join(SAMPLES, name)
+}
+
+/** Centres the first match. Rejects when nothing matches, so a capture never passes on a part it did not find. */
+export async function scrollToCentre(page: Page, selector: string): Promise<void> {
+  await page.locator(selector).first().evaluate((el) => el.scrollIntoView({ block: 'center' }), undefined, { timeout: 5_000 })
 }
 
 /** Takes the browser offline the way a lost signal does: requests fail, navigator.onLine is false, `offline` fires. */
@@ -128,7 +135,12 @@ export interface Gap {
   design: string
   react: string
   reason: string
+  /** The devices whose drawing has the part, when not all of them do. */
+  devices?: Device[]
 }
+
+/** The masks a capture takes on one device. A mask for a part the device's drawing lacks would match nothing. */
+export const gapsOn = (gaps: Gap[] | undefined, device: Device) => gaps?.filter((g) => !g.devices || g.devices.includes(device))
 
 /**
  * The flags a capture ran with. The mocked build turns the sample school's "internal" flags on
@@ -406,6 +418,17 @@ export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
   // The absence notes are drawn from attendance read at 9:10 AM.
   'final-whatsapp-absence-notes:default': '2027-02-10T16:10:00.000Z',
   'final-whatsapp-absence-notes:empty': '2027-02-10T16:10:00.000Z',
+  // absence-notes.html draws its offline line at 9:16, its queued line at 9:12, and the other states from the 9:10 read.
+  'final-whatsapp-absence-notes:offline': '2027-02-10T16:16:00.000Z',
+  'final-whatsapp-absence-notes:queued': '2027-02-10T16:12:00.000Z',
+  'final-whatsapp-absence-notes:changed': '2027-02-10T16:10:00.000Z',
+  'final-whatsapp-absence-notes:not-final': '2027-02-10T16:10:00.000Z',
+  'final-whatsapp-absence-notes:no-template': '2027-02-10T16:10:00.000Z',
+  // queue.html is drawn at 9:16, and its arriving state at 9:13.
+  'final-whatsapp-queue:default': '2027-02-10T16:16:00.000Z',
+  'final-whatsapp-queue:big': '2027-02-10T16:16:00.000Z',
+  'final-whatsapp-queue:offline': '2027-02-10T16:16:00.000Z',
+  'final-whatsapp-queue:arriving': '2027-02-10T16:13:00.000Z',
   'pending-forms-compose:default': '2027-02-10T17:48:00.000Z',
   // Classes is drawn as of 10:20 AM, and at 10:48 AM only once the late classes are asked for (not-marked, reminded). A teacher's cards count to 11:00 AM from 10:48.
   ...Object.fromEntries(['default', 'big', 'empty', 'error', 'loading', 'offline', 'no-access', 'to-fix', 'fix-confirm', 'fix-move', 'searched', 'no-match', 'grade-menu', 'grade-picked', 'no-classwork'].map((state) => [`academics-classes-list:${state}`, '2027-02-10T17:20:00.000Z'])),
@@ -471,7 +494,7 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   await page.context().route((url) => url.origin !== APP_ORIGIN, (route) => route.abort('blockedbyclient'))
   if (opts.mock !== false && s.school === 'review') {
     const screen = s.id.replace(/@.*$/, '').replace(/--.*$/, '')
-    await mockSampleSchool(page, { persona: s.route === '/login' ? 'visitor' : SEEN_AS[screen] ?? SAMPLE_PERSONA[s.persona] ?? s.persona, now: sampleDay(screen, s.state, s.persona) })
+    await mockSampleSchool(page, { persona: s.route === '/login' ? 'visitor' : SEEN_AS[screen] ?? SAMPLE_PERSONA[s.persona] ?? s.persona, now: sampleDay(screen, s.state, s.persona), studentLeave: !/^shell-(today-today|search-search|navigation-account|schools-switcher)$/.test(screen) })
     // A state's own handlers (an error, a hold, an empty list) answer first; the school answers the rest.
     const own = (s.state ?? 'default') === 'default' && !s.scenario ? [] : (reviewScenario(s.scenario ?? `${screen}:${s.state}`) ?? [])
     if (own.length) await serveHandlers(page, own, { skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/[^/]+$|schools$)/.test(url.pathname) })
@@ -517,6 +540,7 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
     if (step.devices && !step.devices.includes(d)) continue
     try {
       if ('offline' in step) await goOffline(page)
+      else if ('scroll' in step) await scrollToCentre(page, step.scroll.selector)
       else if ('top' in step) {
         await page.mouse.move(0, 0)
         await page.evaluate(() => { window.scrollTo(0, 0); document.querySelectorAll('main, main *').forEach((el) => { el.scrollTop = 0 }) })
@@ -528,6 +552,7 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
       await page.waitForTimeout(400)
     } catch {
       if ('offline' in step) return 'could not take the page offline'
+      if ('scroll' in step) return `could not scroll to ${step.scroll.selector}`
       if ('upload' in step) return `could not choose ${step.upload.file} in ${step.upload.selector}`
       if ('select' in step) return `could not choose ${step.select.option} in ${'selector' in step.select ? step.select.selector : `/${step.select.label}/`}`
       return 'click' in step
