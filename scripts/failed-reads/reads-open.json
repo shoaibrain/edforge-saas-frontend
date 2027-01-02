@@ -291,7 +291,6 @@
   "apps/shell/src/lib/calendar/useCalendarRanges.ts useQuery": 1,
   "apps/shell/src/lib/settings/cached-year.ts useQuery": 1,
   "apps/shell/src/lib/shell-context.tsx useQuery": 7,
-  "apps/shell/src/pages/academics-setup/classes/useClassesData.ts useQuery": 1,
   "apps/shell/src/pages/academics-setup/day/SchoolHours.tsx useBellSchedules": 1,
   "apps/shell/src/pages/academics-setup/day/SchoolHours.tsx useSchoolHours": 2,
   "apps/shell/src/pages/academics-setup/day/useDayData.ts useQuery": 2,

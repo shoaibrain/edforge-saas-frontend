@@ -28,6 +28,7 @@ import { useSchoolArchetype } from '../../hooks/useSchoolArchetype'
 import { heldPayments, holdPayment, mayHaveRecorded, releasePayment, useHeldPayments } from '../../lib/held-payment'
 import { heldFor } from '../../components/shared/HeldPaymentNotice'
 import { financeErrorMessage, paidDateRefusal } from '../../lib/finance-error-messages'
+import { billedFor } from '../../lib/billed-for'
 import { manualMethodsFor, referenceRequired, spreadOldestFirst, type ManualMethod } from '../../lib/finance'
 import { counterSums, readAmount, type CounterMethod } from '../../lib/money/counter'
 import { extraMoneyChoices, isFinancePersona, moneyRight, type ExtraMoneyChoice } from '../../lib/money/rights'
@@ -57,7 +58,7 @@ const RULE_METHOD: Partial<Record<ManualMethod, CounterMethod>> = {
 }
 
 export function useCounter(schoolId: string, search: CounterSearch) {
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
   const today = useSchoolToday()
   const personas = usePersonas(undefined, schoolId).filter(isFinancePersona)
   const allowed = moneyRight(personas, 'take-payment') === 'do'
@@ -93,7 +94,7 @@ export function useCounter(schoolId: string, search: CounterSearch) {
         openingBalance: payables[i]?.data?.previousBalanceRemaining ?? 0,
       }
     })
-    const describe = (inv: Invoice) => inv.lineItems?.[0]?.description ?? inv.invoiceNumber
+    const describe = (inv: Invoice) => billedFor((inv.lineItems ?? []).map((l) => l.description), i18n.language) || inv.invoiceNumber
     return owedLines(children, new Set(), today, describe).map((l) => ({
       ...l,
       sibling: l.studentId !== studentId,
@@ -102,7 +103,7 @@ export function useCounter(schoolId: string, search: CounterSearch) {
       studentName: children.find((c) => c.studentId === l.studentId)?.name ?? '',
     }))
     // eslint-disable-next-line react-hooks/exhaustive-deps -- payables changes with `stamp`
-  }, [studentId, stamp, today, siblings.length])
+  }, [studentId, stamp, today, siblings.length, i18n.language])
 
   const [discounts, setDiscounts] = useState<Map<string, InvoiceDiscount>>(new Map())
   // The server said counter discounts are off for this school: the control goes.
