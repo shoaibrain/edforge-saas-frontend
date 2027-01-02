@@ -3,12 +3,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactElement } from 'react'
 import { fireEvent, render as draw, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import userEvent from '@testing-library/user-event'
 import type { ExamStageRead } from '../../../../hooks/useExamStage'
 import { examDays } from '../../../../lib/exams/schedule'
 import { ScheduleStage } from '../ScheduleStage'
 
 const schedule = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
 const createExamCourse = vi.hoisted(() => vi.fn(async () => ({})))
+const marks = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
+vi.mock('../../../../hooks/useExamScores', () => ({ useExamScoresAll: () => marks.current }))
 vi.mock('../../../../services/academics.service', () => ({ createExamCourse }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('../../../../hooks/useExamSchedule', () => ({ useExamSchedule: () => schedule.current }))
@@ -45,6 +48,7 @@ describe('examDays', () => {
 describe('ScheduleStage', () => {
   beforeEach(() => {
     schedule.current = loaded
+    marks.current = { isComplete: true, data: { items: [] } }
   })
 
   it('lays the papers out by day, with the next step and the printed papers for leaders', () => {
@@ -80,6 +84,26 @@ describe('ScheduleStage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add 2 papers from courses' }))
     await waitFor(() => expect(createExamCourse).toHaveBeenCalledTimes(2))
     expect(createExamCourse).toHaveBeenCalledWith('e1', expect.objectContaining({ schoolId: 's', courseId: 'c1', maxMarks: 100 }))
+  })
+
+  it.each([
+    ['none', { isComplete: true, data: { items: [] } }, true],
+    ['some', { isComplete: true, data: { items: [{}] } }, false],
+    ['not read', { isComplete: false }, false],
+  ])('offers Delete only where the marks are known to be none: %s', async (_, read_, offered) => {
+    marks.current = read_
+    render(<ScheduleStage examId="e1" read={read(leader, 'draft')} />)
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    await screen.findByRole('menuitem', { name: 'Edit the exam' })
+    expect(screen.queryByRole('menuitem', { name: 'Delete exam…' }) !== null).toBe(offered)
+  })
+
+  it('says so when the marks could not be read, and offers no Delete', () => {
+    const refetch = vi.fn()
+    marks.current = { isComplete: false, isError: true, isPending: false, error: new Error('down'), refetch }
+    render(<ScheduleStage examId="e1" read={read(leader, 'draft')} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(refetch).toHaveBeenCalled()
   })
 
   it('says so when the papers could not be read, not that there are none', () => {

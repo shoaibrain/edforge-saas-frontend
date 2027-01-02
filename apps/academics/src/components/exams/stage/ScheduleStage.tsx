@@ -15,12 +15,13 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useFramePage } from '@edforge/config/dock-place'
 import type { DockPlace } from '@edforge/config/dock-place'
 import { addIsoDays, formatSchoolDate, formatSchoolTime, schoolDateRangeParts } from '@edforge/date-utils'
-import { Button, ConfirmSheet, EmptyState, ErrorState, FactsLine, Modal, MoreMenu, NoAccess, OfflineBanner, PageHead, Skeleton, SkeletonRows, useIsPhone, useMediaQuery, useOnlineStatus } from '@edforge/ui'
+import { Button, ConfirmSheet, EmptyState, ErrorState, FactsLine, Modal, MoreMenu, NoAccess, OfflineBanner, PageHead, ReadState, Skeleton, SkeletonRows, useIsPhone, useMediaQuery, useOnlineStatus } from '@edforge/ui'
 import type { ExamStageRead } from '../../../hooks/useExamStage'
 import { useExamSchedule } from '../../../hooks/useExamSchedule'
+import { useExamScoresAll } from '../../../hooks/useExamScores'
 import { examKeys, useDeleteExam, useTransitionExamStatus } from '../../../hooks/useExams'
 import { useAllSchoolSections } from '../../../hooks/useSections'
-import { examAbilities, deleteAllowed } from '../../../lib/exams/abilities'
+import { examAbilities } from '../../../lib/exams/abilities'
 import { insideTerm } from '../../../lib/exams/dates'
 import { termOf } from '../../../lib/exams/list-view'
 import { archetypePassPct, gradeListLabel } from '../../../lib/exams/grades'
@@ -52,6 +53,9 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
   const schedule = useExamSchedule(examId, read)
   const transition = useTransitionExamStatus()
   const remove = useDeleteExam()
+  // The server refuses to delete an exam that has marks, whatever its stage.
+  const scores = useExamScoresAll(examId, ctx.schoolId, ctx.perms.delete && (exam?.status === 'draft' || exam?.status === 'scheduled'))
+  const unmarked = scores.isComplete && scores.data?.items.length === 0
   const [ask, setAsk] = useState<'next' | 'back' | 'delete' | 'tickets' | null>(null)
   const [picked, setPicked] = useState<string>()
   const [printFailed, setPrintFailed] = useState(false)
@@ -137,7 +141,7 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
   const menu = [
     ...(abilities.edit ? [{ label: k('edit'), onSelect: () => void navigate({ to: '/exams/$examId/edit', params: { examId } }) }] : []),
     ...(prev && abilities.transition ? [{ label: t(`examModule.hero.menu.back_${prev}`), onSelect: () => setAsk('back') }] : []),
-    ...(abilities.delete && deleteAllowed(exam.status, 0) ? [{ label: t('examModule.hero.menu.delete'), danger: true, onSelect: () => setAsk('delete') }] : []),
+    ...(abilities.delete && unmarked ? [{ label: t('examModule.hero.menu.delete'), danger: true, onSelect: () => setAsk('delete') }] : []),
   ]
   const printable = abilities.transition && count > 0
   const nextLabel = next && abilities.transition && count > 0 ? t(`${transitionCopyKey(exam.status, next)}.cta`) : null
@@ -303,6 +307,7 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
       {online ? null : <OfflineBanner offline message={readAt ? k('offlineAt', { time: readAt }) : k('offline')} className="mb-3.5" />}
       {addFailed ? <p role="alert" className="mb-3 text-phone-footnote text-state-danger-fg">{k('addFailed', { count: addFailed })}</p> : null}
       {printFailed ? <p role="alert" className="mb-3 text-phone-footnote text-state-danger-fg">{k('printFailed')}</p> : null}
+      {scores.isError ? <ReadState reads={[scores]}>{null}</ReadState> : null}
       {staff ? <Stages at="schedule" words={k} note={count === 0 ? k('noteEmpty') : note || undefined} onScoring={exam.status === 'in_progress' ? () => void navigate({ to: '/exams/$examId', params: { examId } }) : undefined} /> : null}
       {body}
       <ConfirmSheet
