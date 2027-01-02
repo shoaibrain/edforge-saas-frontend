@@ -13,7 +13,7 @@ import { schoolToday } from '@edforge/date-utils'
 import { useLateBills } from '@edforge/finance-services'
 import type { V2Role } from '../../config/nav-v2'
 import { useAttendanceMode } from '../../hooks/useAttendanceMode'
-import { useClassesNotMarkedCount } from '../../hooks/useHomeData'
+import { useClassesNotMarkedCount, useHomeAcademicYear, useTodayAttendance } from '../../hooks/useHomeData'
 import { useSettings } from '../../lib/shell-context'
 import { useAppStore } from '../../stores/app.store'
 import { dayIn, useReceiptsToday } from '../../pages/v2/today/useReceiptsToday'
@@ -40,6 +40,9 @@ export function useNeedsYou(role: V2Role | null, enabled: boolean): { needs: Sea
   const canBills = office && check({ action: 'view', resource: 'billing', schoolId: schoolId ?? undefined })
   const waiting = useApprovalsWaiting(schoolId, { money: false, canRead: on && leaders })
   // The count is the dock's and Today's; the summary only names the classes, and only when it names the same ones.
+  // The count only reads what is already loaded, and not every page behind search loads it (Today's doesn't).
+  const yearId = useHomeAcademicYear(on && leaders ? schoolId : null).data?.yearId
+  useTodayAttendance(on && leaders ? schoolId : null, yearId)
   const notMarked = useClassesNotMarkedCount(on && leaders ? schoolId : null, 'school', useAttendanceMode())
   const classes = useSectionsSummary(schoolId, { date: schoolToday(settings.timezone) }, { canRead: on && leaders && !!notMarked })
   const late = useLateBills(schoolId, { canRead: on && canBills })
