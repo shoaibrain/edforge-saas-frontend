@@ -231,6 +231,11 @@ describe('v2Lit: which dock a page draws, and what it lights (app/host.js litFor
     ['parent', '/parent-portal/grades', { place: 'today' }],
     ['parent', '/parent-portal/fees', { place: 'family-fees' }],
     ['parent', '/parent-portal/attendance', { place: 'calendar' }],
+    // The school's setup pages keep their addresses and sit under Settings.
+    ['admin', '/academics/setup/year', { place: 'settings' }],
+    ['admin', '/academics/setup/day', { place: 'settings' }],
+    ['principal', '/academics/setup/classes', { place: 'settings' }],
+    ['principal', '/academics/setup/rooms', { place: 'settings' }],
     // Office staff open their own leave there.
     ['staff', '/people/leave', { place: 'leave' }],
   ])('%s on %s', (role, path, lit) => {

@@ -6,7 +6,7 @@
  * account circle.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import type { MouseEvent, ReactNode } from 'react'
 import { Check, Mail } from 'lucide-react'
 import { initI18n } from '@edforge/i18n'
@@ -916,6 +916,17 @@ describe('A v2 list or record lays its own pieces in the dock (DK-16, kit contex
     says({ shape: 'list', kind: 'Leave', self: true, jobs: { 'Ask for leave': { onPress: () => {} } } })
     renderDock()
     expect(screen.getByRole('button', { name: 'Ask for leave' })).toBeInTheDocument()
+  })
+
+  it('takes the dark look while a box or sheet lies over it, and gives it back', async () => {
+    v2('/academics/students', PRINCIPAL)
+    renderDock()
+    expect(row()).not.toHaveClass('ef-look-dark')
+    const scrim = document.body.appendChild(document.createElement('div'))
+    scrim.className = 'ef-sheet-scrim'
+    await waitFor(() => expect(row()).toHaveClass('ef-look-dark', 'ef-frost'))
+    scrim.remove()
+    await waitFor(() => expect(row()).not.toHaveClass('ef-look-dark'))
   })
 
   it('a task, a page that says nothing, or the v2 frame off: the dock as before', () => {
