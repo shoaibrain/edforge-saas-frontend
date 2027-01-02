@@ -541,8 +541,13 @@ export function compareStructure(d, r, opt) {
  * Every face, photo or avatar drawn the same on both sides: a flat disc where
  * each round picture is. The frame draws generated faces and the review school
  * serves photos, which are the same design. Run in a page before its screenshot.
+ *
+ * A turning spinner goes back to its start first, as the screenshot itself does:
+ * its box grows and shrinks as it turns, so its disc landed a little differently
+ * on every run.
  */
 export const flattenFaces = () => {
+  for (const a of document.getAnimations()) if (a.effect?.getTiming().iterations === Infinity) a.cancel()
   for (const el of document.querySelectorAll('img, svg, canvas, [style*="background-image"]')) {
     const r = el.getBoundingClientRect()
     if (r.width < 16 || r.width > 96 || Math.abs(r.width - r.height) > 2) continue
