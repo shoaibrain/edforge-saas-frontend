@@ -2566,6 +2566,7 @@
     "errorBody": "Check your connection and try again. Nothing you saved is lost."
   },
   "staffProfile": {
+    "offline": "you can’t make changes until you’re back online",
     "back": "Staff",
     "loading": "Opening the profile…",
     "range": "{{from}} to {{to}}",

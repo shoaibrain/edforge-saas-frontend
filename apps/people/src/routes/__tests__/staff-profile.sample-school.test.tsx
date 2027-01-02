@@ -387,7 +387,7 @@ describe('the page states', () => {
     await settled()
     Object.defineProperty(window.navigator, 'onLine', { configurable: true, value: false })
     act(() => void window.dispatchEvent(new Event('offline')))
-    expect(await screen.findByText(/As of .* · offline · changes save on this phone/)).toBeInTheDocument()
+    expect(await screen.findByText(/^No internet · as of .* · you can’t make changes until you’re back online$/)).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'Claire Greene' })).toBeInTheDocument()
   })
 

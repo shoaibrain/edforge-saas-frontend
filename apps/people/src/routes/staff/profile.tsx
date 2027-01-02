@@ -427,7 +427,7 @@ export default function StaffProfilePage() {
             <ChevronRight aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 size-5 -translate-y-1/2 text-text-tertiary" />
           </div>
         )
-      } else record.push(<RecordRow key="papers" title={title} sub={sub} {...toPapers} />)
+      } else record.push(<RecordRow key="papers" title={title} sub={sub} {...(p.papersKept && !left ? toPapers : { className: '[li+li>&]:border-t [li+li>&]:border-solid [li+li>&]:border-separator' })} />)
     }
   }
   if (viewer.login && !isDirectory(staff)) {
@@ -457,7 +457,7 @@ export default function StaffProfilePage() {
       : [
           ...(full && phone ? [{ label: t('staffProfile.head.call'), icon: <Phone aria-hidden="true" />, href: `tel:${phone.replace(/[^\d+]/g, '')}` }] : []),
           // Inert: there is no Messages page to open yet.
-          { label: t('staffProfile.head.message'), icon: <MessageCircle aria-hidden="true" /> },
+          { label: t('staffProfile.head.message'), icon: <MessageCircle aria-hidden="true" />, disabled: !online },
           { label: t('staffProfile.head.email'), icon: <Mail aria-hidden="true" />, href: `mailto:${staff.email}` },
         ]
 
@@ -548,7 +548,7 @@ export default function StaffProfilePage() {
     <>
       {/* A record's first page starts 24px down on a phone, where no bar stands over it (kit `.pbar.pt-own`). */}
       {!page && <div aria-hidden="true" className="hidden h-6 phone:block" />}
-      {!online && page !== 'papers' && <OfflineLine offline asOf={formatSchoolTime(new Date(p.detail.dataUpdatedAt), { language: i18n.language })} />}
+      {!online && page !== 'papers' && <OfflineLine offline savesHere={false} note={t('staffProfile.offline')} asOf={formatSchoolTime(new Date(p.detail.dataUpdatedAt), { language: i18n.language })} />}
       {body}
       {givingLogin && !isDirectory(staff) && <GiveLoginDialog staff={staff} onClose={() => setGivingLogin(false)} />}
       {ask && schoolId && <AskForLeave open={asking} onClose={() => setAsking(false)} schoolId={schoolId} staffId={staffId} principal={principal} />}
