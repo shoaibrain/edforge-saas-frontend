@@ -37,6 +37,11 @@ describe('PdfPaper', () => {
     expect(renderPage).toHaveBeenCalledTimes(1)
   })
 
+  it('leaves the dock to measure the paper, unless the file has the school\u2019s own colour', () => {
+    expect(render(<PdfPaper label="Receipt" />).container.firstElementChild).not.toHaveAttribute('data-surface')
+    expect(render(<PdfPaper label="ID card" marked />).container.firstElementChild).toHaveAttribute('data-surface', 'light')
+  })
+
   it('says it is loading and fetches nothing before there is a file', () => {
     render(<PdfPaper label="Invoice" />)
     expect(screen.getByRole('status').textContent).toBe('Loading the document')
