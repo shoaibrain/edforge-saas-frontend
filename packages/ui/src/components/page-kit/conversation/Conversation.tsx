@@ -490,8 +490,7 @@ export function ConversationThread({
                   continued={i > 0 && newFrom?.id !== m.id && day.messages[i - 1].from.id === m.from.id && !m.replyTo && !day.messages[i - 1].readBy?.length}
                   last={m === lastSent}
                   onReply={onReply}
-                  replyShown={pageTitle}
-                  onRetry={onRetry}
+                    onRetry={onRetry}
                 />
               </Fragment>
             ))}
@@ -509,11 +508,9 @@ interface ConversationLineProps {
   last: boolean
   onReply?: (message: ConversationMessage) => void
   onRetry?: (message: ConversationMessage) => void
-  /** On a thread that is its own page, each message's Reply stays in sight on a phone. */
-  replyShown?: boolean
 }
 
-function ConversationLine({ message: m, continued, last, onReply, onRetry, replyShown }: ConversationLineProps) {
+function ConversationLine({ message: m, continued, last, onReply, onRetry }: ConversationLineProps) {
   const { t } = useTranslation('common')
   const touch = useMediaQuery('(pointer: coarse)')
   const device = useConversationDevice()
@@ -580,7 +577,7 @@ function ConversationLine({ message: m, continued, last, onReply, onRetry, reply
             onClick={() => onReply(m)}
             className={cn(
               'inline-flex min-h-8 flex-none cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent text-phone-footnote font-medium text-[rgb(var(--tint))]',
-              touch ? cn('px-1.5', !replyShown && 'opacity-0 group-focus-within/msg:opacity-100') : 'px-2 opacity-0 group-hover/msg:opacity-100 focus-visible:opacity-100',
+              marked ? 'px-1.5' : 'px-2 opacity-0 group-hover/msg:opacity-100 focus-visible:opacity-100',
               focusRing,
             )}
           >
