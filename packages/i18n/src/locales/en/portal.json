@@ -238,6 +238,7 @@
     "loading": "Loading your fees"
   },
   "classroom": {
+    "classes": "Classes",
     "message": "Message {{name}}",
     "today": "Today",
     "yesterday": "Yesterday",
@@ -294,6 +295,8 @@
       "removeFile": "Remove",
       "who_one": "{{count}} student and their family see it in the class and on their Today.",
       "who": "{{count}} students and their families see it in the class and on their Today.",
+      "whoNotice_one": "{{count}} student and their family can read it in the class and in Messages.",
+      "whoNotice": "{{count}} students and their families can read it in the class and in Messages.",
       "signed": "It shows your name, {{name}}.",
       "to_one": "To {{count}} student and family",
       "to": "To {{count}} students and families",

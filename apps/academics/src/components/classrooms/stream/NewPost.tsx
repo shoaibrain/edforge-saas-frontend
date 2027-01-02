@@ -343,7 +343,7 @@ function PostForm({ section, schoolId, access, group, name, back, wayOut, frame,
   }
   const sendFailed = failed ? <span><b>{t('classroom.post.failed')}</b> {t('classroom.post.nothingSent')}</span> : undefined
   const who = [
-    t('classroom.post.who', { count: students }),
+    t(kind === 'notice' ? 'classroom.post.whoNotice' : 'classroom.post.who', { count: students }),
     !access.asTeacher && user?.name && t('classroom.post.signed', { name: user.name }),
   ].filter(Boolean).join(' ')
 
@@ -437,7 +437,7 @@ function PostForm({ section, schoolId, access, group, name, back, wayOut, frame,
             {fileProblem && <span role="alert" className="text-phone-footnote text-[rgb(var(--state-danger-fg))]">{fileProblem}</span>}
           </div>
         )}
-        <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{who}</p>
+        <p data-testid="np-who" className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{who}</p>
       </div>
       {deskFoot(commit, summary, sendFailed)}
     </div>,

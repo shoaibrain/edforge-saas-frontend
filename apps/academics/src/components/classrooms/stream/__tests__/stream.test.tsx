@@ -113,6 +113,13 @@ describe('a new post in a classroom', () => {
     expect(screen.getByRole('radio', { name: /kinds\.notice/ })).toHaveAttribute('aria-checked', 'true')
   })
 
+  it('does not tell the writer of a notice that it is on anyone’s Today', () => {
+    state.asked = 'notice'
+    state.leads = true
+    page()
+    expect(screen.getByTestId('np-who').textContent).toContain('classroom.post.whoNotice')
+  })
+
   it('offers a school leader a notice only, sent to this classroom’s families', async () => {
     state.leads = true
     page()
