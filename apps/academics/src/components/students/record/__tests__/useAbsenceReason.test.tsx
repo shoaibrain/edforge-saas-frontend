@@ -11,7 +11,7 @@ vi.mock('@edforge/abac', async () => {
 })
 vi.mock('../../../../services/staff.service', () => ({ getOwnStaffId: async () => 'me' }))
 vi.mock('../../../../services/academics.service', () => ({
-  getSection: async (sectionId: string) => ({ sectionId, primaryTeacherId: sectionId === 'mine' ? 'me' : 'someone', coTeacherIds: [] }),
+  getSection: async (sectionId: string) => ({ sectionId, primaryTeacherId: sectionId === 'other' ? 'someone' : 'me', coTeacherIds: [], isActive: true, status: sectionId === 'closed' ? 'closed' : 'active' }),
 }))
 vi.mock('../../../../hooks/useSectionAttendance', () => ({ useRecordSectionAttendance: () => ({ mutate: save, isPending: false }) }))
 
@@ -23,6 +23,17 @@ describe('who adds the reason', () => {
     await waitFor(() => expect(result.current.homeroom).toBe(true))
     result.current.save({ date: '2027-01-20', status: 'absent' }, 'medical', () => {})
     expect(save.mock.calls[0]![0]).toMatchObject({ sectionId: 'mine', excuseReason: 'medical' })
+  })
+
+  it('offers nothing on a closed class, and saves on an open one when there is one', async () => {
+    const closed = renderHook(() => useAbsenceReason({ studentId: 's1', schoolId: 'sc1', classroomIds: ['closed'], enabled: true }), { wrapper })
+    await new Promise((r) => setTimeout(r, 20))
+    expect(closed.result.current.homeroom).toBe(false)
+    const { result } = renderHook(() => useAbsenceReason({ studentId: 's1', schoolId: 'sc1', classroomIds: ['closed', 'mine'], enabled: true }), { wrapper })
+    await waitFor(() => expect(result.current.homeroom).toBe(true))
+    save.mockClear()
+    result.current.save({ date: '2027-01-20', status: 'absent' }, 'medical', () => {})
+    expect(save.mock.calls[0]![0]).toMatchObject({ sectionId: 'mine' })
   })
 
   it('offers nothing to a teacher of none of them', async () => {

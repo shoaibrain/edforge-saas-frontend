@@ -17,10 +17,12 @@ const toastSuccess = vi.fn()
 
 let rollsOn = false
 let canEditClassrooms = true
+let mayViewAttendance = true
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search }))
 vi.mock('@edforge/abac', () => ({
   useAcadFlag: (flag: string) => flag === 'acadRollNumbers' && rollsOn,
+  usePermission: () => mayViewAttendance,
   useResourcePermissions: () => ({ view: true, create: true, edit: canEditClassrooms, delete: false }),
 }))
 vi.mock('sonner', () => ({ toast: { success: (...a: unknown[]) => toastSuccess(...a), error: vi.fn(), info: vi.fn() } }))
@@ -92,6 +94,7 @@ vi.mock('../usePeopleData', () => ({
       thresholds: { atRiskPct: 90, passMark: 40, minDays: 5 },
     })
     return {
+      showAttendance: mayViewAttendance,
       rows,
       summary: summarizePeople(rows, taken),
       thresholds: { atRiskPct: 90, passMark: 40, minDays: 5 },
@@ -129,6 +132,7 @@ describe('PeopleTab', () => {
     taken = true
     rollsOn = false
     canEditClassrooms = true
+    mayViewAttendance = true
   })
 
   it('shows teachers, seats and one banner for students outside the course grades', async () => {
@@ -323,5 +327,17 @@ describe('PeopleTab', () => {
     again()
     const panel = screen.getByRole('complementary', { name: 'Panel for Alice Kent' })
     expect(within(panel).queryByRole('button', { name: 'Remove from panel' })).not.toBeInTheDocument()
+  })
+
+  it('shows no attendance to someone who may not view it, and offers no way to sort or narrow by it', () => {
+    mayViewAttendance = false
+    search = { roster: 'list', focus: 'attendance' }
+    renderTab()
+    expect(screen.queryByRole('columnheader', { name: 'Attendance' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Today' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Take attendance')).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Present|^Absent|Not marked/)).not.toBeInTheDocument()
+    expect(screen.getByText('Abby Kent')).toBeInTheDocument()
+    expect(screen.getByText('Ben Garner')).toBeInTheDocument()
   })
 })

@@ -197,6 +197,7 @@ export function StudentPanel({
   section,
   schoolId,
   thresholds,
+  showAttendance,
   onClose,
   onRemoved,
 }: {
@@ -204,6 +205,7 @@ export function StudentPanel({
   section: SectionResponseDto
   schoolId: string
   thresholds: PeopleThresholds
+  showAttendance: boolean
   onClose: () => void
   /** Omitted when the student can't be removed here. */
   onRemoved?: () => void
@@ -299,13 +301,17 @@ export function StudentPanel({
         </button>
       </div>
 
-      <Block title={t('classrooms.people.panel.attendanceTitle')}>
-        <AttendanceBlock row={row} thresholds={thresholds} t={t} />
-        <Line label={t('classrooms.people.panel.today')}>
-          <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', TODAY_BADGE[row.today])}>
-            {t(`classrooms.people.today.${row.today}`)}
-          </span>
-        </Line>
+      <Block title={showAttendance ? t('classrooms.people.panel.attendanceTitle') : undefined}>
+        {showAttendance && (
+          <>
+            <AttendanceBlock row={row} thresholds={thresholds} t={t} />
+            <Line label={t('classrooms.people.panel.today')}>
+              <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', TODAY_BADGE[row.today])}>
+                {t(`classrooms.people.today.${row.today}`)}
+              </span>
+            </Line>
+          </>
+        )}
         <Line label={t('classrooms.people.panel.joined')}>
           <SchoolDay iso={row.enrolledAt} calendar={calendar} />
         </Line>

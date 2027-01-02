@@ -28,8 +28,8 @@ export function useAbsenceReason({ studentId, schoolId, classroomIds, enabled }:
       staleTime: 5 * 60 * 1000,
     })),
   })
-  // The first of these the reader teaches: the register the reason goes on.
-  const mine = sections.findIndex((s) => !!s.data && !!own.data && teachesHere({ teacherId: s.data.primaryTeacherId, coTeacherIds: s.data.coTeacherIds ?? [] }, own.data))
+  // The first open one of these the reader teaches: the register the reason goes on. The server takes no write on a closed class.
+  const mine = sections.findIndex((s) => !!s.data && s.data.isActive !== false && s.data.status !== 'closed' && !!own.data && teachesHere({ teacherId: s.data.primaryTeacherId, coTeacherIds: s.data.coTeacherIds ?? [] }, own.data))
   const save = useRecordSectionAttendance()
   const homeroom = mine >= 0
   return {

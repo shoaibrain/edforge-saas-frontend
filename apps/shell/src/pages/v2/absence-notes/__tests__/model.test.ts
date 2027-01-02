@@ -35,8 +35,9 @@ describe('absence notes model', () => {
     expect(view.blocked.map((i) => i.party)).toEqual(['1'])
   })
 
-  it('shows only the last four digits, keeps the note’s two slots and writes the short day', () => {
-    expect(maskedNumber('https://wa.me/19705550128?text=x')).toBe('•••-0128')
+  it('shows no more of a number than its area code and last four digits, keeps the note’s two slots and writes the short day', () => {
+    expect(maskedNumber('https://wa.me/19705550128?text=x')).toBe('(970) •••-0128')
+    expect(maskedNumber('https://wa.me/4400128?text=x')).toBe('•••-0128')
     expect(maskedNumber(undefined)).toBeNull()
     expect(fromEditable(toEditable('{studentFirstName} on {date}'))).toBe('{studentFirstName} on {date}')
     expect(noteDay('2027-02-10')).toBe('Wednesday, Feb 10, 2027')

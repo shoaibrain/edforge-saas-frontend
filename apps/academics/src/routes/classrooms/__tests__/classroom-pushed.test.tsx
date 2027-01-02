@@ -40,7 +40,7 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('@edforge/abac', async () => ({
   ...(await vi.importActual<object>('@edforge/abac')),
   useAcadFlag: (flag: string) => flags[flag] ?? false,
-  usePermission: (action: string, resource: string) => resource === 'scheduling' || (action === 'create' && resource === 'attendance' && canTake),
+  usePermission: (action: string, resource: string) => resource === 'scheduling' || (action === 'view' && resource === 'attendance') || (action === 'create' && resource === 'attendance' && canTake),
   useResourcePermissions: (resource: string) => ({ view: true, create: resource === 'grades' && canGrade, edit: false, delete: false }),
 }))
 vi.mock('@edforge/date-utils', async () => ({

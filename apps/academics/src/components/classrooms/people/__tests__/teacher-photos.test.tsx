@@ -25,6 +25,7 @@ const staffList = [
   { staffId: LEAD, firstName: 'Ramesh', lastSurname: 'Adhikari', photoUrl: `/staff/${LEAD}/photo?v=2` },
   { staffId: CO, firstName: 'Sita', lastSurname: 'Rai' },
 ]
+vi.mock('@edforge/abac', () => ({ usePermission: () => true }))
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu' } }) }))
 vi.mock('../../../../hooks/useSections', () => ({
   useSectionRoster: () => ({ data: { students: [{ studentId: 's1', studentName: 'Asha', enrolledAt: '2026-05-01' }] }, isLoading: false }),
