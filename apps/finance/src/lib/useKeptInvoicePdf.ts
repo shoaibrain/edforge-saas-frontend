@@ -20,5 +20,5 @@ export function useKeptInvoicePdf(schoolId: string, invoiceId: string, standing:
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   })
-  return { data: query.data, isError: query.isError, keep: (blob: Blob) => void client.setQueryData(queryKey, blob) }
+  return { data: query.data, isError: query.isError, retry: () => void query.refetch(), keep: (blob: Blob) => void client.setQueryData(queryKey, blob) }
 }

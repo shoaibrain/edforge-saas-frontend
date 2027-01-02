@@ -20,7 +20,7 @@ import { showErrorToast } from '../../../lib/requestIdToast'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { DeclineSheet, RefundWaiting } from '../receipt/RefundWaiting'
 import type { VoidRequest } from './useVoidRequest'
-import { Avatar, shellScroll, useIsPhone, useOnlineStatus } from '@edforge/ui'
+import { Avatar, PdfPaper, shellScroll, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { ActionsMenu, type ActionsMenuItem } from '../../shared'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { calendarKind, dayLabel } from '../../../lib/finance'
@@ -29,7 +29,6 @@ import { useKeptInvoicePdf } from '../../../lib/useKeptInvoicePdf'
 import { overdueDaysOf, isPayable } from '../invoice-detail/invoice-detail-utils'
 import { useInvoiceEvents } from '../invoice-detail/useInvoiceEvents'
 import { Row, Section, Timeline } from '../receipt/sections'
-import { InvoicePaper } from './InvoicePaper'
 
 const GLYPH = { width: 20, height: 20 }
 const PrintGlyph = (props: LucideProps) => <Printer {...props} style={GLYPH} />
@@ -201,33 +200,9 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
     ],
   })
 
+  // The file itself, as the family gets it: Print and Share give the same one.
   const paper = (
-    <InvoicePaper
-      label={k('theInvoice')}
-      school={invoice.schoolName}
-      stamp={voided ? { word: k('stampVoid'), tone: 'void' } : paid ? { word: k('badge.paid'), tone: 'paid' } : undefined}
-      numberLabel={k('invoice')}
-      number={invoice.invoiceNumber}
-      issuedLabel={k('issued')}
-      issued={day(invoice.issuedDate)}
-      issuedDay={invoice.issuedDate ? weekday(invoice.issuedDate) : undefined}
-      billedForLabel={k('billedFor')}
-      billedFor={billedTo ?? invoice.studentName}
-      billedForSub={billedTo ? k('forStudent', { name: invoice.studentName }) : undefined}
-      lines={(invoice.lineItems ?? []).map((l) => {
-        const item = l.discount ? k('discounted', { item: l.description, amount: money(l.discount) }) : l.description
-        return {
-          id: l.id,
-          label: l.taxAmount ? k('taxed', { item, amount: money(l.taxAmount) }) : item,
-          /* On the paper a line is a figure; the currency is named once, on the total. */
-          amount: money(l.total).replace(/^[^\d\u0966-\u096f-]+/, ''),
-        }
-      })}
-      totalLabel={k('toPay')}
-      total={money(invoice.grandTotal)}
-      due={k('dueOn', { date: day(invoice.dueDate) })}
-      note={k('payNote', { number: invoice.invoiceNumber })}
-    />
+    <PdfPaper label={k('theInvoice')} file={paperRead.data} failed={paperRead.isError && online} offline={!online} onRetry={paperRead.retry} />
   )
 
   const main = (
