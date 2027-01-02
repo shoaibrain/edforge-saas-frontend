@@ -9,12 +9,13 @@
  */
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { readApiError } from '@edforge/api-client/errors'
 import { FileText, Plus, Printer } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useFramePage } from '@edforge/config/dock-place'
 import type { DockPlace } from '@edforge/config/dock-place'
 import { addIsoDays, formatSchoolDate, formatSchoolTime, schoolDateRangeParts } from '@edforge/date-utils'
-import { Button, ConfirmSheet, ErrorState, FactsLine, Modal, MoreMenu, NoAccess, OfflineBanner, PageHead, Skeleton, SkeletonRows, useIsPhone, useMediaQuery, useOnlineStatus } from '@edforge/ui'
+import { Button, ConfirmSheet, EmptyState, ErrorState, FactsLine, Modal, MoreMenu, NoAccess, OfflineBanner, PageHead, Skeleton, SkeletonRows, useIsPhone, useMediaQuery, useOnlineStatus } from '@edforge/ui'
 import type { ExamStageRead } from '../../../hooks/useExamStage'
 import { useExamSchedule } from '../../../hooks/useExamSchedule'
 import { examKeys, useDeleteExam, useTransitionExamStatus } from '../../../hooks/useExams'
@@ -74,7 +75,9 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
     ) : (
       <PageHead title={exam?.examName ?? k('title')} sub={sub || undefined} back={exam ? undefined : back} actions={actions} />
     )
-  if (read.denied) return <NoAccess title={k('denyTitle')} who={k('denyWho')} back={{ label: k('back'), href: '/home' }} />
+  const status = read.error ? readApiError(read.error).status : undefined
+  if (status === 404) return <EmptyState title={t('examModule.detail.notFoundTitle')} description={t('examModule.detail.notFoundDescription')} />
+  if (read.denied || status === 403) return <NoAccess title={k('denyTitle')} who={k('denyWho')} back={{ label: k('back'), href: '/home' }} />
   if (read.error || schedule.failed)
     return (
       <>
@@ -197,7 +200,7 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
   const addFacts = (
     <FactsLine
       variant="sentence"
-      className="mb-3 text-[14px]"
+      className="mb-3"
       label={k('summary')}
       items={[
         { value: formatNumber(0), label: k('facts.papers', { count: 0 }) },
@@ -218,8 +221,8 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
                 <span className="grid size-6 flex-none place-items-center rounded-md bg-background-tertiary"><FileText aria-hidden="true" className="size-3.5" /></span>
                 {k('nextStep')}
               </div>
-              <h2 id="exam-add" className="ef-display m-0 text-[22px] leading-[27.5px] font-[650] tracking-normal">{k('addTitle')}</h2>
-              <p className="m-0 text-[14px] leading-5 text-text-secondary">{schedule.classes ? k('addBodyClasses', { count: schedule.classes }) : k('addBody')}</p>
+              <h2 id="exam-add" className="ef-display m-0 text-phone-title3 leading-tight font-[650] tracking-normal">{k('addTitle')}</h2>
+              <p className="m-0 text-sm leading-5 text-text-secondary">{schedule.classes ? k('addBodyClasses', { count: schedule.classes }) : k('addBody')}</p>
             </div>
             <div className="flex flex-none gap-2 max-md:flex-col">
               {toAdd.length ? (
@@ -244,7 +247,7 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
       <>
         <FactsLine
           variant="sentence"
-          className="mb-5 text-[14px]"
+          className="mb-5"
           label={k('summary')}
           items={[
             { value: formatNumber(count), label: k('facts.papers', { count }) },

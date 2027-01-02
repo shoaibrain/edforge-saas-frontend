@@ -35,7 +35,7 @@ export function Title({ title, sub }: { title: string; sub: string }) {
       {/* On a tablet the design's title is the smaller page title. */}
       <h1 className={phone ? 'large-title m-0 text-text-primary' : 'ef-display m-0 text-2xl leading-7.5 font-[650] tracking-[-0.1px] text-text-primary'}>{title}</h1>
       <PageSchoolLine className="[&>button]:mt-2.75" />
-      {sub ? <p className={`mb-0 mt-2 text-text-secondary ${phone ? 'text-phone-subhead leading-5.5' : 'text-[14px] leading-5'}`}>{sub}</p> : null}
+      {sub ? <p className={`mb-0 mt-2 text-text-secondary ${phone ? 'text-phone-subhead leading-5.5' : 'text-sm leading-5'}`}>{sub}</p> : null}
     </div>
   )
 }
