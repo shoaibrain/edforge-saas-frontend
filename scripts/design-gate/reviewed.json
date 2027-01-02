@@ -219,5 +219,16 @@
       "shell-today-staff",
       "shell-today-warden"
     ]
+  },
+  {
+    "pr": 2692,
+    "head": "194a15dce769630d76576e5d3bc78acf10f5f431",
+    "verdict": "PR-2692-194a15dce.md",
+    "pages": [
+      "academics-classes-classroom-stream",
+      "academics-classes-homework",
+      "academics-classes-new-post",
+      "final-lessons-lessons"
+    ]
   }
 ]
