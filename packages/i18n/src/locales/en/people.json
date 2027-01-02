@@ -3376,6 +3376,7 @@
     "canOpen": "Papers you can open",
     "keptByOffice": "The principal and the office keep the school’s other papers.",
     "readOnly": "The principal and vice principal add or remove school papers.",
+    "openRow": "Open {{what}}",
     "noEnd": "No end date",
     "ranOutOn": "Ran out {{date}}",
     "whose": "the school’s papers",

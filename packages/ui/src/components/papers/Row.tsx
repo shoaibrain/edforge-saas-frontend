@@ -14,15 +14,17 @@ export interface RowProps {
   status?: DocStatus
   /** A small picture, only when it is asked for: a row never decorates. */
   pic?: boolean
+  /** The button's name, where the words on it don't say what it does. It holds all of those words. */
+  label?: string
   onOpen?(): void
   /** Adds one where there is nothing yet. */
   onAdd?(): void
 }
 
 /** The same document in a list, a message or a search result. */
-export const Row = forwardRef<HTMLButtonElement, RowProps>(function Row({ kind, face, name, line, end, status, pic, onOpen, onAdd }, ref) {
+export const Row = forwardRef<HTMLButtonElement, RowProps>(function Row({ kind, face, name, line, end, status, pic, label, onOpen, onAdd }, ref) {
   return (
-    <button ref={ref} type="button" className={`ed-line${face.is === 'blank' ? ' is-blank' : ''}`} data-kind={kind} onClick={face.is === 'blank' ? onAdd : onOpen}>
+    <button ref={ref} type="button" className={`ed-line${face.is === 'blank' ? ' is-blank' : ''}`} data-kind={kind} aria-label={label} onClick={face.is === 'blank' ? onAdd : onOpen}>
       {pic ? (
         <span className="ed-win">
           <Preview kind={kind} face={face} size={ratioOf(kind) > 1 ? { w: 52 } : { h: 44 }} />

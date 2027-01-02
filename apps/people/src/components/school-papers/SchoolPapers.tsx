@@ -324,6 +324,8 @@ export function SchoolPapers({ schoolId, roles }: { schoolId: string; roles: rea
   }
   const added = (p: SchoolPaper) => medium(schoolDayOf(p.uploadedAt) ?? p.uploadedAt)
   const noEnd = (p: SchoolPaper) => (p.expiresOn ? undefined : t('schoolPapers.noEnd'))
+  // A row's name: what pressing it does, then the words on it.
+  const opens = (...words: (string | undefined)[]) => t('schoolPapers.openRow', { what: words.filter(Boolean).join(', ') })
 
   const sel = shown.find((x) => x.id === picked) ?? shown[0]
   const uploader = useUserName(sel?.paper?.uploadedBy ?? (reading && !reading.staffId ? papers?.find((p) => p.documentId === reading.documentId)?.uploadedBy : undefined))
@@ -523,7 +525,7 @@ export function SchoolPapers({ schoolId, roles }: { schoolId: string; roles: rea
           <div className={cn(CARD, TWO_LINES, 'rounded-t-none border-0 border-t border-solid border-separator px-4')}>
             <List>
               {due.map((r) => (
-                <Row key={r.id} kind={dueKind(r)} face={{ is: 'ready', pages: [] }} name={dueName(r)} line={dueLine(r) || undefined} end={monthDay(r.expiresOn)} status={dueStatus(r.days)} pic={!phone} onOpen={() => openDue(r)} />
+                <Row key={r.id} kind={dueKind(r)} face={{ is: 'ready', pages: [] }} name={dueName(r)} line={dueLine(r) || undefined} end={monthDay(r.expiresOn)} status={dueStatus(r.days)} label={opens(dueName(r), dueLine(r), monthDay(r.expiresOn), dueStatus(r.days).text)} pic={!phone} onOpen={() => openDue(r)} />
               ))}
             </List>
           </div>
@@ -558,6 +560,7 @@ export function SchoolPapers({ schoolId, roles }: { schoolId: string; roles: rea
                 name={nameOfShown(x)}
                 line={x.send || x.paper.status === 'scanning' ? undefined : noEnd(x.paper)}
                 status={statusOf(x)}
+                label={opens(nameOfShown(x), x.send || x.paper.status === 'scanning' ? undefined : noEnd(x.paper), statusOf(x)?.text)}
                 pic
                 onOpen={() => {
                   if (x.send || x.paper.status !== 'ready') return setPicked(x.id)
