@@ -28,8 +28,11 @@ import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAske
 import { LESSONS, MONEY_BIG } from '../fixtures/sample-school/drawn'
 import { DRAWN_INVOICE, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, askedVoid, expectedNotes } from '../fixtures/sample-school/money'
 import { coverHandlers, drawnOffer } from './sample-school-cover'
+import { invoicePaper, receiptPaper } from './sample-papers'
 import { HOLDS, sampleAbsences, sampleTextQueue } from '../fixtures/sample-school/absence-notes'
 import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
+import { formsList } from '../fixtures/sample-school/forms-list'
+import { surveyForm, surveyResponses, tripForm, tripResponses } from '../fixtures/sample-school/form-answers'
 
 const T = '/api/academics/transport'
 const TODAY = SAMPLE.now.date
@@ -101,6 +104,7 @@ const STUDENT_TODAY = 'shell-today-student'
 const A = '/api/academics'
 const SCORES = 'academics-classes-marks'
 const COVER = 'academics-timetable-cover'
+const examPapers = (answer: Parameters<typeof http.get>[1]) => http.get(`${A}/exams/:examId/courses`, answer)
 const coverFails = (status = 500) => HttpResponse.json({ message: 'The cover could not be saved' }, { status })
 const STUDENTS = 'academics-students-list'
 const students = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/students', answer)
@@ -897,6 +901,30 @@ const DRAWN_GRADING: HttpHandler[] = [
 ]
 
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  'pending-forms-list:default': [],
+  'pending-forms-list:off': [http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { acadGuardianForms: false } }))],
+  'pending-forms-list:empty': [http.get(`${A}/forms`, () => HttpResponse.json({ items: [] }))],
+  'pending-forms-list:loading': [http.get(`${A}/forms`, held)],
+  'pending-forms-list:error': [http.get(`${A}/forms`, () => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 }))],
+  'pending-forms-list:offline': [],
+  'pending-forms-list:big': [http.get(`${A}/forms`, () => HttpResponse.json({ items: formsList(true) }))],
+  'pending-forms-responses:default': [],
+  'pending-forms-responses:teacher': [
+    http.get(`${A}/forms/:formId`, () => HttpResponse.json(surveyForm())),
+    http.get(`${A}/forms/:formId/responses`, ({ request }) => HttpResponse.json(surveyResponses(new URL(request.url).searchParams.get('state') ?? 'answered'))),
+  ],
+  'pending-forms-responses:offline': [],
+  'pending-forms-responses:closed': [http.get(`${A}/forms/:formId`, () => HttpResponse.json({ ...tripForm(), status: 'closed' }))],
+  'pending-forms-responses:empty': [http.get(`${A}/forms/:formId/responses`, ({ request }) => {
+    const all = tripResponses('missing')
+    const asked = tripResponses('answered')
+    return HttpResponse.json(new URL(request.url).searchParams.get('state') === 'missing' && all.state === 'missing' && asked.state === 'answered'
+      ? { state: 'missing', missingStudentIds: [...all.missingStudentIds, ...asked.items.map((i) => i.studentId)], missingTotal: all.missingTotal + asked.items.length }
+      : { state: 'answered', items: [] })
+  })],
+  'pending-forms-responses:error': [http.get(`${A}/forms/:formId/responses`, () => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 }))],
+  'pending-forms-responses:loading': [http.get(`${A}/forms/:formId/responses`, held)],
+  'pending-forms-responses:off': [http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { acadGuardianForms: false } }))],
   ...YEAR_SCENARIOS,
   ...STREAM_SCENARIOS,
   ...Object.fromEntries(['default', 'gone', 'scanning', 'rejected'].map((state) => [`final-conversations-attachments:${state}@parent`, filesScenario(state)])),
@@ -1079,6 +1107,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
     students(({ request }) => (request.headers.get('x-role-context') === 'Parent' ? held() : undefined)),
     // The accountant asks for the day's takings from today on.
     http.get('/api/finance/schools/:schoolId/payments/summary', ({ request }) => (new URL(request.url).searchParams.has('to') ? undefined : held())),
+    // The days ahead, which are all the nurse's page reads.
+    http.get('/api/schools/:schoolId/calendar-events', held),
   ],
   [`${TODAY_PAGE}:none-marked`]: NONE_MARKED,
   [`${TODAY_PAGE}:no-classes`]: NO_CLASSES,
@@ -1348,6 +1378,13 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${COLLECT}:error`]: [onlyEthan, collectors(failed('The list'))],
   [`${COLLECT}:loading`]: [onlyEthan, collectors(held)],
 
+  // The winter exam's own page: its papers read, none, refused by the server or still on the way.
+  'academics-exams-exam:default': [],
+  'academics-exams-exam:offline': [],
+  'academics-exams-exam:empty': [examPapers(() => HttpResponse.json({ items: [], hasMore: false }))],
+  'academics-exams-exam:error': [examPapers(() => HttpResponse.json({ message: 'Papers could not be read' }, { status: 500 }))],
+  'academics-exams-exam:loading': [examPapers(held)],
+
   [`${EXAMS}:default`]: [],
   // Offline reads the school as it is; the harness cuts the signal once the page has read it.
   [`${EXAMS}:offline`]: [],
@@ -1503,8 +1540,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${FINANCE_HOME}:loading`]: [http.get('/api/finance/schools/:schoolId/dashboard/summary', held)],
 
   [`${INVOICE}:default`]: [],
-  [`${INVOICE}:paid`]: [invoiceAs(paidInvoice), settledSends, settledAccount, http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', () => HttpResponse.json([paidInvoicePayment()]))],
-  [`${INVOICE}:voided`]: [invoiceAs(voidedInvoice), settledSends, settledAccount],
+  [`${INVOICE}:paid`]: [invoiceAs(paidInvoice), invoicePaper('paid'), settledSends, settledAccount, http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', () => HttpResponse.json([paidInvoicePayment()]))],
+  [`${INVOICE}:voided`]: [invoiceAs(voidedInvoice), invoicePaper('voided'), settledSends, settledAccount],
   // The office asked; the principal has not decided.
   [`${INVOICE}:void-asked`]: [
     http.get('/api/finance/schools/:schoolId/money-requests', () => HttpResponse.json({ items: [askedVoid()], hasMore: false })),
@@ -1519,8 +1556,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${RECEIPT}:waiting`]: [],
   // The capture cuts the network once the receipt is read.
   [`${RECEIPT}:offline`]: [],
-  [`${RECEIPT}:refunded`]: [paymentAs(refundedPayment)],
-  [`${RECEIPT}:voided`]: [paymentAs(voidedPayment)],
+  [`${RECEIPT}:refunded`]: [paymentAs(refundedPayment), receiptPaper('refunded')],
+  [`${RECEIPT}:voided`]: [paymentAs(voidedPayment), receiptPaper('voided')],
   [`${RECEIPT}:error`]: [bounced],
   [`${RECEIPT}:loading`]: [http.get('/api/finance/payments/:paymentId/receipt', held)],
 }

@@ -167,8 +167,10 @@ const env = {
   ...(opts.langs ? { DESIGN_SWEEP_LANGS: opts.langs } : {}),
   ...(opts.target ? { DESIGN_SWEEP_TARGET: opts.target } : {}),
 }
+/** CI's runner has four cores; at the browser suite's two workers a change that reaches the students pages runs past the job's 90 minutes. */
+const WORKERS = process.env.CI ? ['--workers=3'] : []
 const playwright = (project, extra = {}, args = []) => new Promise((res) => {
-  const p = spawn('pnpm', ['exec', 'playwright', 'test', `--project=${project}`, '--reporter=list', ...args], { cwd: REPO, stdio: 'inherit', env: { ...env, ...extra } })
+  const p = spawn('pnpm', ['exec', 'playwright', 'test', `--project=${project}`, '--reporter=list', ...WORKERS, ...args], { cwd: REPO, stdio: 'inherit', env: { ...env, ...extra } })
   p.on('exit', (c) => res(c ?? 1))
 })
 let code
