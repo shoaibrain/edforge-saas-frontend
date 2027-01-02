@@ -6,17 +6,24 @@
  * to offer. While the flag is off nobody is on staff here, and the signed-in
  * person's staff link is not read.
  */
-import { useCallback, useContext } from 'react'
+import { useContext, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ABACContext, useAcadFlag } from '@edforge/abac'
 import { getOwnStaffId } from '../services/staff.service'
 import { teachesHere, type ClassroomRow } from '../lib/school/classrooms'
 import { staffKeys } from './useStaff'
 
-export type ClassroomStaff = Pick<ClassroomRow, 'teacherId' | 'coTeacherIds'>
+type ClassroomStaff = Pick<ClassroomRow, 'teacherId' | 'coTeacherIds'>
+
+type ClassroomStaffCheck = ((classroom: ClassroomStaff) => boolean) & {
+  /** The person's staff record is still being read, or its read failed: "not on staff" is not yet known. */
+  pending?: boolean
+  failed?: boolean
+  retry?: () => void
+}
 
 /** Whether the signed-in person is on a classroom's staff, for the marks writes the flag grants. */
-export function useClassroomStaffWrite(): (classroom: ClassroomStaff) => boolean {
+export function useClassroomStaffWrite(): ClassroomStaffCheck {
   const on = useAcadFlag('acadSectionStaffWrite')
   const userId = useContext(ABACContext)?.user?.id
   const own = useQuery({
@@ -27,5 +34,11 @@ export function useClassroomStaffWrite(): (classroom: ClassroomStaff) => boolean
     retry: false,
   })
   const staffId = on ? own.data ?? null : null
-  return useCallback((classroom: ClassroomStaff) => !!staffId && teachesHere(classroom, staffId), [staffId])
+  const pending = on && !!userId && own.isPending
+  const failed = on && own.isError
+  const retry = own.refetch
+  return useMemo(
+    () => Object.assign((classroom: ClassroomStaff) => !!staffId && teachesHere(classroom, staffId), { pending, failed, retry: () => void retry() }),
+    [staffId, pending, failed, retry],
+  )
 }
