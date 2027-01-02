@@ -6,7 +6,7 @@ import type { Conversation } from '@edforge/api-client/hooks'
 import { viewerIn } from '../conversation-model'
 import { ThreadPane } from '../ThreadPane'
 
-const seen = vi.hoisted(() => ({ mark: vi.fn(), readSeq: 0, restricted: false }))
+const seen = vi.hoisted(() => ({ mark: vi.fn(), readSeq: 0, restricted: false, writer: true, familyRead: false }))
 
 vi.mock('@edforge/api-client/hooks', async (orig) => ({
   ...(await orig<typeof Hooks>()),
@@ -19,9 +19,9 @@ vi.mock('@edforge/api-client/hooks', async (orig) => ({
             items: [
               { seq: 1, sender: { kind: 'guardian', id: 'g1' }, text: 'Can Anna leave early?', sentAt: '2027-02-10T16:00:00Z' },
               { seq: 2, sender: { kind: 'office', id: 'sc' }, sentBy: { kind: 'staff', id: 's14' }, text: 'Yes, at 10:50.', sentAt: '2027-02-10T16:10:00Z' },
-              { seq: 3, sender: { kind: 'office', id: 'sc' }, sentBy: { kind: 'staff', id: 's2' }, text: 'Laura knows.', sentAt: '2027-02-10T16:20:00Z' },
+              { seq: 3, sender: { kind: 'office', id: 'sc' }, ...(seen.writer && { sentBy: { kind: 'staff', id: 's2' } }), text: 'Laura knows.', sentAt: '2027-02-10T16:20:00Z' },
             ],
-            reads: [{ party: { kind: 'office', id: 'sc' }, lastReadSeq: seen.readSeq }],
+            reads: [{ party: { kind: 'office', id: 'sc' }, lastReadSeq: seen.readSeq }, ...(seen.familyRead ? [{ party: { kind: 'guardian', id: 'g1' }, lastReadSeq: 3 }] : [])],
           },
           refetch: vi.fn(),
         }
@@ -64,6 +64,8 @@ beforeEach(() => {
   seen.mark.mockClear()
   seen.readSeq = 3
   seen.restricted = false
+  seen.writer = true
+  seen.familyRead = false
 })
 
 describe('an office conversation', () => {
@@ -83,6 +85,22 @@ describe('an office conversation', () => {
     expect(screen.queryByText(/written by/)).toBeNull()
     expect(screen.queryByText(/never your name/)).toBeNull()
     expect(screen.queryByText('Daniel Okafor')).toBeNull()
+  })
+
+  it('names no writer for a reply the server sends without one', () => {
+    seen.writer = false
+    open(true, 'account:a1')
+    expect(screen.getAllByText('School office')).toHaveLength(2)
+    expect(screen.getAllByText(/written by/)).toHaveLength(1)
+  })
+
+  it('says a family has read only when the server says so', () => {
+    open(true, 'staff:s14')
+    expect(screen.queryByRole('img', { name: /read/i })).toBeNull()
+    cleanup()
+    seen.familyRead = true
+    open(true, 'staff:s14')
+    expect(screen.getByRole('img', { name: /read/i })).toBeTruthy()
   })
 
   it('shares the office’s read position: read by one is read for all', () => {
