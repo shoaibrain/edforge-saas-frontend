@@ -82,6 +82,17 @@ describe('student photos setting', () => {
     expect(await toggle()).toHaveAttribute('aria-checked', 'false')
   })
 
+  it('a save applied with its answer lost reads as on, never as failed', async () => {
+    vi.mocked(tenantService.updateSchoolConfiguration).mockImplementation(async () => {
+      vi.mocked(tenantService.getSchoolConfiguration).mockResolvedValue({ features: { studentSelfPhotoUpload: true } } as never)
+      throw new Error('no answer')
+    })
+    show(PERSONAS.orgAdmin)
+    fireEvent.click(await toggle())
+    await waitFor(async () => expect(await toggle()).toHaveAttribute('aria-checked', 'true'))
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+  })
+
   it('a principal reads it and cannot change it', async () => {
     show(PERSONAS.principal)
     expect(await toggle()).toBeDisabled()

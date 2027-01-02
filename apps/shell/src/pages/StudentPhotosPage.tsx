@@ -64,6 +64,7 @@ function SchoolSetting({ schoolId, canChange }: { schoolId: string; canChange: b
       await queryClient.invalidateQueries({ queryKey: key })
       toast({ message: t(next ? 'studentPhotos.turnedOn' : 'studentPhotos.turnedOff'), onUndo: () => save.mutate(!next) })
     },
+    onError: () => queryClient.invalidateQueries({ queryKey: key }),
   })
 
   const saved = (config.data as { features?: { studentSelfPhotoUpload?: boolean } } | undefined)?.features?.studentSelfPhotoUpload === true
@@ -81,7 +82,8 @@ function SchoolSetting({ schoolId, canChange }: { schoolId: string; canChange: b
     return () => void send([])
   }, [settings, title])
   const why = !canChange ? t('studentPhotos.adminOnly') : !online ? t('studentPhotos.needsInternet') : null
-  const failed = save.isError ? t(saved ? 'studentPhotos.failedOn' : 'studentPhotos.failedOff') : null
+  // An answer can be lost after the server applied the save: the switch then reads as asked, and no line says it didn't.
+  const failed = save.isError && save.variables !== saved ? t(saved ? 'studentPhotos.failedOn' : 'studentPhotos.failedOff') : null
 
   return (
     <MobilePageFrame
