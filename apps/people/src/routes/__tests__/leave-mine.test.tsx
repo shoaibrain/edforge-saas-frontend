@@ -136,7 +136,7 @@ describe('what it says', () => {
     expect(screen.getByText('Year 2026–27')).toBeInTheDocument()
     const year = screen.getByRole('img', { name: 'This year: 7 days taken, 3 approved ahead, 1 asked and waiting' })
     expect(year.textContent).toBe('December14151617February23418March232425')
-    expect(rows('Coming up')).toEqual(['Personal · Feb 18Asked today · 1 school day · goes to Margaret WhitfieldWaiting', 'Annual · Mar 23 to 253 school days · approved Jan 26Approved'])
+    expect(within(screen.getByRole('region', { name: 'Coming up' })).getAllByRole('link').map((r) => r.textContent)).toEqual(['Personal · Feb 18Asked today · 1 school day · goes to Margaret WhitfieldWaiting', 'Annual · Mar 23 to 253 school days · approved Jan 26Approved'])
     expect(rows('Earlier this year')).toEqual(['Personal · Feb 2 to 43 days', 'Annual · Dec 14 to 174 days'])
     expect(screen.queryByText(/allowance|days left|balance/i)).toBeNull()
   })

@@ -79,7 +79,7 @@ function Rows({ title, footnote, rows, sub, end, action, opens }: {
   rows: readonly LeaveRow[]
   sub?: (row: LeaveRow) => string
   end: (row: LeaveRow) => ReactNode
-  /** A quiet action under a row, its own item beside it. */
+  /** A quiet action under a row that opens, beside the row's link. */
   action?: (row: LeaveRow) => ReactNode
   /** The rows open the person's own leave. */
   opens?: boolean
@@ -87,38 +87,41 @@ function Rows({ title, footnote, rows, sub, end, action, opens }: {
   const { type, range } = useLeaveWords()
   const push = usePush()
   if (rows.length === 0) return null
+  const body = (r: LeaveRow) => (
+    <>
+      <span className="min-w-0 flex-1">
+        <span className="block text-phone-subhead leading-5.5 font-medium">{`${type(r)} · ${range(r)}`}</span>
+        {sub && <span className="block text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{sub(r)}</span>}
+      </span>
+      {end(r)}
+    </>
+  )
   return (
     <section aria-label={title} className="mb-6">
       <h2 className="ef-display m-0 mx-1 mb-2 text-lg leading-6.5 font-semibold">{title}</h2>
-      <ul role="list" className={cn('m-0 list-none p-0', GROUP)}>
-        {rows.map((r) => {
-          const body = (
-            <>
-              <span className="min-w-0 flex-1">
-                <span className="block text-phone-subhead leading-5.5 font-medium">{`${type(r)} · ${range(r)}`}</span>
-                {sub && <span className="block text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{sub(r)}</span>}
-              </span>
-              {end(r)}
-            </>
-          )
-          if (!opens) return <li key={r.leave.leaveId} className={ROW}>{body}</li>
-          const { href, onPress } = push({ to: '/staff/$staffId', params: { staffId: r.leave.staffId }, search: { tab: 'leave' } })
-          const click = (e: MouseEvent) => {
-            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
-            e.preventDefault()
-            onPress()
-          }
-          const under = action?.(r)
-          return (
-            <Fragment key={r.leave.leaveId}>
-              <li>
-                <a href={href} onClick={click} className={cn(ROW, 'text-inherit no-underline hover:bg-[rgb(var(--background-tertiary)/0.5)]', focusRingInset)}>{body}</a>
-              </li>
-              {under && <li role="presentation">{under}</li>}
-            </Fragment>
-          )
-        })}
-      </ul>
+      {opens ? (
+        // Not a list: the action sits beside its row, as drawn, and a list may only hold rows.
+        <div className={GROUP}>
+          {rows.map((r) => {
+            const { href, onPress } = push({ to: '/staff/$staffId', params: { staffId: r.leave.staffId }, search: { tab: 'leave' } })
+            const click = (e: MouseEvent) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+              e.preventDefault()
+              onPress()
+            }
+            return (
+              <Fragment key={r.leave.leaveId}>
+                <a data-row-id={r.leave.leaveId} href={href} onClick={click} className={cn(ROW, 'text-inherit no-underline hover:bg-[rgb(var(--background-tertiary)/0.5)]', focusRingInset)}>{body(r)}</a>
+                {action?.(r)}
+              </Fragment>
+            )
+          })}
+        </div>
+      ) : (
+        <ul role="list" className={cn('m-0 list-none p-0', GROUP)}>
+          {rows.map((r) => <li key={r.leave.leaveId} className={ROW}>{body(r)}</li>)}
+        </ul>
+      )}
       {footnote && <p className="m-0 mx-4 mt-1.5 text-xs leading-4 text-[rgb(var(--text-tertiary))]">{footnote}</p>}
     </section>
   )
