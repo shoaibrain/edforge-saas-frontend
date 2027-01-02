@@ -685,7 +685,7 @@ const streamRegister = http.get(`${A}/section-attendance`, ({ request }) => {
   const saved = marks[0]
   if (!saved) return undefined
   const away: SectionAttendanceResponseDto = { ...saved, sectionAttendanceId: relatedId(zoe.id, 'ab000000'), studentId: zoe.id, studentName: name(zoe), status: 'absent', notes: 'Fever. Her mother asked for sick leave at 6:55 AM.' }
-  return HttpResponse.json({ items: [...marks, away].map((r) => ({ ...r, markedByName: 'Claire Greene' })), hasMore: false })
+  return HttpResponse.json({ items: [...marks, away], hasMore: false })
 })
 const streamSettings = http.get('/api/tenants/my/settings', ({ request }) =>
   HttpResponse.json({ regional: workspaceSettingsDto().regional, ...(new URL(request.url).searchParams.get('include')?.includes('switches') && { featureSwitches: { ...switchesOn(), acadScoreSharing: true } }) }),
