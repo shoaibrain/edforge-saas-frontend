@@ -29,7 +29,7 @@ describe('the line that says whom a conversation is about', () => {
       return Promise.resolve(params.cursor ? { items: [{ studentId: 'st1', classSection: 'A' }], hasMore: false } : { items: [], hasMore: true, lastEvaluatedKey: 'next' })
     })
     const { result } = about()
-    await waitFor(() => expect(result.current(talk)).toBe('aboutClass:Anna 5 A'))
+    await waitFor(() => expect(result.current.line(talk)).toBe('aboutClass:Anna 5 A'))
   })
 
   it('keeps the grade when the class letter cannot be read', async () => {
@@ -37,7 +37,17 @@ describe('the line that says whom a conversation is about', () => {
       path.endsWith('/st1') ? Promise.resolve({ firstName: 'Anna', currentGradeLevel: '5' }) : Promise.reject(new Error('switched off')),
     )
     const { result } = about()
-    await waitFor(() => expect(result.current(talk)).toBe('aboutGrade:Anna 5'))
+    await waitFor(() => expect(result.current.line(talk)).toBe('aboutGrade:Anna 5'))
+  })
+})
+
+describe('the line over a thread on its own page', () => {
+  it('names the child in full with their class and student number', async () => {
+    get.mockImplementation((path: string) =>
+      Promise.resolve(path.endsWith('/st1') ? { firstName: 'Anna', lastName: 'Carter', studentNumber: '2024-0449', currentGradeLevel: '5' } : { items: [{ studentId: 'st1', classSection: 'A' }], hasMore: false }),
+    )
+    const { result } = about()
+    await waitFor(() => expect(result.current.full(talk)).toEqual({ line: 'aboutClass:Anna Carter 5 A · studentNumber:2024-0449', face: { id: 'st1', name: 'Anna Carter' } }))
   })
 })
 
@@ -49,7 +59,7 @@ describe('a parent’s line', () => {
     const { result } = renderHook(() => useAbout('sc', 'parent', [talk]), {
       wrapper: ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children),
     })
-    await waitFor(() => expect(result.current(talk)).toBe('aboutGradeUnread:Anna 5'))
+    await waitFor(() => expect(result.current.line(talk)).toBe('aboutGradeUnread:Anna 5'))
   })
 })
 
