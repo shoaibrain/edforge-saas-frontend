@@ -129,3 +129,27 @@ describe('Exam details (wave 4)', () => {
   })
 
 })
+
+describe('A read that failed', () => {
+  const failing = (match: (url: string) => boolean, status = 500) => {
+    const answer = examsApi()
+    apiGet.mockImplementation((url: string, p?: Record<string, unknown>) => (match(url) ? Promise.reject({ response: { status } }) : answer(url, p)))
+  }
+
+  it('is not "not found" when the server failed to answer for the exam', async () => {
+    failing((url) => url === '/academics/exams/mid')
+    renderAs()
+    expect(await screen.findByRole('button', { name: /try again/i })).toBeInTheDocument()
+    expect(screen.queryByText(/not found/i)).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['papers', '/academics/exams/mid/courses'],
+    ['marks', '/academics/exams/mid/scores'],
+  ])('does not draw the exam as having none when the %s read fails', async (_, path) => {
+    failing((url) => url === path)
+    renderAs()
+    expect(await screen.findByRole('button', { name: /try again/i })).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: /Marks/ })).not.toBeInTheDocument()
+  })
+})
