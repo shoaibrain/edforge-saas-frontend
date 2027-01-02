@@ -7370,6 +7370,14 @@
     "papers_one": "{{count}} paper",
     "papers_other": "{{count}} papers",
     "range": "{{from}} to {{to}}",
+    "print": "Print exam dates",
+    "earlierYears": {
+      "title": "Earlier years",
+      "exams": "{{n}} exams",
+      "exams_one": "{{n}} exam",
+      "allPublished": "{{n}} exams · all published",
+      "allPublished_one": "{{n}} exam · published"
+    },
     "offline": "No internet. Showing what was here at {{time}}. You can’t make changes until you’re back online.",
     "subDraft": "planned for {{month}}, not scheduled",
     "subDraftNoGrades": "Planned for {{month}}, not scheduled",

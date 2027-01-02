@@ -48,6 +48,8 @@ export interface ExamRow {
   /** The exam layer's fill: ahead or being scored, with a day. */
   filled: boolean
   sub: string
+  /** The exam's days where the second line doesn't say them: the printed list adds them. */
+  dates: string | null
   note: { text: string; tone: 'warn' | null } | null
 }
 
@@ -128,6 +130,7 @@ export function examRow(exam: ExamResponseDto, t: Translate, dates: ExamDates, t
     month: dates.monthLong(exam.startDate),
     filled: stage <= 2 && exam.status !== 'draft',
     sub,
+    dates: (exam.status === 'in_progress' || exam.status === 'closed' || exam.status === 'published') && exam.startDate ? dateRange(dates, t, exam.startDate, exam.endDate) : null,
     note,
   }
 }

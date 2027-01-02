@@ -7,7 +7,7 @@
  * add exam-courses + score entry.
  */
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient, queryOptions, useQueries } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useAcadFlag } from '@edforge/abac'
 import { readAllPages } from '../lib/exams/paging'
@@ -43,7 +43,7 @@ export const examKeys = {
 /** Pages read for the year's exams before the list says some may be missing. */
 const YEAR_EXAM_PAGES = 10
 
-export interface YearExams {
+interface YearExams {
   items: ExamResponseDto[]
   /** False when the read stopped at the page cap: the list says some exams may be missing. */
   complete: boolean
@@ -57,7 +57,11 @@ export interface YearExams {
 export function useYearExams(schoolId: string, academicYearId: string, enabled = true, opts: { progress?: boolean } = {}) {
   const progressOn = useAcadFlag('acadExamReads')
   const progress = !!opts.progress && progressOn
-  return useQuery<YearExams, Error>({
+  return useQuery(yearExamsQuery(schoolId, academicYearId, enabled, progress))
+}
+
+function yearExamsQuery(schoolId: string, academicYearId: string, enabled: boolean, progress: boolean) {
+  return queryOptions<YearExams, Error>({
     queryKey: examKeys.year(schoolId, academicYearId, progress),
     queryFn: async () => {
       const read = await readAllPages<ExamResponseDto>((cursor) => getExams({ schoolId, academicYearId, limit: 100, cursor, ...(progress && { progress: true }) }), YEAR_EXAM_PAGES)
@@ -66,6 +70,11 @@ export function useYearExams(schoolId: string, academicYearId: string, enabled =
     enabled: enabled && !!schoolId && !!academicYearId,
     staleTime: 60 * 1000,
   })
+}
+
+/** The exams of several years, one read each, under the same keys as `useYearExams`. */
+export function useExamsOfYears(schoolId: string, academicYearIds: readonly string[], enabled = true) {
+  return useQueries({ queries: academicYearIds.map((id) => yearExamsQuery(schoolId, id, enabled, false)) })
 }
 
 /**

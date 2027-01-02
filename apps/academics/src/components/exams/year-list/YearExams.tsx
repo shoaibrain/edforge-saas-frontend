@@ -5,8 +5,8 @@
  * Leaders plan an exam from the page head.
  */
 import type { ReactNode } from 'react'
-import { useNavigate } from '@tanstack/react-router'
-import { Award, Check, ChevronRight, Plus, WifiOff } from 'lucide-react'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { Award, Check, ChevronRight, Plus, Printer, WifiOff } from 'lucide-react'
 import {
   Button,
   EmptyListShape,
@@ -29,7 +29,15 @@ import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { formatSchoolTime } from '@edforge/date-utils'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { STAGE_KEYS, type ExamRow, type ExamStageIndex } from '../../../lib/exams/exams-list'
-import { useExamsList } from './useExamsList'
+import { validateExamsSearch } from '../../../lib/exams/search'
+import { useExamsList, type EarlierYear } from './useExamsList'
+
+/** One line of the kit's `.lgrp`: a link, with a line above every one but the first. */
+const LINE = cn(
+  'flex items-center gap-3 border-0 border-t-[0.5px] border-solid border-separator px-4 py-2 text-inherit no-underline first:border-t-0',
+  'transition-colors duration-150 hover:bg-[color-mix(in_srgb,rgb(var(--background-tertiary))_50%,transparent)]',
+  focusRingInset,
+)
 
 /** The date block: the exam layer's fill for exams ahead or being scored, an outline once they are past. */
 function DateLead({ row }: { row: ExamRow }) {
@@ -66,18 +74,12 @@ function StageMini({ stage, label }: { stage: ExamStageIndex; label: string }) {
 /** One exam, opening its page: the kit's `.li` in a `.lgrp`, a line above every row but the first. */
 function ExamLine({ row, stage }: { row: ExamRow; stage?: ReactNode }) {
   return (
-    <a
-      href={`/academics/exams/${encodeURIComponent(row.id)}`}
-      className={cn(
-        'flex min-h-18 items-center gap-3 border-0 border-t-[0.5px] border-solid border-separator px-4 py-2 text-inherit no-underline first:border-t-0',
-        'transition-colors duration-150 hover:bg-[color-mix(in_srgb,rgb(var(--background-tertiary))_50%,transparent)]',
-              focusRingInset,
-      )}
-    >
+    <a href={`/academics/exams/${encodeURIComponent(row.id)}`} className={cn(LINE, 'min-h-18')}>
       <DateLead row={row} />
       <span className="min-w-0 flex-1">
         <span className="block text-phone-subhead font-semibold leading-5 text-text-primary">{row.name}</span>
         <span className="block text-phone-footnote leading-4.5 text-text-secondary">{row.sub}</span>
+        {row.dates && <span className="hidden text-phone-footnote leading-4.5 text-text-secondary print:block">{row.dates}</span>}
         {row.note && (
           <span className={cn('block text-phone-footnote leading-4.5', row.note.tone === 'warn' ? 'text-state-warning-fg' : 'text-text-secondary')}>
             {row.note.text}
@@ -85,8 +87,42 @@ function ExamLine({ row, stage }: { row: ExamRow; stage?: ReactNode }) {
         )}
       </span>
       {stage}
-      <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-text-tertiary" />
+      <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-text-tertiary print:hidden" />
     </a>
+  )
+}
+
+/** The years before this one, each opening its own list (drawn once a school has them). */
+function EarlierYears({ years, onOpen, words }: { years: EarlierYear[]; onOpen: (id: string) => void; words: { title: string; year: (y: EarlierYear) => string; sub: (y: EarlierYear) => string } }) {
+  return (
+    <section aria-labelledby="exams-earlier" className="mb-6 print:hidden">
+      <h2 id="exams-earlier" className="mx-1 mb-2 mt-7 font-display text-lg font-semibold leading-6.5 text-text-primary [font-variation-settings:'wdth'_88]">
+        {words.title}
+      </h2>
+      <div className="overflow-hidden rounded-xl bg-background-secondary">
+        {years.map((y) => (
+          <a
+            key={y.id}
+            href={`/academics/exams?year=${encodeURIComponent(y.id)}`}
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return
+              e.preventDefault()
+              onOpen(y.id)
+            }}
+            className={cn(LINE, 'min-h-14')}
+          >
+            <span aria-hidden="true" className="w-13 flex-none text-lg font-bold leading-5.5 tracking-[-0.01em] text-text-primary tabular-nums">
+              {y.label}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-phone-subhead font-semibold leading-5 text-text-primary">{words.year(y)}</span>
+              <span className="block text-phone-footnote leading-4.5 text-text-secondary">{words.sub(y)}</span>
+            </span>
+            <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-text-tertiary" />
+          </a>
+        ))}
+      </div>
+    </section>
   )
 }
 
@@ -144,7 +180,7 @@ export function YearExams() {
   const { t, i18n } = useAcademicsI18n()
   const navigate = useNavigate()
   const phone = useIsPhone()
-  const list = useExamsList()
+  const list = useExamsList(validateExamsSearch(useSearch({ strict: false }) as Record<string, unknown>).year)
   const online = useOnlineStatus()
   const num = (n: number) => new Intl.NumberFormat(i18n.language).format(n)
   const stageLabel = (stage: ExamStageIndex) => t(`examsList.stages.${STAGE_KEYS[stage]}`)
@@ -155,6 +191,9 @@ export function YearExams() {
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
   const docked = phone || touch
   useDockPlace(docked ? { shape: 'list', kind: 'Exam', jobs: canPlan ? { [t('examsList.plan')]: { onPress: plan, icon: Plus, enabled: online } } : undefined } : null)
+
+  // The drawing puts it on a desktop's page head, for leaders.
+  const print = !docked && list.lead && list.state === 'ready'
 
   const sub =
     list.state === 'ready'
@@ -196,7 +235,7 @@ export function YearExams() {
         )}
         {list.next && (
           <OverviewTask
-            className="mb-6"
+            className="mb-6 print:hidden"
             eyebrow={<span className="leading-5.5">{t('examsList.next.eyebrow')}</span>}
             title={
               list.next.days <= 0
@@ -220,13 +259,25 @@ export function YearExams() {
           items={list.presets.map((p) => ({ value: p.key, label: p.key === 'all' ? t('examsList.all') : t(`examsList.stages.${p.key}`), count: p.count }))}
           value={list.preset}
           onChange={(v) => list.setPreset(v as typeof list.preset)}
-          className="mb-3"
+          className="mb-3 print:hidden"
         />
-        <section aria-label={t('examsList.title')} className="mb-6 overflow-hidden rounded-xl bg-background-secondary">
+        <section aria-label={t('examsList.title')} className={cn('overflow-hidden rounded-xl bg-background-secondary', !list.earlier.length && 'mb-6')}>
           {list.rows.map((row) => (
             <ExamLine key={row.id} row={row} stage={phone ? undefined : <StageMini stage={row.stage} label={stageLabel(row.stage)} />} />
           ))}
         </section>
+        {list.earlier.length > 0 && (
+          <EarlierYears
+            years={list.earlier}
+            onOpen={(year) => void navigate({ to: '/exams', search: { year } })}
+            words={{
+              title: t('examsList.earlierYears.title'),
+              year: (y) => t('examsList.subEmpty', { year: y.label }),
+              sub: (y) => t(y.allPublished ? 'examsList.earlierYears.allPublished' : 'examsList.earlierYears.exams', { count: y.count, n: num(y.count) }),
+            }}
+          />
+        )}
+        {list.earlierFailed && <ErrorState title={t('examsList.error')} description={t('examsList.errorBody')} onRetry={list.retryEarlier} />}
       </>
     )
 
@@ -249,11 +300,21 @@ export function YearExams() {
         description={sub}
         descriptionBelow
         menu={
-          canPlan && !docked && (
-            <Button onClick={plan} disabled={!online}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              {t('examsList.plan')}
-            </Button>
+          (print || (canPlan && !docked)) && (
+            <div className="flex items-center gap-2 print:hidden">
+              {print && (
+                <Button variant="plain" onClick={() => window.print()}>
+                  <Printer aria-hidden="true" />
+                  {t('examsList.print')}
+                </Button>
+              )}
+              {canPlan && !docked && (
+                <Button onClick={plan} disabled={!online}>
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  {t('examsList.plan')}
+                </Button>
+              )}
+            </div>
           )
         }
       />
