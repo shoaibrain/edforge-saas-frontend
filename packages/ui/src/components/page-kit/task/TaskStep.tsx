@@ -32,10 +32,25 @@ export interface TaskStepProps {
   children?: ReactNode;
   className?: string;
   /**
-   * The rulebook kit's step (20px all round, the head 16px above the fields).
-   * Without it the step keeps Bill students' tighter one.
+   * The rulebook kit's step (20px all round, the head 16px above the fields,
+   * an answered number a check on the soft tint). Without it the step keeps
+   * Bill students' tighter one.
    */
   roomy?: boolean;
+  /**
+   * The kit's answered and closed step (`.step.folded`): a check, the name,
+   * the answer and the way back in on one line; a phone puts the answer on a
+   * line under the name. The fields are not drawn. Always the roomy step.
+   */
+  folded?: {
+    answer: ReactNode;
+    change: string;
+    /** What the button is called: "Change Who is joining". */
+    changeLabel: string;
+    onChange: () => void;
+  };
+  /** The person has moved into this step (a press or focus inside it). */
+  onEnter?: () => void;
 }
 
 export function TaskStep({
@@ -48,6 +63,8 @@ export function TaskStep({
   children,
   className,
   roomy,
+  folded,
+  onEnter,
 }: TaskStepProps) {
   if (numbered) {
     const { state, answer, edit, open } = numbered;
@@ -123,45 +140,78 @@ export function TaskStep({
       </section>
     );
   }
+  const kit = roomy || !!folded;
+  const answered = done || !!folded;
   return (
     <section
       aria-labelledby={id}
       data-task-step={n}
+      onFocus={onEnter}
+      onPointerDown={onEnter}
       className={cn(
         "mb-3 rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))]",
-        roomy ? "p-5" : "p-4 md:px-5 md:py-4.5",
+        folded ? "px-5 py-3.5" : kit ? "p-5" : "p-4 md:px-5 md:py-4.5",
         className,
       )}
     >
-      <div className={cn("flex items-center", roomy ? "mb-4 gap-3" : "mb-3 gap-2.5")}>
+      <div
+        className={cn(
+          "flex items-center",
+          kit ? "gap-3" : "mb-3 gap-2.5",
+          kit && !folded && "mb-4",
+          folded && "flex-wrap md:flex-nowrap",
+        )}
+      >
         <span
           aria-hidden="true"
           className={cn(
             "grid flex-none place-items-center rounded-full",
-            roomy ? "h-7 w-7 text-sm font-semibold" : "h-6.5 w-6.5 text-phone-footnote font-bold",
-            done
-              ? "bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]"
+            kit ? "h-7 w-7 text-sm leading-5.5 font-semibold" : "h-6.5 w-6.5 text-phone-footnote font-bold",
+            answered
+              ? kit
+                ? "bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]"
+                : "bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]"
               : "bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]",
           )}
         >
-          {done ? <Check className="h-3.75 w-3.75" strokeWidth={2.6} /> : n}
+          {answered ? <Check className={kit ? "h-5 w-5" : "h-3.75 w-3.75"} strokeWidth={kit ? 1.75 : 2.6} /> : n}
         </span>
         <h3
           id={id}
           className={cn(
             "m-0 font-semibold text-[rgb(var(--text-primary))]",
-            roomy ? "text-phone-body leading-6" : "text-lg leading-6.5",
+            kit ? "text-phone-body leading-6" : "text-lg leading-6.5",
+            folded && "min-w-0 flex-1",
           )}
         >
           {title}
         </h3>
-        {value ? (
+        {folded ? (
+          <>
+            <span className="order-last w-full pl-10 text-sm leading-5.5 text-[rgb(var(--text-secondary))] md:order-none md:w-auto md:pl-0">
+              {folded.answer}
+            </span>
+            <button
+              type="button"
+              aria-label={folded.changeLabel}
+              onClick={folded.onChange}
+              // Drawn 32px high on a phone, 40 elsewhere; a finger gets 44.
+              className={cn(
+                "ef-press relative inline-flex min-h-8 items-center rounded-[var(--radius-md)] border-0 bg-transparent px-4 text-sm leading-5.5 font-semibold text-[rgb(var(--tint))] md:min-h-10",
+                "touch:after:absolute touch:after:inset-x-0 touch:after:top-1/2 touch:after:h-11 touch:after:-translate-y-1/2",
+                focusRing,
+              )}
+            >
+              {folded.change}
+            </button>
+          </>
+        ) : value ? (
           <span className="ml-auto text-right text-sm text-[rgb(var(--text-secondary))] tabular-nums">
             {value}
           </span>
         ) : null}
       </div>
-      {children}
+      {folded ? null : children}
     </section>
   );
 }

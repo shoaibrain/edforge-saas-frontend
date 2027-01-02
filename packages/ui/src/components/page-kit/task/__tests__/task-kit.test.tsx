@@ -183,6 +183,29 @@ describe("TaskStep", () => {
     );
     expect(screen.queryByText("3")).not.toBeInTheDocument();
   });
+
+  it("folds an answered step to its answer and the way back in", () => {
+    const onChange = vi.fn();
+    const onEnter = vi.fn();
+    render(
+      <TaskStep
+        id="who"
+        n={1}
+        title="Who is joining"
+        onEnter={onEnter}
+        folded={{ answer: "Joanna Bailey · joins Feb 10", change: "Change", changeLabel: "Change Who is joining", onChange }}
+      >
+        fields
+      </TaskStep>,
+    );
+    expect(screen.getByText("Joanna Bailey · joins Feb 10")).toBeInTheDocument();
+    expect(screen.queryByText("fields")).not.toBeInTheDocument();
+    expect(screen.queryByText("1")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Change Who is joining" }));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    fireEvent.pointerDown(screen.getByRole("heading", { name: "Who is joining" }));
+    expect(onEnter).toHaveBeenCalled();
+  });
 });
 
 describe("TaskPreview", () => {

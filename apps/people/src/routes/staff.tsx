@@ -547,6 +547,7 @@ export default function StaffPage() {
   const table = (
     <TableBeside
       kind="quick"
+      snug
       className="scroll-mt-14"
       side={
         open && !phone ? (

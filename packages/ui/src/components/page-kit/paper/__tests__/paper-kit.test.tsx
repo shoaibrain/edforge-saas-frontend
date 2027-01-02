@@ -101,7 +101,7 @@ describe('IdCard on a sheet', () => {
 
   it('keeps the labelled empty box without the initials', () => {
     render(<IdCard brand={brand} kind="student" name="Nora Wright" side="front" />)
-    expect(screen.getByTestId('sp-photo-box')).toHaveTextContent('Photo')
+    expect(screen.getByTestId('sp-photo-box')).toBeEmptyDOMElement()
   })
 })
 

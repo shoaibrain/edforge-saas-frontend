@@ -77,6 +77,22 @@ describe('Quick look beside the grid', () => {
     expect(rowOf('Bina Gurung')).toHaveAttribute('aria-current', 'true')
   })
 
+  it('snug cells beside the card leave the tick column its own padding', () => {
+    const { container } = render(
+      <TableBeside kind="quick" snug side={<p>card</p>}>
+        <table>
+          <tbody>
+            <tr>
+              <td data-tick="">tick</td>
+              <td>name</td>
+            </tr>
+          </tbody>
+        </table>
+      </TableBeside>,
+    )
+    expect(container.querySelector('[data-table-beside]')!.className).toContain('[&_:is(td,th):not([data-tick])]:px-2')
+  })
+
   it('× closes it and hands focus back to the row', () => {
     render(<WithQuickLook />)
     fireEvent.click(rowOf('Bina Gurung'))

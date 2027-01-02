@@ -395,7 +395,7 @@ describe('Mark in', () => {
     renderAs('principal')
     const btn = await screen.findByRole('button', { name: 'Mark Paige Lawson in' }, { timeout: 5000 })
     act(() => setOnline(false))
-    await screen.findByText(/· offline · changes save on this phone$/)
+    await screen.findByText(/^No internet · as of .* · changes save on this phone$/)
     expect(btn.getAttribute('aria-disabled')).toBeNull()
     fireEvent.click(btn)
     await waitFor(() => expect(within(row(/Paige Lawson/)!).getByText('Saved on this phone · sends when online')).toBeTruthy())
@@ -424,7 +424,7 @@ describe('Mark in', () => {
     const btn = await screen.findByRole('button', { name: 'Mark Paige Lawson in' }, { timeout: 5000 })
     if (mode === 'offline') {
       act(() => setOnline(false))
-      await screen.findByText(/· offline · changes save on this phone$/)
+      await screen.findByText(/^No internet · as of .* · changes save on this phone$/)
     }
     fireEvent.click(btn)
     if (mode === 'offline') act(() => setOnline(true))
@@ -451,7 +451,7 @@ describe('Mark in', () => {
     renderAs('principal')
     const btn = await screen.findByRole('button', { name: 'Mark Paige Lawson in' }, { timeout: 5000 })
     act(() => setOnline(false))
-    await screen.findByText(/· offline · changes save on this phone$/)
+    await screen.findByText(/^No internet · as of .* · changes save on this phone$/)
     fireEvent.click(btn)
     await waitFor(() => expect(screen.getByText('Saved on this phone · sends when online')).toBeTruthy())
     act(() => setOnline(true))

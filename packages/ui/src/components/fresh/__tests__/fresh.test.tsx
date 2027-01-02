@@ -81,6 +81,15 @@ describe('FreshLine (FR-1, TD-5)', () => {
     off()
   })
 
+  it('opens the offline banner with no internet, and stays plain online', () => {
+    vi.useFakeTimers({ now: AT + 5 * 60_000 })
+    render(<FreshLine asOf={AT} timeZone={TZ} waiting={0} banner note="changes save on this phone" />)
+    expect(screen.getByText('As of 10:48 AM · changes save on this phone')).toBeInTheDocument()
+    act(() => setOnline(false))
+    expect(screen.getByText('No internet · as of 10:48 AM · changes save on this phone')).toBeInTheDocument()
+    act(() => setOnline(true))
+  })
+
   it('speaks Nepali with Nepali digits', async () => {
     vi.useFakeTimers({ now: AT + 5 * 60_000 })
     await act(async () => {

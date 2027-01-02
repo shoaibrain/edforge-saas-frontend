@@ -89,6 +89,11 @@ export interface DockPlace {
   /** The signed-in staff member's own record (the contract's `self`). */
   self?: boolean
   /**
+   * A task whose drawing frosts its title bar (kit `.tbar.ef-glass`: Add
+   * staff, Add route, Allocate a bed). Default: the bar is clear at rest.
+   */
+  titleBar?: 'glass'
+  /**
    * The page itself shows the one filled button right now (Try again, Find a
    * cover), so the dock's job steps down to quiet (P-2).
    */
@@ -168,6 +173,7 @@ export function samePlace(a: DockPlace, b: DockPlace): boolean {
     a.state === b.state &&
     !!a.self === !!b.self &&
     !!a.asks === !!b.asks &&
+    a.titleBar === b.titleBar &&
     a.places === b.places &&
     a.searchLabel === b.searchLabel &&
     sameFind(a.find, b.find) &&

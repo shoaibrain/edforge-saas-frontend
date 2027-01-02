@@ -152,6 +152,8 @@ export interface RollCallProps {
   summary?: ReactNode
   /** The everyday save bar; off while there is nothing to save. @default true */
   bar?: boolean
+  /** The save bar stands beside the page on a desktop too, where the screen draws it there. Touch and a safety roll always do. */
+  barBeside?: boolean
   /** The tick on the desktop Save button. @default true */
   saveIcon?: boolean
   /** Groups seats under headings (rooms, stops), keyed by person. */
@@ -240,6 +242,7 @@ export function RollCall({
   trayWords,
   summary: summaryProp,
   bar = true,
+  barBeside = false,
   saveIcon = true,
   groupOf,
   compact = false,
@@ -645,7 +648,7 @@ export function RollCall({
       {footBar && (
           <>
             <div aria-hidden="true" className="ef-savebar-room" />
-            {outsidePage(safety || device !== 'desktop', (
+            {outsidePage(safety || barBeside || device !== 'desktop', (
               <div
                 ref={barRef}
                 className="ef-savebar"
@@ -1364,8 +1367,7 @@ function Reasons({
   )
 }
 
-/** On touch the bar is the task dock, a sibling of the page rather than part of it. */
-/** The kit draws its bar beside the page, not in it: always on touch, and for a safety roll on a desktop too. */
+/** The kit draws its bar beside the page, not in it: always on touch, and on a desktop where the drawing does. */
 function outsidePage(outside: boolean, bar: ReactNode): ReactNode {
   return outside ? createPortal(bar, document.body) : bar
 }
