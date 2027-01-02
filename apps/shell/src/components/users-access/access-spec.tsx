@@ -34,6 +34,8 @@ export interface AccessSheetContext {
   /** The row's invite, when it still waits to sign in. */
   invite: (user: UserListItem) => ReactNode
   bulk: readonly SheetBulkAction<UserListItem>[]
+  /** Names that more than one listed account carries. */
+  namesakes?: ReadonlySet<string>
 }
 
 // A long name or address is cut short, or it holds the column wide and pushes the last columns off a narrow screen.
@@ -41,7 +43,7 @@ const cut = (text: string) => <span className="block max-w-40 truncate xl:max-w-
 const email = (u: UserListItem) => (u.email ? cut(u.email) : undefined)
 const face = (u: UserListItem) => <PhotoAvatar name={personName(u)} photoUrl={u.photoUrl} src={personPicture('user', u.userId, u.avatarUrl)} size="md" className="flex-none" aria-hidden />
 
-export function accessSheet({ t, language, schoolName, schools, presenceMap, schoolRoleOn, invite, bulk }: AccessSheetContext): TableSheet<UserListItem> {
+export function accessSheet({ t, language, schoolName, schools, presenceMap, schoolRoleOn, invite, bulk, namesakes }: AccessSheetContext): TableSheet<UserListItem> {
   const all = t('usersAccess.toolbar.all')
   const lastSeen = (u: UserListItem) => <PresenceLabelCell user={u} presence={presenceMap?.get(u.userId)} t={t} language={language} />
   return {
@@ -68,7 +70,8 @@ export function accessSheet({ t, language, schoolName, schools, presenceMap, sch
     phone: {
       face,
       title: personName,
-      sub: (u) => t(`usersAccess.account.${u.accountStatus}`),
+      // Two accounts can carry one name; the email tells those rows apart, and may break after the @.
+      sub: (u) => [t(`usersAccess.account.${u.accountStatus}`), namesakes?.has(personName(u)) ? u.email?.replace('@', '@\u200B') : undefined].filter(Boolean).join(' · '),
       value: lastSeen,
     },
     card: {
