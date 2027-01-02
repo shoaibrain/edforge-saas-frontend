@@ -152,7 +152,8 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
     return () => clearInterval(tick)
   }, [online])
   const readAt = formatSchoolTime(lastOnline, { timeZone: when.timeZone, language: when.language })
-  const aboutOf = useAbout(schoolId, persona, list)
+  const childAbout = useAbout(schoolId, persona, list)
+  const aboutOf = childAbout.line
 
   const go = (next: { view?: string; c?: string; about?: string }) => void navigate({ to: '/messages', search: next as never, replace: false })
   const open = (c: string) => go({ view: shown, c })
@@ -215,7 +216,8 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   ) : undefined
 
   const brand = brandFromSchool({ ...(activeSchool ?? { name: schoolName }), branding }, PAPER.ink)
-  const schoolFace = { id: 'school', name: schoolName, node: <SchoolCrest brand={brand} colors={paperColors(brand)} size={32} label="" /> }
+  const crest = (size: number) => ({ id: 'school', name: schoolName, node: <SchoolCrest brand={brand} colors={paperColors(brand)} size={size} label="" /> })
+  const schoolFace = crest(32)
 
   // The frame draws no title on a phone yet, so the page draws the title and the school under it.
   const head = phone ? (
@@ -373,7 +375,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   ) : note ? (
     <NotePane schoolId={schoolId} note={note} role={role} at={listTime(note.deliveredAt, when)} school={schoolName} onBack={back} onWriteOffice={writeOffice} />
   ) : conversation ? (
-    <ThreadPane officeFace={schoolFace} notice={offlineLine} key={conversation.conversationId} about={aboutOf(conversation)} schoolId={schoolId} conversation={conversation} segment={shown} role={role} me={me} staff={staff} when={when} onBack={back} />
+    <ThreadPane officeFace={crest(30)} notice={offlineLine} key={conversation.conversationId} about={aboutOf(conversation)} pageTitle={phone && shown === 'office' && staff} aboutFull={phone && shown === 'office' && staff ? childAbout.full(conversation) : undefined} schoolId={schoolId} conversation={conversation} segment={shown} role={role} me={me} staff={staff} when={when} onBack={back} />
   ) : openId ? (
     <div>
       <ErrorState size="card" title={t('notHere')} />

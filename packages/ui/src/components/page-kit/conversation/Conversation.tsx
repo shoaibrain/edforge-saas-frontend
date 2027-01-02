@@ -309,6 +309,10 @@ export interface ConversationThreadProps {
   title: ReactNode
   /** "6 people · Daniel, Ryan, Dominic, Rebecca, Jasmine and you", or a colleague's job. */
   sub?: ReactNode
+  /** Whom the line under the title is about: their face leads it. */
+  subFace?: ConversationFace
+  /** On a phone the thread is its own page: its title is then the page's heading. */
+  pageTitle?: boolean
   /** A group's members, first five shown at the head. */
   members?: readonly ConversationFace[]
   /** A direct conversation: the other person's face beside the title. */
@@ -339,6 +343,8 @@ function pageScroller(el: HTMLElement): HTMLElement {
 export function ConversationThread({
   title,
   sub,
+  subFace,
+  pageTitle = false,
   members,
   direct,
   notice,
@@ -365,12 +371,19 @@ export function ConversationThread({
     target.scrollTop = openAt === 'top' ? 0 : target.scrollHeight
   }, [phone, openAt, last?.id, last?.status])
 
+  const Title = phone && pageTitle ? 'h1' : 'h2'
+  const titleClass = cn(heading, phone && (pageTitle ? 'text-[1.375rem] leading-7 font-[650]' : 'text-2xl leading-7.5'))
   const head = direct ? (
     <div className="flex min-w-0 flex-1 items-center gap-3">
       <Face face={direct} className="h-10 w-10 flex-none" />
       <span className="min-w-0">
-        <h2 className={cn(heading, phone && 'text-2xl leading-7.5')}>{title}</h2>
-        {sub && <p className={cn('m-0 mt-0.5 text-phone-footnote leading-4.5', secondary)}>{sub}</p>}
+        <Title className={titleClass}>{title}</Title>
+        {sub && (
+          <p className={cn('m-0 mt-0.5 flex items-center gap-1.5 text-phone-footnote leading-4.5', secondary)}>
+            {subFace && <Face face={subFace} className="h-5 w-5 flex-none text-4xs" />}
+            <span className="min-w-0">{sub}</span>
+          </p>
+        )}
       </span>
     </div>
   ) : (
@@ -430,6 +443,7 @@ export function ConversationThread({
                 continued={i > 0 && day.messages[i - 1].from.id === m.from.id && !m.replyTo && !day.messages[i - 1].readBy?.length}
                 last={m === lastSent}
                 onReply={onReply}
+                replyShown={pageTitle}
                 onRetry={onRetry}
               />
             ))}
@@ -447,9 +461,11 @@ interface ConversationLineProps {
   last: boolean
   onReply?: (message: ConversationMessage) => void
   onRetry?: (message: ConversationMessage) => void
+  /** On a thread that is its own page, each message's Reply stays in sight on a phone. */
+  replyShown?: boolean
 }
 
-function ConversationLine({ message: m, continued, last, onReply, onRetry }: ConversationLineProps) {
+function ConversationLine({ message: m, continued, last, onReply, onRetry, replyShown }: ConversationLineProps) {
   const { t } = useTranslation('common')
   const touch = useMediaQuery('(pointer: coarse)')
   const desktop = useConversationDevice() === 'desktop'
@@ -471,7 +487,7 @@ function ConversationLine({ message: m, continued, last, onReply, onRetry }: Con
         <div className="min-w-0 flex-1">
           {!continued && (
             <p className="m-0 flex items-baseline gap-2 text-sm leading-5">
-              <b className="font-semibold text-[rgb(var(--text-primary))]">{m.mine ? you : m.from.name}</b>
+              <b className="whitespace-nowrap font-semibold text-[rgb(var(--text-primary))]">{m.mine ? you : m.from.name}</b>
               <time className={cn(/* allow-arbitrary-spacing: the approved screen's times are 12px; text-xs is larger here */ 'text-[12px] tabular-nums', secondary)}>{m.at}</time>
             </p>
           )}
@@ -511,7 +527,7 @@ function ConversationLine({ message: m, continued, last, onReply, onRetry }: Con
             onClick={() => onReply(m)}
             className={cn(
               'inline-flex min-h-8 flex-none cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent text-phone-footnote font-medium text-[rgb(var(--tint))]',
-              touch ? 'px-1.5 opacity-0 group-focus-within/msg:opacity-100' : 'px-2 opacity-0 group-hover/msg:opacity-100 focus-visible:opacity-100',
+              touch ? cn('px-1.5', !replyShown && 'opacity-0 group-focus-within/msg:opacity-100') : 'px-2 opacity-0 group-hover/msg:opacity-100 focus-visible:opacity-100',
               focusRing,
             )}
           >
@@ -625,7 +641,7 @@ export function ConversationComposer({ sendLabel, voice, placeholder, to, value,
       )}
       {voice && (
         <p className={cn('m-0 flex items-center gap-2 text-phone-footnote leading-4.5', secondary, phone ? 'px-2.5 pt-1' : 'px-1.5')}>
-          <Face face={voice.face} className="h-4 w-4 flex-none [&>*]:!h-4 [&>*]:!w-4" />
+          <Face face={voice.face} className="h-4.5 w-4.5 flex-none [&>*]:!h-4.5 [&>*]:!w-4.5" />
           <span>{voice.text}</span>
         </p>
       )}
