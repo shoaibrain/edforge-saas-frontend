@@ -37,9 +37,8 @@ const noNetwork = () => HttpResponse.error()
 
 const INVOICE = 'finance-billing-invoice'
 const invoiceAs = (answer: typeof paidInvoice) => http.get('/api/finance/schools/:schoolId/invoices/:invoiceId', ({ params }) => (params.invoiceId === DRAWN_INVOICE.id ? HttpResponse.json(answer()) : undefined))
-const settledSends = http.get('/api/finance/schools/:schoolId/billing-messages', ({ request }) => (new URL(request.url).searchParams.get('kind') === 'invoice' ? HttpResponse.json({ items: [invoiceDelivery(true)] }) : undefined))
 /** The family's account once that bill is paid or voided: nothing owing. */
-const settledAccount = http.get('/api/finance/schools/:schoolId/accounts', ({ request }) => (new URL(request.url).searchParams.get('studentId') === DRAWN_INVOICE.studentId ? HttpResponse.json({ items: [{ ...drawnAccount(), balance: 0, overdueAmount: 0, openInvoiceCount: 0, oldestDueDate: undefined, daysLate: 0 }], hasMore: false }) : undefined))
+const settledAccount = http.get('/api/finance/schools/:schoolId/student-accounts', ({ request }) => (new URL(request.url).searchParams.get('studentId') === DRAWN_INVOICE.studentId ? HttpResponse.json({ items: [{ ...drawnAccount(), balance: 0, overdueAmount: 0, openInvoiceCount: 0, oldestDueDate: undefined, daysLate: 0 }], hasMore: false }) : undefined))
 const RECEIPT = 'finance-payments-receipt'
 /** Amelia's payment in another state; any other payment falls through to the school. */
 const paymentAs = (answer: typeof refundedPayment) => http.get('/api/finance/payments/:paymentId', ({ params }) => (params.paymentId === PAID_RECEIPT.payment.id ? HttpResponse.json(answer()) : undefined))
@@ -1244,8 +1243,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${FINANCE_HOME}:loading`]: [http.get('/api/finance/schools/:schoolId/dashboard/summary', held)],
 
   [`${INVOICE}:default`]: [reminding],
-  [`${INVOICE}:paid`]: [invoiceAs(paidInvoice), settledSends, settledAccount, http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', () => HttpResponse.json([paidInvoicePayment()]))],
-  [`${INVOICE}:voided`]: [invoiceAs(voidedInvoice), settledSends, settledAccount],
+  [`${INVOICE}:paid`]: [invoiceAs(paidInvoice), settledAccount, http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', () => HttpResponse.json([paidInvoicePayment()]))],
+  [`${INVOICE}:voided`]: [invoiceAs(voidedInvoice), settledAccount],
   // The office asked; the principal has not decided.
   [`${INVOICE}:void-asked`]: [
     reminding,

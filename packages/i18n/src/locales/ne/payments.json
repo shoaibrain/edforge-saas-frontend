@@ -4563,6 +4563,8 @@
     "voidApproveNote": "{{asker}} ले {{when}} अनुरोध गर्नुभयो। स्वीकृत गर्दा {{student}} को खाताबाट {{amount}} घट्छ र {{payer}} लाई खबर जान्छ।",
     "askedToday": "आज {{time}} बजे",
     "voidWaitingNote": "{{asker}} ले {{when}} अनुरोध गर्नुभयो। स्वीकृत नभएसम्म बिल खुला रहन्छ।",
+    "approve": "स्वीकृत गर्नुहोस्",
+    "stampVoid": "रद्द",
     "approveVoid": "रद्द स्वीकृत गर्ने",
     "voidAsked": "रद्द गर्न अनुरोध गरियो",
     "voidAskedSub": "{{asker}} द्वारा · {{name}} को पर्खाइमा",

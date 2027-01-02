@@ -178,7 +178,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
     jobs: voidRequest.deciding
       ? {
           [t('receiptPage.decline')]: { onPress: () => setDeclining(true), style: 'quiet', enabled: online },
-          [k('approveVoid')]: { onPress: approveVoid, style: 'filled', enabled: online && !voidRequest.approve.isPending },
+          [k('approve')]: { onPress: approveVoid, style: 'filled', enabled: online && !voidRequest.approve.isPending },
         }
       : left > 0 && onTake
         ? { ...remindJob, [takeLabel]: { onPress: onTake, style: 'filled', enabled: online } }
@@ -186,7 +186,8 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
           ? (remindJob ?? { [k('print')]: printJob })
           : { [k('share')]: { onPress: sharePdf, icon: ShareGlyph, style: 'quiet', enabled: online }, [k('print')]: printJob },
     more: [
-      ...(online ? [{ label: k('print'), icon: Printer, onPress: print }] : []),
+      // Where the dock already prints and there is nothing else to do, there is no menu.
+      ...(online && jobs.length > 0 ? [{ label: k('print'), icon: Printer, onPress: print }] : []),
       // The dock's menu has no greyed row: a job that needs a connection is left out until there is one.
       ...jobs.filter((job) => !job.disabled).map((job) => ({ label: job.label, onPress: job.onClick })),
     ],
@@ -196,7 +197,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
     <InvoicePaper
       label={k('theInvoice')}
       school={invoice.schoolName}
-      stamp={voided ? { word: k('badge.void'), tone: 'void' } : paid ? { word: k('badge.paid'), tone: 'paid' } : undefined}
+      stamp={voided ? { word: k('stampVoid'), tone: 'void' } : paid ? { word: k('badge.paid'), tone: 'paid' } : undefined}
       numberLabel={k('invoice')}
       number={invoice.invoiceNumber}
       issuedLabel={k('issued')}
@@ -365,7 +366,8 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
               {k('print')}
             </button>
             <ActionsMenu items={jobs} label={k('more')} triggerClassName="rcp-more" />
-            {left > 0 && onTake && (
+            {/* A void that waits for this person is decided first. */}
+            {left > 0 && onTake && !voidRequest.deciding && (
               <button type="button" className="rcp-headbtn" data-filled="" disabled={!online} onClick={onTake}>
                 <Banknote aria-hidden="true" size={18} strokeWidth={1.75} />
                 {takeLabel}

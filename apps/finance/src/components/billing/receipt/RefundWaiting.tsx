@@ -33,7 +33,7 @@ export function RefundWaiting({ title, what, note, approveLabel, onApprove, onDe
             </Button>
           )}
           {onDecline && (
-            <Button variant="ghost" onClick={onDecline} disabled={busy}>
+            <Button variant="plain" onClick={onDecline} disabled={busy}>
               {t('receiptPage.decline')}
             </Button>
           )}

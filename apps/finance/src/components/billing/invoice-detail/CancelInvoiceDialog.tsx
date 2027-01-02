@@ -10,7 +10,7 @@
 
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { ConfirmSheet, Field, Input } from '@edforge/ui'
+import { Button, Field, Input, Modal } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 
 /** Longest status-change reason the server accepts. */
@@ -71,20 +71,27 @@ export function CancelInvoiceDialog({
 
   const detail = { amount, student, payer: payer || t('invoices.theFamily') }
 
+  const blocked = holdsPayments || approverOnly || !trimmed || tooLong
+  const retry = failed !== undefined
+
   return (
-    <ConfirmSheet
+    <Modal
       open
       presentation="auto"
+      size="sm"
       title={t(title, { invoiceNumber })}
-      body={
-        <div className="flex flex-col gap-3.5">
-          <p className="m-0">{asks ? t('invoicePage.askVoidDetail', { approver: asks.approver, amount, student }) : t(draft ? 'invoices.cancelDraftDetail' : 'invoices.voidDetail', detail)}</p>
+      onClose={() => !isPending && onClose()}
+      closeDisabled={isPending}
+      className="print:hidden"
+    >
+      <div className="flex flex-col gap-3.5 text-sm">
+        <p className="m-0 text-[rgb(var(--text-secondary))]">{asks ? t('invoicePage.askVoidDetail', { approver: asks.approver, amount, student }) : t(draft ? 'invoices.cancelDraftDetail' : 'invoices.voidDetail', detail)}</p>
 
-          {approverOnly && !holdsPayments && (
-            <p role="alert" className="m-0 text-[rgb(var(--state-warning-fg))]">
-              {t('financeErrors.approverRequiredFor.cancel_overdue')}
-            </p>
-          )}
+        {approverOnly && !holdsPayments && (
+          <p role="alert" className="m-0 text-[rgb(var(--state-warning-fg))]">
+            {t('financeErrors.approverRequiredFor.cancel_overdue')}
+          </p>
+        )}
           {holdsPayments ? (
           <div role="alert" className="text-sm text-[rgb(var(--text-primary))]">
             <p className="text-[rgb(var(--state-danger-fg))]">{t('invoices.cancelHeldPayments', { amount: format(amountPaid) })}</p>
@@ -131,23 +138,28 @@ export function CancelInvoiceDialog({
               />
             </Field>
           )}
-        </div>
-      }
-      error={
-        failed === undefined ? undefined : (
-          <>
+
+        {retry && (
+          <p role="alert" className="m-0 text-[rgb(var(--state-danger-fg))]">
             <b>{t(asks ? 'invoices.askNotSaved' : 'invoices.voidNotSaved')}</b>{' '}
             {failed || (asks ? t('invoices.askNotSavedDetail', { approver: asks.approver }) : t('invoices.voidNotSavedDetail'))}
-          </>
-        )
-      }
-      confirmLabel={failed === undefined ? t(confirm) : t('invoices.voidRetry')}
-      cancelLabel={t('invoices.keepInvoice')}
-      tone={failed === undefined ? 'danger' : 'primary'}
-      busy={isPending}
-      confirmDisabled={holdsPayments || approverOnly || !trimmed || tooLong}
-      onConfirm={() => onConfirm(trimmed)}
-      onCancel={onClose}
-    />
+          </p>
+        )}
+
+        <div className="flex gap-2">
+          <Button variant="gray" className="flex-1" onClick={onClose} disabled={isPending}>
+            {t('invoices.keepInvoice')}
+          </Button>
+          <Button
+            variant={retry ? 'filled' : 'gray'}
+            className={retry ? 'flex-1' : 'flex-1 text-[rgb(var(--state-danger-fg))]'}
+            onClick={() => onConfirm(trimmed)}
+            disabled={blocked || isPending}
+          >
+            {retry ? t('invoices.voidRetry') : t(confirm)}
+          </Button>
+        </div>
+      </div>
+    </Modal>
   )
 }

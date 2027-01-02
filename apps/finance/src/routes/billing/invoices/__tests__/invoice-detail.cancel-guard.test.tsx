@@ -101,7 +101,7 @@ afterEach(() => {
 function openCancel() {
   render(<InvoiceDetailPage />)
   fireEvent.click(screen.getByText('open cancel'))
-  return screen.getByRole('alertdialog')
+  return screen.getByRole('dialog')
 }
 
 describe('InvoiceDetailPage cancel guard', () => {

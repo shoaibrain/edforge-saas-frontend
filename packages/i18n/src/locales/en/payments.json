@@ -4563,6 +4563,8 @@
     "voidApproveNote": "{{asker}} asked {{when}}. Approving takes {{amount}} off {{student}}’s account and tells {{payer}}.",
     "askedToday": "today at {{time}}",
     "voidWaitingNote": "{{asker}} asked {{when}}. The bill stays open until it’s approved.",
+    "approve": "Approve",
+    "stampVoid": "Void",
     "approveVoid": "Approve the void",
     "voidAsked": "Void asked for",
     "voidAskedSub": "by {{asker}} · waits for {{name}}",

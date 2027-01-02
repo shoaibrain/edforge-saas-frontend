@@ -212,10 +212,11 @@ export default function InvoiceDetailPage() {
     if (approver) jobs.push({ label: t('invoiceDetail.actions.adjustCharge'), disabled: offline, onClick: () => setAdjustOpen(true) })
     if (canManage) jobs.push({ label: t('invoiceDetail.actions.applyCreditNote'), disabled: offline, onClick: () => setApplyOpen(true) })
   }
-  if (payable && (can('void-invoice') || voidRequest.principals) && !voidRequest.checking)
+  if (payable && (can('void-invoice') || voidRequest.principals) && !voidRequest.checking && !voidRequest.waiting)
     jobs.push({ label: voidRequest.asks ? t('invoicePage.askVoid') : t('invoices.cancelInvoice'), danger: true, voids: true, disabled: offline || voidRequest.unchecked, onClick: () => setShowCancelDialog(true) })
 
-  if (recorded) {
+  // How the bill came to be is read by whoever acts on money; a voided bill has no menu.
+  if (recorded && invoice.status !== 'cancelled' && (can('take-payment-from-family-record') || can('void-invoice') || voidRequest.principals)) {
     jobs.push(
       { label: t('invoicePage.provenance'), onClick: () => setShown((s) => ({ ...s, provenance: !s.provenance })) },
       { label: t('invoicePage.auditTrail'), onClick: () => setShown((s) => ({ ...s, audit: !s.audit })) },
