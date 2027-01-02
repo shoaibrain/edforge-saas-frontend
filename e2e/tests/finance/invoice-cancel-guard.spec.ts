@@ -2,7 +2,7 @@
 // cancelled from the list or from its page. The list offers Cancel invoice
 // (in the row's quick look) only on an unpaid invoice, which asks for a
 // reason; on its page a part-paid invoice's dialog names what it holds, asks
-// for no reason and keeps Cancel Invoice disabled.
+// for no reason and keeps Void invoice disabled.
 
 import { test, expect } from '../../fixtures/test'
 import { invoice, mockFinanceApi } from '../../fixtures/finance'
@@ -32,22 +32,22 @@ test.describe('Invoice cancel guard (Accountant)', () => {
     await quick.getByRole('button', { name: 'Cancel invoice' }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByRole('alert')).toHaveCount(0)
-    await expect(dialog.getByRole('button', { name: 'Cancel Invoice' })).toBeDisabled()
+    await expect(dialog.getByRole('button', { name: 'Void invoice' })).toBeDisabled()
     await dialog.getByRole('textbox').fill('Billed in error')
-    await expect(dialog.getByRole('button', { name: 'Cancel Invoice' })).toBeEnabled()
+    await expect(dialog.getByRole('button', { name: 'Void invoice' })).toBeEnabled()
   })
 
-  test('on its page, a part-paid invoice is refused: what it holds, no reason, Cancel Invoice disabled', async ({ page }) => {
+  test('on its page, a part-paid invoice is refused: what it holds, no reason, Void invoice disabled', async ({ page }) => {
     await page.goto('/finance/invoices/inv-7')
     await expect(page.getByRole('heading', { level: 1, name: 'INV-2082-0007' })).toBeVisible()
 
     await page.getByRole('button', { name: 'More', exact: true }).click()
-    await page.getByRole('menuitem', { name: 'Cancel Invoice' }).click()
+    await page.getByRole('menuitem', { name: 'Void this invoice' }).click()
     const dialog = page.getByRole('dialog')
-    await expect(dialog.getByRole('alert')).toContainText('cannot be cancelled')
+    await expect(dialog.getByRole('alert')).toContainText('can’t be voided')
     await expect(dialog.getByRole('textbox')).toHaveCount(0)
-    await expect(dialog.getByRole('button', { name: 'Cancel Invoice' })).toBeDisabled()
-    await dialog.getByRole('button', { name: 'Keep Invoice' }).click()
+    await expect(dialog.getByRole('button', { name: 'Void invoice' })).toBeDisabled()
+    await dialog.getByRole('button', { name: 'Keep invoice' }).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 })

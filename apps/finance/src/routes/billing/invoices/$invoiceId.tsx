@@ -23,13 +23,14 @@ import {
   useInvoice,
   useIssueInvoice,
   useCancelInvoice,
+  useFinanceSwitches,
   useAdjustInvoiceCharge,
   useApplyCreditNote,
   useInvoicePayments,
 } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { backendPending } from '../../../lib/backend-pending'
+import { RemindSheet } from '../../../components/billing/invoice-page/RemindSheet'
 import {
   CancelInvoiceDialog,
   AdjustChargeDialog,
@@ -92,10 +93,15 @@ export default function InvoiceDetailPage() {
   const applyCredit = useApplyCreditNote(schoolId ?? '')
 
   const [showCancelDialog, setShowCancelDialog] = useState(false)
+  const [voidFailed, setVoidFailed] = useState<string>()
+  const [reminding, setReminding] = useState(false)
   const [confirmingIssue, setConfirmingIssue] = useState(false)
   const [coversDraft, setCoversDraft] = useState<AgreementCoversDraftError | null>(null)
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
   const can = useCanMoney(schoolId)
+  const mayRemind = can('remind-from-accounts')
+  const switches = useFinanceSwitches(mayRemind ? (schoolId ?? '') : '', { canRead: mayRemind })
+  const reminderOn = mayRemind && !!switches.data?.finRemindSend
   const voidRequest = useVoidRequest(schoolId ?? undefined, invoiceId)
   const takePayment = can('take-payment') ? () => setRecordPaymentOpen(true) : undefined
   const [adjustOpen, setAdjustOpen] = useState(false)
@@ -123,16 +129,28 @@ export default function InvoiceDetailPage() {
     }
   }
 
+  const closeCancel = () => {
+    setVoidFailed(undefined)
+    setShowCancelDialog(false)
+  }
+
   const handleConfirmCancel = async (reason: string) => {
+    setVoidFailed(undefined)
     try {
       if (voidRequest.asks) await voidRequest.ask.mutateAsync({ kind: 'invoice_void', invoiceId, reason })
       else await cancelMutation.mutateAsync({ invoiceId, reason })
       toast.success(voidRequest.asks ? t('invoicePage.voidSent', { name: voidRequest.principal || t('receiptPage.thePrincipal') }) : t('invoices.cancelSuccess'))
-      setShowCancelDialog(false)
+      closeCancel()
     } catch (err) {
-      // The payments card on this page lists what the invoice holds.
-      showErrorToast(financeErrorMessage(err, t) ?? t('invoices.cancelFailed'), err)
-      if (extractApiErrorCode(err) === 'INVOICE_HAS_PAYMENTS') setShowCancelDialog(false)
+      // A payment landed while the sheet was open: close it and read the bill again.
+      if (extractApiErrorCode(err) === 'INVOICE_HAS_PAYMENTS') {
+        showErrorToast(financeErrorMessage(err, t) ?? t('invoices.cancelFailed'), err)
+        closeCancel()
+        void refetch()
+        void refetchPayments()
+        return
+      }
+      setVoidFailed(financeErrorMessage(err, t) ?? '')
     }
   }
 
@@ -186,8 +204,8 @@ export default function InvoiceDetailPage() {
 
   const recorded = invoice.status !== 'draft' && invoice.status !== 'written_off'
   const payable = isPayable(invoice.status)
-  const remind = () =>
-    backendPending(t('invoices.sendReminder'), ['POST send to guardians · invoice, receipt, statement (B10)'], { everyClick: true })
+  // Reminds the family of everything this student owes; offered only where the school sends reminders.
+  const remind = reminderOn && (invoice.amountDue ?? 0) > 0 ? () => setReminding(true) : undefined
   const jobs: ActionsMenuItem[] = []
   const offline = !online
   if (payable && adjustmentsOn && (invoice.amountDue ?? 0) > 0) {
@@ -226,7 +244,7 @@ export default function InvoiceDetailPage() {
             onRetryPayments={paymentsFailed ? () => void refetchPayments() : undefined}
             settings={settings}
             onTake={can('take-payment-from-family-record') ? () => setRecordPaymentOpen(true) : undefined}
-            onRemind={can('remind-from-accounts') ? remind : undefined}
+            onRemind={remind}
             jobs={jobs}
           >
             {voidRequest.unchecked && <ErrorState size="inline" title={t('loadFailed.voidRequests')} onRetry={voidRequest.recheck} />}
@@ -277,7 +295,6 @@ export default function InvoiceDetailPage() {
             adjustmentsOn && canManage && (invoice.amountDue ?? 0) > 0 ? () => setApplyOpen(true) : undefined
           }
           onRecordPayment={takePayment}
-          onSendReminder={can('remind-from-accounts') ? remind : undefined}
         />
 
         <InvoiceSummaryBand
@@ -333,14 +350,22 @@ export default function InvoiceDetailPage() {
               heldPayments={paymentsHeldOn(paymentsList, invoice.id)}
               heldPaymentsLoading={payments === undefined}
               format={format}
+              draft={invoice.status === 'draft'}
+              student={invoice.studentName}
+              amount={format(invoice.amountDue ?? 0)}
+              failed={voidFailed}
               isPending={cancelMutation.isPending || voidRequest.ask.isPending}
-              asks={voidRequest.asks ? { approver: voidRequest.principal || t('receiptPage.thePrincipal'), amount: format(invoice.amountDue ?? 0), student: invoice.studentName } : undefined}
+              asks={voidRequest.asks ? { approver: voidRequest.principal || t('receiptPage.thePrincipal') } : undefined}
               approverOnly={!voidRequest.asks && invoice.status === 'overdue' && !approver}
               onConfirm={handleConfirmCancel}
-              onClose={() => setShowCancelDialog(false)}
+              onClose={closeCancel}
             />
           )}
         </AnimatePresence>
+
+        {reminding && (
+          <RemindSheet schoolId={schoolId ?? ''} studentId={invoice.studentId} student={invoice.studentName} online={online} onClose={() => setReminding(false)} />
+        )}
 
         <IssueConfirm
           invoice={confirmingIssue ? invoice : null}

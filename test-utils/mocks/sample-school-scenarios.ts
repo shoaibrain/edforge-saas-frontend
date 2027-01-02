@@ -1243,17 +1243,18 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${FINANCE_HOME}:error`]: [http.get('/api/finance/schools/:schoolId/dashboard/summary', failed('This term’s figures')), homeAccounts(DRAWN_MONEY.usual), reminding],
   [`${FINANCE_HOME}:loading`]: [http.get('/api/finance/schools/:schoolId/dashboard/summary', held)],
 
-  [`${INVOICE}:default`]: [],
+  [`${INVOICE}:default`]: [reminding],
   [`${INVOICE}:paid`]: [invoiceAs(paidInvoice), settledSends, settledAccount, http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', () => HttpResponse.json([paidInvoicePayment()]))],
   [`${INVOICE}:voided`]: [invoiceAs(voidedInvoice), settledSends, settledAccount],
   // The office asked; the principal has not decided.
   [`${INVOICE}:void-asked`]: [
+    reminding,
     http.get('/api/finance/schools/:schoolId/money-requests', () => HttpResponse.json({ items: [askedVoid()], hasMore: false })),
     http.get('/api/finance/schools/:schoolId/approvals', () => HttpResponse.json({ items: [{ id: askedVoid().id, kind: 'invoice_void', canDecide: false, canWithdraw: false }], truncated: false })),
   ],
   // The capture cuts the network once the bill is read.
-  [`${INVOICE}:offline`]: [],
-  [`${INVOICE}:error`]: [http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', failed('Payments'))],
+  [`${INVOICE}:offline`]: [reminding],
+  [`${INVOICE}:error`]: [reminding, http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', failed('Payments'))],
   [`${INVOICE}:loading`]: [http.get('/api/finance/schools/:schoolId/invoices/:invoiceId', held)],
   [`${RECEIPT}:default`]: [],
   // Blake's receipt, with the refund that waits: both are in the school as it is.

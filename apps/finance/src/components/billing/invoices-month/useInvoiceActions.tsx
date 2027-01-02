@@ -106,6 +106,9 @@ export function useInvoiceActions(schoolId: string, format: (amount: number) => 
           invoiceId={cancelTarget.id}
           amountPaid={cancelTarget.amountPaid ?? 0}
           format={format}
+          draft={cancelTarget.status === 'draft'}
+          student={cancelTarget.studentName}
+          amount={format(cancelTarget.amountDue ?? 0)}
           isPending={cancelMutation.isPending}
           approverOnly={cancelTarget.status === 'overdue' && !approver}
           onConfirm={confirmCancel}

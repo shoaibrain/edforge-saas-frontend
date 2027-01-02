@@ -35,6 +35,7 @@ vi.mock('@edforge/finance-services', () => ({
   useInvoice: () => ({ data: h.invoice, isLoading: false, isPending: false, error: null, refetch: vi.fn() }),
   useInvoicePayments: () => ({ data: h.payments }),
   useIssueInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useFinanceSwitches: () => ({ data: undefined }),
   useCancelInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useAdjustInvoiceCharge: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useApplyCreditNote: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -140,7 +141,7 @@ describe('InvoiceDetailPage cancel guard', () => {
     // 1,500 applied, 500 refunded: 1,000 still held by this payment.
     expect(within(alert).getByText(/1,?000/)).toBeTruthy()
     expect(within(dialog).queryByRole('textbox')).toBeNull()
-    expect((within(dialog).getByRole('button', { name: 'invoices.cancelInvoice' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((within(dialog).getByRole('button', { name: 'invoices.voidConfirm' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('while the payments load, it says so and does not link to this page', () => {

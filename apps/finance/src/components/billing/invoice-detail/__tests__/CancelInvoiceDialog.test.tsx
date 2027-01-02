@@ -30,6 +30,8 @@ function renderDialog(over: Partial<React.ComponentProps<typeof CancelInvoiceDia
       invoiceNumber="INV-1"
       invoiceId="inv-1"
       amountPaid={0}
+      student="Amelia Adams"
+      amount="Rs 400"
       format={format}
       isPending={false}
       onConfirm={onConfirm}
@@ -40,7 +42,7 @@ function renderDialog(over: Partial<React.ComponentProps<typeof CancelInvoiceDia
   return { onConfirm }
 }
 
-const cancelButton = () => screen.getByRole('button', { name: 'invoices.cancelInvoice' })
+const cancelButton = () => screen.getByRole('button', { name: 'invoices.voidConfirm' })
 
 afterEach(cleanup)
 
@@ -48,14 +50,14 @@ describe('CancelInvoiceDialog', () => {
   it('cancels an unpaid invoice once a reason is given', () => {
     const { onConfirm } = renderDialog()
     expect(cancelButton()).toBeDisabled()
-    fireEvent.change(screen.getByPlaceholderText('invoices.cancelReasonPlaceholder'), { target: { value: '  Billed twice ' } })
+    fireEvent.change(screen.getByPlaceholderText('invoices.voidReasonPlaceholder'), { target: { value: '  Billed twice ' } })
     fireEvent.click(cancelButton())
     expect(onConfirm).toHaveBeenCalledWith('Billed twice')
   })
 
   it('refuses a reason longer than 500 characters (FIN-5.1)', () => {
     const { onConfirm } = renderDialog()
-    const box = screen.getByPlaceholderText('invoices.cancelReasonPlaceholder')
+    const box = screen.getByPlaceholderText('invoices.voidReasonPlaceholder')
     fireEvent.change(box, { target: { value: 'x'.repeat(501) } })
     expect(box).toHaveAttribute('aria-invalid', 'true')
     expect(cancelButton()).toBeDisabled()
@@ -68,7 +70,7 @@ describe('CancelInvoiceDialog', () => {
   it('an overdue invoice, for someone who is not an approver, says who can cancel it and stays disabled', () => {
     const { onConfirm } = renderDialog({ approverOnly: true })
     expect(screen.getByRole('alert')).toHaveTextContent('financeErrors.approverRequiredFor.cancel_overdue')
-    fireEvent.change(screen.getByPlaceholderText('invoices.cancelReasonPlaceholder'), { target: { value: 'Duplicate' } })
+    fireEvent.change(screen.getByPlaceholderText('invoices.voidReasonPlaceholder'), { target: { value: 'Duplicate' } })
     expect(cancelButton()).toBeDisabled()
     fireEvent.click(cancelButton())
     expect(onConfirm).not.toHaveBeenCalled()
@@ -86,7 +88,7 @@ describe('CancelInvoiceDialog', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('invoices.cancelHeldPayments|Rs 400')
     expect(screen.getByRole('link', { name: 'RCP-1' })).toHaveAttribute('href', '/payments/pay-1/receipt')
     expect(screen.getByRole('link', { name: 'invoices.cancelHeldPaymentNoReceipt' })).toHaveAttribute('href', '/payments/pay-2/receipt')
-    expect(screen.queryByPlaceholderText('invoices.cancelReasonPlaceholder')).not.toBeInTheDocument()
+    expect(screen.queryByPlaceholderText('invoices.voidReasonPlaceholder')).not.toBeInTheDocument()
     expect(cancelButton()).toBeDisabled()
     fireEvent.click(cancelButton())
     expect(onConfirm).not.toHaveBeenCalled()
@@ -96,6 +98,21 @@ describe('CancelInvoiceDialog', () => {
     renderDialog({ amountPaid: 250 })
     expect(screen.getByRole('link', { name: 'invoices.cancelHeldPaymentsOpen' })).toHaveAttribute('href', '/invoices/inv-1')
     expect(cancelButton()).toBeDisabled()
+  })
+})
+
+describe('a void that did not save', () => {
+  it('stays open with the reason and offers another try', () => {
+    const { onConfirm } = renderDialog({ failed: '' })
+    expect(screen.getByRole('alert')).toHaveTextContent('invoices.voidNotSaved invoices.voidNotSavedDetail')
+    fireEvent.change(screen.getByPlaceholderText('invoices.voidReasonPlaceholder'), { target: { value: 'Duplicate' } })
+    fireEvent.click(screen.getByRole('button', { name: 'invoices.voidRetry' }))
+    expect(onConfirm).toHaveBeenCalledWith('Duplicate')
+  })
+
+  it('calls a draft cancelled, never voided', () => {
+    renderDialog({ draft: true })
+    expect(screen.getByRole('button', { name: 'invoices.cancelDraft' })).toBeInTheDocument()
   })
 })
 
