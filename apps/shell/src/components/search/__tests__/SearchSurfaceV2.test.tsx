@@ -54,7 +54,7 @@ const SHAW: SearchHit = { key: 'staff:bs', kind: 'staff', title: 'Bethany Shaw',
 const INVOICE: SearchHit = { key: 'invoice:412', kind: 'invoice', title: 'Ethan Carter, January tuition', detail: '$4,500 · 11 days late · INV-2026-0412', tone: 'warning', href: '/finance/invoices/412' }
 
 const records = (over: Partial<SchoolRecords> = {}): SchoolRecords => ({
-  searched: ['students', 'contacts', 'staff', 'invoices'], matched: [], loose: [], more: new Set(), loading: false, failed: false, retry: vi.fn(), ...over,
+  searched: ['students', 'contacts', 'staff', 'invoices'], matched: [], loose: [], more: new Set(), loading: false, failed: false, off: false, retry: vi.fn(), ...over,
 })
 const signIn = (role: string) => {
   state.user = { userId: 'u-1', tenantId: 't-1', globalRole: role === 'TenantAdmin' ? role : 'StandardUser', assignments: role === 'TenantAdmin' ? {} : { 'school-1': role } }
@@ -181,6 +181,28 @@ describe('states', () => {
     expect(screen.getByRole('option', { name: /Admit a student/ })).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(retry).toHaveBeenCalled()
+  })
+  it('with the records switch off, shows no records and never says nothing was found', async () => {
+    state.records = records({ off: true })
+    mount()
+    await type('zzzq')
+    expect(screen.queryByText(/Nothing called/)).toBeNull()
+    expect(screen.queryByText(/Check the spelling/)).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByText('Students')).toBeNull()
+  })
+  it('with the records switch off, things to do still answer', async () => {
+    state.records = records({ off: true })
+    mount()
+    await type('admit')
+    expect(screen.getByRole('option', { name: /Admit a student/ })).toBeTruthy()
+  })
+  it('with the records switch off, says nothing about a setting being missing', async () => {
+    signIn('Principal')
+    state.records = records({ off: true })
+    mount()
+    await type('two step')
+    expect(screen.queryByText(/Nothing called/)).toBeNull()
   })
   it('offline searches what is on this device', async () => {
     state.online = false
