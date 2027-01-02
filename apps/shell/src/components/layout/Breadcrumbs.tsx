@@ -189,7 +189,11 @@ const DROP_LAST_CRUMB: RegExp[] = [/^\/settings\/organization\/schools\/(?!new$)
 const PATH_CRUMBS: Record<string, string> = { '/academics/students/new': 'breadcrumb.admitStudent' }
 
 /** Records whose approved frame draws no trail: the page names its way back itself. */
-const NO_TRAIL: RegExp[] = [/^\/finance\/payments\/[^/]+\/receipt$/, /^\/finance\/invoices\/(?!(?:generate|repeats)$)[^/]+$/]
+const NO_TRAIL: RegExp[] = [/^\/finance\/payments\/[^/]+\/receipt$/, /^\/messages\/sent\/all$/, /^\/finance\/invoices\/(?!(?:generate|repeats)$)[^/]+$/]
+
+/** A family form's answers go back to the list of forms, so their trail starts there, not at Messages. */
+const FORM_ANSWERS = /^\/messages\/sent\/(?!forms$)[^/]+$/
+const FORM_LIST = '/messages/sent/forms'
 
 /**
  * Id segments whose own path has no page; the crumb is left out of the trail.
@@ -480,6 +484,8 @@ export function Breadcrumbs() {
   useAssigned()
   const role = v2FrameOn() ? v2Role(user, activeSchoolId) : null
   const pathname = matches[matches.length - 1]?.pathname ?? '/'
+  // Making or reading one family form sits under the list of forms, not under Messages.
+  const formView = pathname === '/messages/send' && (matches[matches.length - 1]?.search as { view?: string } | undefined)?.view === 'form'
   const breadcrumbs = useMemo((): BreadcrumbItem[] => {
     if (sent && pathname.replace(/\/+$/, '').endsWith(sent.path)) {
       return sent.items.map((item, index) => ({
@@ -491,8 +497,17 @@ export function Breadcrumbs() {
         isNonNavigable: !item.path,
       }))
     }
-    return viewTrail(pathname, view, tNav) ?? (role ? v2Trail(trail, pathname, role, tNav) : personaTrail(trail, persona, tNav))
-  }, [trail, pathname, view, role, persona, tNav, sent])
+    if (formView) {
+      if (named.send?.label === 'Family forms') return []
+      const crumb = (id: string, label: string, path: string, isCurrentPage: boolean): BreadcrumbItem => ({ id, label, path, isCurrentPage, isDynamic: false, isNonNavigable: false })
+      return [crumb('crumb-forms', 'Family forms', FORM_LIST, false), crumb('crumb-form', named.send?.label ?? 'New family form', pathname, true)]
+    }
+    const chosen = viewTrail(pathname, view, tNav)
+    if (chosen) return chosen
+    const own = role ? v2Trail(trail, pathname, role, tNav) : personaTrail(trail, persona, tNav)
+    if (pathname === FORM_LIST) return own.filter((crumb) => crumb.path !== '/messages/sent').map((crumb) => (crumb.path === FORM_LIST ? { ...crumb, label: 'Family forms' } : crumb))
+    return FORM_ANSWERS.test(pathname) ? own.filter((crumb) => crumb.path !== '/messages') : own
+  }, [trail, pathname, view, role, persona, tNav, formView, named, sent])
 
   // A family reads a record or a class from Today, and has no staff list to go back to.
   const familyPage =
