@@ -494,7 +494,7 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   await page.context().route((url) => url.origin !== APP_ORIGIN, (route) => route.abort('blockedbyclient'))
   if (opts.mock !== false && s.school === 'review') {
     const screen = s.id.replace(/@.*$/, '').replace(/--.*$/, '')
-    await mockSampleSchool(page, { persona: s.route === '/login' ? 'visitor' : SEEN_AS[screen] ?? SAMPLE_PERSONA[s.persona] ?? s.persona, now: sampleDay(screen, s.state, s.persona) })
+    await mockSampleSchool(page, { persona: s.route === '/login' ? 'visitor' : SEEN_AS[screen] ?? SAMPLE_PERSONA[s.persona] ?? s.persona, now: sampleDay(screen, s.state, s.persona), studentLeave: screen !== 'shell-today-today' })
     // A state's own handlers (an error, a hold, an empty list) answer first; the school answers the rest.
     const own = (s.state ?? 'default') === 'default' && !s.scenario ? [] : (reviewScenario(s.scenario ?? `${screen}:${s.state}`) ?? [])
     if (own.length) await serveHandlers(page, own, { skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/[^/]+$|schools$)/.test(url.pathname) })

@@ -56,3 +56,17 @@ describe("Today's absent figure", () => {
     expect(list).toHaveLength(overview.todaySummary.absent)
   })
 })
+
+describe("the shell's Today drawing", () => {
+  it.each(['principal', 'teacher'])('has no family leave request waiting for the %s, and the rest of the inbox as it was', async (persona) => {
+    const read = async (studentLeave: boolean) => {
+      const res = await getResponse(sampleSchoolHandlers({ persona, drawn: true, studentLeave }), new Request('http://localhost/api/academics/approvals/inbox'), { baseUrl: 'http://localhost' })
+      return (await res!.json()) as { total: number; items: Array<{ kind: string }>; counts: Record<string, number> }
+    }
+    const all = await read(true)
+    const without = await read(false)
+    const theirs = all.items.filter((i) => i.kind !== 'student_leave')
+    expect(all.items.length).toBeGreaterThan(theirs.length)
+    expect([without.items, without.total, without.counts.student_leave]).toEqual([theirs, theirs.length, 0])
+  })
+})

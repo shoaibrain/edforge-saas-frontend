@@ -7,14 +7,15 @@
  * Test only: never import this from application code.
  */
 
+import { UNIT_TEST, unitSheets } from '../fixtures/sample-school/exam-sheets'
 import { sampleSupervised } from '../fixtures/sample-school/messages'
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import { GRADE_LEVEL_OPTIONS, type SectionAttendanceResponseDto, type SendStaffMessageDto, type StaffMessageSendDto } from '@aibrains/shared-types'
 import { SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, studentsOf, workspaceSettingsDto, classByKey, userIdOf, academicYearDto, schoolDto, sessionPersona } from '../fixtures/sample-school'
-import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay, SECTIONS, lessonSectionDto, courseDto, staffRef } from '../fixtures/sample-school/day'
+import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, gradingPeriodDto, sectionsSummary, staffAttendanceDay, SECTIONS, lessonSectionDto, courseDto, staffRef } from '../fixtures/sample-school/day'
 import { calendarEventDtos } from '../fixtures/sample-school/calendar'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
-import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
+import { GRADING_POLICY, SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
 import { SAMPLE_ROUTES, TRANSPORT_RULES, childBus, tripAt } from '../fixtures/sample-school/transport'
 import { PHOTO_FORM, TRIP_FORM, sentResponse } from '../fixtures/sample-school/forms'
@@ -105,6 +106,7 @@ const students = (answer: Parameters<typeof http.get>[1]) => http.get('/api/acad
  * The admin's list as it was saved before the connection went: the first read answers with every
  * student and says there is more, and the read of the rest finds no network.
  */
+const checkSheets = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/exams/:examId/score-sheets', answer)
 const savedThenOffline = students(({ request }) => {
   const url = new URL(request.url)
   if (url.searchParams.get('cursor')) return HttpResponse.error()
@@ -205,7 +207,7 @@ const exams = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academi
 const failed = (what: string) => () => HttpResponse.json({ message: `${what} could not be read` }, { status: 500 })
 const forbidden = () => HttpResponse.json({ code: 'FORBIDDEN', message: 'Permission denied' }, { status: 403 })
 const paperCheck = (answer: Parameters<typeof http.get>[1]) => http.get('/api/tenants/verify/:token', answer)
-const checkedPaper = (status: 'valid' | 'revoked' | 'expired') => ({ status, schoolName: SAMPLE.school.name, documentType: 'leaving_letter', paperNumber: 'TC-2026-0042', holderName: 'Aidan S.' })
+const checkedPaper = (status: 'valid' | 'revoked' | 'expired') => ({ status, schoolName: SAMPLE.school.name, documentType: 'transfer_certificate', paperNumber: 'TC-2026-0042', holderName: 'Aidan S.' })
 
 /** One class's students and its marks. The class itself is still served in every state: each draws its name. */
 const roster = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/sections/:sectionId/students', answer)
@@ -727,6 +729,19 @@ const RULES_SCENARIOS: Record<string, readonly HttpHandler[]> = {
   [`${RULES}:loading`]: [http.get(rulesPath, held)],
 }
 
+/** The policy the grading page is drawn with: letters with + and −, and what a term grade counts. */
+const DRAWN_POLICY = {
+  ...GRADING_POLICY,
+  letterGrades: ([['A', 93], ['A-', 90], ['B+', 87], ['B', 83], ['B-', 80], ['C+', 77], ['C', 73], ['C-', 70], ['D', 60], ['F', 0]] as const).map(([letter, minPercentage]) => ({ letter, minPercentage, maxPercentage: 100, gpaPoints: 0, isPassing: letter !== 'F' })),
+  categoryWeights: [{ categoryId: 'classwork', categoryName: 'classwork', weight: 40 }, { categoryId: 'term-exam', categoryName: 'term exam', weight: 60 }],
+}
+
+/** The grading policies as drawn: that policy, and this term's scores due on its last day. */
+const DRAWN_GRADING: HttpHandler[] = [
+  http.get(`${A}/grading-policies`, () => HttpResponse.json([DRAWN_POLICY])),
+  http.get('/api/schools/:schoolId/academic-years/:yearId/grading-periods', () => HttpResponse.json({ items: SAMPLE.year.terms.map((term, i) => ({ ...gradingPeriodDto(term, i), gradesDueDate: term.endDate })), hasMore: false })),
+]
+
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
   'academics-classes-add-section:default': ADD_SECTION,
   ...Object.fromEntries(['default', 'offline'].map((st) => [`finance-reports-collections:${st}`, [collectionsDashboard(false)]])),
@@ -1051,6 +1066,11 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   ['shell-today-counselor:loading']: [http.get(`${A}/attendance/follow-ups`, held)],
   ['shell-today-counselor:error']: [http.get(`${A}/attendance/follow-ups`, failed('Follow-ups'))],
   // Bring scores in is opened from Enter scores by its button; it reads the school as it is.
+  ...Object.fromEntries(['default', 'offline'].map((st) => [`academics-classes-grading-policies:${st}`, DRAWN_GRADING])),
+  'academics-classes-grading-policies:empty': [http.get(`${A}/grading-policies`, () => HttpResponse.json([]))],
+  'academics-classes-grading-policies:error': [http.get(`${A}/grading-policies`, failed('Grading policies'))],
+  'academics-classes-grading-policies:loading': [http.get(`${A}/grading-policies`, held)],
+  'academics-classes-grading-policies:no-access': [],
   'academics-classes-marks-bring:default': [],
   // The class is drawn already; only its posts are still coming.
   'academics-classes-classroom-stream:loading': [http.get('/api/academics/sections/:sectionId/stream', held)],
@@ -1194,6 +1214,14 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   'academics-classes-marks:check': [],
   'academics-exams-scoring-teacher:default': [],
   'academics-exams-check-marks:default': [],
+  // Every sheet locked and no change waiting.
+  'academics-exams-check-marks:empty': [
+    checkSheets(() => HttpResponse.json({ examId: UNIT_TEST.examId, examStatus: UNIT_TEST.status, items: unitSheets('leader').map((s) => ({ ...s, state: 'locked', allowed: [] })) })),
+    http.get('/api/academics/exams/:examId/score-change-requests', () => HttpResponse.json({ items: [] })),
+  ],
+  'academics-exams-check-marks:error': [checkSheets(() => HttpResponse.json({ message: 'Score sheets could not be read' }, { status: 500 }))],
+  'academics-exams-check-marks:loading': [checkSheets(held)],
+  'academics-exams-check-marks:offline': [],
   'academics-exams-results:offline': [],
   'academics-exams-results:ready': [],
   'academics-exams-results:scoring': [],
@@ -1217,7 +1245,10 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   // Elena Cooper took it at 10:48 AM.
   [`${COVER}:covered`]: coverHandlers({ persona: 'admin', offers: [drawnOffer('covered')] }),
   // Undo was pressed and Elena Cooper couldn't be told (the capture presses Undo).
-  [`${COVER}:untold`]: coverHandlers({ persona: 'admin', offers: [drawnOffer('covered')], told: false }),
+  // The release changes the day's offers, so every capture starts from its own.
+  get [`${COVER}:untold`]() {
+    return coverHandlers({ persona: 'admin', offers: [drawnOffer('covered')], told: false })
+  },
   // The sheet as it was read; the browser is offline from then on (the capture's steps turn it off).
   [`${COVER}:offline`]: [],
   // Assign was pressed and the server didn't take it (the capture presses Assign).
