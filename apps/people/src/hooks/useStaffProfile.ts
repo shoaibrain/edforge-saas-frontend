@@ -14,7 +14,7 @@ import { schoolProfileKey, SCHOOL_READ_STALE_MS } from '@edforge/api-client/scho
 import { apiGet } from '../lib/api'
 import { isDirectory, type ProfileStaff, type ProfileViewer, type SectionLite } from '../lib/people'
 import { useStaffCredentials, useStaffDetail, useStaffLeaveRequests } from './useStaff'
-import { useStaffAttendance, useTeacherClassesScope } from './usePeopleData'
+import { useSchoolRoster, useStaffAttendance, useTeacherClassesScope } from './usePeopleData'
 import { useCurrentAcademicYear } from './useAcademicYear'
 
 export type SchoolCard = Pick<SchoolResponseDto, 'name' | 'principalName' | 'phone' | 'address' | 'branding' | 'logoUrl'>
@@ -63,7 +63,7 @@ function useDrivenBuses(staffId: string | undefined, schoolId: string | null, en
   })
 }
 
-export function useStaffProfile(staffId: string, schoolId: string | null, today: string) {
+export function useStaffProfile(staffId: string, schoolId: string | null, today: string, reads: { papers?: boolean } = {}) {
   const me = useContext(ABACContext)?.user?.id
   const school = schoolId ?? undefined
   const lead = useIsSchoolLead(schoolId)
@@ -94,6 +94,13 @@ export function useStaffProfile(staffId: string, schoolId: string | null, today:
     queryFn: () => apiGet<SchoolCard>(`/schools/${schoolId}`),
   })
 
+  const roster = useSchoolRoster(lead && reads.papers ? schoolId : null)
+  const people = roster.data?.items
+  const nameOfUser = (userId: string) => {
+    const person = people?.find((m) => m.userId === userId)
+    return person && [person.firstName, person.lastSurname].filter(Boolean).join(' ')
+  }
+
   const checkIn: StaffAttendanceEntryDto | undefined = attendance.data?.days
     ?.find((d) => d.date === today)
     ?.entries.find((e) => e.staffId === staffId && (e.status === 'present' || e.status === 'late'))
@@ -109,6 +116,12 @@ export function useStaffProfile(staffId: string, schoolId: string | null, today:
     retryLeave: () => void leave.refetch(),
     credentials: credentials.data ?? [],
     documents: documents.data?.items ?? NO_DOCUMENTS,
+    /** The school keeps staff papers in EdForge, or that is not known yet. */
+    papersKept: documents.state !== 'off' && documents.state !== 'refused',
+    /** Who added a paper, by their sign-in; only the school's leaders read the staff list. */
+    nameOfUser,
+    /** Asks for those names again, when they didn't come. */
+    retryNames: roster.isError ? () => void roster.refetch() : undefined,
     homeroom: homeroom.data?.items.find((i) => i.staffId === staffId)?.sections ?? [],
     checkIn,
     yearStart: year.data?.startDate,

@@ -8,7 +8,9 @@
  */
 
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
-import { SAMPLE, staffDto, staffNamed } from '../../fixtures/sample-school'
+import type { RecordDocumentResponseDto } from '@aibrains/shared-types'
+import { SAMPLE, samplePersona, staffDto, staffNamed } from '../../fixtures/sample-school'
+import { staffPapers } from '../../fixtures/sample-school/papers'
 import { STAFF_LEAVE, STAFF_LEAVE_HISTORY } from '../../fixtures/sample-school/day'
 
 const CLAIRE = staffNamed('Claire Greene')
@@ -24,7 +26,52 @@ const drawnLeave = http.get('/api/staff/:staffId/leave', ({ params }) =>
   HttpResponse.json({ items: [...STAFF_LEAVE, ...STAFF_LEAVE_HISTORY].filter((l) => l.staffId === params.staffId), hasMore: false }),
 )
 
+/** The sample school's moment: 10:48 AM, Mountain time. */
+const NOW = '2027-02-10T17:48:00.000Z'
+const papersRead = '/api/academics/staff/:staffId/documents'
+/** Robert Turner's renewed license on its way in, over the papers on file. */
+const withRenewed = (renewed: Pick<RecordDocumentResponseDto, 'status'>, minutesAgo: number) =>
+  http.get(papersRead, ({ params }) => {
+    const held = staffPapers(String(params.staffId))!.items
+    const license = held.find((d) => d.documentType === 'licence')!
+    return HttpResponse.json({ items: [{ ...license, documentId: license.documentId.replace(/.$/, 'f'), expiresOn: '2032-02-23', uploadedAt: new Date(Date.parse(NOW) - minutesAgo * 60_000).toISOString(), uploadedBy: samplePersona('admin').userId, ...renewed }, ...held] })
+  })
+/** The file goes through the announce and then the address itself: held, or lost. */
+const announced = http.post(papersRead, async ({ params, request }) => {
+  const body = (await request.json()) as Record<string, string>
+  return HttpResponse.json({ uploadUrl: '/api/upload-held', uploadExpiresIn: 300, document: { ...staffPapers(String(params.staffId))!.items[0], ...body, documentId: '00000000-0000-4000-8000-0000000000f0', status: 'pending' } })
+})
+
+const held = [
+  announced,
+  http.put('/api/upload-held', async () => {
+    await delay('infinite')
+    return new HttpResponse(null)
+  }),
+]
+
+const PAPERS = 'final-documents-staff-papers'
+const papersScenarios: Record<string, HttpHandler[]> = {
+  ...Object.fromEntries(['default', 'claire', 'drop', 'add', 'offline'].map((state) => [`${PAPERS}:${state}`, []])),
+  [`${PAPERS}:empty`]: [http.get(papersRead, () => HttpResponse.json({ items: [] }))],
+  [`${PAPERS}:error`]: [http.get(papersRead, () => HttpResponse.json({ statusCode: 500, message: 'Internal server error' }, { status: 500 }))],
+  [`${PAPERS}:off`]: [http.get(papersRead, () => HttpResponse.json({ statusCode: 404, code: 'RECORD_DOCUMENTS_DISABLED' }, { status: 404 }))],
+  [`${PAPERS}:loading`]: [
+    http.get(papersRead, async () => {
+      await delay('infinite')
+      return HttpResponse.json({})
+    }),
+  ],
+  [`${PAPERS}:checking`]: [withRenewed({ status: 'scanning' }, 0)],
+  [`${PAPERS}:slow`]: [withRenewed({ status: 'scanning' }, 2)],
+  [`${PAPERS}:quarantined`]: [withRenewed({ status: 'quarantined' }, 0)],
+  [`${PAPERS}:sending`]: held,
+  // Sending when the signal goes.
+  [`${PAPERS}:failed`]: [announced, http.put('/api/upload-held', () => HttpResponse.error())],
+}
+
 export const sampleProfileScenarios: Record<string, HttpHandler[]> = {
+  ...papersScenarios,
   'people-staff-staff-profile:left': [
     drawnLeave,
     http.get(staffRead, ({ params }) =>

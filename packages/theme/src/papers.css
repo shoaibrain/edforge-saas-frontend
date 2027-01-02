@@ -49,6 +49,10 @@
 [data-theme^="dark"] .ed-pile > .ed-back:not(.blank) { filter: brightness(.84); }
 
 .ed-shelf { display: flex; flex-wrap: wrap; align-items: stretch; gap: 26px 28px; margin: 0; padding: 0; list-style: none; }
+/* A person's or a bus's papers: on a phone two stand across the screen. */
+.ef-papers .ed-shelf { gap: 28px 26px; }
+@media (max-width: 1023px), (pointer: coarse) { .ef-papers .ed-shelf { gap: 24px 20px; } }
+@media (max-width: 767px) { .ef-papers .ed-shelf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 16px; } .ef-papers .ed-doc { width: 100% !important; } }
 .ed-doc { appearance: none; border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; display: flex; flex-direction: column; justify-content: flex-start; min-width: 0; cursor: pointer; position: relative; border-radius: 8px; -webkit-tap-highlight-color: transparent; }
 .ed-doc[disabled] { cursor: default; }
 .ed-stand { display: flex; align-items: flex-end; position: relative; }
