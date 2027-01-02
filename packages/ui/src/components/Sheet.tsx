@@ -233,7 +233,7 @@ export function Sheet({
             data-sheet=""
             data-height={height}
             data-appearance={appearance === 'grouped' ? 'grouped' : undefined}
-            className={cn('ef-sheet', className)}
+            className={cn('ef-sheet print:hidden', className)}
             style={keyboard ? ({ '--sheet-kb': `${keyboard}px` } as CSSProperties) : undefined}
             data-keyboard={keyboard ? '' : undefined}
           >
