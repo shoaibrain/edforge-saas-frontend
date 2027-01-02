@@ -195,7 +195,7 @@ export function SearchSurfaceV2() {
       : t('search.count', { count: rows.length, n: num(rows.length) })
     : undefined
   const offline = q.length >= 2 && !online && records.searched.length === 0
-  const nothing = q && !busy && rows.length === 0 && !records.failed && !offline
+  const nothing = q && !busy && rows.length === 0 && !records.failed && !records.off && !offline
 
   return (
     <SearchSurface sheet={sheet} onClose={closeSearch} label={t('search.title')}>

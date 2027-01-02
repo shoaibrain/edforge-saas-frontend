@@ -8,6 +8,7 @@
  */
 
 import { approvalsInbox } from '../fixtures/sample-school/waiting'
+import { sampleSupervised } from '../fixtures/sample-school/messages'
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import { GRADE_LEVEL_OPTIONS, type SectionAttendanceResponseDto, type SendStaffMessageDto, type StaffMessageSendDto } from '@aibrains/shared-types'
 import { SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, studentsOf, workspaceSettingsDto, classByKey, userIdOf, academicYearDto, schoolDto, sessionPersona } from '../fixtures/sample-school'
@@ -104,8 +105,9 @@ const A = '/api/academics'
 const ADMIN_REFUND = http.get(`${A}/approvals/inbox`, () => {
   const mine = approvalsInbox('admin', 'leader')
   const refunds = approvalsInbox('principal', 'leader').items.filter((i) => i.finance?.type === 'refund')
-  const items = [...mine.items, ...refunds]
-  return HttpResponse.json({ ...mine, items, total: items.length, counts: { ...mine.counts, finance: refunds.length } })
+  // The shell's Today drawing has no family leave request waiting.
+  const items = [...mine.items.filter((i) => i.kind !== 'student_leave'), ...refunds]
+  return HttpResponse.json({ ...mine, items, total: items.length, counts: { ...mine.counts, student_leave: 0, finance: refunds.length } })
 })
 /**
  * The school's day as the server lists it: only lessons that meet. The shared day fills a free
@@ -613,6 +615,17 @@ const homeEmpty = [
   http.get('/api/finance/schools/:schoolId/payments', () => HttpResponse.json({ items: [], hasMore: false })),
 ]
 
+const SUPERVISED = 'pending-messages-supervised'
+const supervisedList = (answer: Parameters<typeof http.get>[1]) => [http.get('/api/messages/conversations/supervised', answer)]
+/** The design's longer list: more conversations than a page holds. */
+function manySupervised(): HttpHandler[] {
+  const all = sampleSupervised().map((t) => t.conversation)
+  const items = Array.from({ length: 27 }, (_, i) => {
+    const c = all[i % all.length]!
+    return i < all.length ? c : { ...c, conversationId: `${c.conversationId.slice(0, -2)}${String(i).padStart(2, '0')}`, lastMessageAt: at('2027-02-05', '15:00') }
+  })
+  return supervisedList(() => HttpResponse.json({ items, cursor: 'older' }))
+}
 const ADMIT = 'academics-students-admit'
 const admissions = (answer: Parameters<typeof http.post>[1]) => http.post(`${A}/schools/:schoolId/years/:yearId/admissions`, answer)
 const seated = http.post(`${A}/sections/:sectionId/students`, () => HttpResponse.json({}))
@@ -790,6 +803,11 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${MESSAGES}:loading`]: inbox(held),
   [`${MESSAGES}:error`]: inbox(() => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 })),
   [`${MESSAGES}:offline`]: [],
+  ...Object.fromEntries(['default', 'thread', 'offline'].map((st) => [`${SUPERVISED}:${st}`, []])),
+  [`${SUPERVISED}:empty`]: supervisedList(() => HttpResponse.json({ items: [] })),
+  [`${SUPERVISED}:loading`]: supervisedList(held),
+  [`${SUPERVISED}:error`]: supervisedList(failed('Conversations')),
+  [`${SUPERVISED}:big`]: manySupervised(),
   [`${FORM}:default`]: fresh,
   [`${FORM}:offline`]: fresh,
   [`${FORM}:save-error`]: [...fresh, http.put(`${FORMS}/:formId/responses/:studentId`, noNetwork)],
@@ -1043,6 +1061,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   ['shell-today-counselor:error']: [http.get(`${A}/attendance/follow-ups`, failed('Follow-ups'))],
   // Bring scores in is opened from Enter scores by its button; it reads the school as it is.
   'academics-classes-marks-bring:default': [],
+  // The class is drawn already; only its posts are still coming.
+  'academics-classes-classroom-stream:loading': [http.get('/api/academics/sections/:sectionId/stream', held)],
   [`${STUDENT_TODAY}:default`]: [],
   // A boarder reads the school as it is: the evening routine has no read yet.
   [`${STUDENT_TODAY}:boarder`]: [],
