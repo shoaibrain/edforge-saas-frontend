@@ -7,10 +7,11 @@
  * Test only: never import this from application code.
  */
 
+import { approvalsInbox } from '../fixtures/sample-school/waiting'
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import { GRADE_LEVEL_OPTIONS, type SectionAttendanceResponseDto, type SendStaffMessageDto, type StaffMessageSendDto } from '@aibrains/shared-types'
 import { SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, studentsOf, workspaceSettingsDto, classByKey, userIdOf, academicYearDto, schoolDto, sessionPersona } from '../fixtures/sample-school'
-import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay, SECTIONS, lessonSectionDto, courseDto, staffRef } from '../fixtures/sample-school/day'
+import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay, SECTIONS, lessonSectionDto, courseDto, staffRef, staffLeaveBetween } from '../fixtures/sample-school/day'
 import { calendarEventDtos } from '../fixtures/sample-school/calendar'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
@@ -95,6 +96,31 @@ const OVERVIEW = 'academics-overview-overview'
 const TODAY_PAGE = 'shell-today-today'
 const STUDENT_TODAY = 'shell-today-student'
 const A = '/api/academics'
+/**
+ * The admin's Today draws the refund waiting (shell/today), which the server lets an admin approve
+ * while the money rules are off. The approvals panel's admin count is drawn without money, so only
+ * these Today captures read it.
+ */
+const ADMIN_REFUND = http.get(`${A}/approvals/inbox`, () => {
+  const mine = approvalsInbox('admin', 'leader')
+  const refunds = approvalsInbox('principal', 'leader').items.filter((i) => i.finance?.type === 'refund')
+  const items = [...mine.items, ...refunds]
+  return HttpResponse.json({ ...mine, items, total: items.length, counts: { ...mine.counts, finance: refunds.length } })
+})
+/**
+ * The school's day as the server lists it: only lessons that meet. The shared day fills a free
+ * period with a class that has no lesson and no teacher, which reads as a class without one.
+ */
+const LESSONS_ONLY = http.get(`${A}/sections`, ({ request }) => {
+  const q = new URL(request.url).searchParams
+  if (q.get('view') !== 'timetable' || q.get('from') || q.get('teacher')) return undefined
+  const periods = periodsOn(TODAY).filter((p) => p.order < 4 || p.courseName || p.staff.length)
+  return HttpResponse.json({ date: TODAY, schoolId: SAMPLE.school.id, isSchoolDay: true, bell: { bellScheduleId: null, name: null, dayType: null, source: 'class_periods' }, periods })
+})
+const ADMIN_DAY = [ADMIN_REFUND, LESSONS_ONLY]
+const NOTHING_WAITS = http.get(`${A}/approvals/inbox`, () =>
+  HttpResponse.json({ ...approvalsInbox('admin', 'leader'), items: [], total: 0, counts: { staff_leave: 0, results_publish: 0, student_leave: 0, guardian_form: 0, finance: 0 } }),
+)
 const SCORES = 'academics-classes-marks'
 const COVER = 'academics-timetable-cover'
 const coverFails = (status = 500) => HttpResponse.json({ message: 'The cover could not be saved' }, { status })
@@ -403,7 +429,11 @@ function staffAllIn(): HttpHandler[] {
   const day = staffAttendanceDay()
   return [
     http.get('/api/schools/:schoolId/staff-attendance', () => HttpResponse.json({ enabled: true, days: [{ ...day, entries: SAMPLE.staff.map((p) => ({ staffId: p.id, status: 'present', checkIn: '08:30' })) }] })),
-    http.get('/api/schools/:schoolId/leave', () => HttpResponse.json({ items: [], truncated: false })),
+    http.get('/api/schools/:schoolId/leave', ({ request }) => {
+      const q = new URL(request.url).searchParams
+      const items = staffLeaveBetween(q.get('from') ?? SAMPLE.year.startDate, q.get('to') ?? SAMPLE.year.endDate, q.get('status'))
+      return HttpResponse.json({ items: items.filter((l) => l.status !== 'pending'), truncated: false })
+    }),
     http.get('/api/staff/:staffId/leave', () => HttpResponse.json({ items: [], hasMore: false })),
   ]
 }
@@ -840,11 +870,20 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
     // The accountant asks for the day's takings from today on.
     http.get('/api/finance/schools/:schoolId/payments/summary', ({ request }) => (new URL(request.url).searchParams.has('to') ? undefined : held())),
   ],
-  [`${TODAY_PAGE}:none-marked`]: NONE_MARKED,
+  [`${TODAY_PAGE}:none-marked`]: [...NONE_MARKED, ...ADMIN_DAY],
   [`${TODAY_PAGE}:no-classes`]: NO_CLASSES,
-  [`${TODAY_PAGE}:teaches`]: TEACHES,
-  [`${TODAY_PAGE}:empty`]: QUIET_MORNING,
+  [`${TODAY_PAGE}:teaches`]: [ADMIN_REFUND, ...TEACHES],
+  [`${TODAY_PAGE}:empty`]: [
+    NOTHING_WAITS,
+    http.get('/api/schools/:schoolId/leave', ({ request }) => {
+      const q = new URL(request.url).searchParams
+      const items = staffLeaveBetween(q.get('from') ?? SAMPLE.year.startDate, q.get('to') ?? SAMPLE.year.endDate, q.get('status'))
+      return HttpResponse.json({ items: items.filter((l) => l.status !== 'pending'), truncated: false })
+    }),
+    ...QUIET_MORNING,
+  ],
   [`${TODAY_PAGE}:missing`]: [
+    ...ADMIN_DAY,
     http.get(`${A}/schools/:schoolId/residential-roll-call-alerts`, ({ request }) => {
       const q = new URL(request.url).searchParams
       const date = q.get('date')
@@ -857,6 +896,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
     }),
   ],
   [`${TODAY_PAGE}:missing-many`]: [
+    ...ADMIN_DAY,
     http.get(`${A}/schools/:schoolId/residential-roll-call-alerts`, ({ request }) => {
       const q = new URL(request.url).searchParams
       const date = q.get('date')
@@ -864,8 +904,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
       const girls = SAMPLE_OCCUPANCY[0]!.residence
       const boys = SAMPLE_OCCUPANCY[1]!.residence
       const olivia = studentNamed('Olivia Gordon')
-      const grace = studentNamed('Grace Sullivan')
-      const boy = SAMPLE_OCCUPANCY[1]!.rooms[0]!.beds.find((b) => b.studentId)!
+      const bethany = studentNamed('Bethany Cooper')
+      const peter = studentNamed('Peter Kennedy')
       if (date === TODAY) {
         return HttpResponse.json({
           date,
@@ -883,8 +923,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
           session,
           absent: [
             { residenceId: girls.residenceId, residenceName: girls.name, studentId: olivia.id, studentName: name(olivia) },
-            { residenceId: girls.residenceId, residenceName: girls.name, studentId: grace.id, studentName: name(grace) },
-            { residenceId: boys.residenceId, residenceName: boys.name, studentId: boy.studentId!, studentName: boy.studentName },
+            { residenceId: girls.residenceId, residenceName: girls.name, studentId: bethany.id, studentName: name(bethany) },
+            { residenceId: boys.residenceId, residenceName: boys.name, studentId: peter.id, studentName: name(peter) },
           ],
           notTaken: [],
         })
@@ -893,13 +933,14 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
     }),
   ],
   [`${TODAY_PAGE}:missing-older`]: [
+    ...ADMIN_DAY,
     http.get(`${A}/schools/:schoolId/residential-roll-call-alerts`, ({ request }) => {
       const q = new URL(request.url).searchParams
       const date = q.get('date')
       const session = q.get('session')
       const girls = SAMPLE_OCCUPANCY[0]!.residence
       const olivia = studentNamed('Olivia Gordon')
-      if (date === addDays(TODAY, -3)) {
+      if (date === addDays(TODAY, -2)) {
         return HttpResponse.json({
           date,
           session,
@@ -911,15 +952,19 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
     }),
   ],
   [`${TODAY_PAGE}:missing-unread`]: [
-    http.get(`${A}/schools/:schoolId/residential-roll-call-alerts`, failed('Night attendance')),
+    ...ADMIN_DAY,
+    // A 404 is not retried, so the page is captured after the read has failed, not while it is still asking.
+    http.get(`${A}/schools/:schoolId/residential-roll-call-alerts`, () => HttpResponse.json({ message: 'Night attendance could not be read' }, { status: 404 })),
   ],
   [`${TODAY_PAGE}:bus-help`]: [
+    ...ADMIN_DAY,
     http.get(`${A}/transport/live`, () => {
       const running = tripAt(at(TODAY, '08:15'))
       return HttpResponse.json({ items: running ? [{ ...running, help: { at: at(TODAY, '08:10') } }] : [] })
     }),
   ],
   [`${TODAY_PAGE}:bus-left`]: [
+    ...ADMIN_DAY,
     http.get(`${A}/transport/trip-checks`, ({ request }) => {
       const date = new URL(request.url).searchParams.get('date')
       if (date !== TODAY) return HttpResponse.json({ items: [] })
@@ -948,8 +993,14 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
     http.get(`${A}/approvals/inbox`, () => {
       const olivia = studentNamed('Olivia Gordon')
       const path = `/academics/students/${olivia.id}/leave-requests/home-ask-1?schoolId=${SAMPLE.school.id}`
+      // The day's other decisions still wait: the ask from home is one more.
+      const others = [
+        ...approvalsInbox('admin', 'leader').items.filter((i) => i.kind !== 'student_leave'),
+        ...approvalsInbox('principal', 'leader').items.filter((i) => i.finance?.type === 'refund'),
+      ]
       return HttpResponse.json({
         items: [
+          ...others,
           {
             kind: 'student_leave',
             id: 'home-ask-1',
@@ -964,17 +1015,18 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
     }),
   ],
   [`${TODAY_PAGE}:not-taken`]: [
+    ...ADMIN_DAY,
     http.get(`${A}/schools/:schoolId/residential-roll-call-alerts`, ({ request }) => {
       const q = new URL(request.url).searchParams
       const date = q.get('date')
       const session = q.get('session')
-      const girls = SAMPLE_OCCUPANCY[0]!.residence
+      const boys = SAMPLE_OCCUPANCY[1]!.residence
       if (date === addDays(TODAY, -1)) {
         return HttpResponse.json({
           date,
           session,
           absent: [],
-          notTaken: [{ residenceId: girls.residenceId, residenceName: girls.name, residents: girls.occupied }],
+          notTaken: [{ residenceId: boys.residenceId, residenceName: boys.name, residents: boys.occupied }],
         })
       }
       return HttpResponse.json({ date, session, absent: [], notTaken: [] })
@@ -1014,7 +1066,12 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${STUDENT_TODAY}:loading`]: [http.get(`${A}/sections`, held)],
   [`${STUDENT_TODAY}:error`]: [http.get(`${A}/sections`, ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? failed('Timetable')() : undefined))],
   // Reached by opening a panel, coming back or going offline; the sample school has no larger twin for `big`.
-  ...Object.fromEntries(['big', 'offline', 'panel', 'returned'].map((s) => [`${TODAY_PAGE}:${s}`, []])),
+  ...Object.fromEntries(['default', 'panel', 'returned'].map((s) => [`${TODAY_PAGE}:${s}`, ADMIN_DAY])),
+  // The drawn big school has no bus without an aide.
+  [`${TODAY_PAGE}:big`]: [...ADMIN_DAY, http.get(`${A}/transport/aide-gaps`, () => HttpResponse.json({ items: [] }))],
+  // The teacher's day as drawn, before a request is decided there (pending/today/needs-you draws that).
+  [`${TODAY_PAGE}:teacher`]: [NOTHING_WAITS],
+  [`${TODAY_PAGE}:offline`]: [],
   // The office's Today can't read the payments; a leader's Staff away can't read the staff summary, and the day keeps the names and marks.
   [`${TODAY_PAGE}:error`]: [
     // The accountant's list of the day's payments can't be read; the takings still can.

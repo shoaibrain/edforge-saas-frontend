@@ -8,7 +8,7 @@
  */
 import { minutesOf } from '../../../../lib/teacher-day'
 import type { LeaderItem } from './leader-view'
-import { busAideWords, coverWords, leaveWords, noTeacherWords, noneMarkedWords, notMarkedWords, NAMED_CLASSES, ownClassWords, studentLeaveWords, type NotMarked } from './words'
+import { busAideWords, coverWords, closedLeaveWords, leaveWords, noTeacherWords, noneMarkedWords, notMarkedWords, NAMED_CLASSES, ownClassWords, studentLeaveWords, type NotMarked } from './words'
 
 export interface DayClassPeriod {
   classPeriodId: string
@@ -217,6 +217,14 @@ export function leaveItem(waiting: readonly LeaveToday[], today: string, examDay
   const onExam = examDays.size ? pending.filter((l) => [...examDays].some((d) => d >= today && d <= l.endDate && d >= (l.requestedOn ?? today))).length : 0
   const w = leaveWords({ names: pending.map((l) => l.staffName), count: pending.length, oldestDays: ages.length ? Math.max(...ages) : undefined, onExamDays: onExam || undefined })
   return { key: 'leave-waiting', atDismissal: true, title: w.title, sub: w.sub, action: { label: w.action, look: 'tonal', to: LEADER_LINKS.leave } }
+}
+
+export function closedLeaveNeed(waiting: readonly (LeaveToday & { startDate: string })[], today: string) {
+  const pending = waiting.filter((l) => l.status === 'pending')
+  if (pending.length === 0) return null
+  const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
+  const w = closedLeaveWords({ names: pending.map((l) => l.staffName), forTomorrow: pending.filter((l) => l.startDate.slice(0, 10) === tomorrow).length })
+  return { key: 'leave-waiting', title: w.title, sub: w.sub, action: { label: w.action, look: 'tonal' as const, to: LEADER_LINKS.leave } }
 }
 
 /** Student leave waiting, under the staff's on home time. It is decided on the panel. */

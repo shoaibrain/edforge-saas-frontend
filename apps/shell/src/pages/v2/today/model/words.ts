@@ -144,6 +144,17 @@ export function leaveWords(o: { names: readonly string[]; count: number; oldestD
   }
 }
 
+/** On a day with no school the waiting leave has no home time to be decided by. */
+export function closedLeaveWords(o: { names: readonly string[]; forTomorrow: number }) {
+  const count = o.names.length
+  const tomorrow = count > 1 && o.forTomorrow ? ` · ${o.forTomorrow === 1 ? 'one is' : `${numberWord(o.forTomorrow)} are`} for tomorrow` : ''
+  return {
+    title: count === 1 ? '1 staff leave request is waiting' : `${count} staff leave requests are waiting`,
+    sub: `${namesLine(o.names)}${tomorrow}`,
+    action: count === 1 ? 'Review the leave request' : `Review ${count} leave requests`,
+  }
+}
+
 /** Leave families asked for that wait for this person (pending/today/needs-you). */
 export function studentLeaveWords(count: number) {
   return {

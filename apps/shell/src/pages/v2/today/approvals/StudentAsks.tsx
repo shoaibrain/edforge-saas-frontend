@@ -33,8 +33,12 @@ export function useStudentAsks(schoolId: string, today: string, canRead = true) 
     if (sent > 0) void client.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'approvals-inbox' })
   }, [sent, client])
 
+  const unread = canRead && (inbox.state === 'failed' || (inbox.state === 'refused' && !!inbox.error) || !!inbox.data?.unavailable?.includes('student_leave'))
+
   return {
     rows,
+    /** Set when the requests couldn't be read: reads them again. Never the same as none waiting. */
+    retry: unread ? () => void inbox.refetch() : undefined,
     waiting: rows.filter((r) => !made.get(r.id)?.holding && (!!saveOf(r.id) || !made.has(r.id))).length,
     draw: (row: Row) => <Item row={row} schoolId={schoolId} decision={made.get(row.id)} save={saveOf(row.id)} online={online} href={() => null} formatMoney={String} />,
   }

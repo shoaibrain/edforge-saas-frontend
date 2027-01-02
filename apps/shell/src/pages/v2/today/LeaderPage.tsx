@@ -5,7 +5,7 @@
  */
 import { useCurrentUserProfile } from '../../../hooks/useCurrentUserAvatar'
 import { useCallback, useMemo, useRef, type ReactNode } from 'react'
-import { Banknote, CalendarPlus, ClipboardCheck, FileText, MessageSquare, UserPlus, Users } from 'lucide-react'
+import { Banknote, Calendar, CalendarPlus, ClipboardCheck, FileText, MessageSquare, UserPlus, Users } from 'lucide-react'
 import { useAcadFlag, usePermissionCheck } from '@edforge/abac'
 import { Avatar, Figure, Skeleton, OfflineBanner, OverviewPill, buttonVariants, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { useAttendanceToday, useStaffToday, useStudentClasses, useStudentsEnrolled, figureValue, known } from '@edforge/api-client/hooks'
@@ -57,8 +57,10 @@ const GLYPH: Record<JobGlyph, ReactNode> = {
 const FINANCE_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-area-finance-soft text-area-finance-ink"><FileText aria-hidden="true" /></span>
 const ACADEMICS_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-area-academics-soft text-area-academics-ink"><FileText aria-hidden="true" /></span>
 
+const LEAVE_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-area-people-soft text-area-people-ink"><Calendar aria-hidden="true" /></span>
 const RESULTS_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-area-academics-soft text-area-academics-ink"><ClipboardCheck aria-hidden="true" /></span>
 const REFUND_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-area-finance-soft text-area-finance-ink"><Banknote aria-hidden="true" /></span>
+const UNREAD_TILE = 'grid h-9 w-9 place-items-center rounded-[10px] bg-background-tertiary text-text-secondary'
 
 /** Where a design link opens on uat (placeHref); null while nothing there opens it, and then the button stays off (TD-1). */
 export type PlaceHref = (to: string, params?: Readonly<Record<string, string>>) => string | null
@@ -131,15 +133,15 @@ function staffBlock(away: StaffAway, href: PlaceHref): LeaderTodayView['blocks']
 
 const NEW_EVENT = '/academics/setup/year?select=event:new'
 
-function weekBlock(week: ThisWeek, href: PlaceHref, calm: boolean): LeaderTodayView['blocks'] {
-  if (week.state === 'failed') return [{ key: 'week', title: WEEK_TITLE, rows: [], failed: { what: 'this week’s events', retry: week.retry } }]
-  if (week.state === 'loading') return [{ key: 'week', title: WEEK_TITLE, rows: [], loading: true }]
+function weekBlock(week: ThisWeek, href: PlaceHref, calm: boolean, title: string = WEEK_TITLE): LeaderTodayView['blocks'] {
+  if (week.state === 'failed') return [{ key: 'week', title, rows: [], failed: { what: 'this week’s events', retry: week.retry } }]
+  if (week.state === 'loading') return [{ key: 'week', title, rows: [], loading: true }]
   if (week.state !== 'ready' || !week.view) return []
   const v = calm ? calmWeek(week.view) : week.view
   const calendar = href('calendar/day')
   return [{
     key: 'week',
-    title: WEEK_TITLE,
+    title,
     summary: v.summary,
     rows: v.rows.map((r) => ({ key: r.key, date: { day: r.day, date: r.date }, title: r.title, sub: r.sub, href: dayHref(calendar, r.on) })),
     // Until the calendar opens at a week, "See the calendar" opens the calendar.
@@ -196,7 +198,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   const headed = !year.isLoading && !(yearId && enrolled.state === 'loading')
   // Already read by the frame for the person's picture, so a leader who teaches costs no request.
   const ownStaffId = useCurrentUserProfile().data?.staffId
-  const day = useLeaderDay(schoolId, today, now, { canStaff, yearId, later: headed, timeless: unread, decidesLeave: persona !== 'vice-principal', teaches: persona === 'admin' ? undefined : ownStaffId })
+  const day = useLeaderDay(schoolId, today, now, { canStaff, yearId, later: headed, timeless: unread, decidesLeave: persona !== 'vice-principal', studentLeaveHere: persona !== 'admin', teaches: persona === 'admin' ? undefined : ownStaffId })
   const usable = headed && day.state !== 'loading'
   const desked = canMoney && persona === 'admin' && usable
   // What sits below the day is read when it comes into view.
@@ -231,7 +233,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   const away = useStaffAway(schoolId, today, { canRead: canStaff && persona !== 'admin' && usable && sideSeen })
   const followUp = useFollowUp(schoolId, today, { canRead: persona === 'vice-principal' && usable, yearId })
   const toWrite = useExamsToWrite(schoolId, today, { canRead: persona !== 'admin' && usable })
-  const waiting = useWaitingDecisions(schoolId, { canRead: inboxOn && usable, refunds: persona === 'principal' && sees, money, today, timeZone: zone })
+  const waiting = useWaitingDecisions(schoolId, { canRead: inboxOn && usable, refunds: persona !== 'vice-principal' && sees, money, today, timeZone: zone })
   // An admin's morning is quiet once everyone is marked: nothing is chased, and the side column looks ahead.
   const closed = day.state === 'no-school'
   const quiet = !closed && persona === 'admin' && allMarkedSentence(attendance, enrolled) !== null
@@ -281,13 +283,22 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
     // Held as loading until it has been looked at.
     const unseenWeek = !sideSeen && weekShown ? { state: 'loading' as const } : ahead
     const unseenStaff = !sideSeen && canStaff && persona !== 'admin' ? { state: 'loading' as const } : away
+    // A source the inbox couldn't read keeps its place, with a way to ask again (pending/today/needs-you).
+    const onlyOne = !unreadLine && waiting.unread.results !== waiting.unread.refunds
+    const unreadNeed = (key: string, what: string, icon: ReactNode) => ({
+      key, tile: <span className={UNREAD_TILE}>{icon}</span>, title: `Couldn’t check ${what} just now`,
+      sub: onlyOne ? 'One may be waiting. Everything else here is up to date.' : 'One may be waiting.',
+      action: <OverviewPill onSelect={waiting.retry}>Try again</OverviewPill>,
+    })
+    const needRow = (n: NeedWords | null, tile: ReactNode) =>
+      n ? [{ key: n.key, tile, title: n.key === 'late-bills' ? <Figure name="late" value={figureValue(late.amount) ?? null}>{n.title}</Figure> : n.title, sub: n.sub, subTone: n.subTone, action: pill(n.action, href), open: openOf(n.action, href) }] : []
     return {
       // With no current year (404) the year's reads are never asked, so they are not waited for.
       loading: day.state === 'loading' || year.isLoading || (!!yearId && enrolled.state === 'loading'),
       eyebrow: leaderEyebrow(now) ?? '',
       closed: closed ? <NoSchool schoolId={schoolId} today={today} /> : undefined,
       sentence: allMarkedSentence(attendance, enrolled) ?? leadSentence(attendance.in, enrolled) ?? (day.state === 'ready' ? noneMarkedSentence(attendance, enrolled) : null) ?? '',
-      sentenceHref: (figureValue(attendance.absent) && absentToday) || undefined,
+      sentenceHref: absentToday || undefined,
       unread: unreadLine ? { line: unreadLine, retry: readAgain } : undefined,
       figures: [
         // Its place is held while it is read, so the line doesn't move under the eye.
@@ -308,10 +319,15 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
         const to = j.key === 'event' ? (canEditCalendar ? NEW_EVENT : null) : href(j.to)
         return to && !(closed && j.key === 'cover') ? [{ key: j.key, label: j.label, to, icon: GLYPH[j.glyph] }] : []
       }),
-      needs: ([[waiting.results, RESULTS_TILE], [waiting.refunds, REFUND_TILE], [exams, ACADEMICS_TILE], [need, FINANCE_TILE]] as const).flatMap(([n, tile]: readonly [NeedWords | null, ReactNode]) =>
-        n ? [{ key: n.key, tile, title: n.key === 'late-bills' ? <Figure name="late" value={figureValue(late.amount) ?? null}>{n.title}</Figure> : n.title, sub: n.sub, subTone: n.subTone, action: pill(n.action, href), open: openOf(n.action, href) }] : []),
+      needs: [
+        ...needRow(day.closedLeave ?? null, LEAVE_TILE),
+        ...(waiting.unread.results ? [unreadNeed('results-unread', 'results', <ClipboardCheck aria-hidden="true" />)] : needRow(waiting.results, RESULTS_TILE)),
+        ...(waiting.unread.refunds ? [unreadNeed('refunds-unread', 'refunds', <Banknote aria-hidden="true" />)] : needRow(waiting.refunds, REFUND_TILE)),
+        ...needRow(exams, ACADEMICS_TILE),
+        ...needRow(need, FINANCE_TILE),
+      ],
       // A day with no school has nobody to chase, cover or count: what still waits, then what is coming up.
-      blocks: closed ? weekBlock(ahead, href, false) : [...(attendanceRetry ? [{ key: 'attendance', title: 'Attendance', rows: [], failed: { what: 'attendance', retry: attendanceRetry } }] : []), ...(desk
+      blocks: closed ? weekBlock(ahead, href, false, 'Coming up') : [...(attendanceRetry ? [{ key: 'attendance', title: 'Attendance', rows: [], failed: { what: 'attendance', retry: attendanceRetry } }] : []), ...(desk
         ? [{
             key: 'counter', title: desk.title, summary: <Figure name="paymentsToday" value={till ? paymentsTaken(till) : null}>{desk.summary}</Figure>, foot: footOf(desk.foot, href),
             rows: desk.rows.map((r) => ({ key: r.key, round: true, lead: <Avatar name={r.title} personKind="student" />, title: [r.title, r.studentId === firstStudent ? firstClass : secondClass].filter(Boolean).join(', '), sub: r.sub, value: r.value, strong: true, href: href('receipt', { paymentId: r.key }) ?? undefined })),

@@ -30,6 +30,8 @@ interface YourClassRow {
   name: string
   sub: string
   warning?: boolean
+  /** Absent with no leave request known for today. */
+  unexplained?: boolean
 }
 
 export interface YourClassView {
@@ -71,8 +73,8 @@ export function yourClass(o: {
       absent.push(l
         ? { key: s.studentId, studentId: s.studentId, name: s.studentName, sub: `Absent · ${asked(l)}` }
         : o.leave
-          ? { key: s.studentId, studentId: s.studentId, name: s.studentName, sub: 'Absent, no note yet', warning: true }
-          : { key: s.studentId, studentId: s.studentId, name: s.studentName, sub: 'Absent' })
+          ? { key: s.studentId, studentId: s.studentId, name: s.studentName, sub: 'Absent, no note yet', warning: true, unexplained: true }
+          : { key: s.studentId, studentId: s.studentId, name: s.studentName, sub: 'Absent', unexplained: true })
     }
   }
   // The ones nobody has explained come first.

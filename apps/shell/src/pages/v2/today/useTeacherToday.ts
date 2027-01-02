@@ -23,6 +23,12 @@ export interface TeacherContext {
 interface Around {
   homeroom: { sectionId: string; view: YourClassView } | null
   context: TeacherContext
+  /** Their homeroom, also when there is nothing to draw of it. */
+  ownClass?: { sectionId: string; name: string }
+  /** The class's leave requests didn't come: reads them again. */
+  leaveUnread?: () => void
+  /** The class's marks or roster didn't come: reads them again. */
+  classFailed?: () => void
 }
 
 export type TeacherToday = { state: 'loading' } | { state: 'no-school'; noClasses: boolean; homeroom: { sectionId: string; name: string } | null; context: TeacherContext } | ({ state: 'failed'; retry: () => void } & Around) | ({ state: 'ready'; view: TeacherTodayView; noClasses: boolean; unchecked?: () => void; attendanceFailed?: () => void } & Around)
@@ -74,6 +80,12 @@ export function useTeacherToday(schoolId: string, today: string, now: string, ti
     return sections && new Map(sections.map((x) => [x.sectionId, x.expected ?? x.keepsDailyRegister]))
   }, [register.state, register.data])
 
+  const lost = (r: { state: string; error?: unknown }) => r.state === 'failed' || r.state === 'missing' || (r.state === 'refused' && !!r.error)
+  const leaveLost = !!home && (lost(leave) || (leave.state === 'ready' && !!leave.data?.partial))
+  const classLost = !!home && (lost(marks) || lost(roster))
+  const { refetch: refetchLeave } = leave
+  const { refetch: refetchMarks } = marks
+  const { refetch: refetchRoster } = roster
   const attendanceLost = classes.state === 'failed' || classes.state === 'missing' || (classes.state === 'refused' && !!classes.error)
   const { refetch: refetchClasses } = classes
 
@@ -100,10 +112,15 @@ export function useTeacherToday(schoolId: string, today: string, now: string, ti
           timeOf: (iso) => hhmm(iso, timeZone),
         })
       : null
-    const around = { homeroom: home && view ? { sectionId: home.sectionId, view } : null, context }
+    const around = {
+      homeroom: home && view ? { sectionId: home.sectionId, view } : null, context,
+      ownClass: home?.sectionName ? { sectionId: home.sectionId, name: home.sectionName } : undefined,
+      leaveUnread: leaveLost ? () => { refetchLeave() } : undefined,
+      classFailed: classLost ? () => { refetchMarks(); refetchRoster() } : undefined,
+    }
     if (!timetable) return { state: 'failed', retry: () => { own.refetch(); void refetchBell() }, ...around }
     const unchecked = registerFailed ? () => { void refetchYear(); refetchRegister() } : undefined
     const attendanceFailed = attendanceLost ? () => { refetchClasses() } : undefined
     return { state: 'ready', attendanceFailed, unchecked, noClasses: teachesNone && periods.length === 0, view: teacherToday({ periods, bell: slots, attendance, now, lessons, coverUnavailable: timetable.coverUnavailable, timeless, expected, expectedLoading }), ...around }
-  }, [own, bellLoading, bellData, refetchBell, classes.state, classes.data, home, marks.state, marks.data, roster.state, roster.data, leave.state, leave.data, today, timeZone, now, lessons, timeless, attendance, expected, expectedLoading, registerFailed, refetchYear, refetchRegister, attendanceLost, refetchClasses])
+  }, [own, bellLoading, bellData, refetchBell, classes.state, classes.data, home, marks.state, marks.data, roster.state, roster.data, leave.state, leave.data, today, timeZone, now, lessons, timeless, attendance, expected, expectedLoading, registerFailed, refetchYear, refetchRegister, attendanceLost, refetchClasses, leaveLost, classLost, refetchLeave, refetchMarks, refetchRoster])
 }
