@@ -36,6 +36,8 @@ const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const LOCK_FILE = join(ROOT, 'design.lock.json')
 const MAP_FILE = join(ROOT, 'scripts/design-parity/map.json')
 
+const { statePersona } = JSON.parse(readFileSync(new URL('./state-persona.json', import.meta.url), 'utf8'))
+
 /** Design persona -> the e2e role whose mocked session is seeded. Every persona places.json names must be here. */
 export const ROLES = {
   admin: 'TenantAdmin',
@@ -143,7 +145,8 @@ export async function build(designDir, record, previousMap = { screens: {} }, pr
     modules[lane].files[`${areaDir[area]}/manifest.json`] = hash(`${areaDir[area]}/manifest.json`)
 
     const as = (p) => v.personaParam?.[p] ?? p
-    for (const p of v.personas) if (!ROLES[as(p)]) unknown.add(as(p))
+    const drawnFor = { ...statePersona[v.screen], ...v.statePersona }
+    for (const p of [...v.personas, ...Object.values(drawnFor)]) if (!ROLES[as(p)]) unknown.add(as(p))
     const first = as(v.personas[0])
     const base = {
       status: 'not built yet',
@@ -158,7 +161,7 @@ export async function build(designDir, record, previousMap = { screens: {} }, pr
       school: 'review',
     }
     const states = v.states?.length ? v.states : ['default']
-    for (const state of states) screens[state === 'default' ? v.screen : `${v.screen}--${state}`] = { ...base, state }
+    for (const state of states) screens[state === 'default' ? v.screen : `${v.screen}--${state}`] = { ...base, ...(drawnFor[state] ? { persona: as(drawnFor[state]) } : {}), state }
     for (const p of v.personas.slice(1)) screens[`${v.screen}--as-${as(p)}`] = { ...base, persona: as(p), state: 'default' }
   }
   if (unknown.size) throw new Error(`v2: no e2e role for persona(s) ${[...unknown].join(', ')}; add them to ROLES`)

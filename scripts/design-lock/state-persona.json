@@ -1,0 +1,122 @@
+{
+  "$comment": "Who a refused page is drawn for, per screen and state, in the design's persona ids. Without this every state is judged as the view's first persona, for a refused page an admin nobody refuses. Used by v2.mjs until the pinned design carries statePersona in places.json; delete this file then. Not here yet, because they are mapped and don't match when the right person opens them: academics-classes-list, academics-classes-marks, academics-classes-rollcall, academics-exams-list, academics-exams-results, academics-overview-overview, academics-students-admit, academics-students-list, academics-timetable-whole-school. Whoever fixes one adds it.",
+  "statePersona": {
+    "academics-classes-add-section": {
+      "no-access": "teacher"
+    },
+    "academics-classes-classroom-stream": {
+      "no-access": "accountant"
+    },
+    "academics-classes-grading-policies": {
+      "no-access": "counselor"
+    },
+    "academics-classes-homework": {
+      "no-access": "teacher"
+    },
+    "academics-classes-marks-bring": {
+      "no-access": "principal"
+    },
+    "academics-classes-new-post": {
+      "no-access": "counselor"
+    },
+    "academics-curriculum-add-course": {
+      "no-access": "teacher"
+    },
+    "academics-exams-check-marks": {
+      "no-access": "teacher"
+    },
+    "academics-exams-my-scores": {
+      "no-access": "teacher"
+    },
+    "academics-exams-new": {
+      "no-access": "teacher"
+    },
+    "academics-exams-scoring-teacher": {
+      "no-access": "vice-principal"
+    },
+    "academics-students-import": {
+      "no-access": "teacher"
+    },
+    "academics-timetable-cover": {
+      "no-access": "teacher"
+    },
+    "final-grade-sheets-class-print": {
+      "denied": "teacher"
+    },
+    "final-papers-exam-papers": {
+      "denied": "teacher"
+    },
+    "final-papers-id-cards": {
+      "denied": "teacher"
+    },
+    "final-papers-school-paper": {
+      "denied": "principal"
+    },
+    "final-scan-match": {
+      "denied": "teacher"
+    },
+    "final-whatsapp-absence-notes": {
+      "denied": "accountant"
+    },
+    "final-whatsapp-queue": {
+      "denied": "teacher"
+    },
+    "onboarding-leaving-close": {
+      "denied": "principal"
+    },
+    "onboarding-leaving-data-copy": {
+      "denied": "principal"
+    },
+    "onboarding-plan-plan": {
+      "denied": "principal"
+    },
+    "pending-devices-devices": {
+      "denied": "principal"
+    },
+    "pending-documents-documents": {
+      "denied": "accountant"
+    },
+    "pending-forms-compose": {
+      "denied": "teacher"
+    },
+    "pending-leaving-leave-school": {
+      "denied": "teacher"
+    },
+    "pending-meetings-meeting-day": {
+      "denied": "teacher"
+    },
+    "pending-settings-student-photos": {
+      "denied": "teacher"
+    },
+    "pending-student-leave-ask": {
+      "denied": "teacher"
+    },
+    "pending-student-leave-queue": {
+      "denied": "teacher"
+    },
+    "people-residence-child-residence": {
+      "denied": "parent"
+    },
+    "shell-calendar-new-event": {
+      "denied": "librarian"
+    },
+    "shell-settings-grades-classes": {
+      "denied": "teacher"
+    },
+    "shell-settings-grading": {
+      "denied": "teacher"
+    },
+    "shell-settings-rooms": {
+      "denied": "teacher"
+    },
+    "shell-settings-school-day": {
+      "denied": "teacher"
+    },
+    "shell-settings-school-year": {
+      "denied": "teacher"
+    },
+    "shell-settings-who-can": {
+      "denied": "teacher"
+    }
+  }
+}
