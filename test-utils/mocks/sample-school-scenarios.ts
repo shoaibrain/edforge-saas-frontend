@@ -18,7 +18,7 @@ import { secondRecords, studentListItem, studentsListed } from '../fixtures/samp
 import { SAMPLE_ROUTES, TRANSPORT_RULES, childBus, tripAt } from '../fixtures/sample-school/transport'
 import { PHOTO_FORM, TRIP_FORM, sentResponse } from '../fixtures/sample-school/forms'
 import { SAMPLE_OCCUPANCY, passesAt, sheetFor } from '../fixtures/sample-school/residence'
-import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
+import { PAID_RECEIPT, refundedPayment, reopenedBill, voidedAudit, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
 import { timetableHandlers, winterPaperHandlers } from './sample-school-timetable'
 import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked, switchesOn, configuration } from './sample-school'
 import { LESSONS, MONEY_BIG } from '../fixtures/sample-school/drawn'
@@ -43,6 +43,8 @@ const settledAccount = http.get('/api/finance/schools/:schoolId/accounts', ({ re
 const RECEIPT = 'finance-payments-receipt'
 /** Amelia's payment in another state; any other payment falls through to the school. */
 const paymentAs = (answer: typeof refundedPayment) => http.get('/api/finance/payments/:paymentId', ({ params }) => (params.paymentId === PAID_RECEIPT.payment.id ? HttpResponse.json(answer()) : undefined))
+const voidedTrail = http.get('/api/finance/schools/:schoolId/audit', ({ request }) => (new URL(request.url).searchParams.get('entityId') === PAID_RECEIPT.payment.id ? HttpResponse.json({ items: [voidedAudit()], hasMore: false }) : undefined))
+const billOpenAgain = http.get('/api/finance/schools/:schoolId/invoices/:invoiceId', ({ params }) => (params.invoiceId === PAID_RECEIPT.invoice.id ? HttpResponse.json(reopenedBill()) : undefined))
 /** The receipt's message was sent and bounced. */
 const bounced = http.get('/api/finance/schools/:schoolId/billing-messages', () =>
   HttpResponse.json({ items: [{ kind: 'receipt', id: PAID_RECEIPT.payment.id, state: 'failed', deliveryKnown: true, messages: [] }] }),
@@ -1261,7 +1263,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   // The capture cuts the network once the receipt is read.
   [`${RECEIPT}:offline`]: [],
   [`${RECEIPT}:refunded`]: [paymentAs(refundedPayment)],
-  [`${RECEIPT}:voided`]: [paymentAs(voidedPayment)],
+  [`${RECEIPT}:voided`]: [paymentAs(voidedPayment), voidedTrail, billOpenAgain],
   [`${RECEIPT}:error`]: [bounced],
   [`${RECEIPT}:loading`]: [http.get('/api/finance/payments/:paymentId/receipt', held)],
 }

@@ -4645,6 +4645,7 @@
     "paidBy": "{{name}} ले तिरेको",
     "paid": "के तिरियो",
     "nowPaid": "अब तिरियो",
+    "openAgain": "फेरि बाँकी",
     "asOf": "{{date}} सम्मको",
     "previousDues": "पहिलेको बाँकी",
     "print": "प्रिन्ट",

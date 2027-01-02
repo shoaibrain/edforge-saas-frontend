@@ -4645,6 +4645,7 @@
     "paidBy": "paid by {{name}}",
     "paid": "What it paid",
     "nowPaid": "now paid",
+    "openAgain": "open again",
     "asOf": "as of {{date}}",
     "previousDues": "Previous dues",
     "print": "Print",
