@@ -1,15 +1,17 @@
 /**
  * The receipt's PDF, fetched once the page has its receipt and kept only while
- * the page is open, so Share and Print still work with no connection. A failed
- * fetch changes nothing: both then ask the server as they always have.
+ * the page is open, so Share and Print still work with no connection. With one,
+ * they ask the server, and `keep` takes each fresh paper in place of the copy.
  */
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { paymentsService } from '@edforge/finance-services'
 
 export function useKeptReceiptPdf(schoolId: string, paymentId: string | undefined, standing: string, online: boolean) {
-  return useQuery({
-    // `standing` changes when the payment is voided or refunded, so a stale paper is never kept.
-    queryKey: ['finance', 'receipt-pdf', schoolId, paymentId, standing],
+  const client = useQueryClient()
+  // `standing` changes when the payment is voided or refunded, so that paper is fetched again.
+  const queryKey = ['finance', 'receipt-pdf', schoolId, paymentId, standing]
+  const query = useQuery({
+    queryKey,
     queryFn: () => paymentsService.downloadReceiptPdf(paymentId!, schoolId),
     enabled: !!schoolId && !!paymentId && online,
     staleTime: Infinity,
@@ -18,4 +20,5 @@ export function useKeptReceiptPdf(schoolId: string, paymentId: string | undefine
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   })
+  return { data: query.data, isError: query.isError, keep: (blob: Blob) => void client.setQueryData(queryKey, blob) }
 }

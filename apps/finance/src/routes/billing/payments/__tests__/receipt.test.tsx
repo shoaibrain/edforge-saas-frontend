@@ -59,7 +59,7 @@ vi.mock('../../../../layouts/FinanceLayout', () => ({ useFinanceSettings: () => 
 vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => h.today, useSchoolTimeZone: () => h.zone }))
 vi.mock('../../../../hooks/useCurrentUserName', () => ({ useCurrentUserName: () => 'Kevin Doyle' }))
 vi.mock('../../../../lib/share-receipt', () => ({ useShareReceipt: () => idle, savePdfCopy: (...a: unknown[]) => h.saved.push(a), receiptFileName: () => 'R-1131.pdf' }))
-vi.mock('../../../../lib/useKeptReceiptPdf', () => ({ useKeptReceiptPdf: () => ({ data: h.kept, isError: false }) }))
+vi.mock('../../../../lib/useKeptReceiptPdf', () => ({ useKeptReceiptPdf: () => ({ data: h.kept, isError: false, keep: vi.fn() }) }))
 vi.mock('../../../../components/billing/payments/RefundPaymentDialog', () => ({ RefundPaymentDialog: () => null }))
 vi.mock('../../../../components/billing/payments/VoidReceiptAlert', () => ({ VoidReceiptAlert: () => null }))
 
@@ -328,5 +328,15 @@ describe('receipt with no connection', () => {
     fireEvent.click(screen.getByRole('button', { name: /receiptPage\.print$/ }))
     expect(h.saved).toEqual([[h.kept, 'R-1131.pdf']])
     expect(screen.getByRole('status')).toHaveTextContent('receiptPage.offlineKept')
+  })
+
+  it('asks the server once back online, though the bill changed after the copy was kept', () => {
+    h.kept = new Blob(['%PDF'], { type: 'application/pdf' })
+    const page = render(<FinanceReceiptPage />)
+    h.invoice = { id: 'i1', invoiceNumber: 'INV-2026-0398', amountDue: 100, status: 'issued', adjustments: [] }
+    page.rerender(<FinanceReceiptPage />)
+    fireEvent.click(screen.getByRole('button', { name: /receiptPage\.print$/ }))
+    expect(idle.mutate).toHaveBeenCalled()
+    expect(h.saved).toEqual([])
   })
 })

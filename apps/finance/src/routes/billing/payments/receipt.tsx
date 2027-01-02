@@ -160,8 +160,8 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
   const share = useShareReceipt()
   const download = useDownloadReceiptPdf()
   const paperRead = useKeptReceiptPdf(schoolId, payment.id, `${payment.status}:${payment.refunds?.length ?? 0}`, online)
-  // A copy that could not be fetched is not used: Share and Print ask the server, as with no copy at all.
-  const kept = paperRead.isError ? undefined : paperRead.data
+  // Only with no connection: someone else may have changed the bill, and the server prints it as it stands.
+  const kept = online || paperRead.isError ? undefined : paperRead.data
 
   const [voiding, setVoiding] = useState<'do' | 'ask' | null>(null)
   const [refunding, setRefunding] = useState<'do' | 'ask' | null>(null)
@@ -179,12 +179,12 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
 
   const fail = (err: unknown, fallback: string) => showErrorToast(financeErrorMessage(err, t) ?? fallback, err)
   const print = () =>
-    kept ? savePdfCopy(kept, receiptFileName(payment.id, receipt.receiptNumber)) : download.mutate({ schoolId, paymentId: payment.id, receiptNumber: receipt.receiptNumber })
+    kept ? savePdfCopy(kept, receiptFileName(payment.id, receipt.receiptNumber)) : download.mutate({ schoolId, paymentId: payment.id, receiptNumber: receipt.receiptNumber }, { onSuccess: paperRead.keep })
   // The paper is a PDF the server makes: it needs a connection, or the copy kept from when the page had one.
   const paperReady = online || !!kept
   const sharePdf = () =>
     share.mutate(
-      { paymentId: payment.id, schoolId, receiptNumber: receipt.receiptNumber, title: k('shareTitle', { number: receipt.receiptNumber, name: receipt.studentName }), kept },
+      { paymentId: payment.id, schoolId, receiptNumber: receipt.receiptNumber, title: k('shareTitle', { number: receipt.receiptNumber, name: receipt.studentName }), kept, onFresh: paperRead.keep },
       { onSuccess: (outcome) => outcome === 'downloaded' && toast.success(k('downloaded')) },
     )
 
