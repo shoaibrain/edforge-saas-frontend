@@ -120,6 +120,7 @@ export const FEATURE_KEYS = [
   'acadResidenceRoomRules',
   'acadTransportRiderDays',
   'acadNoticeReaders',
+  'acadTeacherNotices',
   'acadOfficeAssign',
   'acadFirstMessageFiles',
   'acadImageThumbnails',

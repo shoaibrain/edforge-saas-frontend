@@ -49,6 +49,7 @@ const bounced = http.get('/api/finance/schools/:schoolId/billing-messages', () =
 )
 
 const PAYMENTS = 'finance-payments-payments'
+const NEW_POST = 'academics-classes-new-post'
 const F = '/api/finance/schools/:schoolId'
 type PeriodSummary = (from: string, to: string) => ReturnType<typeof paymentsSummaryOf>
 /** A school's payments: its totals by period, and today's money by method. */
@@ -1264,4 +1265,26 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${RECEIPT}:voided`]: [paymentAs(voidedPayment)],
   [`${RECEIPT}:error`]: [bounced],
   [`${RECEIPT}:loading`]: [http.get('/api/finance/payments/:paymentId/receipt', held)],
+
+  // The school lets teachers write to their own classes' families, as the approved sheet offers them.
+  [`${NEW_POST}:teacher`]: [
+    http.get('/api/tenants/my/settings', ({ request }) =>
+      HttpResponse.json({ regional: workspaceSettingsDto().regional, ...(new URL(request.url).searchParams.get('include')?.includes('switches') && { featureSwitches: { ...switchesOn(), acadTeacherNotices: true } }) }),
+    ),
+  ],
+  [`${NEW_POST}:posted`]: [http.post(`${A}/classwork`, () => HttpResponse.json({ itemId: relatedId(SAMPLE.school.id, 'a1000001') }))],
+  [`${NEW_POST}:save-error`]: [http.post(`${A}/classwork`, () => HttpResponse.json({ message: 'Not saved' }, { status: 500 }))],
+  // The class's subjects come from its list of classrooms.
+  [`${NEW_POST}:loading`]: [http.get(`${A}/sections`, held)],
+  [`${NEW_POST}:error`]: [http.get(`${A}/sections`, failed('The classrooms'))],
+  // Nothing of its own: an empty message, a lost signal, and a reader who may not post.
+  [`${NEW_POST}:default`]: [],
+  [`${NEW_POST}:invalid`]: [],
+  [`${NEW_POST}:offline`]: [],
+  // A teacher whose school has not let staff write to their own classes yet.
+  [`${NEW_POST}:no-access`]: [
+    http.get('/api/tenants/my/settings', ({ request }) =>
+      HttpResponse.json({ regional: workspaceSettingsDto().regional, ...(new URL(request.url).searchParams.get('include')?.includes('switches') && { featureSwitches: { ...switchesOn(), acadSectionStaffWrite: false } }) }),
+    ),
+  ],
 }
