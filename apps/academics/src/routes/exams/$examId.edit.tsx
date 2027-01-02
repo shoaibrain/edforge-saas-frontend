@@ -7,13 +7,15 @@
 import { useEffect, useMemo } from 'react'
 import { useNavigate, useParams } from '@tanstack/react-router'
 import { toast } from 'sonner'
-import { EmptyState, LoadingState, NoAccess } from '@edforge/ui'
+import { readApiError } from '@edforge/api-client/errors'
+import { EmptyState, LoadingState, NoAccess, ReadState } from '@edforge/ui'
 import { ExamFormPage } from '../../components/exams/form/ExamFormPage'
 import { useExamsContext } from '../../hooks/useExamsContext'
 import { useExam, useYearExams } from '../../hooks/useExams'
 import { useExamCourses } from '../../hooks/useExamCourses'
 import { useExamScoresAll } from '../../hooks/useExamScores'
 import { useAcademicsI18n } from '../../lib/i18n'
+import { failedReads } from '../../lib/exams/reads'
 
 export function ExamEditPage() {
   const { t } = useAcademicsI18n()
@@ -41,7 +43,12 @@ export function ExamEditPage() {
 
   if (!ctx.perms.edit && !exam.isLoading) return <NoAccess title={t('noAccess.editExam')} who={t('noAccess.examsWho')} />
   if (exam.isLoading || papers.isLoading || year.isLoading || ctx.termsLoading || ctx.patternLoading || ctx.gradesLoading || locked) return <LoadingState className="py-24" label={t('examModule.form.loading')} />
-  if (exam.isError || !exam.data) return <EmptyState className="py-24" title={t('examModule.form.notFound')} />
+  const notFound = <EmptyState className="py-24" title={t('examModule.form.notFound')} />
+  if (!exam.data && readApiError(exam.error).status === 404) return notFound
+  // Saving from a form seeded with a failed read would drop papers or miss a clash.
+  const failed = failedReads([exam, ...ctx.reads, papers, ...(ctx.academicYearId ? [year] : [])])
+  if (failed.length) return <div className="p-6"><ReadState reads={failed}>{null}</ReadState></div>
+  if (!exam.data) return notFound
   return (
     <ExamFormPage
       key={exam.data.examId}
