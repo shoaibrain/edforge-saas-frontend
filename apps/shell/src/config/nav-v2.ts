@@ -205,6 +205,7 @@ interface PlaceMeta {
   requiresActiveSchool?: boolean
   requiresSchoolFeature?: NavItem['requiresSchoolFeature']
   requiresAcadFlag?: NavItem['requiresAcadFlag']
+  requiresAnySwitch?: NavItem['requiresAnySwitch']
 }
 
 /** What the frame needs to draw each place that has a page on uat. */
@@ -216,7 +217,7 @@ const META: Readonly<Record<string, PlaceMeta>> = {
   calendar: { labelKey: 'calendar', icon: CalendarDays, permission: { action: 'view', resource: 'calendar' } },
   // Settings opens Your profile, which every role has (pages/SettingsPage), so it asks for no permission.
   settings: { labelKey: 'settings', icon: Settings },
-  messages: { labelKey: 'messages', icon: MessageSquare, requiresActiveSchool: true },
+  messages: { labelKey: 'messages', icon: MessageSquare, requiresActiveSchool: true, requiresAnySwitch: ['acadConversations', 'acadSystemMessages'] },
   'academics-overview': { labelKey: 'overview', icon: LayoutGrid, permission: STUDENTS_VIEW },
   students: { labelKey: 'students', icon: GraduationCap, permission: STUDENTS_VIEW, requiresActiveSchool: true },
   classes: { labelKey: 'classes', icon: Presentation, permission: { action: 'view', resource: 'classes' }, requiresActiveSchool: true },
@@ -266,6 +267,7 @@ export interface V2Place {
   requiresActiveSchool?: boolean
   requiresSchoolFeature?: NavItem['requiresSchoolFeature']
   requiresAcadFlag?: NavItem['requiresAcadFlag']
+  requiresAnySwitch?: NavItem['requiresAnySwitch']
 }
 
 const GLYPHS = new Set<string>([
@@ -304,6 +306,8 @@ function placeOf(entry: NavEntry, role: V2Role, every: boolean): V2Place | null 
     requiresActiveSchool: meta.requiresActiveSchool,
     requiresSchoolFeature: meta.requiresSchoolFeature,
     requiresAcadFlag: meta.requiresAcadFlag,
+    // The capture build's sample school draws every approved place.
+    requiresAnySwitch: drawsEveryPlace() ? undefined : meta.requiresAnySwitch,
   }
 }
 
@@ -456,6 +460,17 @@ export interface V2Side {
   or: Record<string, string>
 }
 
+/** What People shows someone whose dock it isn't in: never the school's register, nor a residence or bus page. */
+export const VISITOR_PLACES: ReadonlySet<string> = new Set(['staff', 'leave'])
+
+/** A staff member on a People page their dock doesn't hold (a teacher on Staff): People's places show there too. */
+export function visitedModule(pathname: string, role: V2Role): { module: V2Module; place: string } | null {
+  const at = placeAtPath(pathname, role)
+  if (!at || role === 'parent' || role === 'student' || v2Lit(pathname, role).place) return null
+  const place = [at, OWNERS[at], OWNERS[OWNERS[at]]].find((id) => id && VISITOR_PLACES.has(id))
+  return place ? { module: 'people', place } : null
+}
+
 /**
  * What the desktop sidebar draws for a path (app/host.js `sidebar`): the role's dock and more above the
  * rule, Messages and Settings under it, and the module whose page you are on open in place with its pages.
@@ -486,20 +501,22 @@ function toNavItem(place: V2Place): NavItem {
     requiresActiveSchool: place.requiresActiveSchool,
     requiresSchoolFeature: place.requiresSchoolFeature,
     requiresAcadFlag: place.requiresAcadFlag,
+    requiresAnySwitch: place.requiresAnySwitch,
   }
 }
 
 const GROUPS = new Map<string, NavItemGroup[]>()
 
 /** Every place the role's frame can draw, as nav groups for the sidebar's ABAC filter. One stable array per role. */
-export function v2NavGroups(role: V2Role): NavItemGroup[] {
-  const key = `${role}|${drawsEveryPlace()}|${assignedNow().join()}`
+export function v2NavGroups(role: V2Role, visiting?: V2Module): NavItemGroup[] {
+  const key = `${role}|${drawsEveryPlace()}|${assignedNow().join()}|${visiting ?? ''}`
   let groups = GROUPS.get(key)
   if (!groups) {
     const own = rolePlaces(role)
-    const modules = own.dock.filter((p) => p.module).flatMap((p) => {
-      const m = modulePlaces(p.module!, role)
-      return [...m.dock, ...m.more].flatMap((x) => (x.or ? [x, x.or] : [x])).map((x) => ({ ...x, id: `${p.module}:${x.id}` }))
+    const held = own.dock.flatMap((p) => p.module ?? [])
+    const modules = [...new Set(visiting ? [...held, visiting] : held)].flatMap((module) => {
+      const m = modulePlaces(module, role)
+      return [...m.dock, ...m.more].flatMap((x) => (x.or ? [x, x.or] : [x])).map((x) => ({ ...x, id: `${module}:${x.id}` }))
     })
     groups = [{ id: `v2-${role}`, items: [...own.dock, ...own.more, ...own.last, ...modules].map(toNavItem) }]
     GROUPS.set(key, groups)

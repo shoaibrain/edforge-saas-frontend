@@ -130,7 +130,8 @@ export function comingUp(o: {
   }
 
   for (const x of o.exams) {
-    if (!days.includes(x.startDate) || !(x.gradeLevels ?? []).some((g) => o.grades.has(g))) continue
+    // With no classes yet there is no grade to narrow by: what the whole staff has next.
+    if (!days.includes(x.startDate) || (o.grades.size > 0 && !(x.gradeLevels ?? []).some((g) => o.grades.has(g)))) continue
     const first = sittings
       .filter((s) => s.day === x.startDate && s.e.startTime && (s.e.gradeLevelScope ?? []).some((g) => o.grades.has(g)))
       .sort((a, b) => a.e.startTime!.localeCompare(b.e.startTime!))[0]

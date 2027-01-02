@@ -4,6 +4,7 @@
  * who came in late.
  */
 
+import { registerTaken } from '@edforge/api-client/register-taken'
 import type { LeaveWord } from '@edforge/api-client/hooks'
 
 export interface AbsenceRecord {
@@ -78,10 +79,11 @@ interface DaySection {
   isComplete: boolean
   expected?: boolean
   keepsDailyRegister?: boolean
+  recordedCount?: number
 }
 
-/** The classes due to take attendance today, and those of them that haven't. */
-export function attendanceTaken(sections: readonly DaySection[]): { due: number; waiting: string[] } {
+/** The classes due to take attendance today, those of them that haven't, and whether anything is saved at all. */
+export function attendanceTaken(sections: readonly DaySection[]): { due: number; waiting: string[]; started: boolean } {
   const due = sections.filter((s) => (s.expected ?? s.keepsDailyRegister) !== false)
-  return { due: due.length, waiting: due.filter((s) => !s.isComplete).map((s) => s.sectionId) }
+  return { due: due.length, waiting: due.filter((s) => !registerTaken(s)).map((s) => s.sectionId), started: sections.some((s) => !!s.recordedCount) }
 }

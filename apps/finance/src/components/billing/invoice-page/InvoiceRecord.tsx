@@ -97,7 +97,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
   const billedTo = sends.at(-1)?.people[0]?.name
   const senders = useUserDisplayNames(sends.map((m) => m.sentBy))
   const history = [
-    ...events.map((e) => ({ key: e.key, at: e.at, title: e.kind === 'issued' ? k('issued') : e.title, sub: e.sub, time: '', strong: e.strong })),
+    ...[...events].reverse().map((e) => ({ key: e.key, at: e.at, title: e.kind === 'issued' ? k('issued') : e.title, sub: e.sub, time: '', strong: e.strong })),
     ...sends.map((m, i) => {
       const who = m.people[0]?.name
       const word = m.state === 'failed' ? 'messageFailed' : m.state === 'delivered' ? 'messageDelivered' : 'messageSent'
@@ -106,7 +106,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
     ...(request
       ? [{ key: request.id, at: request.requestedAt, title: k('voidAsked'), sub: k('voidAskedSub', { asker, name: approver }), time: '', strong: true }]
       : []),
-  ].sort((a, b) => (a.at ?? '').slice(0, 10).localeCompare((b.at ?? '').slice(0, 10)))
+  ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
   const undelivered = delivery.data?.some((d) => d.deliveryKnown && d.state === 'failed')
   const approving = useRef(false)
   const download = useDownloadInvoicePdf()
@@ -390,7 +390,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
         <div className="rcp-cols">
           {main}
           <div className="sticky top-18">
-            <div className="rcp-label">{k('asReceived')}</div>
+            <div className="rcp-label">{sends.some((m) => m.state !== 'failed') ? k('asReceived') : k('theInvoice')}</div>
             {paper}
           </div>
         </div>

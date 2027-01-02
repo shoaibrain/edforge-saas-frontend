@@ -24,7 +24,7 @@
  */
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { PanelLeft, Search } from 'lucide-react'
-import { Avatar, BackPill, BarActionButtons, TopBar as PhoneBar, Tooltip, cn, useBarLine, useHeadControlsPlace, usePublishedPageActions, useSchoolLinePlaces, useShellScroll, useShellScrollPart } from '@edforge/ui'
+import { Avatar, BackPill, BarActionButtons, TopBar as PhoneBar, Tooltip, cn, useBarLine, useHeadControlsPlace, usePublishedPageActions, useSchoolLinePlaces, useShellScroll, useShellScrollPart, type TopBarBack } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { type PhoneChrome } from '@edforge/config/phone-chrome'
 import { openAccountSheet } from '@edforge/config/account-sheet'
@@ -137,7 +137,7 @@ function LargeTitle({ title, tight }: { title: string; tight?: boolean }) {
 }
 
 /** "‹ Settings" on a Settings page: the way back to the Settings list. */
-function backToSettings(label: string) {
+function backToSettings(label: string): TopBarBack {
   return { label, href: '/settings' }
 }
 

@@ -423,29 +423,6 @@
       "roles": "Roles",
       "activity": "Activity"
     },
-    "pulse": {
-      "label": "Accounts at a glance",
-      "people": "People",
-      "peopleSub": "with an account",
-      "capped": "This workspace has more than {{cap}} people, so the totals are left out.",
-      "notCounted": "Not counted",
-      "unavailable": "Couldn't count right now.",
-      "loading": "Counting…",
-      "head_one": "{{count}} person with an account",
-      "head_other": "{{count}} people with an account",
-      "headUncounted": "Everyone with an account",
-      "breakdown": "{{active}} active · {{invited}} invited · {{expired}} expired · {{disabled}} disabled",
-      "onlineNow": "Online now",
-      "onlinePeople_one": "{{count}} person",
-      "onlinePeople_other": "{{count}} people",
-      "noneOnline": "No one else is here right now.",
-      "needsAttention": "Needs attention",
-      "checkNone": "Nothing to check.",
-      "expiredFlag_one": "invitation expired",
-      "expiredFlag_other": "invitations expired",
-      "invitedFlag_one": "not accepted yet",
-      "invitedFlag_other": "not accepted yet"
-    },
     "toolbar": {
       "search": "Search name or email",
       "searchLabel": "Search people",
@@ -627,6 +604,7 @@
       "lastTenantAdmin": "{{name}} is the only organization admin who can sign in. Make someone else an organization admin first.",
       "self": "You can't disable or demote your own account. Ask another organization admin to do it.",
       "emailInUse": "This email already has an account. Find the person in the list instead.",
+      "emailIsStaffRecord": "This email is on a staff record. Open that staff record and choose Give a login.",
       "alreadyActive": "{{name}} has already signed in, so there is no invite to resend.",
       "disabled": "{{name}}'s account is disabled. Enable it before sending a new invite.",
       "delegation": {
@@ -877,6 +855,9 @@
       "item": "Tuition fee",
       "paid": "Paid"
     }
+  },
+  "saveConflict": {
+    "schoolDays": "School days"
   },
   "serverErrors": {
     "lastAdmin": "This is the last organization admin who can sign in. Make someone else an organization admin first.",

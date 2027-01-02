@@ -63,7 +63,7 @@ async function openClassFromToday(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
   await page.getByRole('link', { name: /^Classes/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Your classes' })).toBeVisible()
-  await page.getByRole('link', { name: /^Your class .*3 students/ }).click()
+  await page.getByRole('link', { name: /Mathematics.*3 students/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: /Grade 9 Math/ })).toBeVisible()
   return page.getByRole('main')
 }
@@ -86,10 +86,8 @@ test.describe("A teacher's day", () => {
     await main.getByRole('button', { name: 'Take attendance' }).first().click()
 
     await expect(page.getByRole('heading', { level: 1, name: 'Grade 9 Math attendance' })).toBeVisible()
-    await page.getByRole('radiogroup', { name: 'Attendance for Bhavna Poudel' }).getByRole('radio', { name: 'Absent' }).click()
-    await expect(page.getByText('2 present · 1 absent · 0 late')).toBeVisible()
-    // An absence is saved only once it has a reason.
-    await page.getByRole('combobox', { name: 'Reason for Bhavna Poudel' }).selectOption('medical')
+    await page.getByRole('button', { name: 'Bhavna Poudel, here' }).click()
+    await expect(page.getByText('2 here · 1 absent · 0 late')).toBeVisible()
     await page.getByRole('button', { name: 'Save attendance' }).click()
 
     await expect.poll(() => rolls.length).toBe(1)
@@ -100,8 +98,6 @@ test.describe("A teacher's day", () => {
       ['stu-bhavna', 'absent'],
       ['stu-chandra', 'present'],
     ])
-    expect(rolls[0].records[1].excuseReason).toBe('medical')
-    await expect(page.getByRole('status').filter({ hasText: /saved/i }).first()).toBeVisible()
   })
 
   test('adds an assessment, enters scores and reads them back', async ({ page }) => {

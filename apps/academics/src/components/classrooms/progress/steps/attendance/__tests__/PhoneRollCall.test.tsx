@@ -197,7 +197,7 @@ describe('Take attendance on a phone', () => {
   it('a row another class marked says where, and still takes this class\'s own mark (edforge#1748)', () => {
     locks = [{ studentId: 's2', lockedBySectionId: 'other', lockedBySectionName: 'Science 7A', status: 'present' }]
     render(<Harness />)
-    expect(screen.getByText('Roll 2 · present in Science 7A')).toBeInTheDocument()
+    expect(screen.getByText('S-174 · present in Science 7A')).toBeInTheDocument()
     expect(screen.getByRole('radiogroup', { name: 'Attendance for Ben Garner' })).toBeInTheDocument()
     expect(screen.getByText('4 present · 0 absent · 0 late')).toBeInTheDocument()
     expect(saveBar()).toHaveTextContent('Save 4 marks')
@@ -211,7 +211,7 @@ describe('Take attendance on a phone', () => {
       { studentId: 's4', status: 'present' },
     ]
     render(<Harness />)
-    expect(screen.getByText('Roll 2 · Absent · Medical')).toBeInTheDocument()
+    expect(screen.getByText('S-174 · Absent · Medical')).toBeInTheDocument()
     // Saved (P-5 board 4): pills, the counts and Change; nothing to send, so no save bar.
     expect(screen.getByRole('status')).toHaveTextContent('Saved')
     expect(screen.getAllByText('3 present · 1 absent · 0 late').length).toBeGreaterThan(0)

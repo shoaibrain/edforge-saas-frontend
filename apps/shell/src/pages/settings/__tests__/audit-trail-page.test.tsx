@@ -144,6 +144,24 @@ function renderAt(url: string) {
 const auditCalls = (path: string) => mock(apiGet).mock.calls.filter(([url]) => url === path).map(([, params]) => params)
 
 describe('Unified role-scoped Activity feed (#1157)', () => {
+  it('adds the sign-in email only to accounts that share a name', async () => {
+    const other = 'dddddddd-0000-4000-8000-000000000004'
+    routes['/audit/people'] = () => ({ items: [{ ...disabled, subject: { userId: other }, target: { type: 'USER', id: other } }, roleAdded], hasMore: false })
+    routes[`/users/${other}`] = () => ({ userId: other, email: 'asha+staff@example.edu' })
+    routes[`/users/${ADMIN_ID}`] = () => ({ userId: ADMIN_ID, email: 'asha@example.edu' })
+    NAMES[other] = 'Asha Admin'
+    try {
+      renderAt('/settings/audit')
+      const feed = await screen.findByRole('grid', { name: 'Activity' })
+      await waitFor(() => expect(within(feed).getAllByText(/Asha Admin \(asha\+staff@example\.edu\)/).length).toBeGreaterThan(0))
+      expect(within(feed).getAllByText(/Asha Admin \(asha@example\.edu\)/).length).toBeGreaterThan(0)
+      expect(within(feed).queryByText(/Avery Example \(/)).toBeNull()
+      expect(mock(apiGet).mock.calls.some(([url]) => url === `/users/${AVERY_ID}`)).toBe(false)
+    } finally {
+      delete NAMES[other]
+    }
+  })
+
   it('merges people, academics, and finance audit newest first and hides field diffs behind Details', async () => {
     renderAt('/settings/audit')
     const feed = await screen.findByRole('grid', { name: 'Activity' })

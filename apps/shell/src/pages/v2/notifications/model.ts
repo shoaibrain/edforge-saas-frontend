@@ -1,3 +1,4 @@
+import { inAppWords } from '../messages/staff-inbox'
 import type { SystemMessageCategoryDto } from '@aibrains/shared-types'
 import type { SchoolMessage } from '@edforge/api-client/hooks'
 
@@ -27,6 +28,6 @@ export function isQuiet(quiet: { start: string; end: string } | null, now: strin
 /** The newest title the school sent in each category: what a lock screen would show. */
 export function examplesOf(notes: readonly SchoolMessage[]): Partial<Record<SystemMessageCategoryDto, string>> {
   const out: Partial<Record<SystemMessageCategoryDto, string>> = {}
-  for (const n of [...notes].sort((a, b) => b.deliveredAt.localeCompare(a.deliveredAt))) out[n.category] ??= n.title
+  for (const n of [...notes].sort((a, b) => b.deliveredAt.localeCompare(a.deliveredAt))) out[n.category] ??= inAppWords(n.title)
   return out
 }

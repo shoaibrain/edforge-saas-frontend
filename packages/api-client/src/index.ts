@@ -19,6 +19,7 @@ import { getIdToken, isSessionRevokedError, onUnauthorized } from '@edforge/auth
 import { installHostingGuard } from './hosting-guard'
 import { installRateLimitBackoff } from './rate-limit'
 import { isApiRequest as isRequestUnderBase } from './request-guard'
+import { installSessionRenewal } from './session-renewal'
 
 // ============================================================================
 // TYPES
@@ -78,6 +79,8 @@ export const api: AxiosInstance = axios.create({
 installRateLimitBackoff(api)
 // Before any app's own handler, so none of them reads a hosting answer as a refusal.
 installHostingGuard(api)
+// And so none of them signs anyone out over a token that can be renewed.
+installSessionRenewal(api)
 
 // ============================================================================
 // REQUEST INTERCEPTOR — JWT + tenant + correlation ID + role context
@@ -247,6 +250,7 @@ export async function apiGetImage(path: string): Promise<Blob> {
 }
 
 export type { AxiosError, AxiosInstance, AxiosRequestConfig }
+export { installSessionRenewal }
 export { installRateLimitBackoff, isApiBusyError, retryAfterMs, API_BUSY_EVENT, BUSY_MESSAGE_KEY, RATE_LIMIT_MAX_RETRIES } from './rate-limit'
 export { readApiError, readDomainCode, DOMAIN_ERROR_CODES, isCode, isRefusal, isTransientError, retryTransient, retrySingleHolder, singleHolderMessageKey, type ApiErrorInfo } from './errors'
 

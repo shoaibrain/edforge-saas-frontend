@@ -16,6 +16,7 @@ import { ABACContext, isListedSchool, type ABACContextValue } from '@edforge/aba
 import { featureSwitchesQuery } from '@edforge/api-client/features'
 import type { UserIdentity, Tenant, School, SchoolRole, SchoolYear, WorkspaceSettings, SchoolConfiguration } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
+import { SettingsUnreadable } from './settings-unreadable'
 import { useAuthStore, type AuthStore } from '../stores/auth.store'
 import { useAppStore, getSchoolSessionOwner, setSchoolSessionOwner } from '../stores/app.store'
 import { mapApiAcademicYear, tenantService } from '../services/tenant.service'
@@ -156,7 +157,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
     data: userProfile,
     isLoading: isUserProfileLoading,
     isFetched: isUserProfileFetched,
-    isError: isUserProfileError,
+    isLoadingError: isUserProfileLoadingError,
     refetch: refetchUserProfile,
   } = useQuery({
     queryKey: ['userProfile'],
@@ -329,6 +330,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
   const effectiveSchoolConfiguration = (schoolConfigurationData as SchoolConfiguration) ?? null
   // Stays true while a failed read is tried again, so onboarding doesn't put the loader back.
   const workspaceSettingsFailed = isWorkspaceSettingsFetched && !workspaceSettingsData
+  const settingsUnreadable = !!user?.tenantId && settingsSettled && !effectiveWorkspaceSettings
   const effectiveLockHolders = useMemo(() => workspaceSettingsData?.lockHolders ?? [], [workspaceSettingsData?.lockHolders])
 
   // Filter schools user has access to based on assignments
@@ -608,7 +610,8 @@ export function ShellProvider({ children }: ShellProviderProps) {
       theme,
       setTheme,
       navigate,
-      profileLoadFailed: isUserProfileError && !profileSynced,
+      // Stays true while a failed read is tried again.
+      profileLoadFailed: isUserProfileLoadingError || (isUserProfileFetched && !userProfile),
       retryProfileLoad: () => {
         void refetchUserProfile()
       },
@@ -641,8 +644,9 @@ export function ShellProvider({ children }: ShellProviderProps) {
       effectiveSchoolConfiguration,
       resolvedSettings,
       theme,
-      isUserProfileError,
-      profileSynced,
+      isUserProfileFetched,
+      isUserProfileLoadingError,
+      userProfile,
       refetchUserProfile,
     ]
   )
@@ -670,7 +674,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
   return (
     <ShellContext.Provider value={shellValue}>
       <ABACContext.Provider value={abacValue}>
-        {children}
+        <SettingsUnreadable.Provider value={settingsUnreadable}>{children}</SettingsUnreadable.Provider>
       </ABACContext.Provider>
     </ShellContext.Provider>
   )

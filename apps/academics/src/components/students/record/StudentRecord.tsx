@@ -14,15 +14,15 @@ import { Banknote, Pencil, Phone, Wallet, type LucideIcon, Send } from 'lucide-r
 import { ABACContext } from '@edforge/abac'
 import { RecordColumns, RecordGroup, RecordMore, RecordPageHead, RecordRow, recordButton } from '@edforge/ui'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
-import { getSchoolContext } from '@edforge/config/school-context-channel'
+import { getSchoolContext, navigateApp } from '@edforge/config/school-context-channel'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import { useCurrency } from '@edforge/types/use-currency'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { schoolDayOf, useSchoolSettings, useSchoolDate } from '@edforge/date-utils'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import { statusGroup } from '../../../lib/school/students'
+import { markedElsewhere, statusGroup } from '../../../lib/school/students'
 import { homeClassroom, relationshipLabel } from '../../../lib/school/studentRecord'
-import { unexplained, type RecordPageId } from '../../../lib/school/record'
+import { lateWhat, unexplained, type RecordPageId } from '../../../lib/school/record'
 import { isOmitted } from '../../../lib/school/optional-fields'
 import { useStudentDocuments } from '../../../hooks/useStudentDocuments'
 import { gradeName } from '../../school/curriculum/labels'
@@ -108,20 +108,17 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit, on
   const takes = useTakesPaymentFromRecord(student.schoolId)
   const pays = owing > 0 && ((sees.takePayment && takes) || data.persona === 'parent')
   const takeWords = data.persona === 'parent' ? 'Pay {amount}' : 'Take {amount}'
-  const take = () =>
-    void navigate(
-      data.persona === 'parent'
-        ? { to: '/parent-portal/fees' as never }
-        : ({ to: '/finance/counter', search: { studentId: student.studentId } } as never),
-    )
+  const take = () => navigateApp(data.persona === 'parent' ? '/parent-portal/fees' : `/finance/counter?studentId=${encodeURIComponent(student.studentId)}`)
   const job = pays && (!page || page === 'fees')
   // The admin and the accountant remind from a record, as drawn.
   const remind = useRemindFamily({ studentId: student.studentId, schoolId: data.schoolId, enabled: owing > 0 && (data.persona === 'admin' || data.persona === 'accountant'), k, day })
   const missed = data.sees.reason && data.term ? unexplained(data.term)[0] : undefined
+  // The student's own classroom; where every class has a subject, the classes that marked the day.
+  const ownClass = homeClassroom(student.classrooms)?.classroomId
   const absence = useAbsenceReason({
     studentId: student.studentId,
     schoolId: student.schoolId,
-    classroomId: homeClassroom(student.classrooms)?.classroomId,
+    classroomIds: ownClass ? [ownClass] : missed?.sectionId ? [missed.sectionId] : (missed?.classIds ?? []),
     enabled: data.persona === 'teacher' && !!missed,
   })
   const asks = absence.homeroom && !!missed && !page
@@ -143,7 +140,7 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit, on
       ? { label: student.fullName ?? student.firstName, onPress: () => open(null) }
       : sees.family
         ? { label: k('today'), href: '/home' }
-        : { label: k('students'), href: '/students' },
+        : { label: k('students'), href: '/academics/students' },
   })
 
   const home = homeClassroom(student.classrooms)
@@ -232,7 +229,7 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit, on
             {part}
           </Fragment>
         ))}
-        line={!sees.family && primary ? [k('familyLine', { name: primaryName, relationship: relationshipLabel(primary.relationship, t).toLocaleLowerCase() }), askOffice ? k('askOffice') : ''].filter(Boolean).join(' · ') : undefined}
+        line={!sees.family && primary ? [k('familyLine', { name: primaryName, relationship: relationshipLabel(primary.relationship, t).toLocaleLowerCase() }), askOffice ? k('askOffice') : '', markedElsewhere(primary) ? k('contactElsewhere') : ''].filter(Boolean).join(' · ') : undefined}
         contactLabel={primary ? k('contact', { name: primaryName }) : undefined}
         contact={!sees.family && callable?.phone ? [{ label: k('call'), icon: <Phone aria-hidden="true" />, href: `tel:${callable.phone}` }] : undefined}
         actions={
@@ -303,6 +300,7 @@ type Words = ReturnType<typeof useRecordFormat>['k']
 /** The latest published results: which exam, where the reader can be told, and the day they came out. */
 function gradesLine(data: StudentRecordData, k: Words, day: (date: string) => string, timeZone?: string): string {
   if (data.cardsFailed) return k('loadFailed')
+  if (data.cardsPending) return k('loading')
   const card = data.cards[data.cards.length - 1]
   if (!card) return k('gradesNone')
   const published = card.publishedAt ? k('published', { date: day(schoolDayOf(card.publishedAt, timeZone) ?? '') }) : k('gradesPublished')
@@ -372,15 +370,16 @@ function TermStrip({ data }: { data: StudentRecordData }) {
 }
 
 function Attention({ data, reasonFailed, onOpen }: { data: StudentRecordData; reasonFailed?: boolean; onOpen: (page: RecordPageId) => void }) {
-  const { k, money, day, formatDate } = useRecordFormat()
+  const { k, money, day, formatDate, i18n } = useRecordFormat()
   const weekday = (date: string) => formatDate(date.slice(0, 10), { weekday: 'long' })
   const late = data.money?.late
+  const what = late && lateWhat(late.bill, i18n.language)
   const missing = data.sees.reason && data.term ? unexplained(data.term)[0] : undefined
   if (!late && !missing) return null
   return (
     <RecordGroup heading={k('needsAttention')} tone="now">
       {late && (
-        <RecordRow title={k('feeLate', { count: late.days })} sub={k('dueOn', { amount: money(late.bill.amountDue), date: day(late.bill.dueDate) })} subTone="warn" onPress={() => onOpen('fees')} />
+        <RecordRow title={k(what!.key, { count: late.days, fee: what!.fee, period: what!.period })} sub={k('dueOn', { amount: money(late.bill.amountDue), date: day(late.bill.dueDate) })} subTone="warn" onPress={() => onOpen('fees')} />
       )}
       {missing && <RecordRow title={k('absenceNoReason', { date: day(missing.date) })} sub={reasonFailed ? k('loadFailed') : weekday(missing.date)} subTone="warn" onPress={() => onOpen('attendance')} />}
     </RecordGroup>

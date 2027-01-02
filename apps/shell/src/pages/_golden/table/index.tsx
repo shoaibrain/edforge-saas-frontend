@@ -560,7 +560,7 @@ export default function TableGolden() {
         <NoAccess
           title="Students is for school staff"
           who="Your child's record is on Today. The school office can help with anything else."
-          back={{ label: "Back to Today", href: "/" }}
+          back={{ label: "Back to Today", href: "/home" }}
           level={2}
         />
       </div>

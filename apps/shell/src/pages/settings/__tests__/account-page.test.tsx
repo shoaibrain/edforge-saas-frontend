@@ -4,7 +4,7 @@
  * are sent, the
  * account ID is copied rather than shown, and two-step comes from Cognito.
  */
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -55,7 +55,9 @@ vi.mock('@/services/users.service', () => ({
   usersService: { updateUser, startPhotoUpload: photo.start, completePhotoUpload: photo.complete, removePhoto: photo.remove },
 }))
 const imageRead = vi.hoisted(() => vi.fn((_path: string | null | undefined) => null as string | null))
+const stripImageMetadata = vi.hoisted(() => vi.fn(async (file: File, _opts?: unknown) => file))
 vi.mock('@edforge/api-client/photos', async (importOriginal) => ({ ...(await importOriginal<object>()), useApiImage: (path: string | null | undefined) => imageRead(path) }))
+vi.mock('@edforge/ui/photo', async (importOriginal) => ({ ...(await importOriginal<object>()), stripImageMetadata: (file: File, opts?: unknown) => stripImageMetadata(file, opts) }))
 vi.mock('@/hooks/useStudentIdentity', () => ({
   useStudentIdentity: () => ({ studentId: STUDENT_ID, studentProfile: { studentId: STUDENT_ID, dateOfBirth: student.dateOfBirth } }),
 }))
@@ -87,10 +89,9 @@ function profileOf(user: UserIdentity, overrides: Partial<UserResponseDto> = {})
   }
 }
 
-function renderPage(user: UserIdentity, profile = profileOf(user)) {
+function renderPage(user: UserIdentity, profile = profileOf(user), qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })) {
   state.user = user
   state.profile = profile
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   return render(
     <QueryClientProvider client={qc}>
       <AccountPage />
@@ -300,12 +301,66 @@ describe('Your profile', () => {
     vi.unstubAllGlobals()
   })
 
-  it('offers to change or remove a photo the person has', async () => {
+  it('offers to change or remove a photo the person has and refreshes the users list', async () => {
     photo.remove.mockResolvedValue(undefined)
-    renderPage(PERSONAS.teacher, profileOf(PERSONAS.teacher, { photoUrl: '/users/u/photo?v=1', photoVersion: '1' }))
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+    const invalidate = vi.spyOn(qc, 'invalidateQueries')
+    renderPage(PERSONAS.teacher, profileOf(PERSONAS.teacher, { photoUrl: '/users/u/photo?v=1', photoVersion: '1' }), qc)
     expect(screen.getByRole('button', { name: 'Change photo' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Remove photo' }))
     await waitFor(() => expect(photo.remove).toHaveBeenCalledWith(PERSONAS.teacher.id))
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['user', PERSONAS.teacher.id] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['users'] })
+    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['staff'] })
+  })
+
+  describe('someone on the staff: backend atomically syncs USER -> active STAFF (edforge#2842)', () => {
+    const png = new File(['x'], 'me.png', { type: 'image/png' })
+    const onStaff = () => profileOf(PERSONAS.teacher, { staffId: 'staff-1', photoUrl: '/users/u/photo?v=1', photoVersion: '1' })
+
+    beforeEach(() => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200 }))
+      photo.start.mockResolvedValue({ uploadUrl: 'https://uploads.test/photos/u/2.png', key: 'photos/u/2.png', headers: {}, expiresIn: 300 })
+      photo.complete.mockResolvedValue({ photoVersion: '2', photoUrl: '/users/u/photo?v=2' })
+      photo.remove.mockResolvedValue(undefined)
+    })
+    afterEach(() => vi.unstubAllGlobals())
+
+    it('uploads once via the USER endpoint and refreshes user, staff and people queries', async () => {
+      vi.stubGlobal('createImageBitmap', vi.fn())
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+      const invalidate = vi.spyOn(qc, 'invalidateQueries')
+      renderPage(PERSONAS.teacher, onStaff(), qc)
+      fireEvent.change(screen.getByLabelText('Change photo', { selector: 'input' }), { target: { files: [png] } })
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Your photo is saved.'))
+      expect(stripImageMetadata).toHaveBeenCalledTimes(1)
+      expect(photo.start).toHaveBeenCalledWith(PERSONAS.teacher.id, { contentType: 'image/png', size: 1 })
+      expect(photo.complete).toHaveBeenCalledWith(PERSONAS.teacher.id, 'photos/u/2.png')
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ['user', PERSONAS.teacher.id] })
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ['users'] })
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ['staff'] })
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ['people'] })
+    })
+
+    it('reports failure when sign-in save fails', async () => {
+      photo.complete.mockRejectedValue(new Error('sign-in save failed'))
+      renderPage(PERSONAS.teacher, onStaff())
+      fireEvent.change(screen.getByLabelText('Change photo', { selector: 'input' }), { target: { files: [png] } })
+      await waitFor(() => expect(toast.error).toHaveBeenCalled())
+      expect(toast.success).not.toHaveBeenCalled()
+    })
+
+    it('removes via the USER endpoint only and refreshes staff and people queries', async () => {
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+      const invalidate = vi.spyOn(qc, 'invalidateQueries')
+      renderPage(PERSONAS.teacher, onStaff(), qc)
+      fireEvent.click(screen.getByRole('button', { name: 'Remove photo' }))
+      await waitFor(() => expect(photo.remove).toHaveBeenCalledWith(PERSONAS.teacher.id))
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ['user', PERSONAS.teacher.id] })
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ['users'] })
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ['staff'] })
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ['people'] })
+    })
   })
 
   it('shows a student their picture with no photo control while the school keeps self-photos off (A-1)', async () => {

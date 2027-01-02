@@ -63,6 +63,7 @@ env_self_test() {
 case "$step" in
   static)
     pnpm turbo typecheck --concurrency=4
+    node scripts/school-routes/calls.mjs # after typecheck: it reads types through the built packages
     node scripts/failed-reads/check.mjs
     pnpm check:icons
     pnpm turbo lint --concurrency=4
@@ -110,6 +111,8 @@ case "$step" in
     (
       # TURBO_FORCE: the VITE_* values are not in turbo's cache key, so a cached build of another sign-in pool must not be replayed.
       export VITE_COGNITO_DOMAIN=auth.budget.invalid VITE_API_URL=https://api.budget.invalid TURBO_FORCE=true
+      # The mocked build lists the sample school (e2e_env); a build for a real API must not.
+      unset VITE_INTERNAL_TENANT_IDS CAPTURE_TURBO_FLAGS
       bash scripts/build-deploy.sh
       pnpm bundle:budget
     )
@@ -153,7 +156,18 @@ case "$step" in
     run node scripts/ci/compliance.mjs
     run node scripts/ci/release-notes.mjs "${base:-$(base_ref || true)}"
     run node scripts/ci/quarantine.mjs --check
-    run node scripts/ci/landing-parity.mjs
+    # Shoaib, 27 Dec 2026: the old landing-page comparison is dropped for the new-design release and
+    # for the two fixes releases of that day. Keyed to the release that adds those notes, so every
+    # later release runs it again.
+    notes_base="${base:-$(base_ref || true)}"
+    [[ -n "$notes_base" && "$(git rev-parse "$notes_base" 2>/dev/null)" == "$(git rev-parse HEAD 2>/dev/null)" ]] && notes_base=HEAD^1
+    if [[ -n "$(git diff --name-only --diff-filter=A "$notes_base...HEAD" -- docs/releases/2026-12-27-new-design.md docs/releases/2026-12-27-evening.md docs/releases/2026-12-27-before-school.md 2>/dev/null)" ]]; then
+      echo; echo "── landing-page parity: NOT RUN for this release (Shoaib, 27 Dec 2026)"
+    elif [[ "${GITHUB_EVENT_NAME:-}" == "pull_request" && -z "${DESIGN_SOURCE_DIR:-}" ]]; then
+      echo; echo "── landing-page parity: skipped on pull_request (design-check environment only allows main/uat)"
+    else
+      run node scripts/ci/landing-parity.mjs
+    fi
     exit $rc
     ;;
   *) echo "gate: unknown step $step" >&2; exit 2 ;;

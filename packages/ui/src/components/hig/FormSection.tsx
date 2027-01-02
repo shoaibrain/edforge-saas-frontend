@@ -5,13 +5,13 @@
  * 16px on phones) with a header, a footer that says what the fields affect,
  * and a section-level error for server refusals.
  *
- * StickySaveBar: a floating glass pill over the bottom of the content pane
- * (the kit's `.savebar`), with a spacer in the page's flow so it never covers
- * the last row. Inside a Sheet use the sheet's `footer`.
+ * StickySaveBar: the kit's `.savebar` along the foot of the content pane, with
+ * a spacer in the page's flow so it never covers the last row. Inside a Sheet
+ * use the sheet's `footer`.
  */
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { cn } from '../../utils'
-import { Button } from '../Button'
+import { usePaneLeft } from '../states/SaveBar'
 import { useIsPhone } from '../../hooks/useBreakpoint'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 
@@ -63,8 +63,6 @@ export interface StickySaveBarAction {
   busy?: boolean
   /** E.g. "Saving…", announced while busy. */
   busyLabel?: string
-  /** `secondary`: muted while the action is not ready yet (it says what is missing). */
-  tone?: 'primary' | 'secondary' | 'danger'
   /** The id of an element that explains the action, e.g. why it cannot run yet. */
   describedBy?: string
 }
@@ -75,7 +73,7 @@ export interface StickySaveBarProps {
   secondary?: { label: string; onPress: () => void }
   /** A control before the buttons, e.g. an "Add another" switch on a create form. */
   leading?: ReactNode
-  /** One line above the button: "38 present · 2 absent · 1 late". */
+  /** The outcome, beside the button (above it on touch): "38 present · 2 absent · 1 late". */
   summary?: ReactNode
   /** "Saved", "Unsaved changes", "Not saved: check your connection". */
   status?: ReactNode
@@ -84,17 +82,11 @@ export interface StickySaveBarProps {
   /** `always` for task screens (attendance, marks); `dirty` for edit forms. @default 'always' */
   show?: 'always' | 'dirty'
   dirty?: boolean
-  /**
-   * The summary sits beside the button and wraps above it when the row is
-   * too narrow (`stacked`). `inline`: from 768 px the summary never wraps
-   * above the buttons (a desktop form's footer). @default 'stacked'
-   */
-  layout?: 'stacked' | 'inline'
   className?: string
 }
 
 const STATUS_TONE = {
-  neutral: 'text-[rgb(var(--text-secondary))]',
+  neutral: '',
   warning: 'text-[rgb(var(--state-warning-fg))]',
   success: 'text-[rgb(var(--state-success-fg))]',
   danger: 'text-[rgb(var(--state-danger-fg))]',
@@ -144,46 +136,14 @@ function useSaveBarDevice(): SaveBarDevice {
   return phone ? 'phone' : touch ? 'ipad' : 'desktop'
 }
 
-/** The content pane's left and right edges, so the floating bar sits over the content, never over the sidebar. */
-function usePaneEdges(bar: RefObject<HTMLElement | null>, shown: boolean): { left: number; right: number } | null {
-  const [edges, setEdges] = useState<{ left: number; right: number } | null>(null)
-  useLayoutEffect(() => {
-    if (!shown) return
-    const pane = bar.current?.closest('#main-content') ?? document.getElementById('main-content')
-    const read = () => {
-      const r = pane?.getBoundingClientRect()
-      const next = r && r.width > 0 ? { left: Math.round(r.left), right: Math.round(window.innerWidth - r.right) } : null
-      setEdges((prev) => (prev && next && prev.left === next.left && prev.right === next.right ? prev : next))
-    }
-    read()
-    window.addEventListener('resize', read)
-    const observer = pane && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(read) : null
-    if (pane) observer?.observe(pane)
-    return () => {
-      window.removeEventListener('resize', read)
-      observer?.disconnect()
-    }
-  }, [bar, shown])
-  return edges
-}
-
-/** Where the pill floats (the kit's `.savebar`): phone 10px in and 28px up; iPad 560px, centred; desktop 32px in from the pane, 20px up. */
-function pillPlace(device: SaveBarDevice, edges: { left: number; right: number } | null, lift: number): CSSProperties {
-  const left = edges?.left ?? 0
-  const right = edges?.right ?? 0
-  const up = (px: number) => (lift > 0 ? `${lift + 10}px` : `calc(${px}px + var(--content-safe-bottom, 0px))`)
-  if (device === 'ipad') return { left: `calc(${left}px + (100vw - ${left + right}px - 560px) / 2)`, width: 560, bottom: up(28) }
-  if (device === 'desktop') return { left: left + 32, right: right + 32, bottom: up(20) }
-  return { left: left + 10, right: right + 10, bottom: up(28) }
-}
-
 /**
- * The save bar of a task screen or an edit form (FS-8, the kit's `.savebar`):
- * a floating frosted-glass pill, the summary beside one filled button that
- * names the result (P-2, P-4). A spacer in the page's flow keeps the last row
- * clear of it, and its height is published as `--ef-savebar-h` for anything
- * else that floats over the page. With the soft keyboard up it rides above
- * the keyboard.
+ * The save bar of a task screen or an edit form (BB-2, the kit's `.savebar`):
+ * flat on the foot of the screen on its own scroll edge, the outcome beside one
+ * filled button that names the result (P-2, P-4). On a phone and an iPad it is
+ * the task dock: the outcome on its own row, the buttons as 54px pills (DK-16).
+ * A spacer in the page's flow keeps the last row clear of it, and its height is
+ * published as `--ef-savebar-h` for anything else that floats over the page.
+ * With the soft keyboard up it rides above the keyboard.
  */
 export function StickySaveBar({
   primary,
@@ -194,74 +154,63 @@ export function StickySaveBar({
   statusTone = 'neutral',
   show = 'always',
   dirty = false,
-  layout = 'stacked',
   className,
 }: StickySaveBarProps) {
-  const inline = layout === 'inline'
   const statusId = useId()
   const bar = useRef<HTMLDivElement>(null)
   const shown = show !== 'dirty' || dirty
   useSaveBarHeight(bar, shown)
   const lift = useKeyboardLift()
   const device = useSaveBarDevice()
-  const edges = usePaneEdges(bar, shown)
+  const left = usePaneLeft(bar, shown)
   if (!shown) return null
-  const desktop = device === 'desktop'
 
   return (
     <>
-      {/* The page's room for the pill: its height plus the gap under it. */}
-      <div aria-hidden="true" data-save-bar-room="" className="h-[calc(var(--ef-savebar-h,72px)+2.5rem+var(--content-safe-bottom,0px))] flex-none" />
-    <div
-      ref={bar}
-      data-save-bar=""
-      data-device={device}
-      style={pillPlace(device, edges, lift)}
-      className={cn(
-        'ef-glass fixed z-20 flex flex-wrap items-center gap-x-2.5 gap-y-2 p-2',
-        // In px, not rounded-full: at large text the pill is several rows tall.
-        desktop ? 'rounded-[var(--radius-lg)]' : 'rounded-[32px]',
-        className,
-      )}
-    >
-      {(summary || status) && (
-        <div
-          className={cn(
-            'flex min-w-0 flex-1 basis-32 flex-wrap items-baseline gap-x-3 gap-y-0.5 pl-2.5 text-sm leading-[1.125rem] text-[rgb(var(--text-secondary))]',
-            inline && 'md:basis-0',
-          )}
-        >
-          {summary && <span aria-live="polite" className="font-semibold text-[rgb(var(--text-primary))]">{summary}</span>}
-          {status && (
-            <span id={statusId} role="status" className={STATUS_TONE[statusTone]}>
-              {status}
-            </span>
-          )}
-        </div>
-      )}
-      {/* With two buttons, the second wraps to its own row rather than run off the screen. */}
-      <div className={cn('flex max-w-full min-w-0 items-center justify-end gap-2', secondary && 'flex-wrap', summary || status ? 'ml-auto flex-none' : 'flex-1')}>
+      {/* The page's room for the bar. */}
+      <div aria-hidden="true" data-save-bar-room="" className="h-[calc(var(--ef-savebar-h,72px)+1rem)] flex-none" />
+      <div
+        ref={bar}
+        data-save-bar=""
+        data-device={device}
+        data-kb={lift > 0 ? '' : undefined}
+        style={{ left: device === 'desktop' && left !== null ? left : undefined, bottom: lift > 0 ? lift : undefined }}
+        className={cn('ef-savebar', className)}
+      >
+        {(summary || status) && (
+          <div className="sum">
+            {summary && <b aria-live="polite">{summary}</b>}
+            {status && (
+              <small id={statusId} role="status" className={STATUS_TONE[statusTone]}>
+                {status}
+              </small>
+            )}
+          </div>
+        )}
         {leading}
         {secondary && (
-          <Button variant="ghost" size="lg" onClick={secondary.onPress} className="flex-none px-3">
+          <button type="button" className="ef-btn plain" onClick={secondary.onPress}>
             {secondary.label}
-          </Button>
+          </button>
         )}
-        <Button
+        <button
           type={primary.type ?? 'button'}
           form={primary.form}
-          size="lg"
-          variant={primary.tone ?? 'primary'}
-          onClick={primary.onPress}
+          className="ef-btn filled"
+          // Busy stays focusable, as Button's does: a disabled button drops the keyboard's place. It refuses the press itself.
+          onClick={(event) => {
+            if (primary.busy) event.preventDefault()
+            else primary.onPress?.()
+          }}
           disabled={primary.disabled}
-          isLoading={primary.busy}
+          aria-busy={primary.busy || undefined}
+          aria-disabled={(primary.busy && !primary.disabled) || undefined}
           aria-describedby={[status ? statusId : '', primary.describedBy ?? ''].filter(Boolean).join(' ') || undefined}
-          className={cn('h-auto min-w-0 px-5.5 py-2 text-base whitespace-normal md:min-w-44', secondary ? 'flex-auto' : 'flex-1', desktop ? 'min-h-11 rounded-[var(--radius-md)]' : 'min-h-12 rounded-full')}
         >
+          {primary.busy && <span className="ef-spin" aria-hidden="true" />}
           {primary.busy && primary.busyLabel ? primary.busyLabel : primary.label}
-        </Button>
+        </button>
       </div>
-    </div>
     </>
   )
 }

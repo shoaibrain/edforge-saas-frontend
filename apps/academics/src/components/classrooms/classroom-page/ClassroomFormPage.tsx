@@ -198,7 +198,7 @@ export function ClassroomFormPage(props: ClassroomFormPageProps) {
       <ReadOnlyFormNotice
         title={name ? t('classrooms.page.editTitle', { name }) : t('classrooms.page.editTitleUnnamed')}
         message={t('classrooms.page.readOnlyEdit')}
-        back={section ? { label: t('classrooms.page.backToClassroom'), href: `/classrooms/${section.sectionId}` } : { label: t('classrooms.page.backToClassrooms'), href: '/classrooms' }}
+        back={section ? { label: t('classrooms.page.backToClassroom'), href: `/academics/classrooms/${section.sectionId}` } : { label: t('classrooms.page.backToClassrooms'), href: '/academics/classrooms' }}
       />
     )
   }
@@ -207,7 +207,7 @@ export function ClassroomFormPage(props: ClassroomFormPageProps) {
       <ReadOnlyFormNotice
         title={t('classrooms.page.createTitle')}
         message={t('classrooms.page.readOnlyCreate')}
-        back={{ label: t('classrooms.page.backToClassrooms'), href: '/classrooms' }}
+        back={{ label: t('classrooms.page.backToClassrooms'), href: '/academics/classrooms' }}
       />
     )
   }

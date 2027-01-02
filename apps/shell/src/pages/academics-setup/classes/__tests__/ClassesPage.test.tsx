@@ -23,6 +23,7 @@ const svc = vi.hoisted(() => ({
   schoolUnread: false,
   apiGet: vi.fn(),
   year: vi.fn(),
+  enrolment: vi.fn(),
   profile: vi.fn(),
   bells: vi.fn(),
   updateBell: vi.fn(),
@@ -51,7 +52,7 @@ vi.mock('@/lib/shell-context', () => ({
 }))
 vi.mock('@/lib/settings/archetype', () => ({ useArchetype: () => 'GENERIC' }))
 vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<typeof Api>()), apiGet: svc.apiGet }))
-vi.mock('@/services/home.service', () => ({ getCurrentAcademicYear: svc.year }))
+vi.mock('@/services/home.service', () => ({ getCurrentAcademicYear: svc.year, getEnrollmentSummary: svc.enrolment }))
 vi.mock('@/services/shift-profile.service', () => ({ getShiftProfile: svc.profile }))
 vi.mock('@/services/bell-schedule.service', async (importOriginal) => ({
   ...(await importOriginal<typeof BellService>()),
@@ -78,10 +79,16 @@ const LATE = { ...BELLS[0]!, bellScheduleId: 'bell-late', bellScheduleName: 'Lat
 
 function serve({ bells = BELLS as unknown[] } = {}) {
   svc.year.mockResolvedValue(YEAR)
+  svc.enrolment.mockResolvedValue({})
   svc.profile.mockResolvedValue(PROFILE)
   svc.bells.mockResolvedValue({ items: bells, total: bells.length, hasMore: false })
   svc.apiGet.mockImplementation((path: string) =>
-    Promise.resolve(path === '/academics/sections/summary' ? { items: CLASSROOMS } : path === '/academics/courses' ? { items: COURSES, hasMore: false } : {}),
+    Promise.resolve(
+      path === '/academics/sections/summary' ? { items: CLASSROOMS }
+        : path === '/academics/courses' ? { items: COURSES, hasMore: false }
+        : path === '/schools/school-hill' ? { enabledGradeLevels: svc.grades, gradeLevelLabels: svc.labels }
+        : {},
+    ),
   )
   svc.updateBell.mockResolvedValue({})
   svc.patchGrades.mockResolvedValue({})
@@ -140,6 +147,13 @@ describe('desktop (DeskClasses)', () => {
   it('offers no Add a grade when the school did not answer: saving would replace the whole grade list', async () => {
     svc.grades = []
     svc.failed = true
+    renderPage()
+    expect(await screen.findByRole('button', { name: /Try again/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Add a grade/ })).toBeNull()
+  })
+
+  it('counts no students when the enrolment read fails: it asks to try again', async () => {
+    svc.enrolment.mockRejectedValue(new Error('down'))
     renderPage()
     expect(await screen.findByRole('button', { name: /Try again/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Add a grade/ })).toBeNull()
@@ -296,6 +310,18 @@ describe('grade form (DeskGradeForm)', () => {
     expect(svc.patchGrades).toHaveBeenCalledWith('school-hill', { enabledGradeLevels: ['NUR', '1', '2', '3', '11'], gradeLevelLabels: {} })
     expect(svc.updateBell.mock.calls[0]!.slice(1, 3)).toEqual(['bell-morning', { gradeLevels: ['PG', 'NUR', '3'] }])
     expect(screen.queryByRole('radio', { name: /Nursery/ })).not.toBeInTheDocument()
+  })
+
+  it('keeps a grade someone else added after the page loaded', async () => {
+    route.search = { grade: 'new' }
+    const usual = svc.apiGet.getMockImplementation()!
+    svc.apiGet.mockImplementation((path: string) =>
+      path === '/schools/school-hill' ? Promise.resolve({ enabledGradeLevels: [...svc.grades, '4'], gradeLevelLabels: {}, version: 9 }) : usual(path),
+    )
+    renderPage()
+    fireEvent.click(await screen.findByRole('radio', { name: /Grade 3/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add grade' }))
+    await waitFor(() => expect(svc.patchGrades).toHaveBeenCalledWith('school-hill', { enabledGradeLevels: ['NUR', '1', '2', '3', '4', '11'], gradeLevelLabels: {}, expectedVersion: 9 }))
   })
 
   it('links Add a classroom to the new classroom form, on that grade (#1038)', async () => {
