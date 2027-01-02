@@ -158,6 +158,16 @@ const NO_CLASSES = [
     return HttpResponse.json({ schoolId: params.schoolId, from, to, items })
   }),
 ]
+/**
+ * The school's day as the server lists it: only lessons that meet. The shared day fills a free
+ * period with a class that has no lesson and no teacher, which reads as a class without one.
+ */
+const LESSONS_ONLY = http.get(`${A}/sections`, ({ request }) => {
+  const q = new URL(request.url).searchParams
+  if (q.get('view') !== 'timetable' || q.get('from') || q.get('teacher')) return undefined
+  const periods = periodsOn(TODAY).filter((p) => p.order < 4 || p.courseName || p.staff.length)
+  return HttpResponse.json({ date: TODAY, schoolId: SAMPLE.school.id, isSchoolDay: true, bell: { bellScheduleId: null, name: null, dayType: null, source: 'class_periods' }, periods })
+})
 const PRINCIPAL_TEACHES = [{ order: 3, section: 'Grade 12 A', course: 'Government' }, { order: 7, section: 'Grade 11 A', course: 'Civics' }]
 /** A principal who also teaches two periods, as drawn: Government in Period 3 and Civics after lunch. */
 const TEACHES = [
@@ -165,7 +175,8 @@ const TEACHES = [
     const q = new URL(request.url).searchParams
     if (q.get('view') !== 'timetable' || q.get('from') || q.get('teacher')) return undefined
     const { staffId, firstName, lastName } = sessionPersona('principal').persona
-    const periods = periodsOn(TODAY).map((p) => {
+    // The same lessons as the ordinary day: a free period filled with a teacherless class is not one.
+    const periods = periodsOn(TODAY).filter((p) => p.order < 4 || p.courseName || p.staff.length).map((p) => {
       const taught = PRINCIPAL_TEACHES.find((t) => t.order === p.order && t.section === p.sectionName)
       return taught && staffId ? { ...p, sectionId: `taught-${p.sectionId}`, courseName: taught.course, staff: [staffRef(staffNamed(`${firstName} ${lastName}`))] } : p
     })
@@ -962,6 +973,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
         ],
       })
     }),
+    LESSONS_ONLY,
   ],
   [`${TODAY_PAGE}:not-taken`]: [
     http.get(`${A}/schools/:schoolId/residential-roll-call-alerts`, ({ request }) => {
