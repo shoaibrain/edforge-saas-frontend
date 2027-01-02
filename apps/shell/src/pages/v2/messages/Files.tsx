@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, CircleAlert, Clock, FileText, FileX, Image as ImageIcon, LoaderCircle, X } from 'lucide-react'
+import { Check, CircleAlert, Clock, FileText, FileX, Image as ImageIcon, X } from 'lucide-react'
 import { MESSAGE_ATTACHMENT_MAX_BYTES, MESSAGE_ATTACHMENT_TYPES, MESSAGE_MAX_ATTACHMENTS } from '@aibrains/shared-types'
 import { focusRing, PdfPaper, useOnlineStatus } from '@edforge/ui'
 import { stripImageMetadata } from '@edforge/ui/photo'
@@ -109,26 +109,18 @@ function Checking({ file, schoolId, conversationId, role, checked }: { file: Dra
 
 const BAD: ReadonlyArray<DraftFile['status']> = ['rejected', 'failed', 'wrongType', 'tooBig']
 
-/** The chosen file, small: the photo itself, or a PDF's own first page. */
-function DraftPicture({ file, image, name }: { file?: Blob; image: boolean; name: string }) {
+/** The chosen file, small: the photo itself, or a file mark for a PDF. */
+function DraftPicture({ file }: { file?: Blob }) {
   const [url, setUrl] = useState<string>()
   useEffect(() => {
-    if (!file) return
+    if (!file?.type.startsWith('image/')) return
     const made = URL.createObjectURL(file)
     setUrl(made)
     return () => URL.revokeObjectURL(made)
   }, [file])
   return (
     <span data-file-art="thumb" aria-hidden="true" className="grid h-10 w-10 flex-none place-items-center overflow-hidden">
-      {file && url && image ? (
-        <img src={url} alt="" className="h-10 w-10 rounded-[var(--radius-sm)] object-cover" />
-      ) : file && !image ? (
-        <span className="block w-7.5">
-          <PdfPaper file={file} label={name} silent className="rounded-none! bg-transparent! shadow-none! [&_[role=status]]:invisible" />
-        </span>
-      ) : (
-        <FileText className="h-6 w-6 text-[rgb(var(--text-secondary))]" />
-      )}
+      {url ? <img src={url} alt="" className="h-10 w-10 rounded-[var(--radius-sm)] object-cover" /> : <FileText className="h-6 w-6 text-[rgb(var(--text-secondary))]" />}
     </span>
   )
 }
@@ -139,10 +131,10 @@ export function FileTray({ files, actions, schoolId, conversationId, role, onlin
   if (!files.length) return null
   const line = (f: DraftFile) => {
     if (f.status === 'waiting') return [<Clock key="i" aria-hidden="true" className="h-3.5 w-3.5" />, t(online ? 'files.uploading' : 'files.waiting')]
-    if (f.status === 'uploading') return [<LoaderCircle key="i" aria-hidden="true" className="h-3.5 w-3.5 motion-safe:animate-spin" />, t('files.uploading')]
-    if (f.status === 'checking') return [<LoaderCircle key="i" aria-hidden="true" className="h-3.5 w-3.5 motion-safe:animate-spin" />, t('files.checking')]
+    if (f.status === 'uploading') return [null, t('files.uploading')]
+    if (f.status === 'checking') return [<span key="i" aria-hidden="true" className="h-3 w-3 flex-none rounded-full border-2 border-[rgb(var(--track))] border-t-[rgb(var(--tint))] motion-safe:animate-spin" />, t('files.checking')]
     if (f.status === 'ready') return [<Check key="i" aria-hidden="true" strokeWidth={3} className="h-3.25 w-3.25 text-[rgb(var(--state-success-fg))]" />, t('files.ready', { size: sizeOf(f.size, i18n.language) })]
-    return [<CircleAlert key="i" aria-hidden="true" className="h-3.5 w-3.5" />, t(`files.${f.status}`)]
+    return [<CircleAlert key="i" aria-hidden="true" className="h-3.5 w-3.5 flex-none" />, t(`files.${f.status}`)]
   }
   return (
     <ul aria-label={t('files.tray')} className="m-0 flex list-none flex-col gap-1.5 p-0">
@@ -151,10 +143,16 @@ export function FileTray({ files, actions, schoolId, conversationId, role, onlin
         const rejected = f.status === 'rejected'
         return (
           <li key={f.key} data-clarity-mask="true" data-status={f.status} className={`flex items-center gap-2.5 rounded-[12px] py-2 pr-2 pl-2.5 ${rejected ? 'bg-[rgb(var(--state-danger-bg))]' : 'bg-[rgb(var(--background-tertiary))]'}`}>
-            <DraftPicture file={f.preview} image={f.type.startsWith('image/')} name={f.name} />
+            <DraftPicture file={f.preview} />
             <span className="min-w-0 flex-1">
-              <b className={`block truncate text-sm font-semibold ${rejected ? 'text-[rgb(var(--state-danger-fg))]' : ''}`}>{f.name}</b>
-              <small role={bad ? 'alert' : 'status'} className={`flex items-center gap-1.5 text-phone-footnote ${bad ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--text-secondary))]'}`}>
+              <b className={`block truncate text-sm leading-5 font-medium ${rejected ? 'text-[rgb(var(--state-danger-fg))]' : ''}`}>{f.name}</b>
+              {/* How far isn't known, so the bar only says that something is moving. */}
+              {f.status === 'uploading' && (
+                <span aria-hidden="true" className="mt-1 mb-0.75 block h-1 overflow-hidden rounded-[2px] bg-[rgb(var(--track))]">
+                  <span className="block h-full w-3/5 rounded-[2px] bg-[rgb(var(--tint))] motion-safe:animate-pulse" />
+                </span>
+              )}
+              <small role={bad ? 'alert' : 'status'} className={`flex items-center gap-1.25 text-xs leading-4 ${bad ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--text-secondary))]'}`}>
                 {line(f)}
               </small>
             </span>
@@ -163,8 +161,8 @@ export function FileTray({ files, actions, schoolId, conversationId, role, onlin
                 {t('files.tryAgain')}
               </button>
             )}
-            <button type="button" aria-label={t('files.remove', { name: f.name })} onClick={() => actions.remove(f.key)} className={`grid h-9 flex-none cursor-pointer place-items-center rounded-full border-0 bg-transparent ${rejected ? 'px-2.5 text-sm font-semibold text-[rgb(var(--state-danger-fg))]' : 'w-9 text-[rgb(var(--text-secondary))]'} ${focusRing}`}>
-              {rejected ? t('files.removeWord') : <X aria-hidden="true" className="h-4 w-4" />}
+            <button type="button" aria-label={t('files.remove', { name: f.name })} onClick={() => actions.remove(f.key)} className={`grid h-8 flex-none cursor-pointer place-items-center rounded-full border-0 bg-transparent ${rejected ? 'px-2.5 text-sm leading-[1.55] font-semibold text-[rgb(var(--state-danger-fg))]' : 'w-8 text-[rgb(var(--text-secondary))]'} ${focusRing}`}>
+              {rejected ? <span>{t('files.removeWord')}</span> : <X aria-hidden="true" className="h-4 w-4" />}
             </button>
             {f.status === 'checking' && <Checking file={f} schoolId={schoolId} conversationId={conversationId} role={role} checked={actions.checked} />}
           </li>
@@ -286,7 +284,7 @@ export function ThreadFile({ attachment: a, schoolId, conversationId, role, send
           open()
         }}
         aria-label={t('files.photo', { name: a.fileName, size })} data-clarity-mask="true" className={`block w-full max-w-90 overflow-hidden rounded-[12px] bg-[rgb(var(--background-tertiary))] no-underline shadow-[0_0_0_.5px_rgb(var(--separator))] ${focusRing}`}>
-        <span className="flex h-57 justify-center bg-[rgb(var(--background-tertiary))] px-3 py-3.5">{url && <img data-file-art="photo" src={url} alt="" className="block h-full max-w-full rounded-[6px] object-contain" />}</span>
+        <span className="flex h-57 md:h-62 justify-center bg-[rgb(var(--background-tertiary))] px-3 py-3.5">{url && <img data-file-art="photo" src={url} alt="" className="block h-full max-w-full rounded-[6px] bg-white object-contain" />}</span>
         <span className="block px-3 pt-1.75 pb-2 text-xs leading-4 text-[rgb(var(--text-secondary))]">
           {a.fileName} · {size}
         </span>

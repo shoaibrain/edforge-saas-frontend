@@ -239,7 +239,7 @@ export function ThreadPane({ school, composerTo, notice, about: aboutLine, schoo
               files.length ? (
                 <>
                   <FileTray files={files} actions={attaching} schoolId={schoolId} conversationId={id} role={role} online={online} />
-                  {whyHeld(files, online) && <p className="m-0 px-1 text-phone-footnote text-[rgb(var(--text-secondary))]">{t(whyHeld(files, online)!)}</p>}
+                  {whyHeld(files, online) && <p className={`m-0 px-1 text-phone-footnote ${whyHeld(files, online) === 'files.whyRejected' ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--text-secondary))]'}`}>{t(whyHeld(files, online)!)}</p>}
                 </>
               ) : filesOff ? (
                 <p role="status" className="m-0 px-1 text-phone-footnote text-[rgb(var(--text-secondary))]">{t('files.off')}</p>

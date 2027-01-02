@@ -192,6 +192,8 @@ class ShellScrollStore {
     this.pane = pane
     this.last = pane.scrollTop
     pane.addEventListener('scroll', this.onScroll, { passive: true })
+    // A picture that loads into a box already its size changes what is under the glass without resizing anything.
+    pane.addEventListener('load', this.settleSoon, true)
     window.addEventListener('resize', this.schedule)
     // A box that opens or closes over the page brings or takes its scrim; boxes mount at the end of the body.
     if (typeof MutationObserver !== 'undefined') {
@@ -212,6 +214,7 @@ class ShellScrollStore {
   private detach() {
     if (!this.pane) return
     this.pane.removeEventListener('scroll', this.onScroll)
+    this.pane.removeEventListener('load', this.settleSoon, true)
     window.removeEventListener('resize', this.schedule)
     document.removeEventListener('transitionend', this.onBoxSettled)
     this.boxes?.disconnect()

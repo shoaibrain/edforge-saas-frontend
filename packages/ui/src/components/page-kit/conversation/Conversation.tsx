@@ -390,14 +390,20 @@ export function ConversationThread({
     const target = phone ? pageScroller(el) : el
     const events: EventTarget = phone ? window : el
     let atEnd = true
+    let was = target.scrollTop
+    // Only moving up leaves the end: content can grow between a scroll and its event.
     const onScroll = () => {
-      atEnd = target.scrollHeight - target.scrollTop - target.clientHeight < 4
+      if (target.scrollHeight - target.scrollTop - target.clientHeight < 4) atEnd = true
+      else if (target.scrollTop < was) atEnd = false
+      was = target.scrollTop
     }
     events.addEventListener('scroll', onScroll, { passive: true })
     const grown = new ResizeObserver(() => {
       if (atEnd) target.scrollTop = target.scrollHeight
     })
-    for (const part of phone ? [el] : Array.from(el.children)) grown.observe(part)
+    // The box that counts the padding too: on a phone the room kept for the message box grows.
+    // The thread itself too: it gets shorter when the message box under it gets taller.
+    for (const part of phone ? [el] : [el, ...Array.from(el.children)]) grown.observe(part, { box: 'border-box' })
     return () => {
       events.removeEventListener('scroll', onScroll)
       grown.disconnect()
@@ -439,7 +445,7 @@ export function ConversationThread({
       aria-label={typeof title === 'string' ? title : undefined}
       className={cn(
         // A caution makes the fixed box taller on a phone, so the last message needs more room under it.
-        phone ? 'relative [&:has([data-composer-caution])>[tabindex]]:pb-[210px]' : cn(card, 'flex min-h-0 flex-col overflow-hidden'),
+        phone ? 'relative' : cn(card, 'flex min-h-0 flex-col overflow-hidden'),
         className,
       )}
     >
@@ -451,7 +457,7 @@ export function ConversationThread({
         ref={scroller}
         tabIndex={0}
         aria-label={t('conversation.messages', 'Messages')}
-        className={cn('flex flex-col', phone ? !footInFlow && 'pb-[150px]' : 'min-h-0 flex-1 overflow-y-auto px-4.5 pt-2 pb-3', focusRingInset)}
+        className={cn('flex flex-col', phone ? !footInFlow && /* allow-arbitrary-spacing: the message box's own height, and the room the drawing leaves around it */ 'pb-[min(calc(var(--conversation-foot,60px)+90px),max(360px,calc(var(--conversation-foot,60px)+24px)))]' : 'min-h-0 flex-1 overflow-y-auto px-4.5 pt-2 pb-3', focusRingInset)}
       >
         <div className="mt-auto" />
         {earlier && (
@@ -471,7 +477,7 @@ export function ConversationThread({
             {day.messages.map((m, i) => (
               <Fragment key={m.id}>
                 {newFrom?.id === m.id && (
-                  <p className="mt-2.5 mb-1 flex items-center gap-2.5 text-xs leading-4 font-semibold text-[rgb(var(--tint-ink))] before:h-px before:flex-1 before:scale-y-50 before:bg-[rgb(var(--tint)/0.5)] after:h-px after:flex-1 after:scale-y-50 after:bg-[rgb(var(--tint)/0.5)]">
+                  <p className="mt-2.5 mb-1 flex items-center gap-2.5 text-xs leading-4 font-semibold text-[rgb(var(--tint-ink))] before:h-px before:flex-1 before:scale-y-50 before:bg-[rgb(var(--tint))] before:opacity-50 after:h-px after:flex-1 after:scale-y-50 after:bg-[rgb(var(--tint))] after:opacity-50">
                     <span>{newFrom.label}</span>
                   </p>
                 )}
@@ -657,6 +663,20 @@ export function ConversationComposer({ sendLabel, to, value, onChange, onSend, b
     el.style.height = `${Math.min(el.scrollHeight, 160)}px`
   }, [value])
 
+  // On a phone the box floats over the page, so the thread keeps that much room under its last message.
+  const foot = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = foot.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const root = document.documentElement.style
+    const measured = new ResizeObserver(() => root.setProperty('--conversation-foot', `${el.offsetHeight}px`))
+    measured.observe(el)
+    return () => {
+      measured.disconnect()
+      root.removeProperty('--conversation-foot')
+    }
+  }, [phone])
+
   const send = () => {
     if (ready) onSend()
   }
@@ -707,7 +727,7 @@ export function ConversationComposer({ sendLabel, to, value, onChange, onSend, b
               aria-label={attach.label}
               aria-disabled={attach.disabled || undefined}
               onClick={() => !attach.disabled && picker.current?.click()}
-              className={cn('grid flex-none cursor-pointer place-items-center rounded-full border-0 bg-transparent text-[rgb(var(--tint))] aria-disabled:cursor-default aria-disabled:opacity-40', device === 'desktop' ? 'h-10 w-10' : 'h-11 w-11', focusRing)}
+              className={cn('grid flex-none cursor-pointer place-items-center rounded-full border-0 bg-transparent text-[rgb(var(--tint))] aria-disabled:cursor-default aria-disabled:text-[rgb(var(--text-tertiary))]', device === 'desktop' ? 'h-10 w-10' : 'h-11 w-11', focusRing)}
             >
               <Paperclip aria-hidden="true" className="h-5 w-5" />
             </button>
@@ -767,7 +787,7 @@ export function ConversationComposer({ sendLabel, to, value, onChange, onSend, b
   if (!phone) return <div className={className}>{box}</div>
   // Outside the page's <main>, where the drawing has it: the box takes the dock's place.
   return createPortal(
-    <div className={cn('fixed inset-x-2 bottom-5.5 z-[12] flex items-end gap-2', className)} data-task-foot="conversation">
+    <div ref={foot} className={cn('fixed inset-x-2 bottom-5.5 z-[12] flex items-end gap-2', className)} data-task-foot="conversation">
       {back && (
         <button
           type="button"
