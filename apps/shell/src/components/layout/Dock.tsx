@@ -809,29 +809,6 @@ function ContextPieces({ dock, place, model, device, tapAllowed, account, today,
   )
 }
 
-const BOX_SCRIMS = '.ef-sheet-scrim, [data-account-scrim]'
-
-/**
- * A box or sheet's scrim lies over the dock in the light theme, so the dock takes the dark look of what
- * covers it, as the design draws it. The scroll owner can't see this: the dim is the scrim's own layer,
- * and opening a box scrolls nothing.
- */
-function useBehindBox(): boolean {
-  const [behind, setBehind] = useState(false)
-  useEffect(() => {
-    const read = () => {
-      const root = document.documentElement
-      const theme = root.getAttribute('data-theme') ?? (root.classList.contains('dark') ? 'dark' : 'light')
-      setBehind(theme === 'light' && !!document.querySelector(BOX_SCRIMS))
-    }
-    read()
-    const boxes = new MutationObserver(read)
-    boxes.observe(document.body, { childList: true, subtree: true })
-    return () => boxes.disconnect()
-  }, [])
-  return behind
-}
-
 export function Dock({ device, onFinding }: {
   device: DockDevice
   /** True while a list's search field is open in the dock: the shell keeps the dock up over the keyboard. */
@@ -905,7 +882,6 @@ export function Dock({ device, onFinding }: {
   useShellScrollPart('dock', row, model.level !== 'hidden')
   const look = useShellScroll((s) => s.dockLook)
   const frost = useShellScroll((s) => s.dockFrost)
-  const behindBox = useBehindBox()
   const searchAvailable = useSearchAvailable()
   // While the dock's search circle is on screen it is the page's search, so a list draws no field of its
   // own (DK-13; the design's phone and iPad lists have none). A list choosing rows keeps it: the circle
@@ -973,7 +949,7 @@ export function Dock({ device, onFinding }: {
         data-ends={ctx?.ends || (pushedCtx && !pushedJobs) || undefined}
         data-under={finding || undefined}
         inert={finding}
-        className={cn('ef-dock', fit && 'dk-tight', fit === 'fold' && 'dk-fold', behindBox ? 'ef-look-dark ef-frost' : [look && `ef-look-${look}`, frost && 'ef-frost'])}
+        className={cn('ef-dock', fit && 'dk-tight', fit === 'fold' && 'dk-fold', look && `ef-look-${look}`, frost && 'ef-frost')}
       >
         {ctx && place && (
           <ContextPieces dock={ctx} place={place} model={model} device={device} tapAllowed={tapAllowed} account={account} today={todayRoute || '/home'} skipTo={todayRoute} go={go} onHoldToday={go ? holdToday : undefined} />
