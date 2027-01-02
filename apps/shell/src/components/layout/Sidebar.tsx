@@ -181,7 +181,7 @@ const NONE: NavItemGroup[] = []
 const NO_BADGES: ReadonlyMap<string, number> = new Map()
 
 /** Settings pages drawn without the section list under Settings, which leads back to it. */
-const DRAWN_WITHOUT_SECTIONS: ReadonlySet<string> = new Set(['student-photos', 'transport-rules'])
+const DRAWN_WITHOUT_SECTIONS: ReadonlySet<string> = new Set(['student-photos', 'transport-rules', 'devices'])
 
 /** The v2 frame's sidebar for the person, with its places already through the ABAC filter; null outside it. */
 function useV2Side(): { side: V2Side; items: ReadonlyMap<string, NavItem>; needs: ReadonlyMap<string, number> } | null {
