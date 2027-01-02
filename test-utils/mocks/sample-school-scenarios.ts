@@ -8,12 +8,12 @@
  */
 
 import { UNIT_TEST, unitSheets } from '../fixtures/sample-school/exam-sheets'
-import { sampleSupervised } from '../fixtures/sample-school/messages'
+import { sampleStaffTalks, sampleSupervised, sampleTalks } from '../fixtures/sample-school/messages'
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import { GRADE_LEVEL_OPTIONS, type SectionAttendanceResponseDto, type SendStaffMessageDto, type StaffMessageSendDto } from '@aibrains/shared-types'
 import { SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, studentsOf, workspaceSettingsDto, classByKey, userIdOf, academicYearDto, schoolDto, sessionPersona } from '../fixtures/sample-school'
-import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, gradingPeriodDto, sectionsSummary, staffAttendanceDay, SECTIONS, lessonSectionDto, courseDto, staffRef } from '../fixtures/sample-school/day'
-import { calendarEventDtos } from '../fixtures/sample-school/calendar'
+import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, gradingPeriodDto, sectionsSummary, staffAttendanceDay, SECTIONS, lessonSectionDto, courseDto, staffRef, sectionAttendance } from '../fixtures/sample-school/day'
+import { calendarBlockDtos, calendarEventDtos, gradingPeriodDtos, schoolCalendarDto } from '../fixtures/sample-school/calendar'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { GRADING_POLICY, SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
@@ -21,7 +21,9 @@ import { SAMPLE_ROUTES, TRANSPORT_RULES, childBus, tripAt } from '../fixtures/sa
 import { PHOTO_FORM, TRIP_FORM, sentResponse } from '../fixtures/sample-school/forms'
 import { SAMPLE_OCCUPANCY, passesAt, sheetFor } from '../fixtures/sample-school/residence'
 import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
+import { classroomGradebook } from '../fixtures/sample-school/stream'
 import { timetableHandlers, winterPaperHandlers } from './sample-school-timetable'
+import { MEETING_DAY, meetingTimes } from '../fixtures/sample-school/meetings'
 import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked, switchesOn, configuration } from './sample-school'
 import { LESSONS, MONEY_BIG } from '../fixtures/sample-school/drawn'
 import { DRAWN_INVOICE, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, askedVoid, expectedNotes } from '../fixtures/sample-school/money'
@@ -452,6 +454,17 @@ const ADD_SECTION = [
     return HttpResponse.json({ items: rooms.map((room, i) => ({ locationId: relatedId(SAMPLE.school.id, `10c${String(i).padStart(5, '0')}`), schoolId: SAMPLE.school.id, roomNumber: room, isActive: true })), hasMore: false })
   }),
 ]
+// The drawn Rooms page: 26 classrooms by floor, a lab and four shared rooms.
+const SETUP_ROOMS = [
+  ...SAMPLE.classes.map((c) => c.room).filter((r) => r.startsWith('Room ')).map((r) => ({ roomNumber: r.slice(5), locationType: 'classroom', floorNumber: Number(r[5]) })),
+  ...['Sunflower', 'Rainbow', 'Butterfly'].map((roomNumber) => ({ roomNumber, locationType: 'classroom', buildingName: 'Early years' })),
+  { roomNumber: 'Science lab', locationType: 'lab' },
+  { roomNumber: 'Library', locationType: 'library' },
+  { roomNumber: 'Auditorium', locationType: 'auditorium' },
+  { roomNumber: 'Health room', locationType: 'other' },
+  { roomNumber: 'Staff room', locationType: 'office' },
+].map((room, i) => ({ locationId: relatedId(SAMPLE.school.id, `10d${String(i).padStart(5, '0')}`), schoolId: SAMPLE.school.id, capacity: 20, isActive: true, version: 1, ...room }))
+const ROOMS_PAGE = [http.get('/api/schools/:schoolId/locations', () => HttpResponse.json({ items: SETUP_ROOMS, hasMore: false }))]
 const NEW = 'shell-today-new-school'
 const none = () => HttpResponse.json({ items: [], hasMore: false })
 /** A school before its first day with nobody enrolled: no timetable and no fees yet. */
@@ -596,6 +609,75 @@ const homeEmpty = [
   http.get('/api/finance/schools/:schoolId/payments', () => HttpResponse.json({ items: [], hasMore: false })),
 ]
 
+/** Photos and files in the parent's conversation with Ethan's teacher: the trip form and the bus stop, checked and ready to open. */
+const FILES_STOP = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="310" height="400"%3E%3Crect width="310" height="400" fill="%23b7c9b0"/%3E%3C/svg%3E'
+/** A one-page PDF held in the link itself: nothing outside localhost answers during a capture. */
+// On the app's own address: the design check lets nothing else through.
+const uploadTo = () => `${globalThis.location?.origin ?? ''}/api/sample-upload`
+const SAMPLE_PAPER = 'data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUgODQyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA1IDAgUiA+PiA+PiAvQ29udGVudHMgNCAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCAxNjQgPj4Kc3RyZWFtCkJUIC9GMSAyMiBUZiA1MCA3ODAgVGQgKEFsZGVyIFJpZGdlIFNjaG9vbCkgVGogL0YxIDEzIFRmIDAgLTQwIFRkIChBIHNhbXBsZSBwYXBlciBmb3IgYSBjb252ZXJzYXRpb24uKSBUaiAwIC0yMiBUZCAoUGxlYXNlIHJlYWQgaXQgYW5kIHNlbmQgaXQgYmFjay4pIFRqIDAgLTIyIFRkIEVUCmVuZHN0cmVhbQplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgPj4KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUgMDAwMDAgbiAKMDAwMDAwMDI0MSAwMDAwMCBuIAowMDAwMDAwNDU2IDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNTI2CiUlRU9GCg=='
+export const SAMPLE_FILES = [
+  { attachmentId: 'f0000001-0000-4000-8000-000000000001', fileName: 'Museum trip form.pdf', fileType: 'application/pdf' as const, fileSize: 212 * 1024 },
+  { attachmentId: 'f0000001-0000-4000-8000-000000000002', fileName: 'Bus stop at the gate.jpg', fileType: 'image/jpeg' as const, fileSize: 840 * 1024 },
+]
+function filesScenario(state: string): HttpHandler[] {
+  const talks = sampleTalks('parent')
+  const talk = talks.find((x) => x.conversation.lastMessagePreview.startsWith('Here is where the bus'))!
+  const items = talk.messages.items.map((m, i) => (i === 1 ? m : { ...m, attachments: [SAMPLE_FILES[i === 0 ? 0 : 1]!] }))
+  return [
+    http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { ...SWITCHES_ON, acadConversations: true, acadMessageAttachments: true, acadSystemMessages: true } })),
+    http.get('/api/messages/conversations/:id/messages', ({ params }) => HttpResponse.json(params.id === talk.conversation.conversationId ? { ...talk.messages, items } : talks.find((x) => x.conversation.conversationId === params.id)!.messages)),
+    http.get('/api/messages/conversations/:id/attachments/:file', ({ params }) => {
+      const file = SAMPLE_FILES.find((f) => f.attachmentId === params.file)
+      if (state === 'gone' && file?.fileType === 'application/pdf') return HttpResponse.json({ code: 'ATTACHMENT_NOT_FOUND' }, { status: 404 })
+      const scan = state === 'rejected' ? 'rejected' : state === 'scanning' ? 'pending' : 'clean'
+      return HttpResponse.json({ ...(file ?? SAMPLE_FILES[0]), attachmentId: params.file, scan, ...(scan === 'clean' ? { downloadUrl: file?.fileType === 'image/jpeg' ? FILES_STOP : SAMPLE_PAPER } : {}) })
+    }),
+    http.post('/api/messages/conversations/:id/attachments', () => HttpResponse.json({ attachmentId: 'f0000001-0000-4000-8000-000000000009', uploadUrl: uploadTo(), uploadExpiresIn: 900 })),
+    http.put(uploadTo(), () => new HttpResponse(null, { status: 200 })),
+  ]
+}
+
+/** The teacher's side of the same drawing: Rebecca Myers sends the doctor's note, Claire Greene sends the retest plan back. */
+export const TEACHER_FILES = [
+  { attachmentId: 'f0000001-0000-4000-8000-000000000003', fileName: 'Doctor’s note.jpg', fileType: 'image/jpeg' as const, fileSize: Math.round(1.2 * 1024 * 1024) },
+  { attachmentId: 'f0000001-0000-4000-8000-000000000004', fileName: 'Simon math retest plan.pdf', fileType: 'application/pdf' as const, fileSize: 184 * 1024 },
+]
+const TEACHER_FILE_STATES = ['default', 'gone', 'off', 'attaching', 'scanning', 'ready', 'rejected', 'too-many', 'received'] as const
+const SECOND_PAGE = { attachmentId: 'f0000001-0000-4000-8000-000000000005', fileName: 'Doctor’s note, page 2.jpg', fileType: 'image/jpeg' as const, fileSize: Math.round(1.1 * 1024 * 1024) }
+function teacherFiles(state: (typeof TEACHER_FILE_STATES)[number]): HttpHandler[] {
+  const talks = sampleStaffTalks({ staffId: staffNamed('Claire Greene').id })
+  const talk = talks.find((x) => x.conversation.lastMessagePreview === 'Thank you, he will be there.')!
+  const [teacher, family] = [talk.conversation.members[0]!.party, talk.conversation.members[1]!.party]
+  const lines = sampleSupervised().find((x) => x.messages.items.some((m) => m.text === 'Thank you, he will be there.'))!.messages.items
+  const sent = lines.map((m, i) => ({ ...m, sender: i === 1 ? teacher : family, ...(i < 2 ? { attachments: [TEACHER_FILES[i]!] } : {}) }))
+  // received: a second page arrives from the family and has not been read yet.
+  const arrived = { seq: sent.length + 1, sender: family, text: 'The doctor sent the second page too.', sentAt: at(TODAY, '10:46'), attachments: [SECOND_PAGE] }
+  const items = state === 'received' ? [...sent, arrived] : sent
+  const unreadList = talks.map((t) =>
+    t.conversation.conversationId === talk.conversation.conversationId
+      ? { ...t.conversation, lastSeq: arrived.seq, lastMessageAt: arrived.sentAt, lastMessagePreview: arrived.text, unread: 1 }
+      : t.conversation,
+  )
+  return [
+    ...(state === 'received' ? [http.get('/api/messages/conversations', () => HttpResponse.json({ items: unreadList }))] : []),
+    http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { ...SWITCHES_ON, acadConversations: true, acadMessageAttachments: state !== 'off', acadSystemMessages: true } })),
+    http.get('/api/messages/conversations/:id/messages', ({ params }) => HttpResponse.json(params.id === talk.conversation.conversationId ? { ...talk.messages, items } : talks.find((x) => x.conversation.conversationId === params.id)!.messages)),
+    // A chosen file is announced, uploaded, then asked about until the safety check answers.
+    http.post('/api/messages/conversations/:id/attachments', () => HttpResponse.json({ attachmentId: crypto.randomUUID(), uploadUrl: uploadTo(), uploadExpiresIn: 900 })),
+    http.put(uploadTo(), async () => {
+      if (state === 'attaching') await delay('infinite')
+      return new HttpResponse(null, { status: 200 })
+    }),
+    http.get('/api/messages/conversations/:id/attachments/:file', ({ params }) => {
+      const known = TEACHER_FILES.find((f) => f.attachmentId === params.file)
+      if (!known && (state === 'scanning' || state === 'rejected')) return HttpResponse.json({ ...TEACHER_FILES[1]!, attachmentId: params.file, scan: state === 'scanning' ? 'pending' : 'rejected' })
+      const file = params.file === SECOND_PAGE.attachmentId ? SECOND_PAGE : (known ?? TEACHER_FILES[0]!)
+      if (state === 'gone' && file.fileType === 'application/pdf') return HttpResponse.json({ code: 'ATTACHMENT_NOT_FOUND' }, { status: 404 })
+      return HttpResponse.json({ ...file, scan: 'clean', downloadUrl: file.fileType === 'image/jpeg' ? FILES_STOP : SAMPLE_PAPER })
+    }),
+  ]
+}
+
 const SUPERVISED = 'pending-messages-supervised'
 const supervisedList = (answer: Parameters<typeof http.get>[1]) => [http.get('/api/messages/conversations/supervised', answer)]
 /** The design's longer list: more conversations than a page holds. */
@@ -697,6 +779,61 @@ const absentMorning: HttpHandler[] = [
     return HttpResponse.json(mine ? { ...all, items: all.items.filter((s) => TAUGHT.includes(s.sectionName ?? '')) } : all)
   }),
 ]
+const STREAM = 'academics-classes-classroom-stream'
+/** 8 B's register as the class page draws it: Zoe Morris is away too, with what was written for her. */
+const streamRegister = http.get(`${A}/section-attendance`, ({ request }) => {
+  const url = new URL(request.url)
+  const section = sectionById(url.searchParams.get('sectionId'))
+  if (url.searchParams.get('from') || !section || section.lesson) return undefined
+  const marks = sectionAttendance(section, url.searchParams.get('date') ?? SAMPLE.now.date)
+  const zoe = studentNamed('Zoe Morris')
+  const saved = marks[0]
+  if (!saved) return undefined
+  const away: SectionAttendanceResponseDto = { ...saved, sectionAttendanceId: relatedId(zoe.id, 'ab000000'), studentId: zoe.id, studentName: name(zoe), status: 'absent', notes: 'Fever. Her mother asked for sick leave at 6:55 AM.' }
+  return HttpResponse.json({ items: [...marks, away], hasMore: false })
+})
+const streamSettings = http.get('/api/tenants/my/settings', ({ request }) =>
+  HttpResponse.json({ regional: workspaceSettingsDto().regional, ...(new URL(request.url).searchParams.get('include')?.includes('switches') && { featureSwitches: { ...switchesOn(), acadScoreSharing: true } }) }),
+)
+/** The whole meeting day: the other teachers of Grades 8 to 12 sit in their own rooms at the same hours. */
+const everyTeachersTimes = http.get(`${A}/ptm/:ptmId/slots`, ({ params }) => {
+  if (params.ptmId !== MEETING_DAY.ptmId) return undefined
+  const mine = meetingTimes()
+  const others = SAMPLE.classes
+    .filter((c) => MEETING_DAY.gradeLevels?.includes(c.gradeLevel) && c.room !== classByKey('8B').room)
+    .map((c) => ({ ...mine[0]!, slotId: `${userIdOf(c.homeroomStaffId)}~1300`, teacherUserId: userIdOf(c.homeroomStaffId), location: c.room, booked: false, bookedStudentId: undefined, bookedAt: undefined }))
+  return HttpResponse.json({ items: [...mine, ...others] })
+})
+const STREAM_PAGE = [streamSettings, streamRegister, everyTeachersTimes]
+/** Before the teacher shares: only staff see the scores. */
+const notShared = http.get(`${A}/grades/section/:sectionId/shares`, () => HttpResponse.json({ items: [] }))
+/** Two students have no ratios quiz score yet. */
+const twoUnscored = http.get(`${A}/grades/section/:sectionId`, ({ params }) => {
+  if (params.sectionId !== classByKey('8B').id) return undefined
+  const late = [studentNamed('Simon Myers').id, studentNamed('Isaac Powell').id]
+  return HttpResponse.json(classroomGradebook().map((g) => (late.includes(g.studentId) ? { ...g, assignments: g.assignments.filter((a) => a.assignmentName !== 'Ratios quiz') } : g)))
+})
+/** The class's first day: nothing posted, marked or scored yet, and no meeting called. */
+const firstDay = [
+  http.get(`${A}/sections/:sectionId/stream`, ({ params }) => HttpResponse.json({ sectionId: params.sectionId, items: [] })),
+  http.get(`${A}/section-attendance`, () => HttpResponse.json({ items: [], hasMore: false })),
+  http.get(`${A}/grades/section/:sectionId`, () => HttpResponse.json([])),
+]
+const STREAM_SCENARIOS: Record<string, readonly HttpHandler[]> = {
+  // Before anything has happened in the class, as drawn: no meeting day is set yet.
+  [`${STREAM}:empty`]: [streamSettings, ...firstDay, http.get(`${A}/ptm`, () => HttpResponse.json({ items: [] }))],
+  [`${STREAM}:error`]: [...STREAM_PAGE, http.get(`${A}/sections/${classByKey('8B').id}`, failed('The class'))],
+  // The students are the class's own teachers' to read: the page says so and keeps the class's name.
+  [`${STREAM}:no-access`]: [streamSettings, http.get(`${A}/sections/:sectionId/students`, () => HttpResponse.json({ code: 'SECTION_OUT_OF_SCOPE', message: 'Not your class' }, { status: 403 }))],
+  [`${STREAM}:default`]: STREAM_PAGE,
+  // The capture cuts the network once the page is read.
+  [`${STREAM}:offline`]: STREAM_PAGE,
+  [`${STREAM}:to-share`]: [...STREAM_PAGE, notShared],
+  [`${STREAM}:just-shared`]: [...STREAM_PAGE, notShared],
+  [`${STREAM}:sharing-stopped`]: STREAM_PAGE,
+  [`${STREAM}:some-missing`]: [...STREAM_PAGE, notShared, twoUnscored],
+}
+
 /** The dry run, naming who it holds back and why. */
 const absenceDryRun = (holds: Readonly<Record<string, string>>) =>
   http.post('/api/messages/guardians/absence', async ({ request }) => {
@@ -729,6 +866,23 @@ const RULES_SCENARIOS: Record<string, readonly HttpHandler[]> = {
   [`${RULES}:loading`]: [http.get(rulesPath, held)],
 }
 
+// School year settings: the year's days off and the terms with their exam days.
+const YEAR_SETUP = 'shell-settings-school-year'
+const TERMS_PATH = '/api/schools/:schoolId/academic-years/:yearId/grading-periods'
+const yearReads = [
+  http.get(`${A}/attendance/school-calendar`, () => HttpResponse.json(schoolCalendarDto())),
+  http.get('/api/calendar-blocks', () => HttpResponse.json({ items: calendarBlockDtos(), hasMore: false })),
+  http.get(TERMS_PATH, () => HttpResponse.json({ items: gradingPeriodDtos(), hasMore: false })),
+]
+const inUse = http.delete(`${TERMS_PATH}/:termId`, () => HttpResponse.json({ code: 'GRADING_PERIOD_IN_USE', message: 'This term has exams or marks', meta: { verified: true } }, { status: 409 }))
+const YEAR_SCENARIOS: Record<string, readonly HttpHandler[]> = {
+  ...Object.fromEntries(['default', 'term', 'add', 'invalid', 'delete'].map((st) => [`${YEAR_SETUP}:${st}`, yearReads])),
+  [`${YEAR_SETUP}:in-use`]: [inUse, ...yearReads],
+  [`${YEAR_SETUP}:save-error`]: [http.put(`${TERMS_PATH}/:termId`, failed('The term')), ...yearReads],
+  [`${YEAR_SETUP}:loading`]: [http.get('/api/schools/:schoolId/academic-years', held)],
+  [`${YEAR_SETUP}:error`]: [http.get('/api/schools/:schoolId/academic-years', failed('The school year'))],
+}
+
 /** The policy the grading page is drawn with: letters with + and −, and what a term grade counts. */
 const DRAWN_POLICY = {
   ...GRADING_POLICY,
@@ -743,6 +897,14 @@ const DRAWN_GRADING: HttpHandler[] = [
 ]
 
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  ...YEAR_SCENARIOS,
+  ...STREAM_SCENARIOS,
+  ...Object.fromEntries(['default', 'gone', 'scanning', 'rejected'].map((state) => [`final-conversations-attachments:${state}@parent`, filesScenario(state)])),
+  ...Object.fromEntries(TEACHER_FILE_STATES.map((state) => [`final-conversations-attachments:${state}@teacher`, teacherFiles(state)])),
+  'final-conversations-attachments:empty@teacher': inbox(() => HttpResponse.json({ items: [] })),
+  'final-conversations-attachments:error@teacher': inbox(() => HttpResponse.json({ code: 'INTERNAL' }, { status: 500 })),
+  'final-conversations-attachments:loading@teacher': inbox(async () => { await delay('infinite'); return HttpResponse.json({}) }),
+  'final-conversations-attachments:offline@teacher': teacherFiles('default'),
   'academics-classes-add-section:default': ADD_SECTION,
   ...Object.fromEntries(['default', 'offline'].map((st) => [`finance-reports-collections:${st}`, [collectionsDashboard(false)]])),
   'finance-reports-collections:big': [collectionsDashboard(true)],
@@ -900,6 +1062,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   'final-inquiries-public-form:default': [
     http.get('/api/public-inquiries/:token', () => HttpResponse.json({ schoolName: SAMPLE.school.name, grades: ['1', '2', '3', '4', '5', '6', '7', '8'] })),
   ],
+  'shell-settings-rooms:default': ROOMS_PAGE,
   ...PHOTO_SCENARIOS,
   ...RULES_SCENARIOS,
   // A state the person reaches by pressing a preset or typing reads the school as it is.
