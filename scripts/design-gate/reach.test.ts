@@ -186,6 +186,7 @@ describe('a place page built role by role (pages/v2/<place>/roles.ts)', { timeou
   it('a refused page is mapped as the person it refuses, whom the page is not on for; any other state is not', () => {
     const as = (state: string) => roleProblems({ ...today, screens: { ...today.screens, [`shell-today-today--${state}`]: { status: 'mapped', route: '/home', persona: 'teacher', state } } }, leaders)
     expect(as('no-access')).toEqual([])
+    expect(as('denied')).toEqual([])
     expect(as('big')).toEqual([expect.stringMatching(/^shell-today-today--big: mapped, but shell-today-today is not on for teacher/)])
   })
 
