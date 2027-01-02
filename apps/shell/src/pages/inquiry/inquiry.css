@@ -50,7 +50,8 @@
 .pf-sent { display: flex; flex-direction: column; align-items: flex-start; }
 .pf-tick { width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; background: rgb(var(--state-success-bg)); color: rgb(var(--state-success-fg)); margin-top: 16px; }
 .pf-tick svg { width: 24px; height: 24px; stroke-width: 2.5; }
-.pf .pf-slip { margin: 8px 0 0; width: min(100%, 380px); animation: pf-fold var(--duration-slow, 320ms) var(--ease-sheet, ease-out); transform-origin: top center; }
+/* A slip, not an identity card: as tall as what it says. */
+.pf .pf-slip { aspect-ratio: auto; margin: 8px 0 0; width: min(100%, 380px); animation: pf-fold var(--duration-slow, 320ms) var(--ease-sheet, ease-out); transform-origin: top center; }
 /* The kit's paper at night (.sp-card). */
 :is(.dark, [data-theme^='dark']) .pf .pf-slip { filter: var(--paper-night); }
 @keyframes pf-fold { from { transform: scaleY(1.35) translateY(-12px); opacity: 0; } to { transform: none; opacity: 1; } }
