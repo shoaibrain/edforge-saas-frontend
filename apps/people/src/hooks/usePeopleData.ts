@@ -36,7 +36,7 @@ const peopleKeys = {
 }
 
 /** Every staff member of the school, ended employment included (archived rows are dropped by the roster). */
-function useSchoolRoster(schoolId: string | null | undefined) {
+export function useSchoolRoster(schoolId: string | null | undefined) {
   return useQuery<{ items: StaffResponseDto[]; truncated: boolean }>({
     queryKey: peopleKeys.roster(schoolId ?? ''),
     enabled: !!schoolId,

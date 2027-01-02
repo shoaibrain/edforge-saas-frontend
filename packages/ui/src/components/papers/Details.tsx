@@ -17,7 +17,8 @@ export interface DetailsProps {
 export function Details({ name, line, status }: DetailsProps) {
   return (
     <span className="ed-cap">
-      <b>{name}</b>
+      {/* The space keeps the name and its line two words when the row is read out. */}
+      <b>{name}</b>{' '}
       {line ? <small>{line}</small> : null}
       <Status status={status} />
     </span>

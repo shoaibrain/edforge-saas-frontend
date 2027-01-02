@@ -217,7 +217,7 @@
     "languageSaveFailed": "Your language is set on this device, but we couldn't save it to your account.",
     "assigned": {
       "warden": "Residence head",
-      "driver": "Bus driver",
+      "driver": "Driver",
       "helper": "Bus helper"
     }
   },

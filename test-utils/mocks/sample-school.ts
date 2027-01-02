@@ -81,6 +81,7 @@ import { coverHandlers } from './sample-school-cover'
 import { accountOf, daysLate, DRAWN_INVOICE, drawnAccount, EXPECTED_ACCOUNTS, expectedNotes, FAMILY_BILLS_PAID, FEES, invoiceDelivery, LATE_ACCOUNTS, LATE_INVOICES, OPEN_INVOICES, LATEST_PAPER, PAYMENTS_AUDIT, PAYMENTS_REVERSED, PAYMENTS_TODAY, REFUNDS_DONE, statementOf } from '../fixtures/sample-school/money'
 import { boardList, boardReceipts } from '../fixtures/sample-school/notice-board'
 import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/sample-school/receipts'
+import { invoicePaper, receiptPaper } from './sample-papers'
 import { healthDay, healthDayFor, healthMedicine } from '../fixtures/sample-school/health-room'
 import { SAMPLE_OCCUPANCY, SAMPLE_RESIDENCES, SAMPLE_RESIDENCIES, passesAt, sheetFor } from '../fixtures/sample-school/residence'
 import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt, routeRiders, vehiclePapers, TRANSPORT_RULES } from '../fixtures/sample-school/transport'
@@ -91,7 +92,7 @@ import { FALL_CARDS } from '../fixtures/sample-school/result-cards'
 import { GRADING_POLICY, PROMOTION_RULES } from '../fixtures/sample-school/scores'
 import { staffTaps, studentTaps } from '../fixtures/sample-school/gate'
 import { approvalsInbox, schoolSearch } from '../fixtures/sample-school/waiting'
-import { SURVEY_FORM, surveyForm, surveyResponses, tripForm, tripResponses } from '../fixtures/sample-school/form-answers'
+import { SURVEY_FORM, answersBack, noneBack, surveyForm, surveyResponses, tripForm, tripResponses } from '../fixtures/sample-school/form-answers'
 import { formsList } from '../fixtures/sample-school/forms-list'
 
 const A = '/api/academics'
@@ -326,6 +327,7 @@ function childMarks() {
 }
 
 export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.iso, studentLeave = true }: SampleSchoolOptions = {}): HttpHandler[] {
+  answersBack.none = false
   const students = SAMPLE.students
   const view = studentsViewOf(persona)
   const me = persona && persona !== 'visitor' ? sessionPersona(persona).persona : undefined
@@ -398,8 +400,13 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
   return [
     // The family forms a school has sent and who answered them.
     http.get(`${A}/forms`, () => HttpResponse.json({ items: formsList() })),
-    http.get(`${A}/forms/:formId`, ({ params }) => HttpResponse.json(params.formId === SURVEY_FORM ? surveyForm() : tripForm())),
-    http.get(`${A}/forms/:formId/responses`, ({ request }) => HttpResponse.json((request.url.includes(SURVEY_FORM) ? surveyResponses : tripResponses)(new URL(request.url).searchParams.get('state') ?? 'answered'))),
+    // A teacher's own send is the drawn survey; leaders and the office read the trip.
+    http.get(`${A}/forms/:formId`, ({ params }) => HttpResponse.json(params.formId === SURVEY_FORM || persona === 'teacher' ? surveyForm() : tripForm())),
+    http.get(`${A}/forms/:formId/responses`, ({ request }) => {
+      const read = request.url.includes(SURVEY_FORM) || persona === 'teacher' ? surveyResponses : tripResponses
+      const state = new URL(request.url).searchParams.get('state') ?? 'answered'
+      return HttpResponse.json(answersBack.none ? noneBack(read, state) : read(state))
+    }),
     ...coverHandlers({ persona }),
     http.get('/api/messages/conversations/supervised', () => (supervised ? HttpResponse.json({ items: supervised.map((t) => t.conversation) }) : notSupervisor())),
     http.get('/api/messages/conversations/supervised/:id/messages', ({ params, request }) => {
@@ -509,7 +516,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       // A parent's read of their own child carries the home address and the health record, as the server sends them.
       if (s && persona === 'parent' && ownChildren?.has(s.id)) {
         const { contactInfo, medicalInfo } = studentProfileDto(s)
-        return HttpResponse.json({ ...studentDto(s), ...(contactInfo && { contactInfo }), ...(medicalInfo && { medicalInfo }), ...(s.id === ethan?.id && { residency: 'day_scholar', homeLanguage: 'English' }) })
+        // Their own child's read lists no allergy, as the record drawing does; the staff record keeps the long list for its alert states.
+        return HttpResponse.json({ ...studentDto(s), ...(contactInfo && { contactInfo }), ...(medicalInfo && { medicalInfo: { ...medicalInfo, allergies: [] } }), ...(s.id === ethan?.id && { residency: 'day_scholar', homeLanguage: 'English' }) })
       }
       if (s) return HttpResponse.json(studentDto(s))
       if (view === 'leader' && params.studentId === LEAVING_PUPIL.studentId) return HttpResponse.json(LEAVING_PUPIL)
@@ -1031,6 +1039,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const held = paymentsHeld().find((p) => p.id === params.paymentId)
       return !readsMoney(persona) ? refused('FORBIDDEN') : held && HttpResponse.json(held)
     }),
+    receiptPaper(),
+    invoicePaper(),
     http.get('/api/finance/payments/:paymentId/receipt', ({ params }) => {
       const receipt = [...DRAWN_RECEIPTS.map((r) => r.receipt), LATEST_PAPER].find((r) => r.paymentId === params.paymentId)
       return !readsMoney(persona) ? refused('FORBIDDEN') : receipt && HttpResponse.json(receipt)
