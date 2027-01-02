@@ -55,9 +55,11 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
   const messageParents = useAcadFlag('acadTodayMessageParents') ? '#' : null
   const addPaper = useAcadFlag('acadTodayAddPaper') ? '#' : null
   const check = usePermissionCheck()
-  // A class's work is added only by those who may schedule; no one else is offered it.
-  const canPost = check({ action: 'create', resource: 'scheduling', schoolId })
+  const scheduler = check({ action: 'create', resource: 'scheduling', schoolId })
+  const staffWrite = useFeature('acadSectionStaffWrite')
   const read = useTeacherToday(schoolId, today, now, zone, unread)
+  // As the Classwork tab rules it: a class's work is added by those who may schedule, and by the class's own staff.
+  const canPost = (sectionId: string) => scheduler || (staffWrite && read.state !== 'loading' && !!read.context?.sectionIds?.has(sectionId))
   // The time the page's figures are from: the last moment the day was read while online.
   const online = useOnlineStatus()
   const readAt = useRef<string | null>(null)
@@ -102,7 +104,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
     }
     if (read.state === 'no-school') {
       const stream = read.homeroom && href('classroom/stream', { sectionId: read.homeroom.sectionId })
-      const post = canPost && stream && homeworkAt(stream)
+      const post = stream && canPost(read.homeroom!.sectionId) && homeworkAt(stream)
       return (
         <>
           <NoSchool schoolId={schoolId} today={today} />
@@ -156,7 +158,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
     const { card, bell, day, unmarked } = read.view
     const roll = card?.takeAttendance ? href('take-attendance/roll#period', { sectionId: card.sectionId }) : null
     const room = card && href('classroom/stream', { sectionId: card.sectionId })
-    const homework = canPost && room && homeworkAt(room)
+    const homework = room && canPost(card.sectionId) && homeworkAt(room)
     const seeDay = href('calendar/day')
     return (
       <>
