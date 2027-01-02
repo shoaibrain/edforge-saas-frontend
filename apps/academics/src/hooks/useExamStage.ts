@@ -52,6 +52,8 @@ export function useExamStage(examId: string) {
     /** Course names in the order the sheets came, which is the exam's order of papers. */
     sheetOrder: (sheets.data?.items ?? []).map((s) => s.courseName ?? ''),
     on: sheets.state !== 'off',
+    /** When the exam on the page was read, for the offline line. */
+    readAt: exam.dataUpdatedAt,
     loading: exam.isLoading || sheets.state === 'loading' || (scorer && (ownStaff.isLoading || sections.isLoading)),
     error: exam.error ?? (sheets.state === 'failed' ? sheets.error ?? new Error('sheets') : null) ?? (scorer ? (ownStaff.error ?? sections.error) : null),
     denied: !perms.view || sheets.state === 'refused',
