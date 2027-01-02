@@ -3,7 +3,7 @@
  * stands, the days themselves by month, what is ahead and what is over. The
  * school keeps no allowance, so no days left are shown.
  */
-import { useState, type MouseEvent, type ReactNode } from 'react'
+import { Fragment, useState, type MouseEvent, type ReactNode } from 'react'
 import { Check, Hourglass, Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolTime, localDigits, schoolDayOf, useSchoolDate } from '@edforge/date-utils'
@@ -79,7 +79,7 @@ function Rows({ title, footnote, rows, sub, end, action, opens }: {
   rows: readonly LeaveRow[]
   sub?: (row: LeaveRow) => string
   end: (row: LeaveRow) => ReactNode
-  /** A quiet action under a row, outside the row's own link. */
+  /** A quiet action under a row, its own item beside it. */
   action?: (row: LeaveRow) => ReactNode
   /** The rows open the person's own leave. */
   opens?: boolean
@@ -108,11 +108,14 @@ function Rows({ title, footnote, rows, sub, end, action, opens }: {
             e.preventDefault()
             onPress()
           }
+          const under = action?.(r)
           return (
-            <li key={r.leave.leaveId}>
-              <a href={href} onClick={click} className={cn(ROW, 'text-inherit no-underline hover:bg-[rgb(var(--background-tertiary)/0.5)]', focusRingInset)}>{body}</a>
-              {action?.(r)}
-            </li>
+            <Fragment key={r.leave.leaveId}>
+              <li>
+                <a href={href} onClick={click} className={cn(ROW, 'text-inherit no-underline hover:bg-[rgb(var(--background-tertiary)/0.5)]', focusRingInset)}>{body}</a>
+              </li>
+              {under && <li role="presentation">{under}</li>}
+            </Fragment>
           )
         })}
       </ul>
