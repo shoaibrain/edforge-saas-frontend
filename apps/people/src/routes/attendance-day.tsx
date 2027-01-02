@@ -389,6 +389,7 @@ function Day({ schoolId, date, today }: { schoolId: string; date: string; today:
       {kept && !refused && online && <p role="status" className="mb-3 text-phone-footnote text-[rgb(var(--text-secondary))]">{t('attendanceDay.keptLine')}</p>}
       <RollCall
         kind="everyday"
+        barBeside
         roll={entries}
         onMark={mark}
         label={title}
