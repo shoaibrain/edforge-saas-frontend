@@ -10,7 +10,8 @@
    .ed-line  the same leaf in a list, a message or a search result
    .ed-read  the reader: opens from the leaf, page on one side, what matters on the other */
 .ed-leaf { box-sizing: border-box; min-width: 0; --ed-blank: color-mix(in srgb, rgb(var(--background-secondary)) 70%, rgb(var(--background-primary))); --ed-ink: rgb(var(--text-tertiary)); position: relative; display: block; flex: none; border-radius: 6px; overflow: hidden; isolation: isolate; }
-.ed-leaf.card { border-radius: 8px; }
+/* `card` is a shape here, not the app's card box: no edge of its own. */
+.ed-leaf.card { border: 0; border-radius: 8px; }
 [data-theme^="dark"] .ed-leaf { --ed-blank: rgb(var(--background-secondary)); }
 .ed-on-card .ed-leaf { --ed-blank: color-mix(in srgb, rgb(var(--background-primary)) 62%, rgb(var(--background-secondary))); }
 [data-theme^="dark"] .ed-on-card .ed-leaf { --ed-blank: color-mix(in srgb, rgb(var(--background-tertiary)) 55%, rgb(var(--background-secondary))); }
@@ -37,6 +38,7 @@
 .ed-pg { display: block; }
 /* The page itself is the picture the server made of the file */
 .ed-leaf.real > .ed-img { width: 100%; height: 100%; object-fit: cover; }
+.ed-leaf.real > svg.ed-img { --ed-blank: rgb(var(--background-elevated)); --ed-ink: rgb(var(--text-tertiary)); background: var(--ed-blank); }
 .ed-leaf.blank.shut { display: grid; place-items: center; color: rgb(var(--text-tertiary)); }
 .ed-leaf.blank.shut > .ef-ico { position: static; width: 22px; height: 22px; }
 /* A set issued together. */

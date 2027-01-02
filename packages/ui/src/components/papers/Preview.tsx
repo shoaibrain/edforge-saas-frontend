@@ -112,8 +112,8 @@ export function Preview({ kind, face, size, count = 1, loose = false, asTaken = 
     leaf = (
       <span className={`ed-leaf real${faceClass(face)}${card}${run ? ' run' : ''}${arrive ? ' arrive' : ''}`} data-clarity-mask="true" style={style} aria-hidden="true">
         {src ? <img className="ed-pg ed-img" src={src} alt="" loading="lazy" decoding="async" draggable={false} /> : null}
-        {/* A file the server makes no picture of (a PDF) shows its kind's outline on the paper. */}
-        {!src ? <svg className="ed-pg ed-img" viewBox={SHAPE_VIEWBOX[k.shape]} preserveAspectRatio="none" dangerouslySetInnerHTML={{ __html: outlineOf(kind) }} /> : null}
+        {/* A file the server makes no picture of (a PDF) shows its kind's outline on white paper, in the dark too. */}
+        {!src ? <svg className="ed-pg ed-img ef-look-light" viewBox={SHAPE_VIEWBOX[k.shape]} preserveAspectRatio="none" dangerouslySetInnerHTML={{ __html: outlineOf(kind) }} /> : null}
         {face.is === 'waiting' ? <span className="ed-veil" /> : null}
         {face.is === 'reading' ? <span className="ed-veil" style={{ top: `${Math.max(0, Math.min(100, face.progress))}%` }} /> : null}
       </span>
