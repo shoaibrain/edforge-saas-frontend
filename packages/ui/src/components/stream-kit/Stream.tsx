@@ -134,7 +134,7 @@ export interface StreamDayProps {
 export function StreamDay({ title, date, children }: StreamDayProps) {
   return (
     <section className="mt-7" aria-label={`${title}, ${date}`}>
-      <h2 className={cn('m-0 mb-1.5 ms-1 flex items-baseline gap-2.5 font-semibold', pastTimes)}>
+      <h2 className={cn('m-0 mb-1.5 ms-1 flex items-baseline gap-2.5 text-[1.3125rem] font-semibold', pastTimes)}>
         <span className="ef-display text-lg leading-6.5 font-semibold tracking-normal">{title}</span>
         <span className={cn('text-phone-subhead leading-5.5 font-normal', muted)}>{date}</span>
       </h2>

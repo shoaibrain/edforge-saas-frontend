@@ -144,7 +144,7 @@ function Post({ post, schoolId, courseName, role, family }: { post: ClassPost; s
         title={titled ? post.title : undefined}
         footer={comments ? <Comments post={post} schoolId={schoolId} sectionId={post.sectionId} role={role} family={family} /> : undefined}
       >
-        {post.text && <StreamBody className="whitespace-pre-line">{post.text}</StreamBody>}
+        {post.text && <StreamBody className={titled && post.title ? 'mt-1 whitespace-pre-line' : 'whitespace-pre-line'}>{post.text}</StreamBody>}
         {post.diary?.homework && <StreamBody>{post.diary.homework}</StreamBody>}
         {due && (
           <p className="mt-2.5 mb-0 flex items-center gap-1.5 text-phone-footnote leading-5.5 font-semibold text-[rgb(var(--text-primary))]">
