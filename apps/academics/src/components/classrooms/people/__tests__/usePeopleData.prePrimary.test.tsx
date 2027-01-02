@@ -12,6 +12,7 @@ import type { SectionResponseDto } from '@aibrains/shared-types'
 import { usePeopleData } from '../usePeopleData'
 
 let courseGrades = ['UKG']
+vi.mock('@edforge/abac', () => ({ usePermission: () => true }))
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu' } }) }))
 vi.mock('../../../../hooks/useSections', () => ({
   useSectionRoster: () => ({ data: { students: [{ studentId: 's1', studentName: 'Asha', enrolledAt: '2026-05-01' }] }, isLoading: false }),
