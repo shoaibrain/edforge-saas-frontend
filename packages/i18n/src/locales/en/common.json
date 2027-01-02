@@ -471,6 +471,11 @@
     "sendAgain": "Send again",
     "discard": "Discard"
   },
+  "pdfPaper": {
+    "loading": "Loading the document",
+    "failed": "Couldn't show this document",
+    "offline": "Connect to see this document"
+  },
   "schoolPaper": {
     "studentCard": "Student identity card",
     "staffCard": "Staff identity card",
