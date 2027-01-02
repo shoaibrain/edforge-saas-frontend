@@ -219,5 +219,33 @@
       "shell-today-staff",
       "shell-today-warden"
     ]
+  },
+  {
+    "pr": 2692,
+    "head": "194a15dce769630d76576e5d3bc78acf10f5f431",
+    "verdict": "PR-2692-194a15dce.md",
+    "pages": [
+      "academics-classes-classroom-stream",
+      "academics-classes-homework",
+      "academics-classes-new-post",
+      "final-lessons-lessons"
+    ]
+  },
+  {
+    "pr": 2655,
+    "head": "308aecb468a601b3d604d2f6dc1b2ca621c4ee88",
+    "verdict": "PR-2655-308aecb46.md",
+    "pages": [
+      "academics-students-record",
+      "pending-documents-documents"
+    ]
+  },
+  {
+    "pr": 2634,
+    "head": "463a755a3be421f66352bea11fde7806818b66ff",
+    "verdict": "PR-2634-463a755a3.md",
+    "pages": [
+      "final-whatsapp-queue"
+    ]
   }
 ]

@@ -51,15 +51,17 @@ for (const device of Object.keys(DEVICES) as Device[]) {
         await expect(region(page, 'Needs attention')).toContainText('Her teaching license runs out Mar 23')
         await expect(region(page, 'Work')).toContainText('5 classes')
         await expect(region(page, 'Work')).toContainText('7 days taken · Mar 23 to 25 next')
-        await expect(region(page, 'Record')).toContainText('Has a login · claire.greene@alderridge.example')
+        await expect(region(page, 'Record')).toContainText('Here since 2019–20 · staff no. AR-0030')
+        // The papers sit between the record and the sign-in, so the sign-in is a region of its own.
+        await expect(region(page, 'Sign-in')).toContainText('Has a login · claire.greene@alderridge.example')
         await expect(page.getByRole('group', { name: 'Contact Claire Greene' }).filter({ visible: true }).getByRole('link', { name: 'Call' })).toBeVisible()
         if (device === 'desktop') {
-          await page.getByRole('button', { name: 'More' }).click()
+          await page.getByRole('button', { name: 'More', exact: true }).click()
           await expect(page.getByRole('menuitem')).toHaveText(['Edit details', 'Record leave', 'Print ID card'])
           await page.keyboard.press('Escape')
         } else {
           // On touch the dock carries More (DK-16); the head draws none.
-          await expect(page.locator('main').getByRole('button', { name: 'More' })).toBeHidden()
+          await expect(page.locator('main').getByRole('button', { name: 'More', exact: true })).toBeHidden()
         }
         await expectNoHorizontalOverflow(page)
 
