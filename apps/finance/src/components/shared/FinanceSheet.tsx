@@ -30,12 +30,12 @@ export interface FinanceSheetProps {
 const ANSWER = 'h-11 flex-1 text-base leading-[1.4]'
 
 export function FinanceSheet({ title, children, failed, cancelLabel, confirmLabel, tone = 'filled', confirmTestId, confirmDisabled, busy, onConfirm, onClose }: FinanceSheetProps) {
-  const { t } = useTranslation('common')
+  const { t } = useTranslation('payments')
   const phone = useBreakpoint() === 'phone'
   const close = () => {
     if (!busy) onClose()
   }
-  const closeLabel = t('close', { defaultValue: 'Close' })
+  const closeLabel = t('sheetClose')
 
   const content = (heading: ReactNode) => (
     <div className="pb-4">
