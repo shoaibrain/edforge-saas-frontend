@@ -4,7 +4,7 @@
  * last seen are leaders' only (D-19); a colleague reads the same presence as
  * a coarse word (R-64).
  */
-import { useId } from 'react'
+import { useId, type KeyboardEvent, type MouseEvent } from 'react'
 import { Check, CircleAlert, KeyRound, PlaneTakeoff, Sunrise } from 'lucide-react'
 import type { WaitingSave } from '@edforge/api-client/save-queue'
 import { useTranslation } from '@edforge/i18n'
@@ -67,7 +67,7 @@ const FAINT = 'text-[rgb(var(--text-tertiary))]'
 const WORDS = 'whitespace-nowrap'
 
 /** Last seen in plain words on the school's clock. `onGive`: TenantAdmin's "Give one" beside No login yet. */
-export function LastSeenText({ seen, name, onGive, short }: { seen: LastSeen; name: string; onGive?: () => void; short?: boolean }) {
+export function LastSeenText({ seen, name, onGive, short, dot = !short }: { seen: LastSeen; name: string; onGive?: () => void; short?: boolean; /** The live dot beside On now: drawn on a quick look, not down a column. */ dot?: boolean }) {
   const { t, i18n } = useTranslation('people')
   const { format } = useSchoolDate()
   const timeZone = useSchoolSettings()?.timezone
@@ -80,7 +80,7 @@ export function LastSeenText({ seen, name, onGive, short }: { seen: LastSeen; na
     case 'now':
       return (
         <span className="inline-flex items-center gap-1.5 font-semibold text-[rgb(var(--state-success-fg))]">
-        {!short && <LiveDot />}
+          {dot && <LiveDot />}
           {t('staffDir.seen.now')}
         </span>
       )
@@ -148,13 +148,15 @@ export function ClassesText({ row, known = true, className = 'text-[rgb(var(--te
 }
 
 const MARK = cn('inline-flex min-h-6 items-center rounded text-sm font-semibold leading-5.5 text-[rgb(var(--tint-ink))] hover:underline', focusRing)
+/** "Mark in" as drawn: a text link in the accent. */
+const MARK_IN = cn('inline-flex min-h-6 items-center rounded text-sm font-medium leading-5 text-[rgb(var(--tint))] hover:underline phone:leading-4.5', focusRing)
 
 /**
  * Mark in on a Not marked row: one tap records In at the current time. A mark kept on this device
  * shows the waiting line in its place, never as saved (FR-2). A send that failed says so beside
  * the button, which becomes Try again (FR-4); `conflict` = someone else saved the day first.
  */
-export function MarkInButton({ name, onPress, busy, kept, failed, onRetry }: { name: string; onPress: () => void; busy: boolean; kept?: WaitingSave; failed?: boolean | 'conflict'; onRetry?: () => void }) {
+export function MarkInButton({ name, onPress, busy, kept, failed, onRetry, inRow }: { name: string; onPress: () => void; busy: boolean; kept?: WaitingSave; failed?: boolean | 'conflict'; onRetry?: () => void; /** Inside a phone row, which is itself a link. */ inRow?: boolean }) {
   const { t } = useTranslation('people')
   const timeZone = useSchoolSettings()?.timezone
   const why = useId()
@@ -183,21 +185,26 @@ export function MarkInButton({ name, onPress, busy, kept, failed, onRetry }: { n
       </span>
     )
   }
+  // Drawn as a text link; a phone row is one already, and a link can't hold another.
+  const Tag = inRow ? 'span' : 'a'
+  const press = (e: MouseEvent | KeyboardEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (!busy) onPress()
+  }
   return (
     <span className="inline-flex flex-col items-start gap-0.5" data-mark-in="">
-      <button
-        type="button"
+      <Tag
+        {...(inRow ? { role: 'link', tabIndex: 0, onKeyDown: (e: KeyboardEvent) => e.key === 'Enter' && press(e) } : { href: '#' })}
         aria-label={t('staffDir.markInName', { name })}
         aria-disabled={busy || undefined}
         aria-busy={busy || undefined}
-        onClick={(e) => {
-          e.stopPropagation()
-          if (!busy) onPress()
-        }}
-        className={cn(MARK, busy && 'cursor-default opacity-50 hover:no-underline')}
+        onClick={press}
+        // In a phone row the 24px target overlaps the lines around it, so the row keeps its drawn height.
+        className={cn(MARK_IN, inRow && '-my-0.75', busy && 'cursor-default opacity-50 hover:no-underline')}
       >
         {t('staffDir.markIn')}
-      </button>
+      </Tag>
     </span>
   )
 }

@@ -41,6 +41,7 @@ export function StaffQuickLook({
   onClose,
   onOpen,
   onRecordLeave,
+  offline = false,
 }: {
   row: PersonRow
   today: string
@@ -53,6 +54,8 @@ export function StaffQuickLook({
   onOpen: () => void
   /** Whoever decides leave (manage:staff). */
   onRecordLeave?: () => void
+  /** Offline, what would write is dimmed and held. */
+  offline?: boolean
 }) {
   const { t, i18n } = useTranslation('people')
   const { calendar } = useSchoolDate()
@@ -133,14 +136,14 @@ export function StaffQuickLook({
       onClose={onClose}
       record={{ label: t('staffDir.look.open'), href: `/people/staff/${encodeURIComponent(row.id)}`, onOpen }}
       actions={
-        <>
+        <fieldset disabled={offline} className="contents disabled:[&_button]:opacity-45">
           {onRecordLeave && (
             <SideAction icon={<CalendarPlus className="h-4 w-4" aria-hidden="true" />} onPress={onRecordLeave}>
               {t('staffDir.look.record')}
             </SideAction>
           )}
           <SideAction icon={<MessageSquare className="h-4 w-4" aria-hidden="true" />}>{t('staffDir.look.message')}</SideAction>
-        </>
+        </fieldset>
       }
     >
       <QuickLookFacts facts={facts} />

@@ -50,7 +50,7 @@ export function GateLine({ taps, from, to, due, ticks, time, label, bars = false
       <div className="relative border-b-[1.5px] border-[rgb(var(--text-tertiary))]" style={{ height }}>
         {bars
           ? stacks.map((s) => {
-              const late = due !== null && s.at > due.at
+              const late = s.taps.some((tap) => tap.late)
               return (
                 <span
                   key={s.at}
@@ -67,8 +67,9 @@ export function GateLine({ taps, from, to, due, ticks, time, label, bars = false
                   data-clarity-mask="true"
                   data-late={tap.late || undefined}
                   className={cn(
-                    'absolute flex -translate-x-1/2 rounded-full ring-[1.5px] ring-background-secondary',
-                    tap.late && 'outline-2 outline-offset-2 outline-[rgb(var(--state-warning-mark))] outline-solid',
+                    'absolute flex -translate-x-1/2 rounded-full',
+                    // A late face takes a second ring round the gap, as drawn.
+                    tap.late ? 'shadow-[0_0_0_2px_rgb(var(--background-secondary)),0_0_0_3.5px_rgb(var(--state-warning-mark))]' : 'ring-[1.5px] ring-background-secondary',
                   )}
                   // allow-presentation-style: a tap's place on the time line and its face size are data.
                   style={{ left: pc(s.at), bottom: i * step + 4, width: size, height: size, fontSize: Math.round(size * 0.375) }}

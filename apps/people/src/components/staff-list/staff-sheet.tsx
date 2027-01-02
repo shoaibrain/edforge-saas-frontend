@@ -29,6 +29,8 @@ export interface StaffSheetOptions {
   /** The read that says who is in today failed: nothing is said about today. */
   dayUnknown?: boolean
   departments: ReadonlyArray<{ value: string; label: string }>
+  /** Department stays when the list could not be read, so its departments are unknown. */
+  keepDepartment?: boolean
   jobOf: (row: PersonRow) => string
   wordOf: (row: PersonRow) => DayWord
   seenOf: (row: PersonRow) => LastSeen
@@ -50,7 +52,7 @@ export interface StaffSheetOptions {
   /** Who has an away person's classes today, from the school's timetable. */
   coverOf: (row: PersonRow) => StaffCover | undefined
   /** Mark in on a Not marked row, for whoever takes staff attendance; nothing on other rows. */
-  markIn?: (row: PersonRow) => ReactNode
+  markIn?: (row: PersonRow, inRow?: boolean) => ReactNode
 }
 
 /** One line where it fits; where it can't, it breaks before the @ and never inside a word. */
@@ -75,8 +77,8 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
     return [o.jobOf(r), ...(classes.length ? [classes.join(', ')] : [])].join(' · ')
   }
   const face = (r: PersonRow) => <StaffFace row={r} on={leader ? o.seenOf(r).kind === 'now' : o.activeOf(r) === 'now'} />
-  const seen = (r: PersonRow, short?: boolean) => <LastSeenText seen={o.seenOf(r)} name={r.name} onGive={short ? undefined : o.giveOne?.(r)} short={short} />
-  const active: SheetColumn<PersonRow> = { id: 'active', label: t('staffDir.col.active'), cell: (r) => <ActiveText word={o.activeOf(r)} /> }
+  const seen = (r: PersonRow, short?: boolean) => <LastSeenText seen={o.seenOf(r)} name={r.name} onGive={short ? undefined : o.giveOne?.(r)} short={short} dot={false} />
+  const active: SheetColumn<PersonRow> = { id: 'active', label: t('staffDir.col.active'), cell: (r) => <ActiveText word={o.activeOf(r)} short /> }
   const classes: SheetColumn<PersonRow> = { id: 'classes', label: t('staffDir.col.classes'), cell: (r) => <span className="inline-block w-max max-w-44"><ClassesText row={r} known={o.classesKnown} /></span>, quiet: true }
   const unmarked = o.preset === 'unmarked'
   const away = o.preset === 'leave'
@@ -94,7 +96,7 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
       ),
   }
   const awayCol: SheetColumn<PersonRow> = { id: 'away', label: t('staffDir.col.away'), cell: (r) => o.awayKind(r), quiet: true }
-  const goesTo: SheetColumn<PersonRow> = { id: 'goesTo', label: t('staffDir.col.goesTo'), cell: (r) => <span className="inline-block w-max max-w-40 py-0.5"><CoverText cover={o.coverOf(r)} /></span> }
+  const goesTo: SheetColumn<PersonRow> = { id: 'goesTo', label: t('staffDir.col.goesTo'), cell: (r) => <span className="inline-block w-max max-w-42 py-0.5 touch:max-w-52"><CoverText cover={o.coverOf(r)} /></span> }
   const back: SheetColumn<PersonRow> = { id: 'back', label: t('staffDir.col.back'), cell: (r) => o.backWords(r), quiet: true }
   const lastSeen: SheetColumn<PersonRow> = { id: 'seen', label: t('staffDir.col.seen'), cell: (r) => seen(r) }
   const email: SheetColumn<PersonRow> = { id: 'email', label: t('staffDir.col.email'), cell: (r) => <Email value={shownEmail(r.staff.email)} />, quiet: true }
@@ -129,7 +131,7 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
       label: t('staffDir.col.person'),
       name: (r) => r.name,
       // A long job wraps, so the table stays inside its card and no column folds away beside the quick look.
-      cell: (r) => <Who face={face(r)} name={r.name} sub={<span className="block max-w-36 whitespace-normal">{o.jobOf(r)}</span>} />,
+      cell: (r) => <Who face={face(r)} name={r.name} sub={<span className="block max-w-40 whitespace-normal">{o.jobOf(r)}</span>} />,
     },
     columns: leader ? (away ? [awayCol, goesTo, back] : o.dayOff || o.dayUnknown ? [classes, lastSeen] : [classes, today, lastSeen]) : [classes, active, email],
     phone: {
@@ -149,7 +151,7 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
           ? (r) => (
               <>
                 <span className="block">{sub(r)}</span>
-                <span className="block">{o.markIn!(r)}</span>
+                <span className="block">{o.markIn!(r, true)}</span>
               </>
             )
           : leader
@@ -167,7 +169,7 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
               </span>
             </>
           ),
-      value: leader && !away && !o.dayOff && !o.dayUnknown ? (r) => <span className="[&_[data-tone]]:leading-5.5"><DayWordCell row={r} word={o.wordOf(r)} /></span> : undefined,
+      value: leader && !away && !o.dayOff && !o.dayUnknown ? (r) => <span className={cn('[&_[data-tone]]:leading-5.5', o.preset === 'unmarked' && '[&>span]:leading-5.5')}><DayWordCell row={r} word={o.wordOf(r)} /></span> : undefined,
     },
     card: {
       who: (r) => <Who face={face(r)} name={r.name} sub={o.jobOf(r)} />,
@@ -200,7 +202,7 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
           alert: o.admin ? { value: CANT_SIGN_IN_PRESET, label: t('staffDir.preset.cantSignIn'), dot: true } : undefined,
         }
       : undefined,
-    filters: o.departments.length ? [{ key: 'dept', label: t('staffDir.department'), all: t('staffDir.all'), choices: o.departments }] : [],
+    filters: o.departments.length || o.keepDepartment ? [{ key: 'dept', label: t('staffDir.department'), all: t('staffDir.all'), choices: o.departments }] : [],
     bulk: leader ? (o.admin ? [giveLogins, message] : [message]) : undefined,
     rowTap: 'quick',
     quickLook: leader ? ['Classes', 'Work email', 'Here since', ...(away ? ['Away', 'Classes go to'] : ['Today']), 'Last seen', 'Leave this year', 'Mobile'] : ['Classes', 'Work email', 'Here since', 'Active'],

@@ -1913,7 +1913,9 @@
     "never": "Hasn't opened EdForge yet"
   },
   "staffDir": {
-    "offlineKept": "changes save on this phone",
+    "rowsAsYouScroll_one": "{{n}} person. Rows draw as you scroll.",
+    "rowsAsYouScroll_other": "{{n}} people. Rows draw as you scroll.",
+    "offlineKept": "some things won’t load or save until you’re back online",
     "line": {
       "in_one": "{{n}} of {{of}} in today",
       "in_other": "{{n}} of {{of}} in today",
@@ -2008,6 +2010,7 @@
     "empty": {
       "title": "No staff added yet",
       "body": "Add people one at a time. Each person can be given a login later.",
+      "bodyImport": "Add people one at a time, or bring in the spreadsheet you already keep. Each person can be given a login later.",
       "bodyReadOnly": "Staff show here once they're added.",
       "import": "Import a spreadsheet"
     },
@@ -2082,8 +2085,7 @@
       "still_one": "One class still needs a cover.",
       "still_other": "{{n}} classes still need a cover.",
       "inPeriod": "in {{period}}",
-      "find": "Find a cover",
-      "needsConnection": "Needs a connection"
+      "find": "Find a cover"
     }
   },
   "drive": {
@@ -2494,7 +2496,7 @@
     "export": "Export for pay",
     "markToday": "Mark today",
     "error": "Couldn't load this month",
-    "offlineNote": "showing what was last read",
+    "offlineNote": "you can’t make changes until you’re back online",
     "empty": {
       "started": "The month has just started.",
       "title": "Nothing marked yet this month",

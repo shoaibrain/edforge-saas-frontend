@@ -21,29 +21,19 @@ const SMALL = 'text-phone-footnote leading-4.5'
 
 /**
  * Find a cover opens Academics' cover page for the class (interactions rule 6). That page isn't built,
- * so the button is drawn and does nothing yet; offline it is dimmed with "Needs a connection".
+ * so the button is drawn and does nothing yet.
  */
-function FindCover({ offline, describedBy }: { offline: boolean; describedBy: string }) {
+function FindCover({ describedBy }: { describedBy: string }) {
   const { t } = useTranslation('people')
-  const button = (
-    <button
-      type="button"
-      aria-disabled={offline || undefined}
-      aria-describedby={describedBy}
-      className={cn(
-        'inline-flex min-h-10 flex-none items-center justify-center rounded-xl bg-background-tertiary px-4 text-sm font-semibold leading-5.5 text-text-primary touch:min-h-11 touch:text-base',
-        offline ? 'cursor-not-allowed opacity-45' : 'hover:brightness-97',
-        focusRing,
-      )}
-    >
-      {t('staffDir.cover.find')}
-    </button>
-  )
-  if (!offline) return <span className="flex-none phone:ml-13">{button}</span>
   return (
-    <span className="flex flex-none flex-col items-start gap-0.5 phone:ml-13">
-      {button}
-      <small className="text-xs text-[rgb(var(--text-secondary))]">{t('staffDir.cover.needsConnection')}</small>
+    <span className="flex-none phone:ml-13">
+      <button
+        type="button"
+        aria-describedby={describedBy}
+        className={cn('inline-flex min-h-10 flex-none items-center justify-center rounded-xl bg-background-tertiary px-4 text-sm font-semibold leading-5.5 text-text-primary hover:brightness-97 touch:min-h-11 touch:text-base', focusRing)}
+      >
+        {t('staffDir.cover.find')}
+      </button>
     </span>
   )
 }
@@ -110,7 +100,7 @@ export function TodayCard({
 
   return (
     <section aria-label={label} data-today-card="" className="rounded-2xl bg-[rgb(var(--background-secondary))] px-4.5 py-4">
-      <p className="ef-display m-0 text-lg font-semibold leading-6 text-[rgb(var(--text-primary))]">{head}</p>
+      <p className="ef-display m-0 text-lg font-semibold leading-6 tracking-normal text-[rgb(var(--text-primary))]">{head}</p>
       {sub && <p className={cn(SMALL, 'm-0 mt-0.5 text-[rgb(var(--text-secondary))]')}>{sub}</p>}
       <div className="mt-3 grid gap-x-6 md:grid-cols-2">
         {shown.map((r) => {
@@ -134,16 +124,23 @@ export function TodayCard({
                   </small>
                 ) : null}
               </span>
-              {gap && findCover && <FindCover offline={!!asOf} describedBy={needId} />}
+              {gap && findCover && <FindCover describedBy={needId} />}
             </div>
           )
         })}
       </div>
       {shown.length < listed.length && (
-        <p className="m-0 mt-2 text-phone-footnote">
-          <button type="button" onClick={onSeeAll} className={cn('rounded font-medium text-[rgb(var(--tint-ink))] hover:underline', focusRing)}>
+        <p className="m-0 mt-2 text-sm leading-5.5">
+          <a
+            href="/people/staff?show=notIn"
+            onClick={(e) => {
+              e.preventDefault()
+              onSeeAll()
+            }}
+            className={cn('rounded font-medium text-[rgb(var(--tint))] hover:underline', focusRing)}
+          >
             {t('staffDir.card.seeAll', { n: n(listed.length) })}
-          </button>
+          </a>
         </p>
       )}
     </section>

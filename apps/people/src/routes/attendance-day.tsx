@@ -303,7 +303,7 @@ function Day({ schoolId, date, today }: { schoolId: string; date: string; today:
         : day
 
   const frame = (body: React.ReactNode) => (
-    <div data-page="people-attendance-day" className={cn('flex w-full flex-col', phone && 'px-4 pt-3')}>
+    <div data-page="people-attendance-day" className={cn('flex w-full flex-col', phone && 'px-4 pt-3', !phone && touch && barUp && 'pt-10')}>
       {!phone && <FrameMargins />}
       {(phone || touch) && <Chrome title={title} phone={phone} barUp={barUp} />}
       {phone ? (
@@ -335,8 +335,7 @@ function Day({ schoolId, date, today }: { schoolId: string; date: string; today:
           }
         />
       )}
-      {/* The roll keeps a readable width on a desktop only; the head and an iPad use the page. */}
-      <div className={cn(!phone && 'mt-4', !touch && 'max-w-240')}>{body}</div>
+      <div className={cn(!phone && 'mt-4')}>{body}</div>
       {confirmSheet}
     </div>
   )
@@ -384,7 +383,8 @@ function Day({ schoolId, date, today }: { schoolId: string; date: string; today:
   const failure = failed ?? refused?.reason?.message
   return frame(
     // This screen draws the tray's count a step larger than the class roll does (kit `.tray-h span`).
-    <div className="[&_[data-tray-count]]:text-sm [&_[data-tray-count]]:leading-[1.55]">
+    // The roll keeps a readable width on a desktop only; the head, an iPad and a state's card use the page.
+    <div className={cn('[&_[data-tray-count]]:text-sm [&_[data-tray-count]]:leading-[1.55]', !touch && 'max-w-240')}>
       <OfflineFresh asOf={attendance.dataUpdatedAt || null} note={t('attendanceDay.offlineNote')} className="mb-3" />
       {kept && !refused && online && <p role="status" className="mb-3 text-phone-footnote text-[rgb(var(--text-secondary))]">{t('attendanceDay.keptLine')}</p>}
       <RollCall

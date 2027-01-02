@@ -31,6 +31,7 @@ import {
   cn,
   useIsPhone,
   useMediaQuery,
+  useOnlineStatus,
   useTableUrlState,
   type ListSearch,
   type ListStateKind,
@@ -89,6 +90,7 @@ function Month({ schoolId, today, month }: { schoolId: string; today: string; mo
   // In the hand (phone, iPad) the page's job is the dock's (DK-16).
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
   const isAdmin = useIsTenantAdmin()
+  const online = useOnlineStatus()
   const raw = useSearch({ strict: false }) as AttendanceSearch
   const n = (v: number) => localDigits(v, i18n.language)
   const locale = i18n.language.startsWith('ne') ? 'ne' : 'en'
@@ -276,19 +278,21 @@ function Month({ schoolId, today, month }: { schoolId: string; today: string; mo
       <OfflineFresh asOf={attendance.dataUpdatedAt || null} note={t('attendanceMonth.offlineNote')} className={phone ? 'm-0' : undefined} />
       {/* A phone draws the three presets as a row, not behind one Show button. */}
       {phone && (
-        <PresetRow
-          label={t('attendanceMonth.show')}
-          value={url.preset ?? ''}
-          onChange={(v) => url.setPreset(v || undefined)}
-          items={[
-            { value: '', label: t('attendanceMonth.everyone'), count: ready ? counts[''] : undefined },
-            { value: 'late', label: t('attendanceMonth.oftenLatePreset'), count: ready ? counts.late : undefined },
-            { value: 'absent', label: t('attendanceMonth.absent'), count: ready ? counts.absent : undefined },
-          ]}
-        />
+        <div className={cn(online && 'pt-2')}>
+          <PresetRow
+            label={t('attendanceMonth.show')}
+            value={url.preset ?? ''}
+            onChange={(v) => url.setPreset(v || undefined)}
+            items={[
+              { value: '', label: t('attendanceMonth.everyone'), count: ready ? counts[''] : undefined },
+              { value: 'late', label: t('attendanceMonth.oftenLatePreset'), count: ready ? counts.late : undefined },
+              { value: 'absent', label: t('attendanceMonth.absent'), count: ready ? counts.absent : undefined },
+            ]}
+          />
+        </div>
       )}
       {/* The phone's line above a list holds nothing here: the dock searches and the presets are the row above. */}
-      <div className={cn(phone && 'mt-2 [&_[data-table-toolbar]]:hidden')}>
+      <div className={cn(phone && '[&_[data-table-toolbar]]:hidden')}>
         <DataTable
           sheet={phone ? { ...sheet, presets: undefined } : sheet}
           rows={rows}
@@ -315,7 +319,7 @@ function Month({ schoolId, today, month }: { schoolId: string; today: string; mo
   }
 
   return (
-    <div data-page="people-attendance-month" className="flex flex-col gap-4 p-6 pb-24 lg:px-8">
+    <div data-page="people-attendance-month" className="flex flex-col gap-4 px-8 pb-24 touch:px-6">
       <PageHero
         variant="page"
         title={title}
@@ -326,7 +330,7 @@ function Month({ schoolId, today, month }: { schoolId: string; today: string; mo
             <PageActions
               primary={
                 <>
-                  <TileButton icon={<Download />} onClick={exportForPay} disabled={state === 'loading'}>
+                  <TileButton icon={<Download />} onClick={exportForPay} disabled={state === 'loading' || !online}>
                     {t('attendanceMonth.export')}
                   </TileButton>
                   {/* One filled button at a time: under a card that asks, this one steps down (P-2). */}

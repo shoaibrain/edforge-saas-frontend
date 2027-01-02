@@ -14,10 +14,10 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import type { StaffAttendanceEntryDto } from '@aibrains/shared-types'
-import { Upload, UserPlus, Users } from 'lucide-react'
+import { Download, UserPlus, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { retrySave, useWaitingSaves, type WaitingSave } from '@edforge/api-client/save-queue'
-import { useSchoolTimetable } from '@edforge/api-client/hooks'
+import { figureValue, useSchoolTimetable, useStaffToday } from '@edforge/api-client/hooks'
 import { useTranslation } from '@edforge/i18n'
 import { addIsoDays, formatSchoolTime, localDigits, periodClockLabel, useSchoolSettings } from '@edforge/date-utils'
 import { useAcadFlag, useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
@@ -26,10 +26,12 @@ import {
   DataTable,
   EmptyState,
   ErrorState,
+  FilterPill,
   InlineAlert,
   MobilePageFrame,
   PageActions,
   PageHero,
+  PresetRow,
   TableBeside,
   cn,
   focusRing,
@@ -47,7 +49,7 @@ import {
 } from '@edforge/ui'
 import { useDockPlace } from '@edforge/config/dock-place'
 import { useActiveSchoolId } from '../stores/app.store'
-import { useMarkStaffAttendance, usePeopleRoster, useSchoolClosedDays, useSchoolConfig, useSchoolDays, useStaffAttendance } from '../hooks/usePeopleData'
+import { useMarkStaffAttendance, usePeopleRoster, useSchoolClosedDays, useSchoolConfig, useSchoolDays, useStaffAttendance, useStaffCantSignIn } from '../hooks/usePeopleData'
 import { usePresenceSummary } from '../hooks/usePresenceSummary'
 import { invalidatePeople } from '../hooks/useStaff'
 import { useStaffRights } from '../hooks/useStaffRights'
@@ -100,6 +102,9 @@ const mailto = (emails: readonly string[]) => (emails.length === 1 ? `mailto:${e
 
 /** The frame's `.tlink` inside a line of words. */
 const LINK = cn('rounded text-sm font-medium leading-[inherit] text-tint no-underline hover:underline', focusRing)
+/** DataTable draws only the rows in view from this many (FS-2); the line under the table says so. */
+const ROWS_DRAWN_FROM = 60
+
 function LineLink({ onPress, children }: { onPress: () => void; children: ReactNode }) {
   return (
     <a href="/people/staff" className={LINK} onClick={(e) => { e.preventDefault(); onPress() }}>
@@ -316,9 +321,10 @@ export default function StaffPage() {
   // Only once the day's register is read: the PUT replaces the whole day at its version.
   const canMark = leader && attendanceOn && attendance.isSuccess
   const markInCell = useCallback(
-    (r: PersonRow) =>
+    (r: PersonRow, inRow?: boolean) =>
       placeOf(r) === 'unmarked' && !leaveToday(r, lines.get(r.id)) ? (
         <MarkInButton
+          inRow={inRow}
           name={r.name}
           busy={pending.has(r.id)}
           kept={kept.get(r.id)}
@@ -354,6 +360,7 @@ export default function StaffPage() {
         dayOff,
         dayUnknown,
         departments,
+        keepDepartment: !!error,
         jobOf,
         wordOf,
         seenOf,
@@ -380,7 +387,7 @@ export default function StaffPage() {
       }),
     // giveLogins reads the selection through its ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, leader, admin, attendanceOn, dayUnknown, departments, jobOf, wordOf, seenOf, activeOf, classroomsReady, loginable, pressed, awayOf, words, coverOf, canMark, markInCell],
+    [t, leader, admin, attendanceOn, dayUnknown, departments, error, jobOf, wordOf, seenOf, activeOf, classroomsReady, loginable, pressed, awayOf, words, coverOf, canMark, markInCell],
   )
 
   const url = useTableUrlState(raw as Record<string, unknown>, go, sheet)
@@ -388,7 +395,18 @@ export default function StaffPage() {
   const dept = url.filter('dept')
   const searched = useMemo(() => onStaff.filter((r) => matchesSearch(r, url.query.q, jobOf(r)) && (!dept || inDepartment(r, dept))), [onStaff, url.query.q, jobOf, dept])
   // A search narrows the rows, never the presets' counts: the design keeps the day's figures while it types.
-  const counts = useMemo(() => presetCounts(dept ? onStaff.filter((r) => inDepartment(r, dept)) : onStaff, placeOf, filters), [onStaff, dept, placeOf, filters])
+  const listed = useMemo(() => presetCounts(dept ? onStaff.filter((r) => inDepartment(r, dept)) : onStaff, placeOf, filters), [onStaff, dept, placeOf, filters])
+  // A list that could not be read still says how many there are, where the school's summary can.
+  const figures = useStaffToday(schoolId, { canRead: leader && !!error })
+  const summaryCantSignIn = useStaffCantSignIn(schoolId, leader && !!error)
+  const held = useMemo(() => {
+    if (!error) return undefined
+    const [total, inNow, notIn, away] = [figures.onStaff, figures.in, figures.notIn, figures.away].map(figureValue)
+    if (total === undefined) return undefined
+    const known: Array<[string, number | undefined]> = [['', total], ['in', inNow], ['leave', away], ['unmarked', notIn !== undefined && away !== undefined ? notIn - away : undefined], [CANT_SIGN_IN_PRESET, summaryCantSignIn]]
+    return Object.fromEntries(known.filter((e): e is [string, number] => e[1] !== undefined))
+  }, [error, figures, summaryCantSignIn])
+  const counts = held ?? listed
   const awayOrder = useCallback((rs: PersonRow[]) => byLeaveAsked(rs, (r) => leaveToday(r, lines.get(r.id)), leaves ?? []), [lines, leaves])
   const rows = useMemo(() => {
     if (!preset || !filters.includes(preset)) return searched
@@ -421,31 +439,40 @@ export default function StaffPage() {
   const inDock = phone || touch
   const presetName = (value: StaffPreset) =>
     value === NOT_IN_PRESET ? t('staffDir.count.notIn') : t(`staffDir.preset.${value === 'leave' ? 'away' : value === CANT_SIGN_IN_PRESET ? 'cantSignIn' : value}`)
+  // On an iPad a card that asks (nobody yet, a failed read) keeps Add staff in the head, as drawn.
+  const headAdds = !inDock || (!phone && addKind === 'plain')
+  const [usedDockSearch, setUsedDockSearch] = useState(false)
   useDockPlace({
     shape: 'list',
     kind: 'Staff',
-    searchLabel: t('staffDir.search'),
+    searchLabel: empty ? undefined : t('staffDir.search'),
     asks: addKind === 'plain',
     // In the hand the list is searched from the dock (DK-13).
-    find: {
-      placeholder: t('staffDir.search'),
-      value: url.query.q ?? '',
-      onChange: (value) => url.set({ q: value || undefined }),
-      matches: ready ? rows.length : undefined,
-      // Offered when the chosen preset hides every match, named by that preset.
-      wider: preset ? { label: presetName(preset), onPress: () => url.setPreset(undefined) } : undefined,
-    },
-    jobs: canAddStaff ? { [t('staffList.add')]: { onPress: addStaff, icon: UserPlus } } : {},
+    find: empty
+      ? undefined
+      : {
+          placeholder: t('staffDir.search'),
+          value: url.query.q ?? '',
+          onChange: (value) => {
+            setUsedDockSearch(true)
+            url.set({ q: value || undefined })
+          },
+          matches: ready ? rows.length : undefined,
+          // Offered when the chosen preset hides every match, named by that preset.
+          wider: preset ? { label: presetName(preset), onPress: () => url.setPreset(undefined) } : undefined,
+        },
+    jobs: canAddStaff && (phone || !headAdds) ? { [t('staffList.add')]: { onPress: addStaff, icon: UserPlus, enabled: connected } } : {},
   })
-  const typed = inDock ? url.query.q : undefined
+  // A search that came with the address keeps the page as drawn; one typed in the dock brings its matches up.
+  const typed = inDock && usedDockSearch ? url.query.q : undefined
   useEffect(() => {
     if (typed) document.querySelector('[data-table-beside]')?.scrollIntoView?.({ block: 'start' })
   }, [typed])
   usePageActions(
     !inDock && canAddStaff && leader
       ? [
-          ...(importOn ? [{ label: t('staffList.import'), short: t('staffList.import'), kind: 'plain' as const, icon: Upload, onPress: () => {} }] : []),
-          { label: t('staffList.add'), short: t('staffList.phone.add'), kind: addKind, icon: UserPlus, onPress: addStaff },
+          ...(importOn ? [{ label: t('staffList.import'), short: t('staffList.import'), kind: 'plain' as const, icon: Download, enabled: connected, onPress: () => {} }] : []),
+          { label: t('staffList.add'), short: t('staffList.phone.add'), kind: addKind, icon: UserPlus, enabled: connected, onPress: addStaff },
         ]
       : null,
   )
@@ -457,17 +484,17 @@ export default function StaffPage() {
     <EmptyState
       icon={<Users />}
       title={t('staffDir.empty.title')}
-      description={t(canAddStaff ? 'staffDir.empty.body' : 'staffDir.empty.bodyReadOnly')}
+      description={t(!canAddStaff ? 'staffDir.empty.bodyReadOnly' : importOn ? 'staffDir.empty.bodyImport' : 'staffDir.empty.body')}
       action={
         canAddStaff ? (
           <span className="flex flex-wrap justify-center gap-2">
-            <Button onClick={addStaff}>
-              <UserPlus className="h-4 w-4" aria-hidden="true" />
+            <Button variant="filled" size={inDock ? 'lg' : 'md'} className="[&_svg]:size-5" disabled={!connected} onClick={addStaff}>
+              <UserPlus aria-hidden="true" />
               {t('staffList.add')}
             </Button>
             {importOn && (
-              <Button variant="secondary">
-                <Upload className="h-4 w-4" aria-hidden="true" />
+              <Button variant="plain" size={inDock ? 'lg' : 'md'} className="[&_svg]:size-5" disabled={!connected}>
+                <Download aria-hidden="true" />
                 {t('staffDir.empty.import')}
               </Button>
             )}
@@ -500,10 +527,10 @@ export default function StaffPage() {
       </p>
     ) : undefined
 
-  const figuresAt = attendance.dataUpdatedAt || asOf
-  // A state the design does not draw: in the hand a typed search hides the Today card, so the matches
-  // sit at the top, above the dock's search panel and the keyboard.
+  // A state the design does not draw: while a search is typed in the dock the Today card steps aside,
+  // so the matches sit at the top, above the dock's search panel and the keyboard.
   const searching = !!typed
+  const figuresAt = attendance.dataUpdatedAt || asOf
   const card =
     // Not before the day's marks are read: everyone would pass for not marked.
     leader && !dayUnknown && !(attendanceOn && attendance.isPending) && ready && !error && !empty && !preset && !searching ? (
@@ -524,10 +551,30 @@ export default function StaffPage() {
       />
       )
     ) : null
+  // With no rows to head (a failed read, no match) the frame keeps Department and the presets in the open on a phone.
+  const openBar = phone && (state === 'error' || state === 'filtered')
+  const deptFilter = sheet.filters?.find((f) => f.key === 'dept')
   const top = (
     <>
-      <OfflineFresh asOf={asOf} note={t('staffDir.offlineKept')} className={phone ? 'm-0' : undefined} />
+      <OfflineFresh asOf={asOf} note={t('staffDir.offlineKept')} className={phone ? 'm-0 -mb-2' : '-mb-1'} />
       {card}
+      {openBar && (
+        <div className="-mx-4 mt-2 flex items-center gap-4 overflow-x-auto px-4 [scrollbar-width:none]">
+          {deptFilter && <FilterPill filter={deptFilter} value={dept} onChange={(v) => url.setFilter('dept', v)} />}
+          {sheet.presets && (
+            <PresetRow
+              label={t('staffList.title')}
+              value={url.preset ?? ''}
+              onChange={(v) => url.setPreset(v || undefined)}
+              items={[
+                { value: '', label: sheet.presets.all, count: ready || held ? counts[''] : undefined },
+                ...[...sheet.presets.choices, ...(sheet.presets.alert ? [sheet.presets.alert] : [])].map((c) => ({ ...c, count: ready || held ? counts[c.value] : undefined })),
+              ]}
+              className="mx-0 flex-none overflow-visible px-0"
+            />
+          )}
+        </div>
+      )}
       {leaveMissing && leader && !error && <InlineAlert variant="info">{t('staffList.leaveMissing')}</InlineAlert>}
       {truncated && <InlineAlert variant="warning">{t('staffList.truncated')}</InlineAlert>}
     </>
@@ -544,12 +591,15 @@ export default function StaffPage() {
         </LineLink>
       </>
     ) : undefined
+  const total = held?.[''] ?? onStaff.length
+  const people = ready || held ? t('staffDir.people', { count: total, n: n(total) }) : undefined
   const table = (
     <TableBeside
       kind="quick"
-      className="scroll-mt-14"
+      className={cn('scroll-mt-14', phone && card && '-mt-1', openBar && '[&_[data-table-toolbar]]:hidden')}
       side={
         open && !phone ? (
+          <div className={cn(line && 'pt-6.5')}>
           <StaffQuickLook
             key={open.id}
             row={open}
@@ -560,7 +610,9 @@ export default function StaffPage() {
             onClose={closeOpen}
             onOpen={() => openProfile(open)}
             onRecordLeave={canDecideLeave && leader ? () => void navigate({ to: '/leave', search: { rec: true, who: open.id } }) : undefined}
+            offline={!connected}
           />
+          </div>
         ) : undefined
       }
     >
@@ -568,8 +620,8 @@ export default function StaffPage() {
         sheet={sheet}
         rows={rows}
         url={url}
-        counts={leader && ready ? counts : undefined}
-        total={onStaff.length}
+        counts={leader && (ready || held) ? counts : undefined}
+        total={total}
         selection={leader ? selection : undefined}
         openId={open?.id}
         onOpen={(r) => (!r ? closeOpen() : phone ? push({ to: '/staff/$staffId', params: { staffId: r.id }, search: {} }).onPress() : url.toggle(r.id))}
@@ -582,17 +634,19 @@ export default function StaffPage() {
         state={state}
         stateView={stateView}
         note={line}
+        foot={!phone && rows.length >= ROWS_DRAWN_FROM ? t('staffDir.rowsAsYouScroll', { count: rows.length, n: n(rows.length) }) : undefined}
       />
     </TableBeside>
   )
   const giveDialog = giveLoginFor && <GiveLoginDialog staff={giveLoginFor.staff} row={giveLoginFor} onClose={() => setGiveLoginFor(null)} />
-  const people = ready ? t('staffDir.people', { count: onStaff.length, n: n(onStaff.length) }) : undefined
 
   if (phone) {
     return (
+      // The shell's page is already this colour.
       <MobilePageFrame
         title={t('staffList.title')}
         chrome="root"
+        className="bg-transparent"
       >
         {people && <p className="-mt-3 -mb-1 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">{people}</p>}
         {empty ? emptyCard : (
@@ -607,19 +661,19 @@ export default function StaffPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4 px-6 pb-24 lg:px-8">
+    <div className="flex flex-col gap-4 px-8 pb-24 touch:px-6">
       <PageHero
         variant="page"
         title={t('staffList.title')}
         description={people}
         descriptionBelow
         menu={
-          canAddStaff && (!inDock || importOn) && (
+          canAddStaff && (headAdds || importOn) && (
             <PageActions
               primary={
                 <>
-                  {importOn && <TileButton icon={<Upload />}>{t('staffList.import')}</TileButton>}
-                  {!inDock && <TileButton solid={addKind === 'filled'} icon={<UserPlus />} onClick={addStaff}>{t('staffList.add')}</TileButton>}
+                  {importOn && <TileButton icon={<Download />} disabled={!connected}>{t('staffList.import')}</TileButton>}
+                  {headAdds && <TileButton solid={addKind === 'filled'} tinted={addKind === 'plain'} icon={<UserPlus />} onClick={addStaff} disabled={!connected}>{t('staffList.add')}</TileButton>}
                 </>
               }
             />

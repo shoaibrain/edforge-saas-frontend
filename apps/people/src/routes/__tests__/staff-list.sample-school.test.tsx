@@ -187,7 +187,10 @@ describe('Staff on the sample school, by role', () => {
     try {
       renderAs('admin')
       await waitFor(() => expect(getDockPlace()?.find?.matches).toBe(1))
-      expect(card()).toBeNull()
+      // A search that came with the address keeps the card; one typed in the dock drops it.
+      await waitFor(() => expect(card()).not.toBeNull(), { timeout: 5000 })
+      act(() => getDockPlace()!.find!.onChange('Paige Lawson'))
+      await waitFor(() => expect(card()).toBeNull())
     } finally {
       window.matchMedia = desktop
     }
@@ -352,7 +355,7 @@ describe('Mark in', () => {
     it(`${id} marks Paige Lawson in with one tap; the counts move at once and Undo puts the day back`, async () => {
       search.value = { show: 'unmarked' }
       renderAs(id)
-      const btn = await screen.findByRole('button', { name: 'Mark Paige Lawson in' }, { timeout: 5000 })
+      const btn = await screen.findByRole('link', { name: 'Mark Paige Lawson in' }, { timeout: 5000 })
       expect(screen.getByText(/1 of 48 not marked yet/)).toBeTruthy()
       fireEvent.click(btn)
       await waitFor(() => expect(preset(/^In today\s*45$/)).toBeTruthy())
@@ -386,20 +389,20 @@ describe('Mark in', () => {
     cleanup()
     search.value = { show: 'unmarked' }
     renderAs('admin')
-    await screen.findByRole('button', { name: 'Mark Paige Lawson in' }, { timeout: 5000 })
+    await screen.findByRole('link', { name: 'Mark Paige Lawson in' }, { timeout: 5000 })
     for (const name of AWAY) expect(screen.queryByRole('button', { name: `Mark ${name} in` })).toBeNull()
   })
 
   it('offline it is kept on the device as pending, never as saved, and sends when back online', async () => {
     search.value = { show: 'unmarked' }
     renderAs('principal')
-    const btn = await screen.findByRole('button', { name: 'Mark Paige Lawson in' }, { timeout: 5000 })
+    const btn = await screen.findByRole('link', { name: 'Mark Paige Lawson in' }, { timeout: 5000 })
     act(() => setOnline(false))
-    await screen.findByText(/^No internet · as of .* · changes save on this phone$/)
+    await screen.findByText(/^No internet · as of .* · some things won’t load or save until you’re back online$/)
     expect(btn.getAttribute('aria-disabled')).toBeNull()
     fireEvent.click(btn)
     await waitFor(() => expect(within(row(/Paige Lawson/)!).getByText('Saved on this phone · sends when online')).toBeTruthy())
-    expect(screen.queryByRole('button', { name: 'Mark Paige Lawson in' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Mark Paige Lawson in' })).toBeNull()
     expect(preset(/^Not marked\s*1$/)).toBeTruthy()
     expect(preset(/^In today\s*44$/)).toBeTruthy()
     expect(higToast).not.toHaveBeenCalled()
@@ -421,10 +424,10 @@ describe('Mark in', () => {
     server.use(http.get('/api/schools/:schoolId/staff-attendance', () => HttpResponse.json({ enabled: true, days: [] })))
     search.value = { show: 'unmarked' }
     renderAs('principal')
-    const btn = await screen.findByRole('button', { name: 'Mark Paige Lawson in' }, { timeout: 5000 })
+    const btn = await screen.findByRole('link', { name: 'Mark Paige Lawson in' }, { timeout: 5000 })
     if (mode === 'offline') {
       act(() => setOnline(false))
-      await screen.findByText(/^No internet · as of .* · changes save on this phone$/)
+      await screen.findByText(/^No internet · as of .* · some things won’t load or save until you’re back online$/)
     }
     fireEvent.click(btn)
     if (mode === 'offline') act(() => setOnline(true))
@@ -436,7 +439,7 @@ describe('Mark in', () => {
     server.use(http.put('/api/schools/:schoolId/staff-attendance/:date', () => HttpResponse.json({ message: 'Version conflict', code: 'STAFF_ATTENDANCE_VERSION_CONFLICT' }, { status: 409 }), { once: true }))
     search.value = { show: 'unmarked' }
     renderAs('principal')
-    fireEvent.click(await screen.findByRole('button', { name: 'Mark Paige Lawson in' }, { timeout: 5000 }))
+    fireEvent.click(await screen.findByRole('link', { name: 'Mark Paige Lawson in' }, { timeout: 5000 }))
     const alert = await screen.findByRole('alert', {}, { timeout: 5000 })
     expect(alert.textContent).toBe('Couldn’t mark Paige Lawson in. Someone else saved today first.')
     fireEvent.click(within(row(/Paige Lawson/)!).getByRole('button', { name: 'Try again' }))
@@ -449,9 +452,9 @@ describe('Mark in', () => {
     server.use(http.put('/api/schools/:schoolId/staff-attendance/:date', () => HttpResponse.json({ message: 'Refused', code: 'VALIDATION_ERROR' }, { status: 400 }), { once: true }))
     search.value = { show: 'unmarked' }
     renderAs('principal')
-    const btn = await screen.findByRole('button', { name: 'Mark Paige Lawson in' }, { timeout: 5000 })
+    const btn = await screen.findByRole('link', { name: 'Mark Paige Lawson in' }, { timeout: 5000 })
     act(() => setOnline(false))
-    await screen.findByText(/^No internet · as of .* · changes save on this phone$/)
+    await screen.findByText(/^No internet · as of .* · some things won’t load or save until you’re back online$/)
     fireEvent.click(btn)
     await waitFor(() => expect(screen.getByText('Saved on this phone · sends when online')).toBeTruthy())
     act(() => setOnline(true))
@@ -471,7 +474,7 @@ describe('Mark in', () => {
     server.use(http.put('/api/schools/:schoolId/staff-attendance/:date', () => HttpResponse.json({ message: 'Down' }, { status: 503 }), { once: true }))
     search.value = { show: 'unmarked' }
     renderAs('admin')
-    fireEvent.click(await screen.findByRole('button', { name: 'Mark Paige Lawson in' }, { timeout: 5000 }))
+    fireEvent.click(await screen.findByRole('link', { name: 'Mark Paige Lawson in' }, { timeout: 5000 }))
     const alert = await screen.findByRole('alert', {}, { timeout: 5000 })
     expect(alert.textContent).toBe('Couldn’t mark Paige Lawson in. Nothing was saved.')
     expect(toasts.error).not.toHaveBeenCalled()
@@ -482,7 +485,7 @@ describe('Mark in', () => {
     expect(preset(/^In today\s*45$/)).toBeTruthy()
   })
 
-  it('offline the card says when its figures are from, and Find a cover is dimmed with Needs a connection', async () => {
+  it('offline the card says when its figures are from, and Find a cover stays as drawn', async () => {
     renderAs('principal')
     await ready()
     await dayRead()
@@ -490,8 +493,7 @@ describe('Mark in', () => {
     await within(card()!).findByRole('button', { name: 'Find a cover' }, { timeout: 5000 })
     act(() => setOnline(false))
     await waitFor(() => expect(card()?.querySelector('p')?.textContent).toMatch(/^44 of 48 were in at \d{1,2}:\d{2}\s?[AP]M\.$/), { timeout: 5000 })
-    expect(within(card()!).getByRole('button', { name: 'Find a cover' }).getAttribute('aria-disabled')).toBe('true')
-    expect(within(card()!).getByText('Needs a connection')).toBeTruthy()
+    expect(within(card()!).getByRole('button', { name: 'Find a cover' }).getAttribute('aria-disabled')).toBeNull()
   })
 })
 
@@ -509,7 +511,7 @@ describe('See all on the Today card (rule 5b)', () => {
     renderAs('principal')
     await ready()
     await waitFor(() => expect(card()).not.toBeNull(), { timeout: 5000 })
-    const see = await within(card()!).findByRole('button', { name: 'See all 6' }, { timeout: 5000 })
+    const see = await within(card()!).findByRole('link', { name: 'See all 6' }, { timeout: 5000 })
     expect([...card()!.querySelectorAll('[data-today-row]')]).toHaveLength(3)
     fireEvent.click(see)
     expect(navigate).toHaveBeenCalledTimes(1)

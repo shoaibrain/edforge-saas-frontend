@@ -58,7 +58,7 @@ import {
 
 const CARD = 'rounded-2xl bg-[rgb(var(--background-secondary))] dark:border-[0.5px] dark:border-[rgb(var(--separator))]'
 // A list group's corners are a step tighter than a card's (kit `.ef-group`).
-const GROUP = 'overflow-hidden rounded-xl bg-[rgb(var(--background-secondary))] dark:border-[0.5px] dark:border-[rgb(var(--separator))] [&>li+li]:border-t [&>li+li]:border-[rgb(var(--separator))]'
+const GROUP = 'overflow-hidden rounded-xl bg-[rgb(var(--background-secondary))] [&>li+li]:border-t [&>li+li]:border-[rgb(var(--separator))]'
 const HEAD = 'flex items-baseline gap-3 px-4 pb-1.5 text-phone-footnote font-semibold leading-4.5 text-text-secondary'
 const TIMES = 'ml-auto grid grid-cols-[4.75rem] gap-x-3 text-right tabular-nums whitespace-nowrap md:grid-cols-[4.75rem_4.75rem]'
 /** The Today pill and the day stepper's round buttons (kit `.ef-pill.on-page`, `.pcirc`). The next arrow is drawn at full strength on today. */
@@ -205,7 +205,7 @@ function Gate({ schoolId, on, asking }: { schoolId: string; on: boolean; asking:
   )
 
   const bar = (
-    <div className="flex flex-wrap items-center gap-2.5">
+    <div className="mb-0.5 flex flex-wrap items-center gap-2.5">
       <Segmented
         aria-label={t('gateTimes.whose')}
         value={students ? 'students' : 'staff'}
@@ -255,7 +255,7 @@ function Gate({ schoolId, on, asking }: { schoolId: string; on: boolean; asking:
           <Skeleton className="mb-4.5 h-9 w-55 rounded-[10px]" />
           <Skeleton className="mb-4.5 h-6 w-1/2" />
           <Skeleton className="mb-6 h-52.5 w-full rounded-2xl" />
-          <SkeletonRows rows={phone ? 7 : 9} className="[&>*+*]:border-t-0" />
+          <SkeletonRows rows={phone ? 7 : 9} kind="people" className="[&>*+*]:border-t-0" />
         </SkeletonStatus>
       )
     if (failed) return <ErrorState title={t(date === today ? 'gateTimes.error' : 'gateTimes.errorPast')} description={t('gateTimes.errorBody')} onRetry={retry} />
@@ -350,11 +350,11 @@ function Gate({ schoolId, on, asking }: { schoolId: string; on: boolean; asking:
     return (
       <>
         {bar}
-        <div>
+        <div className="-mb-0.5">
           <p className="ef-display max-w-[40ch] text-xl leading-6.5 text-text-primary md:text-2xl md:leading-7.5">{[count, after].filter(Boolean).join(' ')}</p>
           <div className="mt-1.5">{online ? <FreshLine asOf={punches.dataUpdatedAt || null} /> : <OfflineFresh asOf={punches.dataUpdatedAt || null} />}</div>
         </div>
-        <div className={cn(CARD, 'px-3 pb-2.5 pt-3.5 md:px-5 md:pb-3 md:pt-4.5')}>
+        <div className={cn(CARD, 'mb-2 px-3 pb-2.5 pt-3.5 md:px-5 md:pb-3 md:pt-4.5')}>
           <GateLine
             taps={inn}
             bars={whole}
@@ -378,7 +378,7 @@ function Gate({ schoolId, on, asking }: { schoolId: string; on: boolean; asking:
                 {rows.map((c) => (
                   <li key={c.key} className="flex min-h-13 items-center gap-3.5 bg-[rgb(var(--background-secondary))] px-4 py-2">
                     <b className="w-18.5 flex-none text-phone-subhead font-medium md:w-23">{classLabel(c.grade, c.section)}</b>
-                    <span aria-hidden="true" className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]">
+                    <span aria-hidden="true" className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-[rgb(var(--track))]">
                       <i className="absolute inset-y-0 left-0 rounded-full bg-[rgb(var(--text-secondary))]" style={{ width: `${(c.inn / c.total) * 100}%` }} />
                     </span>
                     <span className="w-29.5 flex-none whitespace-nowrap text-right text-sm leading-5 tabular-nums md:w-37.5">
@@ -412,7 +412,7 @@ function Gate({ schoolId, on, asking }: { schoolId: string; on: boolean; asking:
     )
 
   return (
-    <div data-page="people-attendance-gate" className="flex flex-col gap-4 p-6 pb-24 lg:px-8">
+    <div data-page="people-attendance-gate" className="flex flex-col gap-4 px-8 pb-24 touch:px-6">
       {head}
       {body()}
     </div>

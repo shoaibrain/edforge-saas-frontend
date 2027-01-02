@@ -8,9 +8,9 @@
  */
 
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
-import { GRADE_LEVEL_OPTIONS, type SectionAttendanceResponseDto, type SendStaffMessageDto, type StaffMessageSendDto } from '@aibrains/shared-types'
-import { SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, studentsOf, workspaceSettingsDto, classByKey, userIdOf, academicYearDto, schoolDto, sessionPersona } from '../fixtures/sample-school'
-import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay, SECTIONS, lessonSectionDto, courseDto, staffRef } from '../fixtures/sample-school/day'
+import { GRADE_LEVEL_OPTIONS, type SectionAttendanceResponseDto, type SendStaffMessageDto, type StaffMessageSendDto, type StaffResponseDto } from '@aibrains/shared-types'
+import { SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, type SampleStaff, studentsOf, workspaceSettingsDto, classByKey, userIdOf, academicYearDto, schoolDto, sessionPersona } from '../fixtures/sample-school'
+import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay, SECTIONS, STAFF_LEAVE, staffInOrder, staffLeaveBetween, staffSummary, lessonSectionDto, courseDto, staffRef } from '../fixtures/sample-school/day'
 import { calendarEventDtos } from '../fixtures/sample-school/calendar'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
@@ -21,7 +21,7 @@ import { SAMPLE_OCCUPANCY, passesAt, sheetFor } from '../fixtures/sample-school/
 import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
 import { timetableHandlers, winterPaperHandlers } from './sample-school-timetable'
 import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked, switchesOn, configuration } from './sample-school'
-import { LESSONS, MONEY_BIG } from '../fixtures/sample-school/drawn'
+import { LEFT_ON, LESSONS, MONEY_BIG } from '../fixtures/sample-school/drawn'
 import { DRAWN_INVOICE, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, askedVoid, expectedNotes } from '../fixtures/sample-school/money'
 import { coverHandlers, drawnOffer } from './sample-school-cover'
 import { sampleAbsences } from '../fixtures/sample-school/absence-notes'
@@ -362,14 +362,18 @@ const rollRead = (entries: ReturnType<typeof staffAttendanceDay>['entries'], mar
 const staffId = (full: string) => SAMPLE.staff.find((p) => name(p) === full)!.id
 /** The roll before its save: one person marked in late and one kept absent, nobody else marked yet. */
 const rollUnsaved = () => rollRead([{ staffId: staffId('Dominic Cooper'), status: 'late', checkIn: '09:20' }, { staffId: staffId('Paige Lawson'), status: 'absent' }])
-/** The roll saved at 9:42: everyone marked, the three away on leave. */
-function rollSaved() {
-  const away = new Set(SAMPLE.staffAway.map((a) => a.staffId))
-  const late = staffId('Dominic Cooper')
-  return rollRead(
-    SAMPLE.staff.map((p) => (away.has(p.id) ? { staffId: p.id, status: 'on_leave' as const } : p.id === late ? { staffId: p.id, status: 'late' as const, checkIn: '09:20' } : { staffId: p.id, status: 'present' as const })),
-    at(TODAY, '09:42'),
-  )
+/** The roll with one person marked in late from the staff list; Save stores the day, as at 9:42. */
+function rollSaves(): HttpHandler[] {
+  const by = SAMPLE.personas.find((p) => p.id === 'principal')!
+  let day = { ...staffAttendanceDay(), entries: [{ staffId: staffId('Dominic Cooper'), status: 'late' as const, checkIn: '09:20' }] as ReturnType<typeof staffAttendanceDay>['entries'], version: 1 }
+  return [
+    staffDay(() => HttpResponse.json({ enabled: true, days: [day] })),
+    http.put('/api/schools/:schoolId/staff-attendance/:date', async ({ request }) => {
+      const { entries } = (await request.json()) as Pick<typeof day, 'entries'>
+      day = { ...day, entries, markedBy: by.userId, markedByName: name(by), markedAt: at(TODAY, '09:42'), version: day.version + 1 }
+      return HttpResponse.json(day)
+    }),
+  ]
 }
 
 const STAFF_MONTH = 'people-attendance-attendance-month'
@@ -397,16 +401,110 @@ const monthRead = (days: () => unknown[]) => staffDay(() => HttpResponse.json({ 
 const GATE = 'pending-devices-punches'
 const gateRead = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/devices/punches', answer)
 
+/** The design draws a school photo for each person on Staff, the month and the gate: one grey tile, which the captures mask as any photo. A PNG, as a photo address may not be an SVG. */
+const STAFF_PHOTO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR42mOYNbUfK2IYWhIAlA1vgTwkLekAAAAASUVORK5CYII='
+/** The staff as the server lists them, with a photo or, for the day's roll, which is drawn in initials, with none. */
+function staffRead(people: readonly SampleStaff[] = staffInOrder, { photos = true, change = (d: StaffResponseDto) => d } = {}): HttpHandler[] {
+  const answer = () => HttpResponse.json({ items: people.map((p) => change({ ...staffDto(p), photoUrl: photos ? STAFF_PHOTO : undefined })), hasMore: false, total: people.length })
+  return [http.get('/api/staff', answer), http.get('/api/schools/:schoolId/staff', answer)]
+}
+
+/** The frame draws Grade 9 A with all 18, Katherine Miller among them, though the student list elsewhere has her as left. */
+function gateStudents(): HttpHandler {
+  const rows = SAMPLE.students.filter((s) => s.firstName === 'Katherine' && s.lastName === 'Miller' ? true : !LEFT_ON[`${s.firstName} ${s.lastName}`])
+  return http.get('/api/academics/students', ({ request }) => {
+    const start = Number(new URL(request.url).searchParams.get('cursor') ?? 0)
+    const items = rows.slice(start, start + 200).map((s) => ({ ...studentListItem(s, 'office', new Set(['classSection'])), status: 'active' as const }))
+    const end = start + items.length
+    return HttpResponse.json({ items, hasMore: end < rows.length, ...(end < rows.length && { lastEvaluatedKey: String(end) }), total: rows.length })
+  })
+}
+
 const STAFF = 'people-staff-staff'
 /** Everyone in: the day marks all 48 present and nobody has leave today. */
 function staffAllIn(): HttpHandler[] {
   const day = staffAttendanceDay()
+  // The two who can't sign in have a login turned off here: the frame draws no "No login yet" on an all-in day.
+  const off = new Set(['Rebecca Sanders', 'Walter Dawson'].map(staffId))
+  const summary = staffSummary()
   return [
+    ...staffRead(staffInOrder, { change: (d) => (off.has(d.staffId) ? { ...d, userId: d.userId ?? userIdOf(SAMPLE.staff.find((p) => p.id === d.staffId)!), accessStatus: 'disabled' } : d) }),
+    http.get('/api/staff/summary', () => HttpResponse.json({ ...summary, byAccessStatus: { none: 0, invited: 0, active: summary.total - off.size, disabled: off.size }, awayToday: 0, notSignedInToday: 0 })),
     http.get('/api/schools/:schoolId/staff-attendance', () => HttpResponse.json({ enabled: true, days: [{ ...day, entries: SAMPLE.staff.map((p) => ({ staffId: p.id, status: 'present', checkIn: '08:30' })) }] })),
     http.get('/api/schools/:schoolId/leave', () => HttpResponse.json({ items: [], truncated: false })),
     http.get('/api/staff/:staffId/leave', () => HttpResponse.json({ items: [], hasMore: false })),
   ]
 }
+/** 160 people as the frame counts them: the 48, and 112 more made from the sample's own first and last names. */
+const MORE_STAFF: readonly SampleStaff[] = [13, 29, 7]
+  .flatMap((shift) => SAMPLE.staff.map((p, i): [string, string] => [p.firstName, SAMPLE.staff[(i + shift) % SAMPLE.staff.length]!.lastName]))
+  .filter(([first, last], i, all) => !SAMPLE.staff.some((p) => p.firstName === first && p.lastName === last) && all.findIndex((x) => x[0] === first && x[1] === last) === i)
+  .slice(0, 160 - SAMPLE.staff.length)
+  .map(([firstName, lastName], i) => {
+    const id = relatedId(SAMPLE.school.id, `e${String(i).padStart(7, '0')}`)
+    const base = SAMPLE.staff[0]!
+    return { ...base, id, key: `more-${i}`, staffUniqueId: `${base.staffUniqueId}-${i}`, firstName, lastName, email: `${firstName}.${lastName}.${i}@${base.email.split('@')[1]}`.toLowerCase(), job: 'Staff', role: 'support_staff', persona: '', subjects: undefined, homeroomClassId: undefined }
+  })
+
+/** The frame's 160-person morning: 149 in, 7 away, 4 not in, and one class still without a cover. */
+function staffBig(): HttpHandler[] {
+  const people = [...staffInOrder, ...MORE_STAFF]
+  const day = staffAttendanceDay()
+  const notIn = [...SAMPLE.staffNotIn, ...MORE_STAFF.slice(0, 3).map((p) => p.id)]
+  const more = ([['Dominic Cooper', 'personal', '2027-02-11'], ['Priscilla Nguyen', 'sick', TODAY], ['Sabrina Morales', 'annual', '2027-02-16'], ['Laura Brooks', 'professional_development', '2027-02-12']] as const).map(([who, leaveType, endDate]) => {
+    const id = staffId(who)
+    const asked = at(addDays(SAMPLE.year.startDate, -1), '08:00')
+    return { ...STAFF_LEAVE[0]!, leaveId: relatedId(id, 'f1600000'), staffId: id, staffName: who, leaveType, reason: undefined, durationType: 'full_day' as const, returnTime: undefined, startDate: TODAY, endDate, totalDays: 1, createdAt: asked, updatedAt: asked }
+  })
+  const away = new Set([...SAMPLE.staffAway.map((a) => a.staffId), ...more.map((l) => l.staffId)])
+  const entries = people
+    .filter((p) => !notIn.includes(p.id))
+    .map((p) => (away.has(p.id) ? { staffId: p.id, status: 'on_leave' as const } : { staffId: p.id, status: 'present' as const, checkIn: '08:30' }))
+  const cover = staffNamed('Rebecca Sanders')
+  const other = staffNamed('Kyle Lindgren')
+  const by = (p: SampleStaff, absent: string) => ({ substituteStaffId: p.id, substituteName: name(p), leaveId: '', absentStaffId: absent })
+  const drawn = periodsOn(TODAY)
+  const periods = [
+    ...drawn.map((p) => {
+      const teacher = p.staff[0]?.staffId
+      if (p.cover || !teacher || !more.some((l) => l.staffId === teacher)) return p
+      return { ...p, cover: by(teacher === staffId('Dominic Cooper') ? cover : other, teacher) }
+    }),
+    // Two of the newcomers who aren't in yet teach, and their class is taken for them.
+    ...MORE_STAFF.slice(0, 2).map((p, i) => ({ ...drawn[i]!, staff: [staffRef(p)], cover: by(other, p.id) })),
+  ]
+  const summary = staffSummary()
+  const extra = MORE_STAFF.length
+  return [
+    ...staffRead(people),
+    http.get('/api/staff/summary', () =>
+      HttpResponse.json({
+        ...summary,
+        total: people.length,
+        byEmploymentStatus: { ...summary.byEmploymentStatus, active: people.length },
+        byAccessStatus: { ...summary.byAccessStatus, active: summary.byAccessStatus.active + extra },
+        byRole: { ...summary.byRole, support_staff: { active: summary.byRole.support_staff.active + extra, inactive: 0 } },
+        awayToday: away.size,
+        notSignedInToday: away.size + notIn.length,
+      }),
+    ),
+    http.get('/api/schools/:schoolId/staff-attendance', () => HttpResponse.json({ enabled: true, days: [{ ...day, entries }] })),
+    http.get('/api/schools/:schoolId/leave', ({ request }) => {
+      const q = new URL(request.url).searchParams
+      const from = q.get('from') ?? SAMPLE.year.startDate
+      const to = q.get('to') ?? SAMPLE.year.endDate
+      const status = q.get('status')
+      const extraLeave = more.filter((l) => l.startDate <= to && l.endDate >= from && (!status || l.status === status))
+      return HttpResponse.json({ items: [...staffLeaveBetween(from, to, status), ...extraLeave], truncated: false })
+    }),
+    http.get(`${A}/sections`, ({ request }) => {
+      const q = new URL(request.url).searchParams
+      if (q.get('view') !== 'timetable' || ['from', 'teacher', 'staffId', 'studentId', 'sectionId'].some((k) => q.get(k))) return
+      return HttpResponse.json({ date: TODAY, schoolId: SAMPLE.school.id, isSchoolDay: true, bell: { bellScheduleId: null, name: null, dayType: null, source: 'class_periods' }, periods })
+    }),
+  ]
+}
+
 const staffList = (answer: Parameters<typeof http.get>[1]) => http.get('/api/staff', answer)
 
 const FORM = 'pending-forms-answer'
@@ -741,16 +839,20 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
       return HttpResponse.json({ ...day, isInstructionalDay: true, sectionCompletion: { ...day.sectionCompletion, sections } })
     }),
   ],
-  ...Object.fromEntries(['default', 'offline', 'big'].map((s) => [`${STAFF_ROLL}:${s}`, [rollUnsaved()]])),
-  [`${STAFF_ROLL}:saved`]: [rollSaved()],
+  ...Object.fromEntries(['default', 'offline', 'big'].map((s) => [`${STAFF_ROLL}:${s}`, [rollUnsaved(), ...staffRead(staffInOrder, { photos: false })]])),
+  // A save changes what is read after it, so each capture gets its own day.
+  get [`${STAFF_ROLL}:saved`]() {
+    return [...rollSaves(), ...staffRead(staffInOrder, { photos: false })]
+  },
   [`${STAFF_ROLL}:empty`]: [rollRead([]), http.get('/api/schools/:schoolId/calendar-dates', () => HttpResponse.json({ items: [{ date: TODAY, isHoliday: true }] }))],
   [`${STAFF_ROLL}:loading`]: [staffDay(held)],
   [`${STAFF_ROLL}:error`]: [staffDay(failed('Staff attendance'))],
-  ...Object.fromEntries(['default', 'offline', 'big'].map((s) => [`${STAFF_MONTH}:${s}`, [monthRead(january)]])),
+  ...Object.fromEntries(['default', 'offline', 'big'].map((s) => [`${STAFF_MONTH}:${s}`, [monthRead(january), ...staffRead()]])),
   [`${STAFF_MONTH}:empty`]: [monthRead(() => [])],
   [`${STAFF_MONTH}:loading`]: [staffDay(held)],
   [`${STAFF_MONTH}:error`]: [staffDay(failed('Staff attendance'))],
-  ...Object.fromEntries(['default', 'students', 'big', 'offline'].map((s) => [`${GATE}:${s}`, []])),
+  ...Object.fromEntries(['default', 'big', 'offline'].map((s) => [`${GATE}:${s}`, staffRead()])),
+  [`${GATE}:students`]: [gateStudents()],
   [`${GATE}:empty`]: [gateRead(() => HttpResponse.json({ items: [] }))],
   [`${GATE}:loading`]: [gateRead(held)],
   [`${GATE}:error`]: [gateRead(failed('Gate times'))],
@@ -827,7 +929,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   ...RULES_SCENARIOS,
   // A state the person reaches by pressing a preset or typing reads the school as it is.
   ...Object.fromEntries(PREFS_STATES.flatMap((state) => Object.keys(NOTES).map((persona) => [`${PREFS}:${state}@${persona}`, prefsScenario(state, persona)]))),
-  ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),
+  ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline'].map((s) => [`${STAFF}:${s}`, staffRead()])),
+  [`${STAFF}:big`]: staffBig(),
   [`${STAFF}:all-in`]: staffAllIn(),
   'people-residence-residence-overview:default': [careEvening],
   'people-residence-out-passes:default': [passesAfterSix],

@@ -25,7 +25,7 @@ export function TileButton({ icon, children, onClick, solid = false, tinted = fa
   disabled?: boolean
 }) {
   const cls = cn(
-    'ef-press inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 text-sm font-semibold leading-5.5 disabled:opacity-50 max-lg:h-11 touch:rounded-full [&_svg]:h-5 [&_svg]:w-5 [&_svg]:flex-none',
+    'ef-press inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 text-sm font-semibold leading-5.5 disabled:opacity-45 max-lg:h-11 touch:rounded-full [&_svg]:h-5 [&_svg]:w-5 [&_svg]:flex-none',
     solid ? 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))]' : tinted ? 'touch:rounded-xl touch:text-base bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]' : 'touch:text-base text-[rgb(var(--tint))] hover:bg-[rgb(var(--tint-soft))] hover:text-[rgb(var(--tint-ink))]',
     FOCUS,
   )
