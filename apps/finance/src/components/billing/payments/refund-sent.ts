@@ -13,7 +13,12 @@ export interface SentRefund {
 
 const storageKey = (paymentId: string) => `finance.refund-sent.${paymentId}`
 
+/** Held here only when the tab's storage can't be written: a second press must still find its key. */
+const unwritten = new Map<string, SentRefund[]>()
+
 export function sentRefunds(paymentId: string): SentRefund[] {
+  const held = unwritten.get(paymentId)
+  if (held) return held
   try {
     const stored: unknown = JSON.parse(sessionStorage.getItem(storageKey(paymentId)) ?? '[]')
     return Array.isArray(stored) ? (stored as SentRefund[]) : []
@@ -26,7 +31,8 @@ export function keepSentRefunds(paymentId: string, refunds: SentRefund[]): void 
   try {
     if (refunds.length) sessionStorage.setItem(storageKey(paymentId), JSON.stringify(refunds))
     else sessionStorage.removeItem(storageKey(paymentId))
+    unwritten.delete(paymentId)
   } catch {
-    // Storage is blocked or full: the refund still goes, with its key held by this send only.
+    unwritten.set(paymentId, refunds)
   }
 }

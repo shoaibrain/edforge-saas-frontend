@@ -311,9 +311,15 @@ describe('RefundPaymentDialog after a lost answer', () => {
     const blocked = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('QuotaExceededError')
     })
-    const onConfirm = renderDialog(vi.fn(async () => {}))
+    const keys: (string | undefined)[] = []
+    renderDialog(vi.fn(async (d: CreateRefundDto) => {
+      keys.push(d.idempotencyKey)
+      throw new Error('network timeout')
+    }))
     await send()
-    expect(onConfirm).toHaveBeenCalledTimes(1)
+    await send()
+    expect(keys).toHaveLength(2)
+    expect(keys[1]).toBe(keys[0])
     blocked.mockRestore()
   })
 })
