@@ -55,7 +55,6 @@ describe('ROLE_PERMISSIONS vs GET /roles/defaults', () => {
         "edfi:connections",
         "edfi:mapping",
         "edfi:sync",
-        "education-organizations",
         "employment-history",
         "expenses",
         "gradebook",
@@ -111,6 +110,12 @@ describe('serverDecides', () => {
   it('leaves pairs the server does not enforce to the static matrix', () => {
     expect(serverDecides('settings', 'view', ['Teacher'], ['students:view'])).toBeUndefined()
     expect(serverDecides('students', 'manage', ['Principal'], ['students:*'])).toBeUndefined()
+  })
+
+  it('decides editing education organizations from the permission, not the role name', () => {
+    const principal = serverDefaults.get('Principal') ?? []
+    expect(serverDecides('education-organizations', 'edit', ['Principal'], principal)).toBe(false)
+    expect(serverDecides('education-organizations', 'edit', ['VicePrincipal'], ['education-organizations:edit'])).toBe(true)
   })
 
   it('refuses billing to anyone without a finance staff role, whatever the permission says', () => {

@@ -124,8 +124,16 @@ export const ON_UAT: Readonly<Record<string, string | null>> = {
  */
 const ROLE_ON_UAT: Partial<Record<V2Role, Readonly<Record<string, string | null>>>> = { parent: { today: '/parent-portal', calendar: '/parent-portal/attendance' } }
 
+/** The school's setup pages the design draws under Settings, at the addresses they have on uat. */
+const SETTINGS_ON_UAT: readonly string[] = ['/academics/setup/year', '/academics/setup/day', '/academics/setup/classes', '/academics/setup/rooms']
+
+export function isSettingsSetupPage(pathname: string): boolean {
+  return SETTINGS_ON_UAT.includes(pathname.replace(/\/+$/, ''))
+}
+
 /** Routes on uat that no design place names, and the place that owns them until their pages go. */
 const OWNED_ON_UAT: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(SETTINGS_ON_UAT.map((route) => [route, 'settings'])),
   '/finance/invoices': 'accounts',
   '/finance/agreements': 'accounts',
   '/finance/credit-notes': 'accounts',
@@ -463,12 +471,15 @@ export interface V2Side {
 /** What People shows someone whose dock it isn't in: never the school's register, nor a residence or bus page. */
 export const VISITOR_PLACES: ReadonlySet<string> = new Set(['staff', 'leave'])
 
-/** A staff member on a People page their dock doesn't hold (a teacher on Staff): People's places show there too. */
+/**
+ * A staff member on a People page their dock doesn't hold (a teacher on Staff): People's places show there too.
+ * Not on Leave, where the design keeps their own places with none lit.
+ */
 export function visitedModule(pathname: string, role: V2Role): { module: V2Module; place: string } | null {
   const at = placeAtPath(pathname, role)
   if (!at || role === 'parent' || role === 'student' || v2Lit(pathname, role).place) return null
   const place = [at, OWNERS[at], OWNERS[OWNERS[at]]].find((id) => id && VISITOR_PLACES.has(id))
-  return place ? { module: 'people', place } : null
+  return place && place !== 'leave' ? { module: 'people', place } : null
 }
 
 /**

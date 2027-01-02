@@ -23,13 +23,13 @@ export function useNamesakeNames(names: Names): Names {
 
   const results = useQueries({
     queries: shared.map((id) => ({
-      queryKey: userKeys.detail(id),
-      queryFn: () => getUser(id),
+      queryKey: [...userKeys.all, 'sign-in-email', id],
+      queryFn: async () => (await getUser(id)).email ?? '',
       staleTime: 10 * 60_000,
       retry: false,
     })),
   })
-  const emails = results.map((r) => r.data?.email ?? '').join('|')
+  const emails = results.map((r) => r.data ?? '').join('|')
 
   return useMemo(() => {
     if (!emails) return names
