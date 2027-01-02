@@ -101,6 +101,7 @@ export function ScoreCard({ card, time, author, course, sectionName, teacherName
       >
         <StreamBody>{summary()}</StreamBody>
         <div
+          data-marks
           role="img"
           aria-label={[
             t('classroom.scores.plot', { count: scores.length, possible, average }),
