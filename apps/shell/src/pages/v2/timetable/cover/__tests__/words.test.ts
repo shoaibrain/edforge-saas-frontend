@@ -26,8 +26,8 @@ describe('cover words, as design 2.0.2 draws them', () => {
   })
 
   it('the lead names the teacher, never a reason, and counts the minutes left', () => {
-    expect(coverLead(free(), '10:48')).toBe('Paige Lawson hasn’t signed in today. Attendance was taken in Period 1. 12 minutes of the period are left.')
-    expect(coverLead(free(), '09:00')).toBe('Paige Lawson hasn’t signed in today. Attendance was taken in Period 1.')
+    expect(coverLead(free(), '10:48')).toBe("Paige Lawson hasn't signed in today. Attendance was taken in Period 1. 12 minutes of the period are left.")
+    expect(coverLead(free(), '09:00')).toBe("Paige Lawson hasn't signed in today. Attendance was taken in Period 1.")
   })
 
   it('no sign-in words unless the day\'s sign-in was read (ruling 01:56)', () => {
@@ -50,7 +50,7 @@ describe('cover words, as design 2.0.2 draws them', () => {
 
   it('what happens next names people and gives no pronoun (RULINGS-build 01:57)', () => {
     const lines = [theirNext('Elena Cooper', head), yourNext('Elena Cooper', 'Grade 6 A', 'Paige Lawson')]
-    expect(lines[1]).toBe('Grade 6 A shows as covered, by Elena Cooper. Paige Lawson’s absence stays open until Paige Lawson or People records it.')
+    expect(lines[1]).toBe("Grade 6 A shows as covered, by Elena Cooper. Paige Lawson's absence stays open until Paige Lawson or People records it.")
     for (const l of lines) expect(l).not.toMatch(/\b(she|her|he|his|him|hers)\b/i)
     expect(yourNext('Elena Cooper', 'Grade 6 A')).toBe('Grade 6 A shows as covered, by Elena Cooper.')
   })

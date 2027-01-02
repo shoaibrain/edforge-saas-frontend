@@ -9,14 +9,24 @@ describe('a task that could not load, or is not yours', () => {
     render(<TaskLoadError title="Who is free this period couldn't load" onRetry={onRetry} />)
     expect(screen.getByRole('alert')).toHaveClass('ef-state')
     const retry = screen.getByRole('button', { name: 'Try again' })
-    expect(retry).not.toHaveClass('touch:hidden')
     await userEvent.click(retry)
     expect(onRetry).toHaveBeenCalled()
   })
 
   it('leaves the button to the foot on touch when the page puts it there', () => {
+    const real = window.matchMedia
+    window.matchMedia = (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList
+    try {
+      render(<TaskLoadError title="Couldn't load" onRetry={() => {}} inFoot />)
+      expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+    } finally {
+      window.matchMedia = real
+    }
+  })
+
+  it('keeps the button in the card on a computer', () => {
     render(<TaskLoadError title="Couldn't load" onRetry={() => {}} inFoot />)
-    expect(screen.getByRole('button', { name: 'Try again' })).toHaveClass('touch:hidden')
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
   })
 
   it('draws no access as the same state card on every device', () => {

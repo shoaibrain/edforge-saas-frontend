@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import { ChevronLeft, Lock, RefreshCw, WifiOff } from "lucide-react";
 import { appLinkClick } from "@edforge/config/school-context-channel";
 import type { AppPath } from "@edforge/config/back";
-import { cn } from "../../../utils";
+import { useMediaQuery } from "../../../hooks/useMediaQuery";
 import { Button } from "../../Button";
 import { EmptyState } from "../../states/EmptyState";
 
@@ -24,6 +24,8 @@ export interface TaskLoadErrorProps {
 }
 
 export function TaskLoadError({ title, onRetry, retryLabel = "Try again", inFoot, className }: TaskLoadErrorProps) {
+  // The same query as the `touch:` variant: one Try again is drawn, never a hidden second one.
+  const touch = useMediaQuery("(max-width: 1023px), (pointer: coarse)");
   return (
     <EmptyState
       role="alert"
@@ -32,10 +34,12 @@ export function TaskLoadError({ title, onRetry, retryLabel = "Try again", inFoot
       title={title}
       description="The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again."
       action={
-        <Button onClick={onRetry} className={cn(inFoot && "touch:hidden")}>
-          <RefreshCw aria-hidden="true" className="stroke-[1.75]" />
-          {retryLabel}
-        </Button>
+        inFoot && touch ? undefined : (
+          <Button onClick={onRetry} className="[&_svg]:size-5">
+            <RefreshCw aria-hidden="true" className="stroke-[1.75]" />
+            {retryLabel}
+          </Button>
+        )
       }
     />
   );

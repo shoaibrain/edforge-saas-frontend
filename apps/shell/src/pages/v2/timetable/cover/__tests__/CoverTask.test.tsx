@@ -133,7 +133,7 @@ describe('Cover a class: what the server says back', () => {
     server.fail = 'COVER_STAFF_BUSY'
     render(task())
     press('Assign')
-    expect(screen.getByRole('status')).toHaveTextContent('isn’t free this period any more.')
+    expect(screen.getByRole('status')).toHaveTextContent("isn't free this period any more.")
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
   })
 
@@ -143,6 +143,6 @@ describe('Cover a class: what the server says back', () => {
     press('Assign')
     server.offers = [drawnOffer('covered')]
     view.rerender(task())
-    expect(screen.getByText(new RegExp(`${free[0].name} wasn’t told\\.`))).toBeInTheDocument()
+    expect(screen.getByText(new RegExp(`${free[0].name} wasn't told\\.`))).toBeInTheDocument()
   })
 })

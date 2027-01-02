@@ -62,7 +62,7 @@ export function coverSub(h: CoverHead): string {
 export function coverLead(free: CoverFree, now: string): string {
   const p = free.period
   const out: string[] = []
-  if (free.signIn === 'read' && p.teacherSignedIn === false && p.teacher?.name) out.push(`${p.teacher.name} hasn’t signed in today.`)
+  if (free.signIn === 'read' && p.teacherSignedIn === false && p.teacher?.name) out.push(`${p.teacher.name} hasn't signed in today.`)
   if (p.attendanceTakenIn) out.push(`Attendance was taken in ${p.attendanceTakenIn}.`)
   if (p.startTime && p.endTime && minutes(now) >= minutes(p.startTime) && minutes(now) < minutes(p.endTime)) {
     const left = minutes(p.endTime) - minutes(now)
@@ -93,20 +93,20 @@ export function coveredBanner(name: string, h: Pick<CoverHead, 'sectionName' | '
 /** What the covering teacher sees next. */
 export function theirNext(name: string, h: Pick<CoverHead, 'sectionName' | 'courseName' | 'room'>): string {
   const cls = [h.sectionName, h.courseName].filter(Boolean).join(' ')
-  return `${cls} is at the top of ${name}’s Today${h.room ? `, with ${h.room} and the class list` : ', with the class list'}. Attendance is taken again only if someone comes in late.`
+  return `${cls} is at the top of ${name}'s Today${h.room ? `, with ${h.room} and the class list` : ', with the class list'}. Attendance is taken again only if someone comes in late.`
 }
 
 /** What the leader's own Today shows next; the absence line only when the teacher hasn't signed in. */
 export function yourNext(name: string, sectionName: string, absent?: string | null): string {
   const first = `${sectionName} shows as covered, by ${name}.`
-  return absent ? `${first} ${absent}’s absence stays open until ${absent} or People records it.` : first
+  return absent ? `${first} ${absent}'s absence stays open until ${absent} or People records it.` : first
 }
 
 /** Cancelled, but the message didn't go: the leader has to tell them (drawn as state `untold`). */
 export const untoldLine = (name: string) => `Cover canceled, but ${name} wasn't told. Let ${firstName(name)} know yourself.`
 
 /** Assigned, but the message didn't go: the leader has to tell them. */
-export const unreachedLine = (name: string) => `${name} wasn’t told. Let ${firstName(name)} know yourself.`
-export const NOT_FREE = (name: string) => `${firstName(name)} isn’t free this period any more.`
-export const ASSIGN_OFF = 'Assigning cover isn’t turned on for this school.'
+export const unreachedLine = (name: string) => `${name} wasn't told. Let ${firstName(name)} know yourself.`
+export const NOT_FREE = (name: string) => `${firstName(name)} isn't free this period any more.`
+export const ASSIGN_OFF = "Assigning cover isn't turned on for this school."
 export const ASKED_JUST_NOW = 'They were asked a few minutes ago.'
