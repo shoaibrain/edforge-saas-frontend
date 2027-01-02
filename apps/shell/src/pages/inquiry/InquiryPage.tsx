@@ -40,7 +40,7 @@ function Page({ school, children, className, ...rest }: { school?: string; child
           </span>
         )}
       </header>
-      <main className={cn('pf-page', className)} {...rest}>
+      <main id="main-content" className={cn('pf-page', className)} {...rest}>
         {children}
       </main>
     </div>
