@@ -179,6 +179,21 @@ describe('RefundPaymentDialog', () => {
     expect(screen.queryByRole('list')).toBeNull()
   })
 
+  it('after no answer, closing and opening again keeps the key', async () => {
+    const calls: CreateRefundDto[] = []
+    const lost = vi.fn(async (d: CreateRefundDto) => {
+      calls.push(d)
+      throw new Error('network')
+    })
+    for (let i = 0; i < 2; i++) {
+      renderDialog(lost)
+      fireEvent.change(reasonField(), { target: { value: 'Closed and reopened' } })
+      await pressRefund()
+      cleanup()
+    }
+    expect(calls[1].idempotencyKey).toBe(calls[0].idempotencyKey)
+  })
+
   it('asks the named person only after saying it back', async () => {
     const onConfirm = vi.fn(async () => {})
     render(<RefundPaymentDialog ask approver="Head" payment={payment()} schoolId="school-1" isPending={false} onConfirm={onConfirm} onCancel={vi.fn()} />)

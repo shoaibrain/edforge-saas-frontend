@@ -45,6 +45,9 @@ const REFUSAL_KEYS: Record<string, string> = {
 }
 
 
+// One key per request, kept past the sheet: closing it after an unanswered refund and trying again can't pay twice.
+const sentKeys = new Map<string, string>()
+
 const REFUND_MODES: readonly RefundMode[] = ['return_money', 'price_reduced']
 
 const LABEL = 'text-phone-footnote font-semibold leading-[1.4]'
@@ -121,7 +124,6 @@ export function RefundPaymentDialog({
   const priceReducedBlock = !concession ? 'approverOnly' : !singleInvoice ? 'singleInvoiceOnly' : null
   const mode: RefundMode = adjustmentsOn && !priceReducedBlock ? chosenMode : 'return_money'
   const [submitError, setSubmitError] = useState<string | null>(null)
-  const keyRef = useRef<{ signature: string; key: string } | null>(null)
   const online = useOnlineStatus()
   const [confirming, setConfirming] = useState(false)
   // 'refused': the server said no. 'unknown': no answer to trust, so nothing is claimed either way.
@@ -130,6 +132,8 @@ export function RefundPaymentDialog({
   const parsedAmount = parseAmountInput(amount)
   const blocker = offline
     ? offline
+    : fresh.isError
+      ? t('paymentsList.refundSheet.unread')
     : maxRefundable <= 0
       ? t('paymentsList.refundBlocked.nothingLeft')
       : !amount.trim() || parsedAmount <= 0
@@ -147,14 +151,16 @@ export function RefundPaymentDialog({
     setFailure(null)
     const request = { paymentId: payment.id, amount: parsedAmount, reason: reason.trim(), mode }
     const signature = JSON.stringify(request)
-    if (keyRef.current?.signature !== signature) keyRef.current = { signature, key: crypto.randomUUID() }
+    const key = sentKeys.get(signature) ?? crypto.randomUUID()
+    sentKeys.set(signature, key)
     try {
       await onConfirm({
         amount: request.amount,
         reason: request.reason,
-        idempotencyKey: keyRef.current.key,
+        idempotencyKey: key,
         ...(mode === 'price_reduced' && { mode }),
       })
+      sentKeys.delete(signature)
     } catch (err) {
       const code = extractApiErrorCode(err) ?? ''
       const refusal = REFUSAL_KEYS[code]
@@ -164,7 +170,7 @@ export function RefundPaymentDialog({
       }
       // A refusal is the server's final answer for this request: a different
       // request (another amount) must not inherit its key.
-      if (refusal) keyRef.current = null
+      if (refusal) sentKeys.delete(signature)
       // The explanation uses the server's figures: the refusal's own
       // refundable amount, else the payment as read again now.
       let current: Payment = payment
@@ -200,6 +206,7 @@ export function RefundPaymentDialog({
         : t(ask ? 'paymentsList.refundSheet.unknownAsk' : 'paymentsList.refundSheet.unknown', { name: approver }),
     ]
       .filter(Boolean)
+      .map((part) => part!.replace(/([^.!?।])$/, '$1.'))
       .join(' '),
   })
   const method = formatPaymentGateway(payment.gateway, t).toLocaleLowerCase()
@@ -224,10 +231,12 @@ export function RefundPaymentDialog({
         confirmLabel={t('paymentsList.refundSheet.send', { name: approver })}
         tone="plain"
         busy={isPending}
+        confirmDisabled={!online}
         onClose={back}
         onConfirm={() => void submit()}
       >
         <p className="mb-1.5">{t('paymentsList.refundSheet.askBody', { number: payment.receiptNumber ?? '', name: approver })}</p>
+        {!online && <p role="status">{t('paymentsList.refundSheet.offline')}</p>}
       </FinanceSheet>
     ) : (
       <FinanceSheet
@@ -241,6 +250,7 @@ export function RefundPaymentDialog({
         confirmLabel={t('paymentsList.refundSheet.refund', { amount: amountText })}
         tone="danger"
         busy={isPending}
+        confirmDisabled={!online}
         onClose={back}
         onConfirm={() => void submit()}
       >
@@ -250,6 +260,7 @@ export function RefundPaymentDialog({
             : t('paymentsList.refundSheet.goesBack', { amount: amountText })}{' '}
           {consequence} {t('paymentsList.refundSheet.final')}
         </p>
+        {!online && <p role="status">{t('paymentsList.refundSheet.offline')}</p>}
       </FinanceSheet>
     )
   }
