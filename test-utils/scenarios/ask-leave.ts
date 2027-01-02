@@ -56,3 +56,27 @@ export function askLeaveScenario(scenario: string): RequestHandler[] | undefined
     }),
   ]
 }
+
+/**
+ * Take it back (people/leave/leave.html, design 2.0.20): My leave with a request still waiting. For
+ * `take-back-late` the request is approved between the page's read and the one the confirm makes.
+ */
+export function takeBackScenario(state: 'take-back' | 'taken-back' | 'take-back-error' | 'take-back-late'): RequestHandler[] {
+  let reads = 0
+  let gone = false
+  const asked = (staffId: string) =>
+    request(staffId, '0a5c1eaf', { leaveType: 'personal', startDate: '2027-02-18', endDate: '2027-02-18', durationType: 'full_day', status: 'pending', createdAt: at(SAMPLE.now.date, '09:41') })
+  return [
+    http.get('/api/staff/:staffId/leave', ({ params }) => {
+      const staffId = String(params.staffId)
+      const late = state === 'take-back-late' && reads++ > 0
+      const waiting: LeaveRequestResponseDto = late ? { ...asked(staffId), status: 'approved', approvedByName: SAMPLE.school.principal, approvedAt: at(SAMPLE.now.date, '09:42') } : asked(staffId)
+      return HttpResponse.json({ items: [...before(staffId), ...(gone ? [] : [waiting])], hasMore: false })
+    }),
+    http.patch('/api/staff/:staffId/leave/:leaveId/cancel', ({ params }) => {
+      if (state === 'take-back-error') return HttpResponse.json({ statusCode: 500, message: 'Internal server error' }, { status: 500 })
+      gone = true
+      return HttpResponse.json({ ...asked(String(params.staffId)), status: 'cancelled' })
+    }),
+  ]
+}
