@@ -23,6 +23,10 @@ export function sentRefunds(paymentId: string): SentRefund[] {
 }
 
 export function keepSentRefunds(paymentId: string, refunds: SentRefund[]): void {
-  if (refunds.length) sessionStorage.setItem(storageKey(paymentId), JSON.stringify(refunds))
-  else sessionStorage.removeItem(storageKey(paymentId))
+  try {
+    if (refunds.length) sessionStorage.setItem(storageKey(paymentId), JSON.stringify(refunds))
+    else sessionStorage.removeItem(storageKey(paymentId))
+  } catch {
+    // Storage is blocked or full: the refund still goes, with its key held by this send only.
+  }
 }

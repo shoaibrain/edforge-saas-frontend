@@ -597,7 +597,8 @@
       "checking": "Checking whether the last refund went in.",
       "unread": "The receipt couldn’t be read again. Close this and try once more.",
       "lastRecorded": "The last refund, {{amount}}, was recorded.",
-      "alreadyRecorded": "That refund was already recorded. Check the receipt before sending another."
+      "alreadyRecorded": "That refund was already recorded. Check the receipt before sending another.",
+      "closeFirst": "Close this and check the receipt before refunding again."
     },
     "refundPayment": "Refund payment",
     "refundPartial": "Refund part",

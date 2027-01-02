@@ -146,17 +146,19 @@ export function RefundPaymentDialog({
   const parsedAmount = parseAmountInput(amount)
   const blocker = offline
     ? offline
-    : checking
-      ? t(checking === 'reading' ? 'paymentsList.refundSheet.checking' : 'paymentsList.refundSheet.unread')
-      : maxRefundable <= 0
-      ? t('paymentsList.refundBlocked.nothingLeft')
-      : !amount.trim() || parsedAmount <= 0
-        ? t('paymentsList.refundBlocked.amount')
-        : parsedAmount > maxRefundable
-          ? t('paymentsList.exceedsRefundable', { amount: format(maxRefundable) })
-          : !reason.trim()
-            ? t('paymentsList.refundBlocked.reason')
-            : null
+    : failure === 'recorded'
+      ? t('paymentsList.refundSheet.closeFirst')
+      : checking
+        ? t(checking === 'reading' ? 'paymentsList.refundSheet.checking' : 'paymentsList.refundSheet.unread')
+        : maxRefundable <= 0
+          ? t('paymentsList.refundBlocked.nothingLeft')
+          : !amount.trim() || parsedAmount <= 0
+            ? t('paymentsList.refundBlocked.amount')
+            : parsedAmount > maxRefundable
+              ? t('paymentsList.exceedsRefundable', { amount: format(maxRefundable) })
+              : !reason.trim()
+                ? t('paymentsList.refundBlocked.reason')
+                : null
 
   const submit = async () => {
     if (blocker || isPending || !online) return

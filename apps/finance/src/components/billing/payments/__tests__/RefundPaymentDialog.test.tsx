@@ -296,4 +296,24 @@ describe('RefundPaymentDialog after a lost answer', () => {
     expect(screen.getByRole('alert').textContent).toBe('paymentsList.refundSheet.alreadyRecorded')
     expect(screen.queryByText('paymentsList.refundSheet.nothing')).toBeNull()
   })
+
+  it('cannot pay again from the sheet that was told it was already recorded', async () => {
+    const used = Object.assign(new Error('x'), { response: { status: 409, data: { code: 'IDEMPOTENCY_KEY_REUSED', message: 'used' } } })
+    const onConfirm = renderDialog(vi.fn(async () => { throw used }))
+    await send()
+    expect(refundButton().disabled).toBe(true)
+    await act(async () => fireEvent.click(refundButton()))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(onConfirm).toHaveBeenCalledTimes(1)
+  })
+
+  it('still sends when the tab’s storage is blocked', async () => {
+    const blocked = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError')
+    })
+    const onConfirm = renderDialog(vi.fn(async () => {}))
+    await send()
+    expect(onConfirm).toHaveBeenCalledTimes(1)
+    blocked.mockRestore()
+  })
 })
