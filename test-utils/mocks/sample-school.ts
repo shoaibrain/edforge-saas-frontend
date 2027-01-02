@@ -402,7 +402,9 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.post('/api/messages/system/read', () => HttpResponse.json({ read: true })),
     // Who a staff member can write to.
     http.get('/api/messages/conversations/recipients', () =>
-      HttpResponse.json({ items: colleague
+      HttpResponse.json({ items: persona === 'parent' && ethan
+          ? [{ party: { kind: 'staff', id: SAMPLE.staff.find((x) => `${x.firstName} ${x.lastName}` === 'Claire Greene')!.id }, kind: 'staff', name: 'Claire Greene', about: { studentId: ethan.id } }]
+          : colleague
           ? [
               ...SAMPLE.staff.filter((x) => x.id !== colleague.staffId).map((x) => ({ party: { kind: 'staff', id: x.id }, kind: 'staff', name: `${x.firstName} ${x.lastName}`, ...(x.lastName === 'Okafor' ? { role: 'VicePrincipal' } : {}) })),
               // A teacher may also write to the families of the students they teach.
@@ -486,6 +488,11 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get(`${A}/students/duplicate-candidates`, () => HttpResponse.json(view === 'leader' ? duplicateCandidates() : { items: [], hasMore: false, total: 0 })),
     http.get(`${A}/students/:studentId`, ({ params, request }) => {
       const s = students.find((x) => x.id === params.studentId)
+      // A parent's read of their own child carries the home address and the health record, as the server sends them.
+      if (s && persona === 'parent' && ownChildren?.has(s.id)) {
+        const { contactInfo, medicalInfo } = studentProfileDto(s)
+        return HttpResponse.json({ ...studentDto(s), ...(contactInfo && { contactInfo }), ...(medicalInfo && { medicalInfo }) })
+      }
       if (s) return HttpResponse.json(studentDto(s))
       if (view === 'leader' && params.studentId === LEAVING_PUPIL.studentId) return HttpResponse.json(LEAVING_PUPIL)
       return notFound(new URL(request.url).pathname)
@@ -520,7 +527,22 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const q = new URL(request.url).searchParams
       return HttpResponse.json({ items: studentLeaveQueue(view, { status: q.get('status'), from: q.get('from'), to: q.get('to') }) })
     }),
-    http.get(`${A}/students/:studentId/leave-requests`, ({ params }) => HttpResponse.json({ items: [...STUDENT_LEAVE, ...EARLIER_LEAVE].filter((l) => l.studentId === params.studentId) })),
+    http.get(`${A}/students/:studentId/leave-requests`, ({ params }) => HttpResponse.json({
+      items: [...STUDENT_LEAVE, ...EARLIER_LEAVE].filter((l) => l.studentId === params.studentId),
+      // A guardian is also told the child's homeroom teacher, by name only.
+      ...(persona === 'parent' && ethan && params.studentId === ethan.id && { homeroomTeacherName: 'Claire Greene' }),
+    })),
+    // What the school told this family about Ethan.
+    http.get(`${A}/health-room/family`, ({ request }) => {
+      if (persona !== 'parent') return refused('FORBIDDEN')
+      const asked = ethan && new URL(request.url).searchParams.get('studentId') === ethan.id
+      return HttpResponse.json({ items: asked ? [{ visitId: 'aaaaaaaa-0000-4000-8000-000000000001', arrivedAt: '2027-02-09T20:20:00.000Z', message: 'Ethan came in short of breath after lunch. He used his inhaler, rested for twenty minutes and went back to class. He may be tired tonight.', toldAt: '2027-02-09T21:05:00.000Z', acknowledgedAt: '2027-02-10T17:48:00.000Z' }] : [] })
+    }),
+    http.get(`${A}/incidents/family`, ({ request }) => {
+      if (persona !== 'parent') return refused('FORBIDDEN')
+      const asked = ethan && new URL(request.url).searchParams.get('studentId') === ethan.id
+      return HttpResponse.json({ items: asked ? [{ incidentId: 'aaaaaaaa-0000-4000-8000-000000000002', occurredAt: '2027-01-14T19:05:00.000Z', message: 'Ethan slipped on the wet steps by the gym and scraped his elbow. The nurse cleaned it and put on a bandage. He finished the day in class.', toldAt: '2027-01-14T21:00:00.000Z', acknowledgedAt: '2027-01-14T23:30:00.000Z' }] : [] })
+    }),
 
     http.get(`${A}/exam-duties/mine`, ({ request }) => HttpResponse.json(ownProctorDuties(persona, new URL(request.url).searchParams.get('date')))),
     // The overview drawing: three applications open, the oldest from February 6.
@@ -585,6 +607,12 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     }),
     // This morning's mark, for a parent's own children.
     http.get(`${A}/students/:studentId/attendance`, ({ params, request }) => {
+      const url = new URL(request.url)
+      const [from, to] = [url.searchParams.get('startDate'), url.searchParams.get('endDate')]
+      // A parent asking for more than one day reads the child's days of the term.
+      if (persona === 'parent' && ownChildren?.has(String(params.studentId)) && from && to && from !== to) {
+        return HttpResponse.json({ items: studentAttendance(String(params.studentId), from, to), hasMore: false })
+      }
       const mark = persona === 'parent' ? childMarks().get(String(params.studentId)) : undefined
       return mark ? HttpResponse.json({ items: [mark], hasMore: false }) : notFound(new URL(request.url).pathname)
     }),
