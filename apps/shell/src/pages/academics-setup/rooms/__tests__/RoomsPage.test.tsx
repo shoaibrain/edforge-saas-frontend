@@ -287,6 +287,14 @@ describe('settings page (drawn)', () => {
     expect(await screen.findByRole('button', { name: 'Add a room' })).toBeInTheDocument()
   })
 
+  it('opens the editor for someone who may change rooms but not add them', async () => {
+    perms.granted = new Set(['view:scheduling', 'edit:scheduling'])
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: /First floor/ }))
+    expect(route.navigate).toHaveBeenCalledWith({ to: '/academics/setup/rooms', search: { manage: true } })
+    expect(screen.queryByRole('button', { name: 'Add a room' })).not.toBeInTheDocument()
+  })
+
   it('reads only for someone who cannot change rooms', async () => {
     perms.granted = new Set(['view:scheduling'])
     renderPage()

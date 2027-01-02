@@ -73,7 +73,7 @@ export function DrawnRoomsPage({ schoolId, readOnly, canCreate }: { schoolId: st
     <ul role="list" className="m-0 list-none overflow-hidden rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-0">
       {lines.map((line) => (
         <li key={line.key} className="border-t border-[rgb(var(--separator))] first:border-t-0">
-          {canCreate ? (
+          {!readOnly ? (
             <button type="button" onClick={() => void navigate(EDITOR)} className={`${row} cursor-pointer border-0 bg-transparent text-left font-[inherit] text-[rgb(var(--text-primary))] ${focusRingInset}`}>
               {inside(line, counted)}
               <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none" />
