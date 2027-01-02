@@ -8,6 +8,9 @@ import { useAuthStore } from '@/stores/auth.store'
 import { tenantService } from '@/services/tenant.service'
 import StudentPhotosPage from '../StudentPhotosPage'
 
+const flags = vi.hoisted(() => ({ documents: false }))
+vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useAcadFlag: () => flags.documents }))
+
 vi.mock('@edforge/config/dock-place', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useFramePage: () => {}, useDockPlace: () => {} }))
 vi.mock('../v2/PageTitle', () => ({ PageTitle: ({ title }: { title: string }) => <h1>{title}</h1> }))
 vi.mock('@/services/tenant.service', () => ({
@@ -32,6 +35,35 @@ describe('student photos setting', () => {
   beforeEach(() => {
     vi.mocked(tenantService.getSchoolConfiguration).mockReset().mockResolvedValue({ features: {} } as never)
     vi.mocked(tenantService.updateSchoolConfiguration).mockReset().mockResolvedValue({} as never)
+    flags.documents = false
+  })
+
+  it('a failed read says so, never that only the office adds photos', async () => {
+    vi.mocked(tenantService.getSchoolConfiguration).mockRejectedValue(new Error('no'))
+    show(PERSONAS.orgAdmin)
+    expect(await screen.findByRole('alert')).toHaveTextContent('load this page')
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+    expect(screen.queryByText('Only the school office adds student photos')).not.toBeInTheDocument()
+  })
+
+  it('says students will see Your picture only where that row is offered', async () => {
+    flags.documents = true
+    show(PERSONAS.orgAdmin)
+    await toggle()
+    expect(screen.getByText('Switched on, students 13 to 18 see Your picture in their account menu.')).toBeInTheDocument()
+  })
+
+  it('once on, says they see it now and what switching off does', async () => {
+    flags.documents = true
+    vi.mocked(tenantService.getSchoolConfiguration).mockResolvedValue({ features: { studentSelfPhotoUpload: true } } as never)
+    show(PERSONAS.orgAdmin)
+    expect(await screen.findByText(/^Students 13 to 18 now see Your picture in their account menu\. Switching it off hides/)).toBeInTheDocument()
+  })
+
+  it('does not promise the row where it is not offered', async () => {
+    show(PERSONAS.orgAdmin)
+    await toggle()
+    expect(screen.queryByText(/see Your picture in their account menu/)).not.toBeInTheDocument()
   })
 
   it('an organization admin switches it on, and only that flag is written', async () => {
@@ -48,6 +80,17 @@ describe('student photos setting', () => {
     fireEvent.click(await toggle())
     expect(await screen.findByRole('alert')).toHaveTextContent('still off')
     expect(await toggle()).toHaveAttribute('aria-checked', 'false')
+  })
+
+  it('a save applied with its answer lost reads as on, never as failed', async () => {
+    vi.mocked(tenantService.updateSchoolConfiguration).mockImplementation(async () => {
+      vi.mocked(tenantService.getSchoolConfiguration).mockResolvedValue({ features: { studentSelfPhotoUpload: true } } as never)
+      throw new Error('no answer')
+    })
+    show(PERSONAS.orgAdmin)
+    fireEvent.click(await toggle())
+    await waitFor(async () => expect(await toggle()).toHaveAttribute('aria-checked', 'true'))
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
   })
 
   it('a principal reads it and cannot change it', async () => {
