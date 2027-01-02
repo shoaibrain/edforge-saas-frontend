@@ -5,6 +5,7 @@ import { coverFree, drawnOffer } from '../../../../../../../../test-utils/mocks/
 
 type Options = { onSuccess?: (o: CoverOffer) => void; onError?: (e: unknown) => void }
 const server = vi.hoisted(() => ({
+  online: true,
   offers: [] as CoverOffer[],
   toasts: [] as { message: string; onUndo?: () => void }[],
   posted: [] as unknown[],
@@ -24,8 +25,8 @@ vi.mock('@edforge/api-client/hooks', () => ({
   useSectionsSummary: () => ({ data: { items: [] } }),
   useTimetable: () => ({ data: { periods: [] } }),
 }))
-vi.mock('@edforge/ui', async (actual) => ({ ...(await actual<object>()), showHigToast: (t: { message: string; onUndo?: () => void }) => server.toasts.push(t) }))
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
+vi.mock('@edforge/ui', async (actual) => ({ ...(await actual<object>()), showHigToast: (t: { message: string; onUndo?: () => void }) => server.toasts.push(t), useOnlineStatus: () => server.online }))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), Link: ({ to, children, ...rest }: { to: string; children: unknown }) => <a href={to} {...rest}>{children as never}</a> }))
 vi.mock('../../../../../stores/auth.store', () => ({ useAuthStore: (select: (s: unknown) => unknown) => select({ user: { name: 'Sam Porter' } }) }))
 vi.mock('../../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'America/Denver' }) }))
 vi.mock('../../../../../hooks/useCurrentUserAvatar', () => ({ useCurrentUserAvatar: () => null }))
@@ -40,7 +41,7 @@ const pick = (name: string | null) => fireEvent.click(screen.getByRole('radio', 
 beforeEach(() => {
   // The sheet's own morning: the period still runs, so an accepted cover can be cancelled.
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-02-10T10:48:00-07:00') })
-  Object.assign(server, { offers: [], toasts: [], posted: [], patched: [], fail: null, told: true })
+  Object.assign(server, { offers: [], toasts: [], posted: [], patched: [], fail: null, told: true, online: true })
 })
 afterEach(() => vi.useRealTimers())
 
@@ -49,10 +50,10 @@ describe('Cover a class: what a failed or repeated save leaves behind', () => {
     server.fail = 'SERVER_ERROR'
     const view = render(task())
     press('Assign')
-    expect(screen.getByText('Couldn’t assign it.')).toBeInTheDocument()
+    expect(screen.getByText("Couldn't assign it.")).toBeInTheDocument()
     server.offers = [drawnOffer('covered')]
     view.rerender(task())
-    expect(screen.queryByText('Couldn’t assign it.')).not.toBeInTheDocument()
+    expect(screen.queryByText("Couldn't assign it.")).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
     server.patched = []
     press('Done')
@@ -64,7 +65,7 @@ describe('Cover a class: what a failed or repeated save leaves behind', () => {
     render(task())
     pick(free[1].name)
     press('Ask')
-    expect(screen.getByRole('status')).toHaveTextContent(`Couldn’t ask. Still waiting for ${free[0].name}.`)
+    expect(screen.getByRole('status')).toHaveTextContent(`Couldn't ask. Still waiting for ${free[0].name}.`)
     expect(server.posted).toEqual([])
     expect(screen.getByRole('button', { name: 'Assign' })).toBeInTheDocument()
     pick(free[0].name)
@@ -91,7 +92,7 @@ describe('Cover a class: what a failed or repeated save leaves behind', () => {
     server.fail = code
     render(task())
     press('Undo')
-    expect(screen.getByText('Couldn’t undo it.')).toBeInTheDocument()
+    expect(screen.getByText("Couldn't undo it.")).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
   })
 
@@ -109,7 +110,20 @@ describe('Cover a class: what a failed or repeated save leaves behind', () => {
     press('Undo')
     server.offers = []
     view.rerender(task())
-    const line = screen.queryByText(`Cover canceled, but ${free[0].name} wasn’t told. Let ${free[0].name?.split(' ')[0]} know yourself.`)
+    const line = screen.queryByText(`Cover canceled, but ${free[0].name} wasn't told. Let ${free[0].name?.split(' ')[0]} know yourself.`)
     expect(!!line).toBe(!told)
+  })
+})
+
+describe('Cover a class: with no internet', () => {
+  it('says so and keeps Ask, Assign and Undo off, since nothing is held to send later', () => {
+    server.online = false
+    const view = render(task())
+    expect(screen.getByText("No internet. You can't ask or assign until you're back online.")).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ask' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Assign' })).toBeDisabled()
+    server.offers = [drawnOffer('covered')]
+    view.rerender(task())
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled()
   })
 })

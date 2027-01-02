@@ -172,7 +172,7 @@ export function TaskCommit({
         <X
           aria-hidden="true"
           className={cn(
-            "text-[rgb(var(--tint))]",
+            "stroke-2 text-[rgb(var(--tint))]",
             tablet ? "h-6 w-6" : "h-5.5 w-5.5",
           )}
         />
@@ -188,6 +188,7 @@ export function TaskCommit({
         disabled={quiet.enabled === false}
         className={cn(
           "ef-press inline-flex h-13.5 flex-initial items-center justify-center rounded-full px-3.5 text-phone-body leading-5 font-semibold text-[rgb(var(--tint))]",
+          "disabled:cursor-not-allowed disabled:opacity-45",
           focusRingInset,
         )}
       >
@@ -249,8 +250,10 @@ export function TaskCommit({
         id={lineId}
         role={failed ? "alert" : undefined}
         className={cn(
-          "min-w-0 flex-1 leading-4.5",
+          "min-w-0 flex-1",
           footnote === "always" ? "text-phone-footnote" : "text-sm tabular-nums",
+          // After the size: a text size class merged later drops the leading.
+          "leading-4.5",
           failed
             ? "flex items-start gap-1.5"
             : "[&_b]:text-[rgb(var(--text-primary))]",
@@ -266,6 +269,7 @@ export function TaskCommit({
           disabled={quiet.enabled === false}
           className={cn(
             "ef-press inline-flex min-h-11 items-center rounded-[var(--radius-md)] px-4.5 text-phone-subhead font-semibold text-[rgb(var(--tint))]",
+            "disabled:cursor-not-allowed disabled:opacity-45",
             focusRingInset,
           )}
         >

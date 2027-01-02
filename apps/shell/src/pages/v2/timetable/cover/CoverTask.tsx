@@ -8,8 +8,8 @@
  * Reads the class's period from the timetable and the free teachers and the
  * day's offers from #2392 (edforge PR 2461, behind `acadCoverOffers`).
  */
-import { useMemo, useState, type ReactNode } from 'react'
-import { useNavigate } from '@tanstack/react-router'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { Check, CircleAlert, CircleCheck, RefreshCw, WifiOff } from 'lucide-react'
 import {
   Avatar,
@@ -154,6 +154,15 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
   const leave = () => (window.history.length > 1 ? window.history.back() : void navigate({ to: '/home' }))
   useTaskFrame({ title: head ? coverTitle(head, true) : 'Cover a class', onCancel: leave })
   useDockPlace({ shape: 'task', kind: 'Cover' })
+  const allowed = free.state !== 'refused' && free.state !== 'off'
+  // The drawn trail is "Today › Cover …"; someone who may not cover gets none.
+  useEffect(() => {
+    const send = (items: { label: string; path?: string }[]) => window.dispatchEvent(new CustomEvent('edforge:trail', { detail: { path: '/academics/timetable', items } }))
+    send(allowed ? [{ label: 'Today', path: '/home' }, { label: title }] : [{ label: title }])
+    return () => {
+      send([])
+    }
+  }, [allowed, title])
 
   const pageHead = desk ? <PageHead title={title} sub={head ? coverSub(head) : undefined} className="[&>div]:mb-5" /> : null
   const touchSub = !desk && head ? <p className={cn('mb-4 text-phone-footnote leading-4.5 text-text-secondary', phone ? 'mt-0' : '-mt-1')}>{coverSub(head)}</p> : null
@@ -240,17 +249,17 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
   }
   const busy = offer.isPending || act.isPending
   // Nothing failed to save, so the commit keeps its own word: the reason sits on the foot's line.
-  const waitingLine = failed?.waitingFor ? <span role="status">{`Couldn’t ask. Still waiting for ${failed.waitingFor}.`}</span> : undefined
+  const waitingLine = failed?.waitingFor ? <span role="status">{`Couldn't ask. Still waiting for ${failed.waitingFor}.`}</span> : undefined
   // Trying again can't help, so the commit keeps its own word and the line only says what happened.
-  const notSent = failed?.final ? <span role="status"><b>Couldn’t undo it.</b> The cover stays.</span> : waitingLine
+  const notSent = failed?.final ? <span role="status"><b>Couldn't undo it.</b> The cover stays.</span> : waitingLine
   const failLine = failed && !notSent ? (
     <>
-      <b>{failed.act === 'assign' ? 'Couldn’t assign it.' : failed.act === 'ask' ? 'Couldn’t ask.' : 'Couldn’t undo it.'}</b>{' '}
-      {failed.act === 'release' ? 'The cover stays.' : `${firstName(failed.who)} wasn’t told.`}
+      <b>{failed.act === 'assign' ? "Couldn't assign it." : failed.act === 'ask' ? "Couldn't ask." : "Couldn't undo it."}</b>{' '}
+      {failed.act === 'release' ? 'The cover stays.' : `${firstName(failed.who)} wasn't told.`}
     </>
   ) : undefined
   const offline = !online ? (
-    <InlineAlert variant="neutral" icon={<WifiOff aria-hidden="true" className="h-4.5 w-4.5" />} className="mb-5">
+    <InlineAlert variant="neutral" icon={<WifiOff aria-hidden="true" className="h-4.5 w-4.5 text-text-secondary" />} className="mb-4">
       {OFFLINE}
     </InlineAlert>
   ) : null
@@ -261,25 +270,26 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
     return frame(
       <>
         {offline}
-        <InlineAlert variant="neutral" icon={<CircleCheck aria-hidden="true" className="h-4.5 w-4.5 text-text-secondary" />} className="mb-5">
+        <InlineAlert variant="neutral" icon={<CircleCheck aria-hidden="true" className="h-4.5 w-4.5 text-text-secondary" />} className="mb-5 items-center py-2.5">
           <span className="flex items-center gap-3">
             <span className="min-w-0 flex-1">{head ? coveredBanner(sub, head) : `${sub} is covering the class.`}</span>
             {head?.endTime && now >= head.endTime ? null : (
-              <Button variant="plain" size="sm" className="-my-1.5 flex-none leading-5" disabled={busy} onClick={() => run('release')}>
+              <Button variant="plain" size="sm" className="h-8 flex-none leading-5" disabled={busy || !online} onClick={() => run('release')}>
                 Undo
               </Button>
             )}
           </span>
         </InlineAlert>
         <Group title={NEXT_TITLE} lined>
-          <Row lead={<Avatar name={sub} personId={taken.substitute.staffId} personKind="staff" size="md" />} title={sub} sub={head ? theirNext(sub, head) : undefined} onOpen={() => void navigate({ to: `/people/staff/${taken.substitute!.staffId}` } as never)} />
-          <Row lead={<Avatar name={me} src={myPhoto} personKind="staff" size="md" />} title="Your Today" sub={yourNext(sub, head?.sectionName ?? 'The class', absent)} onOpen={() => void navigate({ to: '/home' })} />
+          <Row lead={<Avatar name={sub} personId={taken.substitute.staffId} personKind="staff" size="md" />} title={sub} sub={head ? theirNext(sub, head) : undefined} to={`/people/staff/${taken.substitute.staffId}`} />
+          <Row lead={<Avatar name={me} src={myPhoto} personKind="staff" size="md" />} title="Your Today" sub={yourNext(sub, head?.sectionName ?? 'The class', absent)} to="/home" />
         </Group>
       </>,
       <TaskCommit
         outcome={notSent ?? `Covered at ${atClock(taken.substitute.acceptedAt, tz)}`}
         failed={notSent ? undefined : failLine}
-        commit={{ label: retry ? 'Try again' : 'Done', onPress: retry ? () => run('release') : leave }}
+        footnote={failLine && !notSent ? undefined : 'always'}
+        commit={{ label: retry ? 'Try again' : 'Done', onPress: retry ? () => run('release') : leave, enabled: online || !retry }}
         busy={busy ? 'Saving…' : undefined}
       />,
     )
@@ -291,7 +301,7 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
     <>
       {offline}
       {untold ? (
-        <InlineAlert variant="neutral" icon={<CircleAlert aria-hidden="true" className="h-4.5 w-4.5" />} className="mb-4">
+        <InlineAlert variant="neutral" icon={<CircleAlert aria-hidden="true" className="h-4.5 w-4.5 text-text-secondary" />} className="mb-4">
           {untoldLine(untold)}
         </InlineAlert>
       ) : null}
@@ -331,11 +341,11 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
     </>,
     <TaskCommit
       outcome={notSent ?? (phone || !pick ? undefined : waiting ? `Waiting for ${firstName(pick.name ?? '')}` : pick.name)}
-      footnote="always"
+      footnote={failLine ? undefined : 'always'}
       failed={failLine}
       wayOut={{ label: 'Cancel', onPress: leave }}
-      quiet={{ label: waiting ? 'Ask again' : 'Ask', onPress: () => run('ask'), enabled: !!pick }}
-      commit={{ label: retry ? 'Try again' : 'Assign', onPress: () => run(retry ?? 'assign'), enabled: !!pick }}
+      quiet={{ label: waiting ? 'Ask again' : 'Ask', onPress: () => run('ask'), enabled: online && !!pick }}
+      commit={{ label: retry ? 'Try again' : 'Assign', onPress: () => run(retry ?? 'assign'), enabled: online && !!pick }}
       busy={busy ? 'Saving…' : undefined}
     />,
   )
@@ -351,14 +361,14 @@ function Group({ title, foot, lined, children }: { title: string; foot?: string;
   )
 }
 
-function Row({ lead, title, sub, onOpen }: { lead: ReactNode; title: string; sub?: string; onOpen: () => void }) {
+function Row({ lead, title, sub, to }: { lead: ReactNode; title: string; sub?: string; to: string }) {
   return (
-    <button type="button" onClick={onOpen} className="flex w-full cursor-pointer items-start gap-3 border-0 bg-transparent px-4 py-2 text-left font-sans text-inherit outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-tint [&>:first-child]:mt-0.5">
+    <Link to={to as never} className="flex w-full cursor-pointer items-start gap-3 px-4 py-2 text-left font-sans no-underline text-inherit outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-tint [&>:first-child]:mt-0.5">
       {lead}
       <span className="min-w-0 flex-1">
         <span className="block text-phone-subhead leading-5 font-semibold text-text-primary">{title}</span>
         {sub ? <span className="block text-phone-footnote leading-4.5 text-text-secondary">{sub}</span> : null}
       </span>
-    </button>
+    </Link>
   )
 }

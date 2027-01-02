@@ -80,8 +80,8 @@ export function freeLine(s: CoverFreeStaff, askedAt?: string): string {
 export const FREE_TITLE = 'Free this period'
 export const FREE_FOOT = 'Ordered by who knows the class. Teachers with a lesson this period are left out.'
 export const noneFree = (periodName: string | null) => (periodName ? `No teacher is free in ${periodName}.` : 'No teacher is free this period.')
-export const OFFLINE = 'No internet. Ask and assign send when you’re back.'
-export const LOAD_FAILED = 'Who is free this period couldn’t load'
+export const OFFLINE = "No internet. You can't ask or assign until you're back online."
+export const LOAD_FAILED = "Who is free this period couldn't load"
 export const DENY = { title: "Covers are set by the school's leaders", who: 'Ask your principal to find a cover.' }
 export const NEXT_TITLE = 'What happens next'
 
@@ -103,4 +103,4 @@ export function yourNext(name: string, sectionName: string, absent?: string | nu
 }
 
 /** Cancelled, but the message didn't go: the leader has to tell them (drawn as state `untold`). */
-export const untoldLine = (name: string) => `Cover canceled, but ${name} wasn’t told. Let ${firstName(name)} know yourself.`
+export const untoldLine = (name: string) => `Cover canceled, but ${name} wasn't told. Let ${firstName(name)} know yourself.`
