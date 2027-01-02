@@ -120,7 +120,7 @@
     },
     "noSchool": "Pick a school in the header to see its year.",
     "noAccess": "You can't change this school's year. Ask a principal or an organization admin.",
-    "loadFailed": "The school year couldn't be loaded.",
+    "loadFailed": "Couldn't load the school year.",
     "closed": "Closed",
     "examDays": "Exam days",
     "lengthStarts": "{{length}} · starts {{weekday}}",

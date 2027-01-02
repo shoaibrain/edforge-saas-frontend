@@ -145,6 +145,7 @@ export function TermSheet({ schoolId, year, yearName, term, terms, ledger, calen
       description={deleting ? undefined : subtitle || undefined}
       closeLabel={t('year.sheet.close')}
       presentation="auto"
+      panelElement="div"
       sheetHeight="auto"
       closeDisabled={busy}
       footer={
