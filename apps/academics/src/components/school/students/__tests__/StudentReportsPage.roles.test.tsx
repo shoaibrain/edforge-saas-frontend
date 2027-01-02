@@ -7,6 +7,7 @@ import { ABACContext } from '@edforge/abac'
 import { userAs } from '../../../../routes/exams/__tests__/exams-fixtures'
 import { StudentReportsRoute } from '../StudentReportsRoute'
 
+vi.mock('../../../../hooks/useTermLine', () => ({ useTermLine: () => 'Winter term' }))
 vi.mock('@tanstack/react-router', () => ({ Link: () => null, useNavigate: () => vi.fn(), useSearch: () => ({}), useParams: () => ({}) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 const apiGet = vi.hoisted(() => vi.fn(async () => ({ items: [], hasMore: false })))

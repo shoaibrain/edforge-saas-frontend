@@ -20,6 +20,7 @@ const navigate = vi.fn()
 const parseRegister = vi.fn()
 let registerJob: unknown = undefined
 
+vi.mock('../../../../hooks/useTermLine', () => ({ useTermLine: () => 'Winter term' }))
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
   Link: ({ children, to, search: s, ...rest }: { children: ReactNode; to: string; search?: Record<string, string> }) => (

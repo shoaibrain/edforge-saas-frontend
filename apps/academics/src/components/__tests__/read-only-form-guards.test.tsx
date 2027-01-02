@@ -11,6 +11,7 @@ import { initI18n } from '@edforge/i18n'
 
 const h = vi.hoisted(() => ({ perms: { view: true, create: false, edit: false, delete: false, manage: false } }))
 
+vi.mock('../../hooks/useTermLine', () => ({ useTermLine: () => 'Winter term' }))
 vi.mock('@edforge/abac', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useResourcePermissions: () => h.perms,
