@@ -11,8 +11,8 @@ body:has(.ef-savebar, .ef-commit) [data-dock-edge] {
 /* On a phone the account sheet and search take the screen, and the drawings
    have no dock while either is open (an iPad's keeps it). `visibility` keeps
    its room, so nothing under them moves. */
-body:has([data-account-sheet], [data-search-surface]) [data-dock][data-device='phone'],
-body:has([data-account-sheet], [data-search-surface]) [data-dock-edge]:has(~ [data-dock][data-device='phone']) {
+body:has([data-account-sheet], [role='dialog'][data-search-surface]) [data-dock][data-device='phone'],
+body:has([data-account-sheet], [role='dialog'][data-search-surface]) [data-dock-edge]:has(~ [data-dock][data-device='phone']) {
   visibility: hidden;
 }
 

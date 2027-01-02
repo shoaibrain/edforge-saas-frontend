@@ -16,3 +16,12 @@ for (const [name, opener] of [['account', '[data-dock-me]'], ['search', '[data-d
     await expect(button).toBeFocused()
   })
 }
+
+// A search of the list in place is not a dialog: rows keep passing under the edge.
+test('the scroll edge stays while a list is searched in place @phone', async ({ page }) => {
+  await mockPeopleApi(page)
+  await page.goto('/people/staff')
+  await page.locator('[data-dock-find]').click()
+  await expect(page.locator('[data-dock-field]')).toBeVisible()
+  await expect(page.locator('[data-dock-edge]')).toHaveCSS('visibility', 'visible')
+})
