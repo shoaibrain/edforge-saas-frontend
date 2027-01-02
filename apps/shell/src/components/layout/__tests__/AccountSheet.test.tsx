@@ -137,11 +137,11 @@ beforeEach(async () => {
 })
 
 describe('AccountSheet: the rows', () => {
-  it('you, Display and language, Settings and Sign out; no school row at one school', async () => {
+  it('you, Display, Settings and Sign out; no school row at one school', async () => {
     const sheet = await openSheet(PERSONAS.principal)
     expect(within(sheet).getByRole('heading', { level: 2, name: 'Your account' })).toBeInTheDocument()
     expect(within(sheet).getByRole('link', { name: /Prem|Principal/ })).toHaveAttribute('href', '/settings/account')
-    expect(within(sheet).getByRole('button', { name: /^Display and language/ })).toHaveTextContent('Light')
+    expect(within(sheet).getByRole('button', { name: /^Display/ })).toHaveTextContent('Light')
     expect(within(sheet).queryByRole('button', { name: /^Language/ })).not.toBeInTheDocument()
     expect(within(sheet).getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings')
     expect(within(sheet).getByRole('button', { name: 'Sign out' })).toBeInTheDocument()

@@ -492,7 +492,6 @@
     "partial": "Some screens in English",
     "languageFoot": "Dates, numbers and money follow the language you choose.",
     "display": {
-      "withLanguage": "Display and language",
       "title": "Display",
       "followsLight": "Follows this device. Light now.",
       "followsDark": "Follows this device. Dark now.",

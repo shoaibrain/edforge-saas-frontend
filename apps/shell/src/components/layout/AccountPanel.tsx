@@ -107,7 +107,7 @@ function AccountRows({ surface, touch, onView, go, close }: Omit<AccountPanelPro
         )}
         <button type="button" className="am-row" onClick={() => onView('display')} data-account-row="display">
           {display.dark ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />}
-          <span className="am-l">{t('account.display.withLanguage')}</span>
+          <span className="am-l">{t('account.display.title')}</span>
           <span className="am-v">{displaySummary(display, t)}</span>
           <ChevronRight aria-hidden="true" className="am-go" />
         </button>
